@@ -39,8 +39,14 @@ SURVEILLANT_DELAI_S = 10.0
 SURVEILLANT_MARGE_TEMP = 5.0
 # §8.3 échec de la validation longue : recul d'un pas fin, au plus 3 fois
 RECULS_VALIDATION_MAX = 3
+# Mode 1 : trop chaud en validation avec la limite de puissance relevée → limite rapprochée de l'origine
+RECULS_PUISSANCE_MAX = 3
 # Capteurs relevés au moins une fois par seconde avec un vrai outil (en simulation : pas plus long)
 PAS_ECHANTILLON_S = 1.0
+# §7 mode 2 « même chaleur » : consommation moyenne en charge de score au plus celle d'origine + 3 %
+TOLERANCE_PUISSANCE_MODE2 = 0.03
+# §7 mode 1 : limite de puissance relevée au maximum autorisé par le fabricant (borné par la plage du pilote)
+PUISSANCE_MAX_FABRICANT = 10_000
 
 # §8.3 marges
 MARGES = {
@@ -81,11 +87,21 @@ class Options:
     duree: Duree = Duree.NORMALE
     temperatures: Temperatures = field(default_factory=Temperatures)
     perte_max: float = 0.02  # mode 3
-    autoriser_puissance_pct: int = 0  # 0 = limite d'origine
+    # Mode 1 seulement : None = maximum du fabricant ; N = au plus +N % ; 0 = limite d'origine.
+    # Modes 2 et 3 : toujours la limite d'origine (même chaleur / moins de chaleur).
+    autoriser_puissance_pct: int | None = None
     vram: bool | None = None  # None = valeur par défaut du mode
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
     ia: bool = False
+
+    def puissance_pct(self) -> int:
+        """Hausse permise de la limite de puissance pour ce mode (en %, bornée ensuite par le pilote)."""
+        if self.mode != Mode.OC:
+            return 0
+        if self.autoriser_puissance_pct is None:
+            return PUISSANCE_MAX_FABRICANT
+        return max(0, self.autoriser_puissance_pct)
 
     def vram_active(self) -> bool:
         if self.vram is not None:

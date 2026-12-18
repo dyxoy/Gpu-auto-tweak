@@ -18,6 +18,12 @@ class Strategie:
         self.o: Reglage = session.origine
         self.pl = session.bornes.plages
         self.ref = session.reference
+        # Réglage de départ des essais. Mode 1 : limite de puissance au maximum permis par les bornes (maximum
+        # du fabricant par défaut) ; modes 2 et 3 : limite d'origine (les bornes l'imposent).
+        self.base: Reglage = self.o
+        for cle in ("limite_puissance_w", "limite_puissance_pct"):
+            if cle in self.pl and self.pl[cle].max > self.o[cle]:
+                self.base = self.base.avec(**{cle: self.pl[cle].max})
         self.explication = ""  # pourquoi aucun réglage n'a été trouvé, en clair
 
     # ------------------------------------------------------------------ à spécialiser
@@ -33,7 +39,35 @@ class Strategie:
     def verifier_final(self, r: Reglage) -> Reglage | None:
         return r
 
+    def reculer_puissance(self, r: Reglage) -> Reglage | None:
+        """Limite de puissance rapprochée de moitié de l'origine (au moins d'une unité). None : déjà à l'origine."""
+        for cle in ("limite_puissance_w", "limite_puissance_pct"):
+            if cle in self.pl and r[cle] > self.o[cle]:
+                ecart = r[cle] - self.o[cle]
+                return r.avec(**{cle: self.o[cle] + ecart // 2})
+        return None
+
     # ------------------------------------------------------------------ recherche 1D
+    def puissance_max_mode2(self) -> float | None:
+        """Mode 2 « même chaleur » : consommation maximale permise en charge de score (None : non mesurable)."""
+        if not self.ref.puissance_w:
+            return None
+        from .. import config
+        return self.ref.puissance_w * (1 + config.TOLERANCE_PUISSANCE_MODE2)
+
+    def trop_de_watts_en_validation(self, r: Reglage) -> bool:
+        """Mode 2 : la validation longue de `r` (dernier essai de ce réglage) a consommé plus qu'à l'origine.
+        Les marges peuvent faire monter la consommation (avec un plafond, moins de décalage = plus de tension
+        pour la même fréquence) : elle est donc revérifiée sur le réglage final."""
+        for e in reversed(self.s.historique):
+            if e.reglage == r:
+                return e.stable and not self.meme_chaleur(e.puissance_w)
+        return False
+
+    def meme_chaleur(self, puissance_w: float | None) -> bool:
+        cap = self.puissance_max_mode2()
+        return cap is None or (puissance_w is not None and puissance_w <= cap)
+
     def stable(self, r: Reglage, phase: str = "gros", **kw: object) -> bool:
         return self.s.essai(r, phase, **kw).stable  # type: ignore[arg-type]
 

@@ -50,9 +50,11 @@ from ..simulation import rechercher_en_simulation
 from .cli import carte_pour, dossier_defaut
 
 DESCRIPTIONS = {
-    Mode.OC: "Performances maximales. Fréquences GPU et VRAM augmentées, tension jamais abaissée ni dépassée.",
-    Mode.OC_UV: "Au moins les performances d'origine, avec moins de watts et de chaleur.",
-    Mode.UV: "Mêmes performances (perte max réglable) avec la tension la plus basse possible.",
+    Mode.OC: "Plus de performances, plus de chaleur : fréquences GPU et VRAM augmentées, limite de puissance "
+             "relevée au maximum du fabricant ; tension jamais au-dessus de l'origine.",
+    Mode.OC_UV: "Même chaleur, plus de performances : tension abaissée, fréquence relevée, consommation "
+                "gardée à celle d'origine.",
+    Mode.UV: "Mêmes performances (perte max réglable), moins de chaleur : la tension la plus basse possible.",
 }
 AVANT_DE_COMMENCER = (
     "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire "
@@ -173,8 +175,10 @@ class FenetrePrincipale(QMainWindow):
         self.perte.setValue(2.0)
         self.perte.setSuffix(" %")
         self.puissance = QSpinBox()
-        self.puissance.setRange(0, 30)
+        self.puissance.setRange(-1, 30)
         self.puissance.setSuffix(" % (0 = limite d'origine)")
+        self.puissance.setSpecialValueText("maximum du fabricant (mode OC)")  # affiché pour -1
+        self.puissance.setValue(-1)
         self.vram = QCheckBox("Optimiser aussi la VRAM (mode 2)")
         self.scenario = QComboBox()
         for s in sorted(SCENARIOS):
@@ -184,7 +188,7 @@ class FenetrePrincipale(QMainWindow):
         f.addRow("Durée", self.duree)
         f.addRow("Température GPU max", self.temp_max)
         f.addRow("Perte de performance max (mode 3)", self.perte)
-        f.addRow("Augmenter la limite de puissance", self.puissance)
+        f.addRow("Limite de puissance (mode OC)", self.puissance)
         f.addRow("", self.vram)
         f.addRow("Carte simulée", self.scenario)
         f.addRow("Numéro de la carte simulée", self.graine)
@@ -236,7 +240,7 @@ class FenetrePrincipale(QMainWindow):
     def options(self) -> Options:
         return Options(mode=self.mode(), duree=Duree(self.duree.currentData()),
                        temperatures=Temperatures(gpu=self.temp_max.value()), perte_max=self.perte.value() / 100,
-                       autoriser_puissance_pct=self.puissance.value(),
+                       autoriser_puissance_pct=None if self.puissance.value() < 0 else self.puissance.value(),
                        vram=True if (self.vram.isChecked() and self.mode() == Mode.OC_UV) else None)
 
     def _confirmer_dialogue(self, texte: str) -> bool:

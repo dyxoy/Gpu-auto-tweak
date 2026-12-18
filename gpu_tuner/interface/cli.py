@@ -66,8 +66,9 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     r.add_argument("--duree", choices=[x.value for x in Duree], default="normale")
     r.add_argument("--temp-max-gpu", type=float, default=Temperatures().gpu)
     r.add_argument("--perte-max", type=float, default=2.0, help="mode uv : perte de performance max (%%)")
-    r.add_argument("--autoriser-puissance", type=int, default=0,
-                   help="augmenter la limite de puissance de N %% (dans la plage du constructeur)")
+    r.add_argument("--autoriser-puissance", type=int, default=None,
+                   help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
+                        "+N %%, 0 = limite d'origine. Modes oc-uv et uv : toujours la limite d'origine")
     r.add_argument("--vram", choices=["oui", "non", "defaut"], default="defaut")
     r.add_argument("--sans-surveillant", action="store_true", help=argparse.SUPPRESS)  # tests seulement
     r.add_argument("--oui", action="store_true",

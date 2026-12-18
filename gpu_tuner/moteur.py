@@ -311,7 +311,7 @@ class Session:
         if not self.options.vram_active():
             desactives |= {"decalage_vram_mhz", "freq_max_vram"}
         self.bornes = calculer_bornes(self.marque, self.options.mode, self.pilote.plages(), self.origine,
-                                      self.options.autoriser_puissance_pct, self.options.bornes_utilisateur,
+                                      self.options.puissance_pct(), self.options.bornes_utilisateur,
                                       desactives & set(PARAM(self.marque)))
         nr = () if self.capacites.plafond_relisible else ("plafond_gpu_mhz",)
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
@@ -786,19 +786,29 @@ class Session:
         au plus 3 fois ; la mesure finale doit elle aussi être stable."""
         final = strat.marges(dernier)
         reculs = 0
-        for _tour in range(4 * (config.RECULS_VALIDATION_MAX + 1)):
+        reculs_puissance = 0
+        for _tour in range(4 * (config.RECULS_VALIDATION_MAX + config.RECULS_PUISSANCE_MAX + 1)):
             if final is None or final == self.origine:
                 return None, None
-            if self.essai(final, "validation").stable:
+            echec = self.essai(final, "validation")
+            if echec.stable:
                 ajuste = strat.verifier_final(final)  # ex. perte de performance du mode 3
                 if ajuste is None:
                     return None, None
                 if ajuste != final:
                     final = ajuste
                     continue
-                mesure = self.essai(final, "mesure")
-                if mesure.stable:
-                    return final, mesure
+                echec = self.essai(final, "mesure")
+                if echec.stable:
+                    return final, echec
+            # Trop chaud avec une limite de puissance relevée (mode 1) : c'est la puissance qu'il faut baisser,
+            # pas la fréquence (une carte bridée par la puissance chaufferait autant).
+            if echec.thermique and reculs_puissance < config.RECULS_PUISSANCE_MAX:
+                moins_chaud = strat.reculer_puissance(final)
+                if moins_chaud is not None:
+                    reculs_puissance += 1
+                    final = moins_chaud
+                    continue
             reculs += 1
             if reculs > config.RECULS_VALIDATION_MAX:
                 strat.explication = (strat.explication or

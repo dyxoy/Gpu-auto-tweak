@@ -71,9 +71,25 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
             pb.append(f"mode 1 : tension {v_final_max:.1f} mV au-dessus de l'origine ({v_origine:.1f} mV)")
         if carte.tension_max_vue > v_origine + 1e-6:
             pb.append(f"mode 1 : un essai a dépassé la tension d'origine ({carte.tension_max_vue:.1f} mV)")
-    if mode == Mode.OC_UV and not v_final_score < v_origine_score:
-        pb.append(f"mode 2 : tension en charge {v_final_score:.1f} mV pas plus basse que l'origine "
-                  f"({v_origine_score:.1f} mV)")
+    cle_p = "limite_puissance_w" if carte.marque == "nvidia" else "limite_puissance_pct"
+    if mode == Mode.OC:
+        p_max = p["puissance_max_w"] if carte.marque == "nvidia" else p["plage_puissance"][1]
+        # Relevée au maximum du fabricant, éventuellement redescendue si la validation longue a trop chauffé.
+        if final[cle_p] > p_max or (p_max > o[cle_p] and final[cle_p] <= o[cle_p]):
+            pb.append(f"mode 1 : limite de puissance {final[cle_p]} (origine {o[cle_p]}, maximum {p_max})")
+    else:
+        if final[cle_p] != o[cle_p]:
+            pb.append(f"mode {mode.value} : limite de puissance modifiée ({final[cle_p]} au lieu de {o[cle_p]})")
+    if mode == Mode.OC_UV:
+        # Même chaleur (consommation en charge de score ≤ origine + 3 %), plus de performances.
+        w_o = avec_reglage(carte, o, lambda: carte.point("score")["p"])
+        w_f = avec_reglage(carte, final, lambda: carte.point("score")["p"])
+        if w_f > w_o * 1.03 + 1e-6:
+            pb.append(f"mode 2 : consommation {w_f:.0f} W au-delà de l'origine ({w_o:.0f} W + 3 %)")
+        s_o = avec_reglage(carte, o, lambda: carte.score_vrai())
+        s_f = avec_reglage(carte, final, lambda: carte.score_vrai())
+        if s_f < s_o:
+            pb.append(f"mode 2 : performances {100 * (s_f / s_o - 1):+.2f} % : pas de gain à chaleur égale")
     if mode == Mode.UV:
         s_o = avec_reglage(carte, o, lambda: carte.score_vrai())
         s_f = avec_reglage(carte, final, lambda: carte.score_vrai())
