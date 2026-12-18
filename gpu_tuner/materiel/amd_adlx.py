@@ -158,7 +158,7 @@ class PiloteAdlx(PiloteGPU):
             raise CapteursMuets(str(e)) from e
 
     # ------------------------------------------------------------------ écriture (réservée à la garde)
-    def ecrire(self, jeton: object, reglage: Reglage) -> None:
+    def ecrire_reglage(self, jeton: object, reglage: Reglage) -> None:
         verifier_jeton(jeton)
         actuel = self.lire_reglage()
         appels = (
@@ -186,4 +186,4 @@ class PiloteAdlx(PiloteGPU):
         if getattr(res, "name", "ADLX_OK") != "ADLX_OK":
             raise ErreurPilote("restauration", f"ResetToFactory a échoué ({res})")
         if self.lire_reglage() != origine:
-            self.ecrire(jeton, origine)
+            self.ecrire_reglage(jeton, origine)

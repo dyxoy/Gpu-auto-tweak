@@ -46,7 +46,7 @@ class PiloteGPU(ABC):
     def version_pilote(self) -> str: ...
 
     @abstractmethod
-    def ecrire(self, jeton: object, reglage: Reglage) -> None:
+    def ecrire_reglage(self, jeton: object, reglage: Reglage) -> None:
         """Applique le réglage. Lève ErreurPilote si le pilote refuse. Réservé à la garde."""
 
     @abstractmethod

@@ -161,7 +161,7 @@ class PiloteNvml(PiloteGPU):
             raise CapteursMuets(str(e)) from e
 
     # ------------------------------------------------------------------ écriture (réservée à la garde)
-    def ecrire(self, jeton: object, reglage: Reglage) -> None:
+    def ecrire_reglage(self, jeton: object, reglage: Reglage) -> None:
         verifier_jeton(jeton)
         n, h = self.n, self.h
         actuel = self.lire_reglage()

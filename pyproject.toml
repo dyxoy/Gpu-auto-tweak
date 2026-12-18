@@ -15,7 +15,7 @@ dependencies = []
 gui = ["PySide6-Essentials>=6.7"]
 nvidia = ["nvidia-ml-py==13.620.70"]
 amd = ["amd-adlx==1.0.4"]
-dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "PySide6-Essentials>=6.7"]
+dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "PySide6-Essentials>=6.7", "pyyaml>=6"]
 
 [project.scripts]
 gpu-tuner = "gpu_tuner.interface.cli:main"

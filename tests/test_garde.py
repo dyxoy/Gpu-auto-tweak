@@ -53,7 +53,7 @@ def test_tension_jamais_au_dessus_de_l_origine(marque):
 def test_jeton_obligatoire():
     carte, pilote, garde = environnement("nvidia", 1)
     with pytest.raises(PermissionError):
-        pilote.ecrire(object(), garde.origine.avec(decalage_gpu_mhz=15))
+        pilote.ecrire_reglage(object(), garde.origine.avec(decalage_gpu_mhz=15))
     assert carte.appels_ecriture == []
 
 

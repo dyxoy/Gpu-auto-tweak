@@ -1,0 +1,42 @@
+; Installateur unique de gpu-tuner (Inno Setup 6). À TESTER SUR LE PC : écrit en partie A, jamais compilé.
+; Il installe gpu-tuner, puis ouvre l'écran des outils externes (rôle, éditeur, source, taille, licence,
+; un bouton « Tout accepter »). Aucun outil externe n'est inclus ici : ils sont téléchargés chez leur éditeur
+; et vérifiés (SHA-256 + signature) par gpu-tuner.
+
+#ifndef Version
+  #define Version "0.0.0"
+#endif
+
+[Setup]
+AppName=gpu-tuner
+AppVersion={#Version}
+AppPublisher=Contributeurs de gpu-tuner
+AppPublisherURL=https://github.com/dyxoy/gpu-tuner
+DefaultDirName={autopf}\gpu-tuner
+DefaultGroupName=gpu-tuner
+LicenseFile=..\LICENSE
+OutputDir=..\sortie
+OutputBaseFilename=gpu-tuner-setup-{#Version}
+Compression=lzma2
+SolidCompression=yes
+ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=admin
+WizardStyle=modern
+
+[Languages]
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[Files]
+Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
+Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
+
+[Run]
+; Écran des outils externes (partie B : l'option --ecran-outils sera ajoutée à l'interface).
+Filename: "{app}\gpu-tuner.exe"; Parameters: "--ecran-outils"; Description: "Installer les outils de test"; Flags: postinstall nowait
+
+[UninstallRun]
+; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par gpu-tuner sont proposés).
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "desinstallation"; RunOnceId: "RestaurerOrigine"; Flags: waituntilterminated

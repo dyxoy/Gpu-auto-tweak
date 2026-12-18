@@ -1,0 +1,46 @@
+# Publication d'une version Windows. À TESTER : ce workflow n'a jamais tourné (écrit en partie A).
+name: publication
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: pip install -e ".[dev,gui,nvidia,amd]" pyinstaller
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Édition publiée
+        shell: pwsh
+        run: (Get-Content gpu_tuner/__init__.py) -replace 'EDITION_PUBLIEE = False', 'EDITION_PUBLIEE = True' | Set-Content gpu_tuner/__init__.py
+      - name: Compilation (PyInstaller, mode dossier)
+        run: pyinstaller installateur/gpu-tuner.spec --noconfirm
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" installateur/gpu-tuner.iss
+      - name: Empreintes SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem sortie/*.exe | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content sortie/SHA256SUMS.txt
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "${{ github.ref_name }}" sortie/*.exe sortie/SHA256SUMS.txt
+          --title "gpu-tuner ${{ github.ref_name }}"
+          --notes "Version non signée : vérifiez l'empreinte avec Get-FileHash (voir README)."

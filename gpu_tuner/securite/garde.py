@@ -82,7 +82,7 @@ class Garde:
             self.journal.ecrire(ECRITURE, etape="avant", essai=essai, demande=r.en_dict(),
                                 origine=self.origine.en_dict())
         try:
-            self.pilote.ecrire(self._jeton, r)
+            self.pilote.ecrire_reglage(self._jeton, r)
         except ErreurPilote as e:
             self.restaurer(f"refus du pilote ({e})")
             res = ResultatEcriture(r, None, self.origine, False, f"le pilote a refusé : {e}")
