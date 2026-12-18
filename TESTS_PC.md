@@ -15,7 +15,9 @@ Ces tests confirment ce qui ne peut pas être vérifié sans Windows ni carte gr
 
 P1. Sur la page GitHub du projet : bouton vert **Code** → **Download ZIP**, puis décompresse-le dans `C:\gpu-tuner`. Tu obtiens `C:\gpu-tuner\Gpu-auto-tweak-main` : dans les commandes ci-dessous, remplace `C:\gpu-tuner\gpu-tuner` par ce dossier.
 
-> **Raccourci pour la partie 1 (tests 1 à 5, lecture seule)** : un seul script fait tout et crée un seul fichier à renvoyer, `C:\gpu-tuner-tests\resultats_partie1.txt`. Pas besoin d'administrateur ; il installe `nvidia-ml-py` si Python est là mais pas la bibliothèque. Dans PowerShell :
+> **Raccourci pour la partie 1 (tests 1 à 5, lecture seule)** : dans le dossier décompressé, **double-clique sur `LANCER_TESTS.bat`**. Il fait tout et crée un seul fichier à renvoyer, `C:\gpu-tuner-tests\resultats_partie1.txt`, qu'il ouvre dans le Bloc-notes. Pas besoin d'administrateur ; il installe `nvidia-ml-py` si Python est là mais pas la bibliothèque. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires** puis **Exécuter quand même** (le fichier vient d'Internet, c'est l'avertissement normal). Pas encore essayé sur un vrai PC : à tester sur le PC.
+>
+> Sans double-clic, la même chose dans PowerShell :
 > ```powershell
 > cd C:\gpu-tuner\Gpu-auto-tweak-main
 > powershell -ExecutionPolicy Bypass -File outils_pc\partie1_lecture.ps1
