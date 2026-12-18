@@ -1,6 +1,6 @@
 # TESTS_PC — à faire plus tard sur ton PC Windows
 
-> **Pour l'instant, il n'y a rien à faire.** Ces tests n'auront lieu qu'**après** la partie A de SPEC.md : le logiciel sera d'abord entièrement construit et vérifié sur des cartes graphiques simulées. Personne ne te demandera d'essayer sur ton PC quelque chose qui n'est pas prêt.
+> **La partie A de SPEC.md est terminée (18 décembre 2026) : tu peux commencer par la partie 1.** Le logiciel a été entièrement construit et vérifié sur des cartes graphiques simulées, et sa suite de tests passe aussi sous Windows. Personne ne te demandera d'essayer sur ton PC quelque chose qui n'est pas prêt.
 >
 > Et même alors, les tests 1 à 13 **ne modifient aucun réglage** de ta carte. Les 3 derniers font le plus petit changement possible (un seul pas de 15 MHz, ou une fréquence plus *basse*), puis reviennent à l'origine. Dans les limites du pilote, ce genre de réglage n'abîme pas une carte : au pire, un jeu ou le pilote plante, et un redémarrage remet tout à l'origine.
 
@@ -13,7 +13,14 @@ Ces tests confirment ce qui ne peut pas être vérifié sans Windows ni carte gr
 
 ## Préparation (une seule fois)
 
-P1. Décompresse `gpu-tuner.zip` dans `C:\gpu-tuner`.
+P1. Sur la page GitHub du projet : bouton vert **Code** → **Download ZIP**, puis décompresse-le dans `C:\gpu-tuner`. Tu obtiens `C:\gpu-tuner\Gpu-auto-tweak-main` : dans les commandes ci-dessous, remplace `C:\gpu-tuner\gpu-tuner` par ce dossier.
+
+> **Raccourci pour la partie 1 (tests 1 à 5, lecture seule)** : un seul script fait tout et crée un seul fichier à renvoyer, `C:\gpu-tuner-tests\resultats_partie1.txt`. Pas besoin d'administrateur ; il installe `nvidia-ml-py` si Python est là mais pas la bibliothèque. Dans PowerShell :
+> ```powershell
+> cd C:\gpu-tuner\Gpu-auto-tweak-main
+> powershell -ExecutionPolicy Bypass -File outils_pc\partie1_lecture.ps1
+> ```
+> Si Python manque, le script le dit (test 5) : installe-le (P2), puis relance-le.
 
 P2. Ouvre PowerShell **en tant qu'administrateur** (clic droit sur Démarrer → « Terminal (administrateur) »), puis :
 ```powershell
