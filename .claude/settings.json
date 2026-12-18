@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(nvidia-smi)",
+      "Bash(nvidia-smi *)",
+      "Bash(winget *)",
+      "Bash(choco *)",
+      "Bash(scoop *)",
+      "Bash(msiexec *)",
+      "Bash(MSIAfterburner.exe *)",
+      "Bash(FurMark *)",
+      "Bash(memtest_vulkan *)",
+      "Bash(PresentMon *)",
+      "Bash(python3 outils_pc/*)",
+      "Bash(python outils_pc/*)",
+      "Bash(py outils_pc/*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/garde_materiel.py",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

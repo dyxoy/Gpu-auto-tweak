@@ -46,6 +46,36 @@ Avantages concrets : rien de plus à installer, pas de format de fichier deviné
 
 Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; Afterglow l'a vérifié sur une RTX 5090. Cela reste une source secondaire, d'où le §9.4.
 
+### 2.2 Règles de contrôle du matériel (décision du 18 décembre 2026)
+
+**NVIDIA, deux niveaux derrière la même interface `PiloteGPU` :**
+
+1. **NVML (par défaut)**, documentée par NVIDIA : décalage de fréquence GPU et VRAM, plafond de fréquence (`nvmlDeviceSetGpuLockedClocks`), limite de puissance, capteurs. L'undervolting s'obtient en combinant **un décalage positif et un plafond** : la carte atteint la même fréquence à un point plus bas de sa courbe, donc avec moins de tension. Les 3 modes fonctionnent ainsi (§8.1).
+2. **Courbe point par point par les fonctions privées de NVAPI** : facultative, marquée « expérimental », **désactivée par défaut**, activée seulement si la carte et le pilote répondent correctement à une lecture préalable. **Partie B uniquement.** Aucune structure ni aucun identifiant n'est inventé ; ceux qui seront utilisés viennent des sources ci-dessous et seront revérifiés sur le PC :
+
+| Fonction NVAPI | Identifiant | Source |
+|---|---|---|
+| `NvAPI_GPU_GetClockBoostMask` | `0x507B4B59` | Afterglow, `docs/research/driver-apis.md` (MIT), d'après Demion/nvapioc |
+| `NvAPI_GPU_GetVFPCurve` | `0x21537AD4` | idem |
+| `NvAPI_GPU_GetClockBoostTable` / `SetClockBoostTable` | `0x23F1B133` / `0x0733E009` | idem (lecture et écriture vérifiées par Afterglow sur RTX 5090, pilote 616.56) |
+| `NvAPI_GPU_ClientVoltRailsGetStatus` (tension, lecture seule) | `0x465F9BCF` | idem, et LibreHardwareMonitor (MPL-2.0) |
+
+**Règles communes (NVIDIA et AMD) :**
+- **Aucun pilote noyau**, ni fourni ni installé : seulement les bibliothèques livrées avec le pilote de la carte (NVML, NVAPI, ADLX).
+- **Au démarrage, le logiciel interroge ce que la carte et le pilote permettent.** Une fonction absente ou refusée désactive l'option correspondante avec une explication, **sans essai à l'aveugle**.
+- **Bornes** : la plus stricte entre les plages déclarées par la carte et nos propres bornes (§12).
+- **Unités** : les décalages de fréquence n'ont pas forcément la même unité selon l'outil ou le système (par exemple la VRAM, souvent comptée en fréquence « effective » doublée sous Linux, et le delta de la table NVAPI en kHz ou kHz × 2 selon la génération, d'après Afterglow). Le logiciel **mesure** l'unité de la VRAM avant d'en régler la fréquence : petit décalage, relevé de la fréquence mémoire sous charge, rapport calculé ; s'il est incohérent, le réglage de la VRAM est désactivé avec une explication.
+- **Relecture** : chaque valeur est relue après l'écriture. Si elle diffère de la demande, les réglages d'origine sont remis et l'essai est classé **non concluant**. Exception connue : NVML ne permet pas de relire le plafond de fréquence (Afterglow le signale aussi) ; il est vérifié par la fréquence mesurée en charge légère, et l'interface l'indique.
+- **Ne jamais mélanger** le décalage global NVML et la courbe point par point NVAPI dans un même essai : ils partagent la même table dans le pilote (observation d'Afterglow).
+- **Tension** : NVML ne la donne pas. Si elle est indisponible, le rapport le dit et le gain est jugé par les **watts et les performances**. **Une tension estimée n'est jamais affichée comme une mesure.**
+- **Démarrage de Windows** : les réglages NVML disparaissent au redémarrage (sécurité). Une fois le réglage validé, et **seulement si l'utilisateur l'accepte**, une tâche de démarrage le réapplique. Elle **ne le fait pas** après un arrêt anormal ni après une mise à jour du pilote ou un changement de carte : elle demande alors une nouvelle validation. Sur AMD, la même tâche vérifie au démarrage que les réglages ADLX correspondent au profil validé, et remet l'usine dans les mêmes cas.
+- **Afterburner n'est ni nécessaire ni installé.** S'il tourne, ou tout autre outil de réglage, le logiciel demande de le fermer avant de commencer et **ne modifie jamais ses profils**.
+- **Transparence** : l'interface montre en clair les valeurs **d'origine**, **demandées** et **réellement appliquées**, et garde un **journal de chaque écriture**.
+
+**Mode développement et mode publié :**
+- Pendant le développement, le **mode simulé est le mode par défaut**. Le vrai matériel exige l'option `--hardware` **et** une confirmation tapée au clavier. Ce mode est lancé par l'utilisateur, jamais par l'assistant de développement ni par les tests automatiques.
+- Dans la version publiée, l'interface utilise le vrai matériel après un **écran de confirmation clair**, et la simulation devient un **mode démonstration**.
+
 ## 3. Périmètre
 
 ### Dans le périmètre (v1)
@@ -161,25 +191,24 @@ Principes communs :
 - Un essai « non concluant » est refait au plus 2 fois ; au-delà, la recherche se met en pause avec une explication.
 - Les pas sont lus dans le pilote quand il les déclare (pas de fréquence NVIDIA : 15 MHz ; pas ADLX `step`) ; sinon, valeurs par défaut ci-dessous.
 
-### 8.1 NVIDIA — courbe tension/fréquence
+### 8.1 NVIDIA — décalage + plafond par NVML
 
-Données lues au départ : courbe d'origine C0(V) (lecture NVAPI en lecture seule ; à défaut, reconstruite à partir des fréquences et tensions mesurées), plages de décalage GPU/VRAM et de puissance (NVML), fréquence et tension effectives médianes sous charge de référence (Vref, Fref).
+Notations : **Δ** = décalage de fréquence GPU (toute la courbe monte de Δ) ; **F** = plafond de fréquence ; **M** = décalage VRAM ; **Fref** = fréquence effective médiane sous la charge de score de référence (mesurée). Avec un plafond F et un décalage Δ > 0, la carte atteint F au point de courbe où C0(V) = F − Δ, donc à une tension plus basse que sans décalage. La courbe C0 n'a pas besoin d'être lue : la recherche se fait sur Δ et F, et la stabilité est jugée par les tests.
 
-**Mode 1.**
-1. GPU : décalage Δ de 0 vers la borne max, par pas de **+75 MHz** (5 pas de 15 MHz). Au premier échec, dichotomie jusqu'à **15 MHz** de précision.
-2. VRAM : décalage par pas de **+250 MHz**, puis dichotomie à **50 MHz**. À chaque pas, contrôle de régression (§10.2, critère VRAM).
-3. Validation ensemble, marges (§8.3), validation longue.
+**Mode 1 (overclocking seul)** : pas de plafond, tension d'origine.
+1. Δ de 0 vers la borne max : pas de **+75 MHz**, puis dichotomie à **15 MHz**.
+2. VRAM (après mesure de l'unité, §2.2) : pas de **+250 MHz**, puis dichotomie à **50 MHz**, avec contrôle de régression du score (§10.2).
+3. Validation ensemble, marges, validation longue.
 
-**Mode 2.**
-1. Tensions candidates : Vref − 50, − 100, − 150 mV (sans descendre sous le premier point actif de la courbe), arrondies au point de courbe le plus proche.
-2. Pour chaque V : point de départ F = C0(V), puis montée par **+60 MHz** et dichotomie à **15 MHz**. Application : plafond = F, décalage = F − C0(V).
-3. Le candidat retenu est celui du §7. Si la tension la plus basse donne le meilleur résultat, un candidat à − 25 mV de plus est testé.
-4. VRAM facultative comme en mode 1.
+**Mode 2 (overclocking + undervolting)** :
+1. Décalages candidats Δ = 60, 120, 180 MHz (dans la plage du pilote).
+2. Pour chaque Δ : plafond F le plus haut stable, entre Fref et **Fref + Δ − 45 MHz** (cette borne garantit qu'après la marge de 30 MHz la carte tourne toujours à une tension plus basse que l'origine). Départ à Fref, montée par **+60 MHz**, dichotomie à **15 MHz** ; si Fref est déjà instable, descente par **−60 MHz**.
+3. Candidat retenu : score ≥ référence − T et **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score. VRAM facultative.
 
-**Mode 3.**
-1. F* : départ à Fref × (1 − perte), vérifié par le score ; ajusté par pas de 15 MHz jusqu'au plus bas qui respecte la perte max.
-2. Tension : départ au point où C0(V) ≥ F*, puis baisse par pas de **25 mV**, puis de **un point de courbe** (6 à 12,5 mV selon la carte), en gardant le plafond F*.
-3. Arrêt au premier échec, retour au dernier stable.
+**Mode 3 (undervolting seul)** :
+1. Plafond F* : départ à Fref, descente par **15 MHz** tant que le score reste ≥ référence × (1 − perte) + T.
+2. À plafond F* fixe, Δ de 0 vers le haut : pas de **+60 MHz**, puis dichotomie à **15 MHz** ; chaque pas abaisse la tension au plafond.
+3. Arrêt au premier échec, retour au dernier stable. Contrôle final de la perte de performance ; si elle dépasse la limite, F* remonte d'un pas et le réglage est revalidé.
 
 ### 8.2 AMD — fréquence max et tension globale (ADLX)
 
@@ -199,9 +228,9 @@ Données lues : `GetGPUMaxFrequencyRange`, `GetGPUVoltageRange`, `GetMaxVRAMFreq
 
 | Paramètre | NVIDIA | AMD |
 |---|---|---|
-| Fréquence GPU | − 30 MHz (2 pas) | − 20 MHz |
+| Fréquence GPU (mode 1) | décalage Δ − 30 MHz (2 pas) | − 20 MHz |
 | VRAM | − 100 MHz | − 20 MHz |
-| Tension (modes 2 et 3) | + 1 point de courbe (≈ + 12,5 mV) | + 10 mV (vers l'origine) |
+| Tension (modes 2 et 3) | décalage Δ − 30 MHz au même plafond (la carte reprend un peu de tension) | + 10 mV (vers l'origine) |
 
 Durée de la validation longue : rapide **20 min**, normale **60 min**, approfondie **180 min**, répartis entre toutes les charges disponibles (§9.2). En cas d'échec : recul d'un pas fin supplémentaire et nouvelle validation, au plus 3 fois ; ensuite, retour au dernier réglage validé ou à l'origine, avec explication.
 
@@ -226,10 +255,10 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 7. **Enregistrement** : profil gpu-tuner (fichier lisible, exportable). Les réglages NVML s'effacent au redémarrage : s'il l'accepte, une petite tâche « à l'ouverture de session » les réapplique (après vérification que le pilote et la carte n'ont pas changé ; sinon elle s'abstient et prévient). Sur AMD, le réglage est enregistré par ADLX comme dans Adrenalin ; rapport avant/après.
 8. **Validation guidée facultative** : le logiciel indique quoi lancer (OCCT gratuit, 3DMark gratuit, Wukong si la navigation automatique est interdite, ou un jeu de l'utilisateur), surveille la carte, les plantages et les réinitialisations du pilote, puis demande le résultat.
 
-### 9.1 Référence et comparaisons à température proche
+### 9.1 Référence et température
 
-- Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max).
-- Une mesure de score n'est comparée qu'à une mesure prise à **± 3 °C** de température GPU moyenne. Sinon : préchauffage ou refroidissement, puis mesure refaite (non concluant).
+- Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max), avant la référence et avant chaque série de mesures de score.
+- **Correction du 18 décembre** : l'ancienne règle « comparer seulement à ± 3 °C de la référence » est impossible en undervolting, puisque le but est justement de chauffer moins. Règle retenue : une série de mesures n'est valable que si la température **reste stable pendant la série** (écart ≤ 3 °C entre le début et la fin) ; sinon, préchauffage et série refaite (non concluant). Option écartée : forcer les ventilateurs pour égaliser les températures (hors périmètre, on ne touche pas aux ventilateurs).
 
 ### 9.2 Charges utilisées
 
@@ -252,13 +281,14 @@ Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de
 
 ### 9.4 Ce qui reste à confirmer sur un vrai PC (NVIDIA)
 
-NVML est officielle et documentée, mais trois comportements doivent être vus sur une vraie carte avant la première version (ils ne changent pas l'architecture) :
+NVML est officielle et documentée, mais ces comportements doivent être vus sur une vraie carte avant la première version (ils ne changent pas l'architecture) :
 
 | Point | Si oui | Si non |
 |---|---|---|
-| Décalage et plafond appliqués puis relus | Fonctionnement normal | NVIDIA marqué « non pris en charge » sur cette carte, explication, rien n'est modifié |
-| Réglages effacés au redémarrage | La récupération après plantage n'a rien à faire de plus | La tâche de récupération remet explicitement 0 au démarrage (déjà prévu, §12.6) |
-| Tension lisible (NVAPI, lecture seule) | Tension mesurée dans le rapport | Tension « estimée » à partir de la courbe |
+| Décalage appliqué puis relu, plafond appliqué (vérifié par la fréquence) | Fonctionnement normal | Option désactivée sur cette carte, explication, rien n'est modifié |
+| Réglages effacés au redémarrage | La récupération après plantage n'a rien à faire de plus | La tâche de récupération remet explicitement l'origine au démarrage (déjà prévu, §12.6) |
+| Unité du décalage VRAM | Calibration automatique confirmée | Réglage VRAM désactivé avec explication |
+| Tension lisible (NVAPI, lecture seule, partie B) | Tension mesurée dans le rapport | « Tension non disponible » dans le rapport ; gain jugé par les watts et les performances |
 
 ## 10. Critères stable / instable / non concluant
 
@@ -276,6 +306,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 | Erreur matérielle | `WHEA-Logger` 17, 18, 19, 47 (marquée « peut venir d'autre chose que le GPU » dans le rapport) |
 | Redémarrage inattendu | Essai en cours dans le journal au démarrage, `Kernel-Power` 41 |
 | Réglages revenus à l'origine | Relecture ≠ réglage demandé ET un des événements ci-dessus (sinon : non concluant, réapplication, puis instable si ça se répète) |
+| Relecture juste après l'écriture ≠ demande | Pas instable : **non concluant**, origine remise immédiatement (§2.2) |
 | VRAM | memtest_vulkan : une ligne « Error found » ou le bit `0x02` dans le code de sortie |
 | VRAM, correction silencieuse | Score moyen < score du dernier pas VRAM stable − T |
 | Score anormalement bas | Score < score attendu − max(5 %, 3 × T) |
@@ -285,7 +316,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 | Cas | Seuil |
 |---|---|
-| Point visé non atteint (NVIDIA) | Pendant la phase stable du benchmark de score : fréquence médiane < cible − 15 MHz, ou moins de 70 % des mesures à ± 30 MHz de la cible, ou tension médiane > cible + 12,5 mV |
+| Point visé non atteint (NVIDIA) | En charge légère (non bridée par la puissance) : fréquence médiane < fréquence visée − 15 MHz (fréquence visée = plafond F, ou fréquence maximale d'origine + Δ sans plafond) |
 | Point visé non atteint (AMD) | Fréquence effective ≥ 95 % de la fréquence max demandée pendant moins de 20 % du temps des charges légères et moyennes |
 | Limite de puissance ou de température | Plus de 25 % des mesures bridées en charge de score → mesure non concluante pour le point. FurMark sert alors seulement à la chaleur, à la puissance et aux artefacts. |
 | Température hors fenêtre | > ± 3 °C de la référence |
@@ -361,7 +392,9 @@ gpu_tuner/
   noyau/          moteur, état de la recherche, journal d'essais, estimation de durée
   strategies/     nvidia.py, amd.py (algorithmes du §8)
   securite/       garde.py (seul point d'écriture), bornes.py, surveillant.py, recuperation.py
-  materiel/       interface PiloteGPU ; nvidia_nvml.py (+ lecture NVAPI), amd_adlx.py, simule.py
+  materiel/       interface PiloteGPU ; nvidia_nvml.py et amd_adlx.py (adaptateurs écrits pour une API au format du
+                  fabricant : la vraie bibliothèque en partie B, une imitation en partie A) ; simulation/ (cartes
+                  simulées, imitations de NVML et ADLX avec les mêmes noms de fonctions)
   outils/         interface OutilDeTest ; furmark.py, cinebench.py, blender.py, memtest_vulkan.py,
                   presentmon.py, wukong.py, ffxiv.py, creneaux.py, guide.py, simules.py
   analyse/        criteres.py (§10), statistiques.py, lecteurs de sorties (console, JSON, CSV, journal)
@@ -394,7 +427,8 @@ gpu-tuner diagnostic [--json]
 gpu-tuner outils {liste,installer,verifier}
 gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
                      [--temp-max-gpu 83] [--perte-max 2] [--autoriser-puissance +N%]
-                     [--outils ...] [--vram] [--simulation {nvidia,amd}]
+                     [--outils ...] [--vram] [--simulation {nvidia,amd,...}]
+                     (le vrai matériel exige --hardware et une confirmation tapée ; mode simulé par défaut)
 gpu-tuner pause | reprendre | restaurer
 gpu-tuner validation-guidee
 gpu-tuner rapport [--anonyme] [--sortie fichier.html]
@@ -430,6 +464,8 @@ Chaque étape se termine par un commit et, pour les étapes importantes, par l'e
 
 ### Partie A — faisable sans PC (serveur Linux, GPU simulés)
 
+GPU simulés, module de sécurité, journal des essais, moteur de recherche, interface, rapport, installateur testé avec de faux téléchargements, couche IA testée avec un faux modèle. Pour les outils réels : seulement l'interface commune et une version simulée, **sans inventer ni format de fichier ni option de ligne de commande**.
+
 | # | Étape | Commande qui prouve qu'elle est terminée |
 |---|---|---|
 | A0 | Squelette : `pyproject.toml`, ruff, pytest, CI Linux, fichiers du dépôt | `python -m pytest -q && ruff check . && python scripts/verifier_depot.py` |
@@ -450,7 +486,7 @@ Chaque étape se termine par un commit et, pour les étapes importantes, par l'e
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
 
-La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée** sur les GPU simulés. Les tests sur le PC se font alors dans l'ordre de TESTS_PC.md : lecture seule d'abord, puis un seul pas minime et réversible.
+La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée** sur les GPU simulés. Elle comprend : adaptateurs réels (NVML, puis NVAPI en option, ADLX, outils de test), analyseurs de résultats testés sur de vrais fichiers de sortie, installateur réel et branchement de la couche IA sur un vrai modèle local. **Si un résultat de TESTS_PC.md contredit SPEC.md, le travail s'arrête et une correction est proposée avant de coder.** À la fin : README en français et TEST_MATERIEL.md (procédure progressive du premier essai réel, NVIDIA et AMD). Les tests sur le PC se font alors dans l'ordre de TESTS_PC.md : lecture seule d'abord, puis un seul pas minime et réversible.
 
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
