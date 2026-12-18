@@ -1,0 +1,227 @@
+"""Installation des outils externes (SPEC.md §11.3).
+
+Règles :
+- téléchargement uniquement chez l'éditeur (winget si le paquet pointe chez l'éditeur, sinon URL officielle) ;
+- chaque fichier est vérifié AVANT exécution : SHA-256 attendue, et signature de l'éditeur quand elle existe ;
+  en cas d'écart le fichier est supprimé et l'installation de cet outil s'arrête avec un message clair ;
+- un outil déjà présent est réutilisé ; une version différente est signalée, jamais remplacée sans accord ;
+- Steam : on ouvre la page d'installation officielle dans Steam, jamais d'identifiants demandés ;
+- sans Internet ou sans winget : lien officiel + possibilité de choisir un fichier déjà téléchargé ;
+- la désinstallation ne propose de retirer que les outils installés par gpu-tuner.
+
+Les accès au réseau, à winget, aux signatures et l'exécution des installateurs passent par des
+interfaces : en partie A elles sont imitées (« faux téléchargements ») ; les versions Windows réelles
+sont écrites en partie B.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+from typing import Protocol
+
+from .manifeste import OutilExterne
+
+
+class HorsLigne(Exception):
+    pass
+
+
+class ErreurTelechargement(Exception):
+    pass
+
+
+class Telechargeur(Protocol):
+    def telecharger(self, url: str, destination: Path) -> None: ...
+
+
+class Winget(Protocol):
+    def disponible(self) -> bool: ...
+    def telecharger(self, identifiant: str, version: str, dossier: Path) -> Path: ...
+
+
+class Signatures(Protocol):
+    def signataire(self, fichier: Path) -> str | None:
+        """Nom du signataire si la signature est valide, sinon None."""
+
+
+class Executeur(Protocol):
+    def installer(self, fichier: Path, options: list[str]) -> int: ...
+    def ouvrir(self, adresse: str) -> None: ...
+    def desinstaller(self, outil_id: str) -> int: ...
+
+
+class Detecteur(Protocol):
+    def version_installee(self, outil: OutilExterne) -> str | None: ...
+
+
+class Etat(StrEnum):
+    INSTALLE = "installé"
+    REUTILISE = "déjà présent, réutilisé"
+    VERSION_DIFFERENTE = "déjà présent dans une autre version (signalé, non remplacé)"
+    REFUSE = "refusé (vérification échouée)"
+    MANUEL = "à télécharger à la main"
+    ACTION_STEAM = "installation à terminer dans Steam"
+    IGNORE = "non choisi"
+    ECHEC = "échec de l'installation"
+
+
+@dataclass
+class Ligne:
+    outil: OutilExterne
+    etat: Etat
+    message: str = ""
+
+
+@dataclass
+class RapportInstallation:
+    lignes: list[Ligne] = field(default_factory=list)
+
+    def par_id(self, i: str) -> Ligne:
+        return next(x for x in self.lignes if x.outil.id == i)
+
+    def tests_impossibles(self) -> list[str]:
+        """Types de charge qu'aucun outil disponible ne couvre."""
+        ok = {Etat.INSTALLE, Etat.REUTILISE, Etat.VERSION_DIFFERENTE}
+        couverts = {c for x in self.lignes if x.etat in ok for c in x.outil.requis_pour}
+        tous = {c for x in self.lignes for c in x.outil.requis_pour}
+        return sorted(tous - couverts)
+
+
+def sha256(fichier: Path) -> str:
+    h = hashlib.sha256()
+    with open(fichier, "rb") as f:
+        for bloc in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloc)
+    return h.hexdigest().upper()
+
+
+class GestionnaireOutils:
+    def __init__(self, outils: list[OutilExterne], telechargeur: Telechargeur, winget: Winget,
+                 signatures: Signatures, executeur: Executeur, detecteur: Detecteur, dossier: Path) -> None:
+        self.outils = outils
+        self.t, self.w, self.sig, self.ex, self.det = telechargeur, winget, signatures, executeur, detecteur
+        self.dossier = dossier
+        self.dossier.mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------------------------ écran de choix
+    def ecran(self) -> list[dict[str, object]]:
+        """Ce qu'affiche l'écran des outils : rôle, éditeur, source, taille, licence, case à cocher."""
+        return [{"id": o.id, "nom": o.nom, "role": o.role, "editeur": o.editeur, "source": o.lien_officiel,
+                 "taille_octets": o.taille_octets or None, "licence": o.licence, "url_licence": o.url_licence,
+                 "facultatif": o.facultatif, "coche": True, "present": self.det.version_installee(o)}
+                for o in self.outils]
+
+    # ------------------------------------------------------------------ installation
+    def installer(self, choisis: set[str], accord: bool, remplacer: set[str] | None = None) -> RapportInstallation:
+        rapport = RapportInstallation()
+        for o in self.outils:
+            if not accord or (o.id not in choisis and o.facultatif):
+                rapport.lignes.append(Ligne(o, Etat.IGNORE))
+                continue
+            rapport.lignes.append(self._installer_un(o, (remplacer or set())))
+        return rapport
+
+    def _installer_un(self, o: OutilExterne, remplacer: set[str]) -> Ligne:
+        present = self.det.version_installee(o)
+        if present is not None:
+            if present == o.version:
+                return Ligne(o, Etat.REUTILISE, f"{o.nom} {present} est déjà installé : il est réutilisé.")
+            if o.id not in remplacer:
+                return Ligne(o, Etat.VERSION_DIFFERENTE,
+                             f"{o.nom} {present} est installé ; la version testée est {o.version}. "
+                             "Il n'est pas remplacé sans votre accord.")
+        if o.type_source == "steam":
+            self.ex.ouvrir(f"steam://install/{o.valeur_source}")
+            return Ligne(o, Etat.ACTION_STEAM, "La page d'installation officielle s'ouvre dans Steam : Steam "
+                         "télécharge et vérifie les fichiers. gpu-tuner ne demande jamais vos identifiants Steam.")
+        if o.type_source == "page":
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "téléchargement depuis la page officielle"))
+        if not o.sha256:
+            return Ligne(o, Etat.MANUEL, self._message_manuel(
+                o, "l'empreinte de la version testée n'a pas encore été relevée"))
+        try:
+            fichier = self._telecharger(o)
+        except HorsLigne:
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "pas de connexion à Internet"))
+        except ErreurTelechargement as e:
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, f"le téléchargement a échoué ({e})"))
+        return self._verifier_et_installer(o, fichier)
+
+    def _telecharger(self, o: OutilExterne) -> Path:
+        tmp = Path(tempfile.mkdtemp(dir=self.dossier))
+        if o.type_source == "winget":
+            if self.w.disponible():
+                return self.w.telecharger(o.valeur_source, o.version, tmp)
+            if not o.url_editeur:
+                raise ErreurTelechargement("winget est absent et aucune adresse de l'éditeur n'est connue")
+            url = o.url_editeur  # même fichier, directement chez l'éditeur
+        else:
+            url = o.valeur_source
+        destination = tmp / Path(url.split("?")[0]).name
+        self.t.telecharger(url, destination)
+        return destination
+
+    def _verifier_et_installer(self, o: OutilExterne, fichier: Path) -> Ligne:
+        obtenue = sha256(fichier)
+        if obtenue != o.sha256.upper():
+            fichier.unlink(missing_ok=True)
+            return Ligne(o, Etat.REFUSE, f"L'empreinte du fichier de {o.nom} ne correspond pas à la version testée "
+                         f"(attendue {o.sha256[:12]}…, obtenue {obtenue[:12]}…). Le fichier a été supprimé et "
+                         "rien n'a été installé.")
+        if o.signataire:
+            s = self.sig.signataire(fichier)
+            if s is None or o.signataire.lower() not in s.lower():
+                fichier.unlink(missing_ok=True)
+                return Ligne(o, Etat.REFUSE, f"La signature numérique de {o.nom} n'est pas celle de {o.signataire} "
+                             f"({s or 'absente ou invalide'}). Le fichier a été supprimé et rien n'a été installé.")
+        code = self.ex.installer(fichier, o.options_silencieuses)
+        if code != 0:
+            return Ligne(o, Etat.ECHEC, f"L'installateur de {o.nom} a renvoyé le code {code}.")
+        self._noter_installe(o)
+        return Ligne(o, Etat.INSTALLE, f"{o.nom} {o.version} installé et vérifié.")
+
+    def installer_fichier_local(self, outil_id: str, fichier: Path) -> Ligne:
+        """Sans Internet : l'utilisateur choisit un fichier déjà téléchargé, vérifié de la même façon."""
+        o = next(x for x in self.outils if x.id == outil_id)
+        if not o.sha256:
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "empreinte de référence pas encore relevée"))
+        copie = Path(tempfile.mkdtemp(dir=self.dossier)) / fichier.name
+        copie.write_bytes(fichier.read_bytes())
+        return self._verifier_et_installer(o, copie)
+
+    def _message_manuel(self, o: OutilExterne, raison: str) -> str:
+        return (f"{o.nom} : {raison}. Lien officiel : {o.lien_officiel} — vous pouvez aussi choisir un fichier "
+                "déjà téléchargé, puis reprendre l'installation.")
+
+    # ------------------------------------------------------------------ registre et désinstallation
+    def _registre(self) -> Path:
+        return self.dossier / "installes.json"
+
+    def installes_par_nous(self) -> list[str]:
+        r = self._registre()
+        return json.loads(r.read_text(encoding="utf-8")) if r.exists() else []
+
+    def _noter_installe(self, o: OutilExterne) -> None:
+        ids = self.installes_par_nous()
+        if o.id not in ids:
+            ids.append(o.id)
+        self._registre().write_text(json.dumps(ids), encoding="utf-8")
+
+    def desinstallables(self) -> list[OutilExterne]:
+        """Seuls les outils installés par gpu-tuner sont proposés à la désinstallation."""
+        ids = set(self.installes_par_nous())
+        return [o for o in self.outils if o.id in ids]
+
+    def desinstaller(self, garder: set[str]) -> list[str]:
+        retires = []
+        for o in self.desinstallables():
+            if o.id not in garder and self.ex.desinstaller(o.id) == 0:
+                retires.append(o.id)
+        restants = [i for i in self.installes_par_nous() if i not in retires]
+        self._registre().write_text(json.dumps(restants), encoding="utf-8")
+        return retires

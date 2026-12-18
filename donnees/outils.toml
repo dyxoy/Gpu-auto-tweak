@@ -1,0 +1,133 @@
+# Versions testées des outils externes (SPEC.md §11.2). Fichier UNIQUE : une version plus récente
+# n'est proposée qu'après mise à jour de ce fichier dans une nouvelle version de gpu-tuner.
+#
+# sha256 vide = empreinte pas encore relevée sur un vrai PC (TESTS_PC.md, tests 6 et 7) :
+# l'installation automatique de cet outil est alors refusée, seul le lien officiel est proposé.
+# Les empreintes déjà présentes viennent des manifestes winget officiels (microsoft/winget-pkgs) ;
+# elles seront confirmées sur le PC (« à tester sur le PC »).
+
+[[outil]]
+id = "furmark2"
+nom = "FurMark 2"
+role = "Charge lourde et constante, chaleur, puissance, artefacts"
+editeur = "Geeks3D"
+licence = "Propriétaire, gratuit"
+url_licence = "https://geeks3d.com/furmark/"
+facultatif = false
+requis_pour = ["lourde", "legere", "creneaux"]
+version = "2.10.2.0"
+source = "winget:Geeks3D.FurMark.2"
+url_editeur = "https://geeks3d.com/downloads/2025/fm2/2_10_dbc69dd0a08da5ff09169a4fc759ddaa/FurMark_2.10.2_Win64_Setup.exe"
+domaines_editeur = ["geeks3d.com", "gpumagick.com"]
+sha256 = "88C07E0C674676BB486D3D46D73605925983B3AFA8F292A2D9707AD919A3EA9B"
+signataire = ""
+taille_octets = 0
+options_silencieuses = ["/VERYSILENT", "/NORESTART"]
+
+[[outil]]
+id = "presentmon"
+nom = "PresentMon (console)"
+role = "Images par seconde et régularité"
+editeur = "Intel"
+licence = "MIT"
+url_licence = "https://github.com/GameTechDev/PresentMon/blob/main/LICENSE.txt"
+facultatif = false
+requis_pour = ["jeu"]
+version = "2.6.1.0"
+source = "winget:Intel.PresentMon.Console"
+url_editeur = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe"
+domaines_editeur = ["github.com"]
+sha256 = "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A"
+signataire = ""
+taille_octets = 0
+options_silencieuses = []
+
+[[outil]]
+id = "cinebench2026"
+nom = "Cinebench 2026"
+role = "Score GPU (moteur de rendu Redshift)"
+editeur = "Maxon"
+licence = "EULA Maxon, gratuit (licence acceptée par l'utilisateur au premier lancement)"
+url_licence = "https://www.maxon.net/legal/eula/"
+facultatif = false
+requis_pour = ["score"]
+version = "2026"
+source = "url:https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip"
+url_editeur = ""
+domaines_editeur = ["maxon.net"]
+sha256 = ""
+signataire = "Maxon"
+taille_octets = 0
+options_silencieuses = []
+
+[[outil]]
+id = "blender_benchmark"
+nom = "Blender Benchmark (ligne de commande)"
+role = "Deuxième score GPU, ray tracing (OptiX, CUDA, HIP)"
+editeur = "Blender Foundation"
+licence = "GPL (Blender) ; licence des scènes à confirmer"
+url_licence = "https://opendata.blender.org/"
+facultatif = false
+requis_pour = ["score"]
+version = "3.1.0"
+source = "url:https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.1.0-windows.zip"
+url_editeur = ""
+domaines_editeur = ["blender.org"]
+sha256 = ""
+signataire = ""
+taille_octets = 0
+options_silencieuses = []
+
+[[outil]]
+id = "memtest_vulkan"
+nom = "memtest_vulkan"
+role = "Erreurs de mémoire vidéo"
+editeur = "GpuZelenograd"
+licence = "zlib"
+url_licence = "https://github.com/GpuZelenograd/memtest_vulkan/blob/main/LICENSE"
+facultatif = false
+requis_pour = ["vram"]
+version = "0.5.0"
+source = "page:https://github.com/GpuZelenograd/memtest_vulkan/releases"
+url_editeur = ""
+domaines_editeur = ["github.com"]
+sha256 = ""
+signataire = ""
+taille_octets = 0
+options_silencieuses = []
+
+[[outil]]
+id = "wukong_benchmark"
+nom = "Black Myth: Wukong Benchmark Tool"
+role = "Charge de jeu avec ray tracing"
+editeur = "Game Science (via Steam)"
+licence = "Accord de souscription Steam + EULA du jeu"
+url_licence = "https://store.steampowered.com/app/3132990"
+facultatif = true
+requis_pour = ["jeu"]
+version = "steam"
+source = "steam:3132990"
+url_editeur = ""
+domaines_editeur = ["steampowered.com"]
+sha256 = ""
+signataire = ""
+taille_octets = 0
+options_silencieuses = []
+
+[[outil]]
+id = "ffxiv_benchmark"
+nom = "Final Fantasy XIV Evercold / Dawntrail Benchmark"
+role = "Charge de jeu modérée, fréquences hautes"
+editeur = "Square Enix"
+licence = "Accord de licence Square Enix (accepté sur le site officiel)"
+url_licence = "https://na.finalfantasyxiv.com/benchmark/"
+facultatif = true
+requis_pour = ["jeu", "legere"]
+version = "evercold"
+source = "page:https://na.finalfantasyxiv.com/benchmark/"
+url_editeur = ""
+domaines_editeur = ["finalfantasyxiv.com"]
+sha256 = ""
+signataire = ""
+taille_octets = 0
+options_silencieuses = []
