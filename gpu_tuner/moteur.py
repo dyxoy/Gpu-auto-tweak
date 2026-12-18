@@ -626,6 +626,9 @@ class Session:
         except ArretRecherche as e:
             res.statut, res.motif = "arret", e.motif
             self._terminer(e.motif, ARRET_SECURITE)
+        except Exception as e:  # noqa: BLE001 - erreur imprévue : l'origine est remise quoi qu'il arrive
+            res.statut, res.motif = "arret", f"Erreur interne imprévue ({type(e).__name__} : {e}) : réglages d'origine remis."
+            self._terminer(res.motif, ARRET_SECURITE)
         res.historique = list(self.historique)
         res.avertissements = list(self.avertissements)
         return res

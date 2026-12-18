@@ -24,6 +24,7 @@ def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Option
                              observateur: Callable[[str, Any], None] | None = None,
                              configurer_systeme: Callable[[SystemeSimule], None] | None = None,
                              battement: Callable[[], None] | None = None,
+                             sur_session: Callable[[Session], None] | None = None,
                              max_redemarrages: int = 20) -> tuple[ResultatRecherche, Session]:
     dossier.mkdir(parents=True, exist_ok=True)
     session = None
@@ -34,6 +35,8 @@ def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Option
         session = Session(pilote_pour(carte), banc_simule(carte), systeme,
                           Journal(dossier / "essais.jsonl", synchroniser=synchroniser), options,
                           conseiller=conseiller, observateur=observateur, battement=battement, dossier=dossier)
+        if sur_session:
+            sur_session(session)
         try:
             return session.rechercher(), session
         except RedemarrageSimule:

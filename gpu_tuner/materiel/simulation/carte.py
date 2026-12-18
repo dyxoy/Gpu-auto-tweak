@@ -31,7 +31,7 @@ CHARGES = {"lourde": 1.0, "score": 0.97, "jeu": 0.8, "legere": 0.45, "creneaux":
 CHARGES_POINT_HAUT = ("legere", "creneaux", "jeu")
 
 
-class RedemarrageSimule(Exception):
+class RedemarrageSimule(BaseException):  # comme un arrêt du processus : rien ne l'intercepte
     """Le PC simulé a redémarré : le programme en cours « meurt »."""
 
 
