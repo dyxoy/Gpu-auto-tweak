@@ -1,4 +1,6 @@
 # Publication d'une version Windows. À TESTER : ce workflow n'a jamais tourné (écrit en partie A).
+# Étiquette « vX.Y.Z-demoN » : pré-version de DÉMONSTRATION (cartes simulées, édition de développement,
+# bandeau « mode démonstration ») ; étiquette « vX.Y.Z » : version publiée (partie B terminée seulement).
 name: publication
 
 on:
@@ -11,6 +13,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      DEMO: ${{ contains(github.ref_name, '-demo') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,21 +27,39 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
       - name: Édition publiée
+        if: env.DEMO != 'true'
         shell: pwsh
         run: (Get-Content gpu_tuner/__init__.py) -replace 'EDITION_PUBLIEE = False', 'EDITION_PUBLIEE = True' | Set-Content gpu_tuner/__init__.py
       - name: Compilation (PyInstaller, mode dossier)
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
+      - name: Inno Setup présent ?
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" installateur/gpu-tuner.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Empreintes SHA-256
         shell: pwsh
         run: |
           Get-ChildItem sortie/*.exe | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content sortie/SHA256SUMS.txt
+      - name: Publication (démonstration)
+        if: env.DEMO == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "${{ github.ref_name }}" sortie/*.exe sortie/SHA256SUMS.txt --prerelease
+          --title "gpu-tuner ${{ github.ref_name }} — DÉMONSTRATION (cartes simulées)"
+          --notes "PRÉ-VERSION DE DÉMONSTRATION. Elle ne règle PAS votre carte graphique : tout se passe sur des
+          cartes graphiques simulées (bandeau « mode démonstration »). Les vrais réglages et les vrais
+          benchmarks arrivent après les tests sur PC (partie B). Version non signée : Windows SmartScreen peut
+          avertir ; vérifiez l'empreinte avec Get-FileHash et SHA256SUMS.txt."
       - name: Publication
+        if: env.DEMO != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
