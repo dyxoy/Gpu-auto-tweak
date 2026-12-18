@@ -28,6 +28,18 @@ jobs:
         run: python scripts/verifier_ecritures.py
       - name: Fichiers du dépôt
         run: python scripts/verifier_depot.py --ci
+      - name: Scripts PowerShell du PC (syntaxe seulement, rien n'est exécuté)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $erreurs = 0
+          Get-ChildItem -Recurse -Filter *.ps1 -Path outils_pc | ForEach-Object {
+            $err = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$err) | Out-Null
+            if ($err) { $err | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" }; $erreurs++ }
+            else { Write-Host "OK : $($_.Name)" }
+          }
+          exit $erreurs
       - name: Tests (GPU simulés, dont 100 cartes par marque et par mode)
         env:
           QT_QPA_PLATFORM: offscreen
