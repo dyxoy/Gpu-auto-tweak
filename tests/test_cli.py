@@ -1,6 +1,7 @@
 """Interface en ligne de commande : explications, mode matériel protégé, rapport, arrêt brutal réel."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -109,3 +110,14 @@ def test_kill_9_pendant_la_recherche(tmp_path):
     if en_cours is not None:
         assert any(x["essai"] == en_cours["essai"] and x["verdict"] == "instable" for x in apres.du_type("recuperation"))
     assert CarteSimulee.charger(tmp_path / "etat_carte.json").reglage == origine
+
+
+def test_sortie_redirigee_en_cp1252(tmp_path):
+    """Windows : une sortie redirigée est en cp1252 ; un « → » arrêtait la recherche (UnicodeEncodeError)."""
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    r = subprocess.run([sys.executable, "-m", "gpu_tuner", "--dossier", str(tmp_path), "rechercher", "--simulation",
+                        "nvidia", "--mode", "oc", "--duree", "rapide", "--sans-surveillant"], cwd=RACINE, env=env,
+                       capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
+    texte = r.stdout.decode("utf-8", errors="replace")
+    assert r.returncode == 0 and "UnicodeEncodeError" not in texte, texte[-2000:]
+    assert "→" in texte  # le détail des essais est bien affiché
