@@ -11,7 +11,7 @@
 AppName=gpu-tuner
 AppVersion={#Version}
 AppPublisher=Contributeurs de gpu-tuner
-AppPublisherURL=https://github.com/dyxoy/gpu-tuner
+AppPublisherURL=https://github.com/dyxoy/Gpu-auto-tweak
 DefaultDirName={autopf}\gpu-tuner
 DefaultGroupName=gpu-tuner
 LicenseFile=..\LICENSE
