@@ -265,7 +265,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--delai", type=float, default=config.SURVEILLANT_DELAI_S)
     p.add_argument("--temp-max", type=float, default=config.Temperatures().gpu + config.SURVEILLANT_MARGE_TEMP)
     a = p.parse_args(argv)
-    print(surveiller(Path(a.dossier), a.pid, a.delai, temp_max=a.temp_max), flush=True)
+    resultat = surveiller(Path(a.dossier), a.pid, a.delai, temp_max=a.temp_max)
+    try:  # sortie absente (exécutable sans console) ou encodage limité : le surveillant ne doit pas planter
+        reconfigurer = getattr(sys.stdout, "reconfigure", None)
+        if reconfigurer is not None:
+            reconfigurer(encoding="utf-8", errors="replace")
+        print(resultat, flush=True)
+    except (OSError, ValueError, AttributeError):
+        pass
     return 0
 
 

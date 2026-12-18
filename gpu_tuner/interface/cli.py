@@ -343,7 +343,20 @@ def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     return 0
 
 
+def sortie_utf8() -> None:
+    """Sous Windows, une sortie redirigée (fichier, tâche planifiée, tube) est encodée en cp1252 : un « → »
+    ou un « ≥ » y lève UnicodeEncodeError et arrêtait la recherche. UTF-8, et remplacement en dernier recours."""
+    for flux in (sys.stdout, sys.stderr):
+        reconfigurer = getattr(flux, "reconfigure", None)
+        if reconfigurer is not None:
+            try:
+                reconfigurer(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None, entree=input) -> int:
+    sortie_utf8()
     a = analyser(argv)
     dossier = a.dossier or dossier_defaut()
     dossier.mkdir(parents=True, exist_ok=True)

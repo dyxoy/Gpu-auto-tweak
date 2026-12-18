@@ -42,7 +42,7 @@ def reglage_actif(garde: Garde, marque: str) -> Reglage:
 def lancer_surveillant(dossier: Path, pid: int, delai: float) -> subprocess.Popen:
     return subprocess.Popen([sys.executable, "-m", "gpu_tuner.securite.surveillant", "--dossier", str(dossier),
                              "--pid", str(pid), "--delai", str(delai)], cwd=RACINE,
-                            stdout=subprocess.PIPE, text=True)
+                            stdout=subprocess.PIPE, encoding="utf-8")  # le surveillant écrit en UTF-8
 
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
