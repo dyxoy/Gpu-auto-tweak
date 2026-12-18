@@ -72,17 +72,25 @@ def test_kill_9_pendant_la_recherche(tmp_path):
     """Vrai arrêt brutal du processus : le surveillant remet l'origine, la reprise marque l'essai instable."""
     cmd = [sys.executable, "-m", "gpu_tuner", "--dossier", str(tmp_path), "rechercher", "--simulation", "amd",
            "--graine", "5", "--mode", "oc-uv", "--duree", "normale", "--ralentir-ms", "3"]
-    p = subprocess.Popen(cmd, cwd=RACINE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=False)
-    t0 = time.time()
-    while time.time() - t0 < 30:
-        c = lire_journal(tmp_path / "essais.jsonl")
-        if c.essai_en_cours() is not None and len(c.du_type("verdict")) >= 3:
-            break
-        time.sleep(0.05)
-    p.kill()  # arrêt brutal : SIGKILL sous Linux, TerminateProcess sous Windows
-    p.wait()
+    sortie = tmp_path / "sortie_recherche.txt"
+    with open(sortie, "w", encoding="utf-8") as f:
+        p = subprocess.Popen(cmd, cwd=RACINE, stdout=f, stderr=subprocess.STDOUT, start_new_session=False)
+        t0 = time.time()
+        atteint = False
+        while time.time() - t0 < 60 and p.poll() is None:
+            c = lire_journal(tmp_path / "essais.jsonl")
+            if c.essai_en_cours() is not None and len(c.du_type("verdict")) >= 3:
+                atteint = True
+                break
+            time.sleep(0.05)
+        code_avant = p.poll()
+        p.kill()  # arrêt brutal : SIGKILL sous Linux, TerminateProcess sous Windows
+        p.wait()
     avant = lire_journal(tmp_path / "essais.jsonl")
+    assert atteint, ("la recherche n'a pas atteint un essai en cours après 3 verdicts avant l'arrêt brutal "
+                     f"(code de sortie : {code_avant}, {time.time() - t0:.0f} s) ; journal : "
+                     f"{[e['type'] for e in avant.entrees][-12:]} ; sortie :\n"
+                     + sortie.read_text(encoding="utf-8", errors="replace")[-3000:])
     assert avant.lignes_illisibles == 0
     en_cours = avant.essai_en_cours()
     # Le surveillant (processus séparé) voit disparaître le logiciel et remet l'origine.
