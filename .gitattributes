@@ -1,0 +1,3 @@
+# Les .bat gardent leurs fins de ligne Windows (CRLF) telles quelles, y compris dans le ZIP de GitHub :
+# cmd.exe lit mal les etiquettes (goto) d'un fichier en fins de ligne Unix.
+*.bat -text

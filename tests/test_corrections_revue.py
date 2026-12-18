@@ -324,12 +324,15 @@ def test_fermer_la_fenetre_arrete_la_recherche(tmp_path):
 
     from gpu_tuner.interface.gui import FenetrePrincipale
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-    f = FenetrePrincipale(tmp_path, confirmer=lambda t: True, ralentir_s=0.002)
+    # Ralenti assez pour que la recherche entière (des centaines de battements) ne puisse pas finir avant
+    # la fermeture, même sur une machine de CI chargée (échec intermittent sous Windows avec 2 ms).
+    f = FenetrePrincipale(tmp_path, confirmer=lambda t: True, ralentir_s=0.05)
     f.demarrer()
     t0 = time.time()
-    while (f.travailleur.session is None or not f.travailleur.session.historique) and time.time() - t0 < 30:
+    while (f.travailleur.session is None or not f.travailleur.session.historique) and time.time() - t0 < 60:
         app.processEvents()
         time.sleep(0.01)
+    assert f.fil.isRunning(), "la recherche s'est terminée avant la fermeture : le test ne vérifie rien"
     f.close()  # attend la fin du fil : origine remise avant de rendre la main
     app.processEvents()
     assert f.travailleur.session.arret_urgence
