@@ -6,8 +6,7 @@ modifier selon les termes de la GNU General Public License version 3,
 publiée par la Free Software Foundation (voir LICENSE).
 
 Connaissances techniques et code éventuellement repris (avec leur licence) :
-- farevoir/gputune (MIT) : format des profils .cfg de MSI Afterburner.
-- hekmon/aiup (MIT) : format VFCurve, lecture de la courbe par NVAPI.
+- hekmon/aiup (MIT) : lecture de la courbe tension/fréquence par NVAPI.
 - minewefu/afterglow (MIT) : identifiants et structures NVML/NVAPI.
 - GPUOpen-LibrariesAndSDKs/ADLX (MIT, Advanced Micro Devices, Inc.) : interface ADLX.
 - LTTLabsOSS/markbench-tests (GPL-3.0) : pilotage de Cinebench, Blender Benchmark,

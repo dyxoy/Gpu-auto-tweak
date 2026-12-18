@@ -1,5 +1,7 @@
 # Étude de faisabilité — gpu-tuner
 
+> **Mise à jour (même jour), à la demande du propriétaire du projet :** Afterburner n'est plus utilisé. NVIDIA est réglé par **NVML**, l'interface officielle de NVIDIA fournie avec le pilote, et AMD par **ADLX**. Raisons : SPEC.md §2.1. La comparaison ci-dessous est conservée comme trace de la décision.
+
 Date : 18 décembre 2026. Réalisée sur un serveur Linux sans Windows, sans carte graphique et sans accès aux sites des éditeurs.
 
 ## Méthode et limites

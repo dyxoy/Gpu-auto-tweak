@@ -1,10 +1,9 @@
-"""Diagnostic en LECTURE SEULE pour TESTS_PC.md (tests 8 et 9).
+"""Diagnostic en LECTURE SEULE pour TESTS_PC.md (test 5).
 
 Ce script ne modifie aucun réglage. Il lit :
 - par NVML (interface officielle NVIDIA) : carte, pilote, fréquences, températures,
   puissance et ses bornes, décalages de fréquence et leurs plages ;
-- par NVAPI (appel non documenté, lecture seule) : tension actuelle du GPU ;
-- les profils MSI Afterburner (présence d'une courbe VFCurve).
+- par NVAPI (appel non documenté, lecture seule) : tension actuelle du GPU.
 
 Statut : NON TESTÉ sur Windows (écrit sur un serveur sans GPU). À tester sur le PC.
 Usage (PowerShell) :  py outils_pc\\lecture_seule.py
@@ -128,29 +127,8 @@ def lire_tension_nvapi() -> list:
     return tensions  # en mV
 
 
-# ---------------------------------------------------------------- Afterburner
-def lire_afterburner() -> dict:
-    racine = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "MSI Afterburner"
-    profils = racine / "Profiles"
-    if not profils.exists():
-        return {"present": False}
-    fichiers = {}
-    for cfg in sorted(profils.glob("*.cfg")):
-        texte = cfg.read_text(encoding="ascii", errors="replace")
-        section, courbes = None, {}
-        for ligne in texte.splitlines():
-            if ligne.startswith("["):
-                section = ligne.strip("[]")
-            elif ligne.startswith("VFCurve="):
-                courbes[section] = len(ligne) - len("VFCurve=")
-        # Le nom du fichier contient l'identifiant PCI, pas de numéro de série.
-        fichiers[cfg.name[:40]] = {"longueur_VFCurve_par_section": courbes}
-    return {"present": True, "profils": fichiers}
-
-
 essayer("nvml", lire_nvml)
 essayer("tension_nvapi_mV", lire_tension_nvapi)
-essayer("afterburner", lire_afterburner)
 
 texte = json.dumps(resultats, indent=2, ensure_ascii=False)
 print(texte)

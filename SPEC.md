@@ -19,22 +19,32 @@ Le détail, les sources et les extraits de code sont dans `docs/recherche/FAISAB
 
 | Point | Statut | Conclusion |
 |---|---|---|
-| Courbe NVIDIA via profils `.cfg` d'Afterburner | 🟡 confiance ~60 % (RTX 30/40), ~50 % (RTX 50) | Format décodé par 2 projets (gputune, aiup), mais non documenté ; Afterburner réécrit le fichier en quittant et doit être redémarré à chaque essai. |
+| Courbe NVIDIA via profils `.cfg` d'Afterburner | ❌ écarté | Format non documenté, décodé seulement par 2 petits projets ; Afterburner réécrit le fichier en quittant et doit être redémarré à chaque essai. Confiance ~60 %, jugée insuffisante. |
 | Courbe NVIDIA via NVML (+ NVAPI en lecture) | 🟡 confiance ~85 % | API officielle, plages lues dans le pilote, relecture exacte. Undervolting par « décalage + plafond de fréquence ». Tension lue par NVAPI (non documenté, lecture seule, ~65 %). |
-| **Décision NVIDIA** | — | **Les deux voies sont prévues derrière une même interface. Le choix se fera d'après TESTS_PC.md** (ta réponse : « décider après tests »). Critères de choix au §9.4. |
-| AMD : ADLX contre Afterburner | ✅ | **ADLX retenu** : interface officielle, plages, `ResetToFactory`, capteurs, paquet Python officiel `amd-adlx` (MIT). Afterburner ne prend en charge les RX 9000 que de façon « non officielle ». |
-| `-Profile1` à `-Profile5` | 🟡 | Utilisé par gputune ; 🧪 |
-| Mémoire partagée de contrôle d'Afterburner (MACM) | 🟡 | Décalages, puissance, ventilateurs, mais aucun champ de courbe trouvé ; 🧪 lire l'en-tête du SDK sur le PC. |
+| **Décision NVIDIA** | — | **NVML, l'interface officielle de NVIDIA, installée avec chaque pilote.** Afterburner n'est plus utilisé (voir §2.1). |
+| AMD : ADLX contre Afterburner | ✅ | **ADLX retenu** (interface officielle d'AMD, celle qu'utilise le logiciel Adrenalin) : interface officielle, plages, `ResetToFactory`, capteurs, paquet Python officiel `amd-adlx` (MIT). Afterburner ne prend en charge les RX 9000 que de façon « non officielle ». |
+| Afterburner : `-Profile1..5`, mémoire partagée (MACM) | 🟡 | Existent, mais sans réglage de courbe trouvé dans MACM. Sans objet depuis l'abandon d'Afterburner. |
 | FurMark 2 en ligne de commande | 🟡 | `--demo furmark-gl|furmark-vk`, `--max-time`, `--benchmark`, `--log-gpu-data` ; sélection du GPU et détecteur d'artefacts 🧪 |
 | Cinebench 2026 en ligne de commande | 🟡 | `g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1`, score lu dans la console (`CB 1234.56 (…)`). EULA à accepter une fois à la main. **8 Go de VRAM minimum.** |
 | Blender Benchmark CLI | 🟡 | `benchmark … --device-type OPTIX|CUDA|HIP --json` ; envoi en ligne seulement avec `--submit`, jamais utilisé. |
 | memtest_vulkan | ✅ (code lu) | Pas d'option de durée ; `memtest_vulkan.exe <index>` = non interactif ; journal `memtest_vulkan.log` ; bits d'erreur dans le code de sortie. Arrêt par Ctrl+Break, sinon fin forcée. |
 | PresentMon console | ✅ (README lu) | `--process_name`, `--output_file`, `--timed`, `--terminate_after_timed`, `--stop_existing_session`. |
-| Identifiants winget | ✅ / ❌ | FurMark 2, PresentMon, Steam : conformes. **Afterburner : le paquet winget pointe vers un miroir (ftp.nluug.nl) → téléchargement depuis MSI à la place.** Pas de paquet pour Cinebench 2026, Blender Benchmark CLI ni memtest_vulkan → téléchargement direct chez l'éditeur. |
+| Identifiants winget | ✅ / ❌ | FurMark 2, PresentMon, Steam : conformes. Afterburner : le paquet winget pointe vers un miroir (ftp.nluug.nl) — sans objet, Afterburner n'est plus installé. Pas de paquet pour Cinebench 2026, Blender Benchmark CLI ni memtest_vulkan → téléchargement direct chez l'éditeur. |
 | ADLX depuis Python | ✅ | `pip install amd-adlx` (wheels Windows, Python 3.10 à 3.14). |
 | FFXIV sans clic | ✅ (code lu) | Lancement direct de `game\ffxiv_dx11.exe SYS.…=…`, score dans `ffxivbenchmarklauncher.ini` `[SCORE]`. **Evercold** (7 déc. 2026, Windows 11) et **Dawntrail** pris en charge. |
 | Wukong sans clic | ❌ | Impossible : démarrage par le menu → navigation automatisée en dernier recours, si les conditions d'utilisation ne l'interdisent pas (🧪). |
 | Signature de code gratuite | 🟡 | SignPath Foundation existe (sur dossier). **Décision : pas de signature** ; empreintes SHA-256 publiées. |
+
+### 2.1 Pourquoi plus d'Afterburner
+
+Afterburner est le logiciel le plus connu, mais pour un programme qui doit régler la carte automatiquement, des centaines de fois, il est moins fiable que **les interfaces des fabricants eux-mêmes** :
+
+- **NVIDIA → NVML**, la bibliothèque officielle et documentée de NVIDIA, installée avec chaque pilote (c'est elle qu'utilise l'outil `nvidia-smi` de NVIDIA). Elle donne les plages autorisées par le pilote, applique les décalages, le plafond de fréquence et la limite de puissance, et relit exactement ce qui est appliqué. Le pilote refuse lui-même toute valeur hors de ses limites.
+- **AMD → ADLX**, l'interface officielle d'AMD, celle du logiciel Adrenalin.
+
+Avantages concrets : rien de plus à installer, pas de format de fichier deviné, pas de redémarrage d'un logiciel tiers à chaque essai, et un retour à l'origine en un seul appel, ce qui rend le processus de surveillance plus sûr. Les autres logiciels connus ont été écartés : EVGA Precision X1 n'est plus suivi depuis qu'EVGA a quitté le marché des cartes graphiques (2022), ASUS GPU Tweak III et les outils des autres fabricants n'ont pas de ligne de commande, l'application NVIDIA ne propose que son propre réglage automatique, et NVIDIA Profile Inspector n'est plus guère maintenu.
+
+Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; Afterglow l'a vérifié sur une RTX 5090. Cela reste une source secondaire, d'où le §9.4.
 
 ## 3. Périmètre
 
@@ -153,7 +163,7 @@ Principes communs :
 
 ### 8.1 NVIDIA — courbe tension/fréquence
 
-Données lues au départ : courbe d'origine C0(V) (lecture NVAPI ou profil Afterburner), plages de décalage GPU/VRAM et de puissance (NVML), fréquence et tension effectives médianes sous charge de référence (Vref, Fref).
+Données lues au départ : courbe d'origine C0(V) (lecture NVAPI en lecture seule ; à défaut, reconstruite à partir des fréquences et tensions mesurées), plages de décalage GPU/VRAM et de puissance (NVML), fréquence et tension effectives médianes sous charge de référence (Vref, Fref).
 
 **Mode 1.**
 1. GPU : décalage Δ de 0 vers la borne max, par pas de **+75 MHz** (5 pas de 15 MHz). Au premier échec, dichotomie jusqu'à **15 MHz** de précision.
@@ -208,12 +218,12 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 ## 9. Déroulement
 
 1. **Vérifications** : GPU et génération, pilote, droits administrateur, Windows et redémarrage en attente, secteur (portable), espace disque, outils présents et versions (`donnees/outils.toml`), aucun autre logiciel d'overclocking actif (liste de processus dans `donnees/conflits.toml` : réglage automatique de NVIDIA App, Adrenalin en mode overclocking automatique, Precision X1, GPU Tweak, etc.), aucun bureau à distance.
-2. **Sauvegarde** : état du pilote (valeurs NVML ou ADLX), dossier `Profiles` d'Afterburner et sa configuration de démarrage, réglages des benchmarks de jeu modifiés (`GameUserSettings.ini`). Sauvegarde horodatée dans `%LOCALAPPDATA%\gpu-tuner\sauvegardes`.
+2. **Sauvegarde** : état du pilote (valeurs NVML ou ADLX), réglages des benchmarks de jeu modifiés (`GameUserSettings.ini`). Sauvegarde horodatée dans `%LOCALAPPDATA%\gpu-tuner\sauvegardes`.
 3. **Avant de commencer** : message expliquant pourquoi ne pas utiliser le PC, demande d'enregistrer les fichiers et de fermer les applications, durée estimée, bouton « Commencer ». Mise en veille bloquée (`SetThreadExecutionState`), rétablie à la fin. Application des réglages au démarrage de Windows désactivée (§12).
 4. **Référence** : préchauffage, puis au moins 3 passages de chaque benchmark de score (5 si la variation dépasse 1,5 %).
 5. **Boucle de recherche** (§8).
 6. **Marges + validation longue** (§8.3).
-7. **Enregistrement** : emplacement de profil Afterburner choisi par l'utilisateur (avec sauvegarde et accord) ou profil gpu-tuner ; application au démarrage seulement si l'utilisateur l'accepte ; rapport avant/après.
+7. **Enregistrement** : profil gpu-tuner (fichier lisible, exportable). Les réglages NVML s'effacent au redémarrage : s'il l'accepte, une petite tâche « à l'ouverture de session » les réapplique (après vérification que le pilote et la carte n'ont pas changé ; sinon elle s'abstient et prévient). Sur AMD, le réglage est enregistré par ADLX comme dans Adrenalin ; rapport avant/après.
 8. **Validation guidée facultative** : le logiciel indique quoi lancer (OCCT gratuit, 3DMark gratuit, Wukong si la navigation automatique est interdite, ou un jeu de l'utilisateur), surveille la carte, les plantages et les réinitialisations du pilote, puis demande le résultat.
 
 ### 9.1 Référence et comparaisons à température proche
@@ -240,14 +250,15 @@ Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de
 - Autre processus utilisant le GPU à plus de 5 % pendant plus de 5 s (compteurs Windows « GPU Engine » par processus) → non concluant.
 - **Bouton pause** : termine le test en cours proprement, remet l'origine, enregistre l'état ; `gpu-tuner reprendre` repart du dernier essai validé (référence conservée si le pilote, la carte et la version des outils sont identiques).
 
-### 9.4 Choix final de la voie NVIDIA (après TESTS_PC.md)
+### 9.4 Ce qui reste à confirmer sur un vrai PC (NVIDIA)
 
-| Résultat des tests | Décision |
-|---|---|
-| NVML : plafond et décalage appliqués et relus (tests 19–20), remis à zéro au redémarrage (test 21) ET tension lisible (test 9) | **NVML** pendant la recherche ; Afterburner seulement pour exporter le profil final. |
-| NVML fonctionne mais la tension n'est pas lisible | NVML ; tension déduite de C0(V) et de la fréquence mesurée, signalée « estimée ». |
-| NVML refuse (droits, pilote) ET Afterburner applique `-ProfileN` et relit un `.cfg` modifié (tests 22–23) | **Afterburner `.cfg`** avec redémarrage à chaque essai. |
-| Aucun des deux | NVIDIA reste « non pris en charge » ; publication AMD seule. |
+NVML est officielle et documentée, mais trois comportements doivent être vus sur une vraie carte avant la première version (ils ne changent pas l'architecture) :
+
+| Point | Si oui | Si non |
+|---|---|---|
+| Décalage et plafond appliqués puis relus | Fonctionnement normal | NVIDIA marqué « non pris en charge » sur cette carte, explication, rien n'est modifié |
+| Réglages effacés au redémarrage | La récupération après plantage n'a rien à faire de plus | La tâche de récupération remet explicitement 0 au démarrage (déjà prévu, §12.6) |
+| Tension lisible (NVAPI, lecture seule) | Tension mesurée dans le rapport | Tension « estimée » à partir de la courbe |
 
 ## 10. Critères stable / instable / non concluant
 
@@ -299,7 +310,7 @@ Toutes les charges prévues pour l'essai sont passées, sans signe d'instabilit�
 
 | Outil | Rôle | Source (éditeur uniquement) | Licence | Installation automatisée / usage personnel |
 |---|---|---|---|---|
-| MSI Afterburner 4.6.6 | NVIDIA : voie Afterburner, export du profil final | Lien officiel de la page MSI (🧪 relever l'URL ; **pas winget, qui pointe vers un miroir**) | Freeware (MSI) | NSIS `/S` 🟡 ; RivaTuner Statistics Server proposé par l'installateur : **refusé** sauf s'il est nécessaire 🧪 ; EULA à lire 🧪 |
+| NVML (NVIDIA) et ADLX (AMD) | Lecture et écriture des réglages, capteurs | **Fournis avec le pilote** de la carte ; liaisons Python officielles `nvidia-ml-py` (BSD) et `amd-adlx` (MIT), incluses dans gpu-tuner | Éditeurs de la carte | Rien à installer en plus ✅ |
 | FurMark 2 (2.10.2) | Charge lourde, chaleur, puissance, artefacts, CSV | winget `Geeks3D.FurMark.2` (geeks3d.com / gpumagick.com) | Propriétaire, gratuit (Geeks3D) | Inno Setup silencieux ✅ (winget) ; EULA 🧪 |
 | Cinebench 2026 | Score Redshift | `mx-app-blob-prod.maxon.net/.../Cinebench2026_win_x86_64.zip` (lien utilisé par LTT Labs) | EULA Maxon, gratuit | Décompression ; **EULA acceptée par l'utilisateur au premier lancement**, jamais contournée 🧪 |
 | Blender Benchmark CLI 3.1.0 | 2e score, ray tracing (OptiX/HIP) | `download.blender.org/.../benchmark-launcher-cli-3.1.0-windows.zip` | Blender : GPL ; scènes 🧪 | Décompression ; Blender et scènes téléchargés à l'installation ; jamais `--submit` |
@@ -323,19 +334,19 @@ Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `f
 - **Outil déjà présent** : réutilisé ; une version différente de la version testée est signalée, jamais remplacée sans accord.
 - **Logiciels supplémentaires** des installateurs tiers : refusés (options silencieuses), sauf s'ils sont nécessaires.
 - **Sans Internet, sans winget ou si un téléchargement échoue** : lien officiel affiché, bouton « Choisir un fichier déjà téléchargé » (vérifié de la même façon), reprise de l'installation ; liste des tests impossibles.
-- **Désinstallation** : remet l'origine (pilote, profils Afterburner sauvegardés, démarrage automatique), puis demande quels outils garder. Elle ne propose de retirer que ceux installés par gpu-tuner (liste dans `%LOCALAPPDATA%\gpu-tuner\installes.json`).
+- **Désinstallation** : remet l'origine (pilote, tâche de démarrage), puis demande quels outils garder. Elle ne propose de retirer que ceux installés par gpu-tuner (liste dans `%LOCALAPPDATA%\gpu-tuner\installes.json`).
 
 ## 12. Règles de sécurité
 
 Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par lequel passe chaque écriture de réglage. Les modules matériels n'exposent leurs fonctions d'écriture qu'avec un jeton créé par la garde ; un test automatique (`scripts/verifier_ecritures.py`) refuse tout appel d'écriture ailleurs.
 
-1. Jamais de déverrouillage de surtension, de tension au-dessus de l'origine (NVIDIA : `CoreVoltageBoost` et points de courbe ≤ origine ; AMD : tension ≤ valeur par défaut, décalage ≤ 0), de flash de BIOS, ni de désactivation d'une protection.
+1. Jamais de déverrouillage de surtension, de tension au-dessus de l'origine (NVIDIA : aucune tension n'est jamais écrite, la tension ne peut que baisser par le plafond de fréquence ; AMD : tension ≤ valeur par défaut, décalage ≤ 0), de flash de BIOS, ni de désactivation d'une protection.
 2. Bornes = intersection de : plages déclarées par le pilote, tension d'origine, bornes de l'utilisateur. Un réglage hors bornes est refusé et journalisé, qu'il vienne du moteur ou de l'IA.
 3. Limite de puissance : origine par défaut ; augmentation seulement avec une option explicite, dans la plage du constructeur.
 4. Arrêt et retour à l'origine : température au-dessus du seuil pendant 3 s, capteurs muets pendant 5 s, bouton d'arrêt d'urgence (interface graphique, Ctrl+C dans la console).
-5. **Processus de surveillance séparé** (`gpu-tuner-surveillant.exe`) : signal de vie toutes les secondes ; sans signal pendant 10 s, ou si le processus principal disparaît, il remet l'origine par l'API du pilote (NVML : décalages à 0, `ResetGpuLockedClocks`, puissance par défaut ; ADLX : `ResetToFactory`, puis valeurs sauvegardées ; voie Afterburner : profil d'origine sauvegardé). Il surveille aussi la température de façon indépendante.
+5. **Processus de surveillance séparé** (`gpu-tuner-surveillant.exe`) : signal de vie toutes les secondes ; sans signal pendant 10 s, ou si le processus principal disparaît, il remet l'origine par l'API du pilote (NVML : décalages à 0, `ResetGpuLockedClocks`, puissance par défaut ; ADLX : `ResetToFactory`, puis valeurs sauvegardées). Il surveille aussi la température de façon indépendante.
 6. **Journal écrit avant application** (`essais.jsonl`, écriture puis `fsync`). Au démarrage suivant, un essai « en cours » est marqué **instable** et l'origine est rétablie par une tâche planifiée « à l'ouverture de session » (droits élevés), créée au début de la recherche et supprimée à la fin.
-7. Pendant la recherche : application au démarrage désactivée (section `[Startup]` d'Afterburner et démarrage automatique d'Afterburner sauvegardés et neutralisés ; réglages Adrenalin remis à l'usine par la tâche de récupération). **La reprise après redémarrage demande une confirmation.**
+7. Pendant la recherche : tâche de démarrage de gpu-tuner désactivée ; un autre logiciel de réglage qui s'applique au démarrage (Afterburner, Precision X1, GPU Tweak…) doit être désactivé par l'utilisateur, guidé pas à pas, car gpu-tuner ne modifie jamais les fichiers d'un autre logiciel ; réglages Adrenalin remis à l'usine par la tâche de récupération. **La reprise après redémarrage demande une confirmation.**
 8. Les profils existants ne sont jamais écrasés sans sauvegarde et accord.
 9. Outils externes : seulement depuis les sources de `outils.toml`, après accord et vérification.
 10. Toute décision de sécurité est écrite dans le journal et visible dans le rapport.
@@ -350,7 +361,7 @@ gpu_tuner/
   noyau/          moteur, état de la recherche, journal d'essais, estimation de durée
   strategies/     nvidia.py, amd.py (algorithmes du §8)
   securite/       garde.py (seul point d'écriture), bornes.py, surveillant.py, recuperation.py
-  materiel/       interface PiloteGPU ; nvidia_nvml.py, nvidia_afterburner.py, amd_adlx.py, simule.py
+  materiel/       interface PiloteGPU ; nvidia_nvml.py (+ lecture NVAPI), amd_adlx.py, simule.py
   outils/         interface OutilDeTest ; furmark.py, cinebench.py, blender.py, memtest_vulkan.py,
                   presentmon.py, wukong.py, ffxiv.py, creneaux.py, guide.py, simules.py
   analyse/        criteres.py (§10), statistiques.py, lecteurs de sorties (console, JSON, CSV, journal)
@@ -374,7 +385,7 @@ tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU sim
 - Désactivée par défaut ; **locale uniquement** (ton choix) : un modèle installé par l'utilisateur (par exemple avec Ollama), joint seulement sur `localhost`. Aucune donnée ne sort du PC.
 - Elle lit l'historique (JSON), **propose** le prochain essai et **explique** les résultats en français.
 - Ses propositions passent par la même garde que le moteur ; si elle se tait, se trompe ou est indisponible, le moteur déterministe continue seul.
-- Aucun accès au pilote, à Afterburner, aux fichiers ni au terminal.
+- Aucun accès au pilote, aux fichiers ni au terminal.
 
 ## 15. Commandes prévues
 
@@ -403,7 +414,7 @@ gpu-tuner rapport [--anonyme] [--sortie fichier.html]
 10. Images par seconde plafonnées (synchronisation verticale, limiteur du pilote) → détection d'un plateau, avertissement, tests de jeu non concluants.
 11. Autre logiciel d'overclocking actif ou réglage automatique du constructeur actif → refus de démarrer tant qu'il n'est pas fermé ou désactivé.
 12. Redémarrage Windows en attente ou mises à jour en cours → avertissement avant de démarrer.
-13. Afterburner absent ou version non testée → voie NVML seule si elle est retenue ; export Afterburner désactivé.
+13. Afterburner ou un autre logiciel de réglage installé → toléré s'il est fermé et ne s'applique pas au démarrage ; sinon gpu-tuner explique comment le désactiver et attend. Son réglage serait sinon appliqué par-dessus le nôtre.
 14. Réglages déjà modifiés au départ (décalages ≠ 0, ADLX `IsAtFactory` faux) → sauvegarde, puis proposition de revenir à l'usine pour la référence ; si l'utilisateur refuse, l'état actuel devient « origine ».
 15. Panne de courant ou écran noir → journal + tâche de récupération (§12).
 16. Session de bureau à distance → refus (le GPU de rendu n'est pas le bon).
@@ -439,14 +450,16 @@ Chaque étape se termine par un commit et, pour les étapes importantes, par l'e
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
 
+La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée** sur les GPU simulés. Les tests sur le PC se font alors dans l'ordre de TESTS_PC.md : lecture seule d'abord, puis un seul pas minime et réversible.
+
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
-| B1 | Lecture NVIDIA réelle (NVML + NVAPI) | Tests 1–9 | `gpu-tuner diagnostic --json` : carte, pilote, plages, courbe, capteurs corrects |
-| B2 | Écriture NVIDIA et choix de la voie (§9.4) | Tests 19–23 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
-| B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 10–16 | `python -m pytest tests/outils -m pc` |
-| B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 6, 21 | `gpu-tuner diagnostic --systeme` |
-| B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 10–12 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
+| B1 | Lecture NVIDIA réelle (NVML + NVAPI) | Tests 1–5 | `gpu-tuner diagnostic --json` : carte, pilote, plages, courbe, capteurs corrects |
+| B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
+| B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
+| B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |
+| B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
-| B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 17–18 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
+| B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 12–13 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
 | B8 | AMD ADLX réel (reste « expérimental » sans testeur) | Tests AMD (annexe de TESTS_PC.md) | `gpu-tuner diagnostic --json` sur une Radeon |
 | B9 | Version publique v0.1.0 | B1–B7 | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |

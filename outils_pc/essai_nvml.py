@@ -1,4 +1,4 @@
-"""Essai d'ÉCRITURE MINIME par NVML pour TESTS_PC.md (tests 20 et 21).
+"""Essai d'ÉCRITURE MINIME par NVML pour TESTS_PC.md (tests 15 et 16).
 
 Ce script ne fait qu'une chose : un décalage de fréquence GPU de +15 MHz
 (un seul pas, le plus petit possible), le relit, attend, puis remet la valeur
@@ -8,7 +8,7 @@ Statut : NON TESTÉ sur Windows (écrit sur un serveur sans GPU). À tester sur 
 À lancer dans PowerShell ouvert « en tant qu'administrateur » :
     py outils_pc\\essai_nvml.py            # essai +15 MHz puis retour automatique
     py outils_pc\\essai_nvml.py --lire     # lecture seule du décalage actuel
-    py outils_pc\\essai_nvml.py --garder   # +15 MHz laissé en place (test 21 : redémarrage)
+    py outils_pc\\essai_nvml.py --garder   # +15 MHz laissé en place (test 16 : redémarrage)
     py outils_pc\\essai_nvml.py --zero     # remettre le décalage à 0
 """
 

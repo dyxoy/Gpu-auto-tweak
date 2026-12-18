@@ -6,15 +6,16 @@ Les versions exactes, les adresses et les empreintes testées sont dans `donnees
 
 | Outil | Éditeur | Rôle dans gpu-tuner | Source | Licence | Installé par défaut |
 |---|---|---|---|---|---|
-| MSI Afterburner | MSI (développé par Unwinder / Guru3D) | Réglages NVIDIA (selon le résultat des tests) et profil final | Page officielle MSI (pas le paquet winget, qui pointe vers un miroir) | Freeware | Oui (NVIDIA) |
+| NVIDIA NVML (bibliothèque) | NVIDIA | Réglages et capteurs NVIDIA | Fournie avec le pilote NVIDIA ; liaison Python officielle `nvidia-ml-py` (PyPI) | Pilote : licence NVIDIA ; liaison : BSD | Rien à installer |
 | FurMark 2 | Geeks3D | Charge lourde, chaleur, puissance, artefacts | winget `Geeks3D.FurMark.2` (geeks3d.com) | Propriétaire, gratuit | Oui |
 | Cinebench 2026 | Maxon | Score GPU (Redshift) | maxon.net | EULA Maxon, gratuit | Oui |
 | Blender Benchmark (CLI) | Blender Foundation | 2e score GPU, ray tracing | download.blender.org | GPL (Blender) ; scènes : à confirmer | Oui |
 | memtest_vulkan | GpuZelenograd | Erreurs de mémoire vidéo | GitHub GpuZelenograd/memtest_vulkan | zlib | Oui |
 | PresentMon (console) | Intel | Images par seconde et régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT | Oui |
-| AMD ADLX (bibliothèque) | AMD | Réglages et capteurs AMD | Fourni avec le pilote AMD ; liaison Python `amd-adlx` (PyPI) | MIT | Oui (AMD) |
+| AMD ADLX (bibliothèque) | AMD | Réglages et capteurs AMD | Fourni avec le pilote AMD ; liaison Python `amd-adlx` (PyPI) | MIT | Rien à installer |
 | Black Myth: Wukong Benchmark Tool | Game Science | Charge de jeu avec ray tracing | Steam (app 3132990), compte Steam requis | Accord Steam + EULA | Proposé, décochable |
 | Final Fantasy XIV Evercold / Dawntrail Benchmark | Square Enix | Charge de jeu modérée | Site officiel Final Fantasy XIV uniquement | Accord de licence Square Enix | Proposé, décochable |
+| MSI Afterburner et autres logiciels de réglage | divers | **Non utilisés.** S'ils sont installés, ils doivent être fermés pendant la recherche | — | — | Non |
 | 3DMark, OCCT, Unigine Superposition | UL, OCBase, UNIGINE | Validation finale guidée (lancés par vous) | Jamais installés par gpu-tuner | Propriétaires ; automatisation réservée aux éditions payantes | Non (détectés s'ils sont présents) |
 
 Vérifications de licence (installation automatisée et usage personnel) : voir SPEC.md §11.1. Les points marqués « à tester » y sont vérifiés sur un vrai PC avant la première version.

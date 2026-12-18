@@ -1,12 +1,15 @@
-# TESTS_PC — à faire sur ton PC Windows
+# TESTS_PC — à faire plus tard sur ton PC Windows
 
-Ces tests tranchent ce qui n'a pas pu être vérifié sans Windows ni carte graphique. Ils sont écrits pour un débutant.
+> **Pour l'instant, il n'y a rien à faire.** Ces tests n'auront lieu qu'**après** la partie A de SPEC.md : le logiciel sera d'abord entièrement construit et vérifié sur des cartes graphiques simulées. Personne ne te demandera d'essayer sur ton PC quelque chose qui n'est pas prêt.
+>
+> Et même alors, les tests 1 à 13 **ne modifient aucun réglage** de ta carte. Les 3 derniers font le plus petit changement possible (un seul pas de 15 MHz, ou une fréquence plus *basse*), puis reviennent à l'origine. Dans les limites du pilote, ce genre de réglage n'abîme pas une carte : au pire, un jeu ou le pilote plante, et un redémarrage remet tout à l'origine.
+
+Ces tests confirment ce qui ne peut pas être vérifié sans Windows ni carte graphique. Ils sont écrits pour un débutant.
 
 **Règles**
-- Fais-les **dans l'ordre**. Les tests 1 à 18 ne modifient **aucun réglage** de la carte (certains installent des logiciels ou la font travailler aux réglages d'origine).
+- Fais-les **dans l'ordre**.
 - Après chaque test, note ce que tu obtiens dans « Résultat obtenu », ou colle la sortie dans un fichier texte.
-- Si un résultat diffère de « Résultat attendu », ce n'est pas grave : c'est justement ce qu'on cherche à savoir. Continue sauf si le test dit « arrête-toi ».
-- Les deux scripts de `outils_pc\` n'ont jamais été lancés sur Windows : un message d'erreur est possible, note-le.
+- Si un résultat diffère de « Résultat attendu », ce n'est pas grave : c'est justement ce qu'on cherche à savoir. Continue, sauf si le test dit « arrête-toi ».
 
 ## Préparation (une seule fois)
 
@@ -33,8 +36,9 @@ Résultat obtenu : ____________________
 ```powershell
 Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
 (Get-CimInstance Win32_OperatingSystem).Caption
+Get-Process MSIAfterburner, PrecisionX*, GPUTweak* -ErrorAction SilentlyContinue | Select-Object Name
 ```
-Résultat attendu : le nom de ta carte NVIDIA, une version de pilote, « Windows 10 » ou « Windows 11 ».
+Résultat attendu : le nom de ta carte NVIDIA, une version de pilote, « Windows 10 » ou « Windows 11 ». La dernière commande liste les logiciels de réglage ouverts (Afterburner, etc.) ; rien n'est affiché s'il n'y en a pas.
 Résultat obtenu : ____________________
 
 ### 2. Informations NVIDIA (outil fourni avec le pilote)
@@ -52,50 +56,23 @@ winget --version
 Résultat attendu : `v1.x.x`
 Résultat obtenu : ____________________
 
-### 4. MSI Afterburner : présent ? version ? signature ?
-```powershell
-$ab = "${env:ProgramFiles(x86)}\MSI Afterburner\MSIAfterburner.exe"
-(Get-Item $ab).VersionInfo.ProductVersion
-Get-AuthenticodeSignature $ab | Format-List Status, SignerCertificate
-```
-Résultat attendu : `4.6.6` (ou une autre version), `Status : Valid`, un certificat au nom de MSI (« Micro-Star… »). S'il n'est pas installé : erreur « introuvable », c'est noté et tu peux continuer.
-Résultat obtenu : ____________________
-
-### 5. Sauvegarde et lecture des profils Afterburner (copie seulement)
-```powershell
-Copy-Item "${env:ProgramFiles(x86)}\MSI Afterburner\Profiles" C:\gpu-tuner-tests\sauvegarde_profiles_afterburner -Recurse
-Get-ChildItem C:\gpu-tuner-tests\sauvegarde_profiles_afterburner
-Select-String -Path C:\gpu-tuner-tests\sauvegarde_profiles_afterburner\VEN_*.cfg -Pattern '^\[|^VFCurve=.{0,40}|^CoreClkBoost|^MemClkBoost|^PowerLimit'
-```
-Résultat attendu : un fichier `VEN_10DE&DEV_….cfg`, des sections `[Startup]`, `[Profile1]`… et des lignes `VFCurve=000002007F…` (le début `00000200` est le format attendu, `7F` = 127 points).
-Résultat obtenu : ____________________
-**Garde ce dossier de sauvegarde : il sert à revenir en arrière aux tests 22 et 23.**
-
-### 6. Journal d'événements : plantages passés du pilote (lecture)
+### 4. Journal d'événements : plantages passés du pilote (lecture)
 ```powershell
 Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Display','nvlddmkm','Microsoft-Windows-WHEA-Logger'; StartTime=(Get-Date).AddDays(-30)} -ErrorAction SilentlyContinue | Select-Object -First 20 TimeCreated, ProviderName, Id, LevelDisplayName | Format-Table -AutoSize
 ```
 Résultat attendu : aucun événement, ou quelques-uns (4101, 13, 14, 153…) si le pilote a déjà planté ce mois-ci.
 Résultat obtenu : ____________________
 
-### 7. SDK d'Afterburner : l'interface de contrôle permet-elle la courbe ?
-```powershell
-Get-ChildItem "${env:ProgramFiles(x86)}\MSI Afterburner\SDK" -Recurse -Filter *.h | Select-Object FullName
-Select-String -Path "${env:ProgramFiles(x86)}\MSI Afterburner\SDK\Include\MACMSharedMemory.h" -Pattern 'VF|Curve|curve|BOOST|POWER_LIMIT' | Select-Object -First 30
-```
-Résultat attendu : le fichier `MACMSharedMemory.h` existe ; probablement des lignes « BOOST » et « POWER_LIMIT » mais **aucune ligne « VF » ou « Curve »** (ce qui confirmerait que cette voie ne sait pas régler la courbe).
-Résultat obtenu : ____________________
-
-### 8 et 9. Diagnostic NVML et tension (script en lecture seule)
+### 5. Diagnostic NVML et tension (script en lecture seule)
 Lance un jeu ou laisse le bureau, peu importe. Dans le terminal administrateur :
 ```powershell
 cd C:\gpu-tuner\gpu-tuner
 py outils_pc\lecture_seule.py
-copy resultats_lecture.json C:\gpu-tuner-tests\08_lecture.json
+copy resultats_lecture.json C:\gpu-tuner-tests\05_lecture.json
 ```
 Résultat attendu :
-- 8 : `nom`, `pilote`, `limite_puissance_defaut_w`, `bornes_puissance_w`, et surtout `plage_decalage_gpu_mhz` (par exemple `[-1000, 1000]`) **sans « ERREUR »**. Sur un portable, une plage `[0, 0]` veut dire « verrouillé ».
-- 9 : `tension_nvapi_mV` contient un nombre plausible (environ 650 à 1100) et non « ERREUR ».
+- Carte et réglages : `nom`, `pilote`, `limite_puissance_defaut_w`, `bornes_puissance_w`, et surtout `plage_decalage_gpu_mhz` (par exemple `[-1000, 1000]`) **sans « ERREUR »**. Sur un portable, une plage `[0, 0]` veut dire « verrouillé ».
+- Tension : `tension_nvapi_mV` contient un nombre plausible (environ 650 à 1100) et non « ERREUR ».
 Résultat obtenu : ____________________
 
 ---
@@ -104,7 +81,7 @@ Résultat obtenu : ____________________
 
 Pour chaque fichier téléchargé, on relève son **empreinte SHA-256** et sa **signature**. Ce sont ces valeurs qui iront dans `donnees/outils.toml`.
 
-### 10. FurMark 2, PresentMon, memtest_vulkan
+### 6. FurMark 2, PresentMon, memtest_vulkan
 ```powershell
 winget install -e --id Geeks3D.FurMark.2
 winget install -e --id Intel.PresentMon.Console
@@ -119,7 +96,7 @@ Get-AuthenticodeSignature C:\Outils\memtest_vulkan\*.exe | Format-List Status, S
 Résultat attendu : FurMark et PresentMon s'installent sans question ; tu obtiens les chemins de `FurMark…exe` et `PresentMon…exe` ; une empreinte pour memtest_vulkan (signature probablement « NotSigned »).
 Résultat obtenu : ____________________
 
-### 11. Cinebench 2026 et Blender Benchmark (ligne de commande)
+### 7. Cinebench 2026 et Blender Benchmark (ligne de commande)
 ```powershell
 mkdir C:\Outils -Force
 Invoke-WebRequest "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip" -OutFile C:\Outils\Cinebench2026.zip
@@ -133,32 +110,17 @@ Puis **lance Cinebench une fois à la main** (`C:\Outils\Cinebench2026\Cinebench
 Résultat attendu : deux empreintes ; Cinebench signé par Maxon ; la licence s'affiche au premier lancement.
 Résultat obtenu (et si l'un des liens ne marche plus, note-le) : ____________________
 
-### 12. Afterburner : source officielle
-Ouvre https://www.msi.com/Landing/afterburner/graphics-cards et clique sur le bouton de téléchargement. **Note l'adresse exacte du fichier** (clic droit → copier le lien). Puis :
-```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\MSIAfterburnerSetup*.zip"
-```
-Si Afterburner **n'est pas** déjà installé : décompresse, puis teste l'installation silencieuse et regarde si RivaTuner Statistics Server s'installe aussi :
-```powershell
-Start-Process "$env:USERPROFILE\Downloads\MSIAfterburnerSetup\MSIAfterburnerSetup*.exe" -ArgumentList '/S' -Wait
-Test-Path "${env:ProgramFiles(x86)}\RivaTuner Statistics Server"
-```
-Résultat attendu : un lien sur un domaine de MSI ; une empreinte ; installation sans fenêtre. `True` à la dernière ligne voudrait dire que RTSS est installé d'office (à éviter).
-Résultat obtenu : ____________________
-
----
-
 ## Partie 3 — Les outils aux réglages d'origine (charge, mais aucun réglage modifié)
 
 Ferme tes autres programmes pendant ces tests.
 
-### 13. FurMark 2 : options, durée, journal, et PresentMon
-Remplace `CHEMIN_FURMARK` par le chemin trouvé au test 10.
+### 8. FurMark 2 : options, durée, journal, et PresentMon
+Remplace `CHEMIN_FURMARK` par le chemin trouvé au test 6.
 ```powershell
 & "CHEMIN_FURMARK" --help > C:\gpu-tuner-tests\13_furmark_help.txt
 notepad C:\gpu-tuner-tests\13_furmark_help.txt
 ```
-Puis, dans un **deuxième** terminal administrateur, lance PresentMon (chemin du test 10) :
+Puis, dans un **deuxième** terminal administrateur, lance PresentMon (chemin du test 6) :
 ```powershell
 & "CHEMIN_PRESENTMON" --process_name FurMark.exe --output_file C:\gpu-tuner-tests\13_presentmon.csv --timed 30 --terminate_after_timed --stop_existing_session
 ```
@@ -169,7 +131,7 @@ Et dans le premier :
 Résultat attendu : l'aide liste les options (cherche : choix du GPU, `--benchmark`, détecteur d'artefacts, fichier de score) ; FurMark tourne 60 s et se ferme seul ; un CSV apparaît dans un dossier `exports` de FurMark ; `13_presentmon.csv` contient des lignes. Si le CSV de PresentMon est vide, regarde dans le Gestionnaire des tâches le vrai nom du processus FurMark et note-le.
 Résultat obtenu : ____________________
 
-### 14. Cinebench 2026 en ligne de commande (test GPU)
+### 9. Cinebench 2026 en ligne de commande (test GPU)
 ```powershell
 cd C:\Outils\Cinebench2026
 .\Cinebench.exe g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1 | Tee-Object C:\gpu-tuner-tests\14_cinebench.txt
@@ -177,7 +139,7 @@ cd C:\Outils\Cinebench2026
 Résultat attendu : le test GPU démarre, se ferme seul, et la console affiche une ligne du type `CB 12345.67 (0.00)`. Recommence 2 fois et note les 3 scores (ils servent à mesurer la variation normale).
 Résultat obtenu (3 scores) : ____________________
 
-### 15. Blender Benchmark en ligne de commande
+### 10. Blender Benchmark en ligne de commande
 ```powershell
 cd C:\Outils\blender-cli
 .\benchmark-launcher-cli.exe blender list
@@ -193,7 +155,7 @@ Choisis la version la plus récente affichée (par exemple `4.5.0`) et remplace 
 Résultat attendu : `devices` affiche OPTIX (RTX) ou CUDA (GTX 16) ; le JSON contient `samples_per_minute`. Aucun envoi en ligne n'est fait (on n'utilise jamais `--submit`). Si la commande `scenes download` est refusée, note le message et regarde l'aide.
 Résultat obtenu : ____________________
 
-### 16. memtest_vulkan sans clavier
+### 11. memtest_vulkan sans clavier
 ```powershell
 cd C:\Outils\memtest_vulkan
 $p = Start-Process .\memtest_vulkan.exe -ArgumentList '1' -PassThru
@@ -204,7 +166,7 @@ Get-Content .\memtest_vulkan.log -Tail 15
 Résultat attendu : le test démarre sans demander de choisir la carte ; après environ 6 min, le journal contient « Standard 5-minute test PASSed » ; aucune ligne « Error found ».
 Résultat obtenu : ____________________
 
-### 17. Final Fantasy XIV (Evercold sous Windows 11, Dawntrail sous Windows 10)
+### 12. Final Fantasy XIV (Evercold sous Windows 11, Dawntrail sous Windows 10)
 Ouvre la page officielle https://na.finalfantasyxiv.com/benchmark/ (ou la page Evercold du site officiel), accepte la licence, télécharge, puis décompresse dans `C:\Outils\ffxiv-bench`.
 ```powershell
 Get-FileHash "$env:USERPROFILE\Downloads\ffxiv-*-bench*.zip"
@@ -220,7 +182,7 @@ Get-Content .\ffxivbenchmarklauncher.ini | Select-String -Pattern 'SCORE' -Conte
 Résultat attendu : le benchmark démarre seul, sans clic, et se termine ; le fichier `.ini` contient une section `[SCORE]` avec `SCORE=` et `SCORE_FPSAVERAGE=`.
 Résultat obtenu : ____________________
 
-### 18. Black Myth: Wukong Benchmark Tool (Steam)
+### 13. Black Myth: Wukong Benchmark Tool (Steam)
 ```powershell
 winget install -e --id Valve.Steam
 Start-Process "steam://install/3132990"
@@ -238,10 +200,10 @@ Résultat obtenu (et phrase de l'EULA) : ____________________
 
 ## Partie 4 — Premiers réglages (minimes, réversibles)
 
-Avant chaque test : **sauvegarde faite au test 5**, autres programmes fermés.
-**Retour à l'origine dans tous les cas :** `nvidia-smi -rgc` puis `py outils_pc\essai_nvml.py --zero`, puis redémarrer le PC. Pour Afterburner : bouton « Reset » (flèche circulaire), ou recopie du dossier de sauvegarde (test 23).
+Avant chaque test : autres programmes fermés, Afterburner et autres logiciels de réglage fermés.
+**Retour à l'origine dans tous les cas :** `nvidia-smi -rgc` puis `py outils_pc\essai_nvml.py --zero`, puis redémarrer le PC. 
 
-### 19. Premier réglage : plafond de fréquence légèrement plus BAS (le plus sûr possible)
+### 14. Premier réglage : plafond de fréquence légèrement plus BAS (le plus sûr possible)
 Prends « Max Clocks Graphics » noté au test 2 et retire 105 (par exemple 2850 → 2745). Remplace `PLAFOND` :
 ```powershell
 nvidia-smi -lgc 0,PLAFOND
@@ -249,18 +211,18 @@ nvidia-smi -lgc 0,PLAFOND
 nvidia-smi -q -d CLOCK | Select-String "Graphics"
 nvidia-smi -rgc
 ```
-Pendant les 30 s de FurMark, regarde la fréquence dans le Gestionnaire des tâches (onglet Performance → GPU) ou dans Afterburner.
+Pendant les 30 s de FurMark, regarde la fréquence dans le Gestionnaire des tâches (onglet Performance → GPU).
 Résultat attendu : `GPU clocks set to "(gpuClkMin 0, gpuClkMax PLAFOND)"` ; la fréquence ne dépasse pas PLAFOND ; `-rgc` répond `All done`. Si la commande est refusée (« not supported »), note le message exact.
 Résultat obtenu : ____________________
 
-### 20. Décalage de +15 MHz par NVML, retour automatique
+### 15. Décalage de +15 MHz par NVML, retour automatique
 ```powershell
 py outils_pc\essai_nvml.py
 ```
 Résultat attendu : « Écrit +15 MHz via nvmlDeviceSetClockOffsets → relu : 15 MHz », puis « Retour à l'origine → relu : 0 MHz ». Note quelle API a été utilisée.
 Résultat obtenu : ____________________
 
-### 21. Le décalage disparaît-il au redémarrage ?
+### 16. Le décalage disparaît-il au redémarrage ?
 ```powershell
 py outils_pc\essai_nvml.py --garder
 ```
@@ -273,43 +235,11 @@ py outils_pc\essai_nvml.py --zero
 Résultat attendu : après redémarrage, « Décalage GPU actuel : 0 MHz » (les réglages NVML ne survivent pas au redémarrage, ce qui est bon pour la sécurité).
 Résultat obtenu : ____________________
 
-### 22. Afterburner applique-t-il un profil par la ligne de commande ?
-1. Ouvre Afterburner, mets « Core Clock » à **+15**, clique sur la disquette puis sur **5** (profil 5).
-2. Clique sur « Reset » (le curseur revient à 0). Ferme Afterburner (icône de la barre des tâches → quitter).
-```powershell
-& "${env:ProgramFiles(x86)}\MSI Afterburner\MSIAfterburner.exe" -Profile5
-py outils_pc\essai_nvml.py --lire
-```
-Résultat attendu : Afterburner s'ouvre avec Core Clock à +15 ; le script lit **15 MHz** (ou une valeur proche).
-Ensuite : clique sur « Reset » dans Afterburner.
-Résultat obtenu : ____________________
-
-### 23. Afterburner relit-il un profil modifié à l'extérieur ?
-On baisse la limite de puissance (changement sans risque).
-1. **Ferme complètement Afterburner.**
-2. Ouvre le profil avec le Bloc-notes **en administrateur** :
-```powershell
-notepad "${env:ProgramFiles(x86)}\MSI Afterburner\Profiles\VEN_10DE*.cfg"
-```
-(Si le Bloc-notes n'accepte pas l'étoile, ouvre le fichier par Fichier → Ouvrir.) Dans la section `[Profile5]`, remplace `PowerLimit=100` par `PowerLimit=95` et enregistre.
-3. Relance :
-```powershell
-& "${env:ProgramFiles(x86)}\MSI Afterburner\MSIAfterburner.exe" -Profile5
-nvidia-smi -q -d POWER | Select-String "Current Power Limit|Default Power Limit"
-```
-Résultat attendu : le curseur « Power Limit » affiche 95 % ; la limite actuelle de `nvidia-smi` vaut environ 95 % de la limite par défaut.
-**Retour à l'origine** : ferme Afterburner, puis :
-```powershell
-Copy-Item C:\gpu-tuner-tests\sauvegarde_profiles_afterburner\* "${env:ProgramFiles(x86)}\MSI Afterburner\Profiles\" -Force
-```
-Relance Afterburner et clique sur « Reset ».
-Résultat obtenu : ____________________
-
 ---
 
 ## Ce qu'il faut me renvoyer
 
-Le dossier `C:\gpu-tuner-tests` (compressé) et ce fichier rempli. **Avant de l'envoyer**, ouvre `08_lecture.json` et vérifie qu'il ne contient rien de personnel (il ne devrait pas).
+Le dossier `C:\gpu-tuner-tests` (compressé) et ce fichier rempli. **Avant de l'envoyer**, ouvre `05_lecture.json` et vérifie qu'il ne contient rien de personnel (il ne devrait pas).
 
 ---
 
