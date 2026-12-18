@@ -1,0 +1,54 @@
+name: Carte validée
+description: Signaler une carte sur laquelle gpu-tuner a trouvé un meilleur réglage validé
+labels: ["carte-validée"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce signalement permet de retirer le bandeau « expérimental » pour une génération de cartes.
+        Joignez le **rapport anonymisé** (`gpu-tuner rapport --anonyme`).
+  - type: input
+    id: carte
+    attributes:
+      label: Modèle exact de la carte (fabricant et modèle)
+      placeholder: "Gigabyte GeForce RTX 4070 WINDFORCE OC 12G"
+    validations:
+      required: true
+  - type: input
+    id: pilote
+    attributes:
+      label: Version du pilote
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de gpu-tuner
+    validations:
+      required: true
+  - type: dropdown
+    id: modes
+    attributes:
+      label: Modes réussis
+      multiple: true
+      options: ["Overclocking seul", "Overclocking + undervolting", "Undervolting seul"]
+    validations:
+      required: true
+  - type: dropdown
+    id: validation
+    attributes:
+      label: Niveau de validation indiqué dans le rapport
+      options: ["Validé automatiquement", "Validé aussi en charge de jeu", "Validation guidée réussie"]
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: Utilisation après coup
+      description: Combien de jours ou d'heures de jeu avec ce réglage, sans plantage ? Quels jeux ?
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport anonymisé
+    validations:
+      required: true

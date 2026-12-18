@@ -1,0 +1,8 @@
+# Générations validées sur du vrai matériel (alimenté par les signalements « Carte validée »).
+# Vide au départ : tout est « expérimental ».
+
+[nvidia]
+generations = []
+
+[amd]
+generations = []

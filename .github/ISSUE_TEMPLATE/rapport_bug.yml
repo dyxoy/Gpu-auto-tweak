@@ -1,0 +1,53 @@
+name: Rapport de bug
+description: Un problème avec gpu-tuner
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Joignez uniquement le **rapport anonymisé** (`gpu-tuner rapport --anonyme`).
+        Si votre PC a planté, indiquez-le : les réglages d'origine sont rétablis au redémarrage.
+  - type: input
+    id: version
+    attributes:
+      label: Version de gpu-tuner
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: carte
+    attributes:
+      label: Carte graphique et version du pilote
+      placeholder: "GeForce RTX 4070, pilote 591.44"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options: ["Windows 11", "Windows 10"]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode utilisé
+      options: ["Overclocking seul", "Overclocking + undervolting", "Undervolting seul", "Aucun (installation, diagnostic…)"]
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que s'est-il passé ?
+      description: Ce que vous avez fait, ce que vous attendiez, ce que vous avez obtenu.
+    validations:
+      required: true
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport anonymisé (fichier joint ou extrait)
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Confidentialité
+      options:
+        - label: J'ai vérifié que rien de personnel n'apparaît dans ce que je partage.
+          required: true
