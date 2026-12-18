@@ -1,11 +1,22 @@
 # Publication d'une version Windows. À TESTER : ce workflow n'a jamais tourné (écrit en partie A).
 # Étiquette « vX.Y.Z-demoN » : pré-version de DÉMONSTRATION (cartes simulées, édition de développement,
 # bandeau « mode démonstration ») ; étiquette « vX.Y.Z » : version publiée (partie B terminée seulement).
+#
+# Deux façons de lancer :
+# - envoyer une étiquette « v… » ;
+# - sur GitHub : onglet Actions → « publication » → « Run workflow », en tapant la version. Ce bouton
+#   n'accepte QUE les démonstrations (vX.Y.Z-demoN) : l'étiquette et la pré-version sont créées sur main.
 name: publication
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version de démonstration à publier (exemple : v0.1.0-demo1)"
+        required: true
+        default: "v0.1.0-demo1"
 
 permissions:
   contents: write
@@ -14,8 +25,18 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      DEMO: ${{ contains(github.ref_name, '-demo') }}
+      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
     steps:
+      - name: Version valide ?
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-demo\d+)?$') { Write-Error "Version invalide : $env:VERSION"; exit 1 }
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$') {
+            Write-Error "Le bouton ne publie que des démonstrations (vX.Y.Z-demoN)."; exit 1 }
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ github.ref }}" -ne "refs/heads/main") {
+            Write-Error "Le bouton se lance depuis la branche main."; exit 1 }
+          $demo = if ($env:VERSION -match '-demo\d+$') { "true" } else { "false" }
+          "DEMO=$demo" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -39,7 +60,7 @@ jobs:
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          $version = $env:VERSION.TrimStart("v")
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" installateur/gpu-tuner.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Empreintes SHA-256
@@ -52,8 +73,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "${{ github.ref_name }}" sortie/*.exe sortie/SHA256SUMS.txt --prerelease
-          --title "gpu-tuner ${{ github.ref_name }} — DÉMONSTRATION (cartes simulées)"
+          gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --prerelease --target "${{ github.sha }}"
+          --title "gpu-tuner $env:VERSION — DÉMONSTRATION (cartes simulées)"
           --notes "PRÉ-VERSION DE DÉMONSTRATION. Elle ne règle PAS votre carte graphique : tout se passe sur des
           cartes graphiques simulées (bandeau « mode démonstration »). Les vrais réglages et les vrais
           benchmarks arrivent après les tests sur PC (partie B). Version non signée : Windows SmartScreen peut
@@ -63,6 +84,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "${{ github.ref_name }}" sortie/*.exe sortie/SHA256SUMS.txt
-          --title "gpu-tuner ${{ github.ref_name }}"
+          gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt
+          --title "gpu-tuner $env:VERSION"
           --notes "Version non signée : vérifiez l'empreinte avec Get-FileHash (voir README)."
