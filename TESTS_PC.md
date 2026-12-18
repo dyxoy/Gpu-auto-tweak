@@ -241,6 +241,26 @@ Résultat obtenu : ____________________
 
 Le dossier `C:\gpu-tuner-tests` (compressé) et ce fichier rempli. **Avant de l'envoyer**, ouvre `05_lecture.json` et vérifie qu'il ne contient rien de personnel (il ne devrait pas).
 
+### Vrais fichiers de sortie nécessaires (analyseurs de la partie B)
+
+Les analyseurs de résultats ne sont écrits que sur de **vrais** fichiers : aucun format n'a été inventé. Copie dans `C:\gpu-tuner-tests` :
+
+| Fichier | Produit au test | Sert à |
+|---|---|---|
+| `13_furmark_help.txt` + le CSV du dossier `exports` de FurMark | 8 | options de FurMark 2, mesures, détecteur d'artefacts |
+| `13_presentmon.csv` | 8 | images par seconde et régularité |
+| `14_cinebench.txt` (3 passages) | 9 | lecture du score de Cinebench 2026 |
+| `15_blender_help.txt` + `15_blender.json` | 10 | commandes et score de Blender Benchmark |
+| `memtest_vulkan.log` (dossier `C:\Outils\memtest_vulkan`) | 11 | réussite / erreurs de VRAM |
+| `ffxivbenchmarklauncher.ini` (dossier du benchmark) | 12 | score de Final Fantasy XIV |
+| `GameUserSettings.ini` de Wukong | 13 | réglage de la qualité |
+
+Et, en lecture seule, les derniers événements du journal Système au format brut (pour l'analyseur des réinitialisations du pilote) :
+```powershell
+wevtutil qe System /q:"*[System[(EventID=4101 or EventID=41 or EventID=17 or EventID=18 or EventID=19 or EventID=47)]]" /f:xml /c:20 /rd:true > C:\gpu-tuner-tests\evenements.xml
+```
+(S'il n'y a aucun événement, le fichier est vide : c'est normal.)
+
 ---
 
 ## Annexe — seulement si tu as accès à une Radeon (RX 6000/7000/9000)

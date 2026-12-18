@@ -466,23 +466,27 @@ Chaque étape se termine par un commit et, pour les étapes importantes, par l'e
 
 GPU simulés, module de sécurité, journal des essais, moteur de recherche, interface, rapport, installateur testé avec de faux téléchargements, couche IA testée avec un faux modèle. Pour les outils réels : seulement l'interface commune et une version simulée, **sans inventer ni format de fichier ni option de ligne de commande**.
 
-| # | Étape | Commande qui prouve qu'elle est terminée |
-|---|---|---|
-| A0 | Squelette : `pyproject.toml`, ruff, pytest, CI Linux, fichiers du dépôt | `python -m pytest -q && ruff check . && python scripts/verifier_depot.py` |
-| A1 | Modèle de données, journal d'essais écrit avant application, reprise | `python -m pytest tests/noyau -q` |
-| A2 | Module de sécurité : bornes, garde, jeton d'écriture, tests de propriétés | `python -m pytest tests/securite -q && python scripts/verifier_ecritures.py` |
-| A3 | GPU simulés NVIDIA et AMD | `python -m pytest tests/materiel/test_simule.py -q` |
-| A4 | Interfaces d'outils + outils simulés + charge en créneaux | `python -m pytest tests/outils -q` |
-| A5 | Analyse : critères du §10, lecteurs de sorties (exemples tirés de la doc et du code étudié, remplacés en partie B par de vraies sorties) | `python -m pytest tests/analyse -q` |
-| A6 | Stratégies NVIDIA et AMD + moteur ; la recherche retrouve le seuil caché du simulateur à 1 pas fin près, dans les 3 modes | `python -m pytest tests/bout_en_bout -q` puis `python -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide` |
-| A7 | Pause, reprise, redémarrage simulé, récupération | `python -m pytest tests/bout_en_bout/test_reprise.py -q` |
-| A8 | Processus de surveillance (arrêt brutal du processus principal → origine rétablie en moins de 10 s sur le simulateur) | `python -m pytest tests/securite/test_surveillant.py -q` |
-| A9 | Rapport HTML/JSON et export anonymisé | `python -m pytest tests/rapport -q` |
-| A10 | CLI française complète | `python -m gpu_tuner --help && python -m pytest tests/interface/test_cli.py -q` |
-| A11 | Gestionnaire d'outils : `outils.toml`, téléchargement (serveur HTTP local de test), SHA-256, refus et suppression en cas d'écart | `python -m pytest tests/installation -q` |
-| A12 | Interface graphique PySide6 (tests hors écran) | `QT_QPA_PLATFORM=offscreen python -m pytest tests/interface/gui -q` |
-| A13 | Couche IA locale (client simulé ; une proposition hors bornes est refusée) | `python -m pytest tests/ia -q` |
-| A14 | Scripts de compilation Windows et workflow GitHub Actions écrits (non exécutables ici) | `python scripts/verifier_depot.py --ci` (syntaxe YAML, fichiers présents) |
+**Statut : partie A terminée le 18 décembre 2026** (tableau mis à jour avec les fichiers réels ; toutes les commandes se lancent depuis la racine du dépôt, après `pip install -e ".[dev]"`).
+
+| # | Étape | Fait | Commande qui prouve qu'elle est terminée |
+|---|---|---|---|
+| A0 | Squelette, lint, CI Linux, fichiers du dépôt, protections de développement (hook + règles deny) | ✅ | `ruff check . && python scripts/verifier_depot.py --ci && python -m pytest -q tests/test_depot.py` |
+| A1 | Journal d'essais écrit avant application, ligne tronquée tolérée | ✅ | `python -m pytest -q tests/test_journal.py` |
+| A2 | Module de sécurité : bornes, garde, jeton, relecture, tests de propriétés (valeurs absurdes) | ✅ | `python -m pytest -q tests/test_garde.py && python scripts/verifier_ecritures.py` |
+| A3 | GPU simulés NVIDIA et AMD (limite cachée, bruit, température, puissance, VRAM à corrections d'erreurs, plantages, redémarrage) et imitations NVML/ADLX | ✅ | `python -m pytest -q tests/test_garde.py tests/test_robustesse.py` |
+| A4 | Interface commune des outils + outils simulés (dont charge en créneaux) | ✅ | `python -m pytest -q tests/test_robustesse.py -k "bloque or urgence"` |
+| A5 | Critères du §10 (stable / instable / non concluant) | ✅ | `python -m pytest -q tests/test_robustesse.py -k "vram or visee or juger"` |
+| A6 | Moteur + stratégies NVIDIA et AMD : 100 GPU simulés par marque, 3 modes, sous la limite cachée avec la marge | ✅ | `python -m pytest -q tests/test_recherche_masse.py` |
+| A7 | Reprise après arrêt brutal à chaque étape, redémarrage simulé | ✅ | `python -m pytest -q tests/test_reprise.py tests/test_cli.py -k "arret or kill"` |
+| A8 | Surveillant séparé (logiciel figé ou disparu) et tâche de démarrage | ✅ | `python -m pytest -q tests/test_surveillant_demarrage.py` |
+| A9 | Rapport HTML/JSON et export anonymisé | ✅ | `python -m pytest -q tests/test_cli.py -k rapport` |
+| A10 | Interface en ligne de commande (simulé par défaut, `--hardware` + phrase tapée) | ✅ | `python -m gpu_tuner --help && python -m pytest -q tests/test_cli.py` |
+| A11 | Gestionnaire d'outils : fichier des versions, empreintes, signatures, hors ligne, sans gestionnaire de paquets, Steam, désinstallation | ✅ | `python -m pytest -q tests/test_installation.py` |
+| A12 | Interface graphique PySide6 (tests sans écran) | ✅ | `QT_QPA_PLATFORM=offscreen python -m pytest -q tests/test_gui.py` |
+| A13 | Couche IA locale (faux modèle ; réponses absurdes sans effet) | ✅ | `python -m pytest -q tests/test_ia.py` |
+| A14 | Workflows GitHub Actions, PyInstaller, Inno Setup **écrits mais jamais exécutés** (à tester sur le PC / sur GitHub) | ✅ écrit | `python scripts/verifier_depot.py --ci` |
+
+**Volontairement absent de la partie A** (sinon il aurait fallu inventer des formats) : les adaptateurs des vrais outils (FurMark 2, Cinebench 2026, Blender Benchmark, memtest_vulkan, PresentMon, benchmarks de jeu) et leurs analyseurs de résultats, le branchement sur les vraies bibliothèques NVML/ADLX, la lecture du journal d'événements Windows, la tâche planifiée Windows et l'exécution réelle des installateurs. Les vrais fichiers de sortie nécessaires sont listés à la fin de TESTS_PC.md.
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
 

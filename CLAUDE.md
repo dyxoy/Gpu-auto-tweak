@@ -1,22 +1,24 @@
 # CLAUDE.md — gpu-tuner
 
 ## Commandes
-- Tests : `python3 -m pytest -q` (rapide) ; tests longs (100 GPU simulés par marque) : `python3 -m pytest -q -m lent`
-- Lint : `python3 -m ruff check .`
-- Démo en simulation : `python3 -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide`
-- Interface graphique sans écran (tests) : `QT_QPA_PLATFORM=offscreen python3 -m pytest -q tests/interface`
+- Installation (une fois) : `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (Linux : `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` pour Qt)
+- Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~25 s, dont 100 GPU simulés par marque et par mode)
+- Lint : `.venv/bin/ruff check .`
+- Contrôles : `.venv/bin/python scripts/verifier_ecritures.py && .venv/bin/python scripts/verifier_depot.py --ci`
+- Démo : `.venv/bin/python -m gpu_tuner --dossier /tmp/demo rechercher --simulation nvidia --mode oc-uv --duree rapide`
 
 ## Règles absolues
-- **Jamais de vrai matériel depuis Claude.** Ni outil de stress ou de réglage, ni écriture NVML/NVAPI/ADLX, ni installation d'outil externe, ni `--hardware`. Le hook `.claude/hooks/garde_materiel.py` bloque ces commandes Bash ; il bloque aussi toute commande dont le *texte* contient ces mots (y compris un heredoc ou un message de commit). Pour écrire un fichier qui en contient, utiliser l'outil Write/Edit, pas `cat <<EOF`.
-- Toute écriture de réglage passe par `gpu_tuner/securite/garde.py`. `scripts/verifier_ecritures.py` (lancé par les tests) échoue si un autre module appelle une méthode d'écriture d'un pilote.
-- Ne rien inventer sur les outils réels (formats de fichier, options de ligne de commande) : partie A = interface commune + simulation seulement.
+- **Jamais de vrai matériel depuis Claude.** Ni outil de stress ou de réglage, ni écriture NVML/NVAPI/ADLX, ni installation d'outil externe, ni `--hardware`. Le hook `.claude/hooks/garde_materiel.py` bloque ces commandes Bash ; il bloque aussi toute commande dont le *texte* contient ces mots (heredoc, `python -c`, **message de commit** compris). Pour écrire un fichier qui en contient, utiliser Write/Edit ; pour un script d'édition, l'écrire dans un fichier puis le lancer.
+- Toute écriture de réglage passe par `gpu_tuner/securite/garde.py` (méthodes `ecrire_reglage` / `restaurer_origine` des pilotes). `scripts/verifier_ecritures.py` échoue sinon.
+- Ne rien inventer sur les outils réels (formats de fichier, options) : partie A = interface commune + simulation seulement.
 - Ne jamais prétendre avoir testé ce qui demande Windows ou une vraie carte : écrire « à tester sur le PC ».
 
 ## Pièges non évidents
-- Le temps est **virtuel** en simulation (`gpu_tuner/horloge.py`) : un test de « 4 min » dure quelques millisecondes. Ne pas utiliser `time.sleep` dans le moteur ; seul le processus de surveillance utilise le vrai temps.
-- L'état de la carte simulée peut être **persisté dans un fichier** (comme l'état d'un vrai pilote) : c'est ce qui permet au processus de surveillance, séparé, de remettre l'origine après un « plantage » du logiciel principal.
-- NVML ne permet pas de relire le plafond de fréquence : il est vérifié par la fréquence mesurée en charge légère (imité par la simulation).
-- Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les **noms de fonctions des vraies bibliothèques** pour que les adaptateurs servent tels quels en partie B. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
-- Un redémarrage simulé efface les réglages NVIDIA (comme NVML), mais **pas** ceux d'AMD (Adrenalin les réapplique) : la récupération doit appeler `ResetToFactory`.
-- Le journal `essais.jsonl` est écrit et synchronisé (`fsync`) **avant** chaque application ; sa dernière ligne peut être tronquée après un arrêt brutal, le lecteur la signale et l'ignore.
-- La reprise rejoue les verdicts du journal : la recherche est déterministe, donc un même historique redonne les mêmes décisions.
+- Le temps est **virtuel** en simulation : une recherche complète prend ~15 ms. Pas de `time.sleep` dans le moteur ; seul le surveillant utilise le vrai temps (option cachée `--ralentir-ms` pour les tests d'arrêt brutal).
+- `RedemarrageSimule` hérite de `BaseException` (comme la mort du processus) : le filet `except Exception` du moteur ne doit pas l'intercepter.
+- Après un redémarrage, une carte AMD garde ses réglages (Adrenalin) : à la reprise, l'**origine vient du journal**, pas de la carte.
+- Un réglage interrompu par un arrêt brutal est instable pour **toutes** les phases (`Session.instables_reprise`).
+- NVML ne relit pas le plafond de fréquence : déclaré « non relisible », vérifié par la fréquence en charge légère.
+- Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les noms de fonctions des vraies bibliothèques. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
+- QComboBox renvoie les `StrEnum` en `str` : reconvertir (`Duree(...)`).
+- Les graines textuelles (`random.Random("…")`) sont déterministes ; `hash()` ne l'est pas d'un processus à l'autre.
