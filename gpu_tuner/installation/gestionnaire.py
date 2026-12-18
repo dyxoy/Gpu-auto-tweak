@@ -24,7 +24,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from .manifeste import OutilExterne
+from .manifeste import OutilExterne, domaine_autorise
 
 
 class HorsLigne(Exception):
@@ -41,6 +41,10 @@ class Telechargeur(Protocol):
 
 class Winget(Protocol):
     def disponible(self) -> bool: ...
+
+    def url_installateur(self, identifiant: str, version: str) -> str | None:
+        """Adresse de l'installateur indiquée par le manifeste winget (dépôt communautaire)."""
+
     def telecharger(self, identifiant: str, version: str, dossier: Path) -> Path: ...
 
 
@@ -90,6 +94,18 @@ class RapportInstallation:
         couverts = {c for x in self.lignes if x.etat in ok for c in x.outil.requis_pour}
         tous = {c for x in self.lignes for c in x.outil.requis_pour}
         return sorted(tous - couverts)
+
+
+def signataire_conforme(sujet: str, attendu: str) -> bool:
+    """Nom commun (CN) du certificat ÉGAL au signataire attendu (casse ignorée) : « Maxon » ne valide pas
+    « Maxon Imitation Ltd ». Le nom exact de chaque éditeur est relevé sur le PC (« à tester sur le PC »)."""
+    cn = sujet
+    for partie in sujet.split(","):
+        cle, _, valeur = partie.strip().partition("=")
+        if cle.strip().upper() == "CN" and valeur:
+            cn = valeur
+            break
+    return cn.strip().strip('"').casefold() == attendu.strip().casefold()
 
 
 def sha256(fichier: Path) -> str:
@@ -155,10 +171,15 @@ class GestionnaireOutils:
     def _telecharger(self, o: OutilExterne) -> Path:
         tmp = Path(tempfile.mkdtemp(dir=self.dossier))
         if o.type_source == "winget":
+            # Les manifestes winget sont écrits par la communauté : winget n'est utilisé que si l'adresse qu'il
+            # télécharge est bien chez l'éditeur. Sinon, téléchargement direct chez l'éditeur.
             if self.w.disponible():
-                return self.w.telecharger(o.valeur_source, o.version, tmp)
+                adresse = self.w.url_installateur(o.valeur_source, o.version)
+                if adresse and domaine_autorise(adresse, o.domaines_editeur):
+                    return self.w.telecharger(o.valeur_source, o.version, tmp)
             if not o.url_editeur:
-                raise ErreurTelechargement("winget est absent et aucune adresse de l'éditeur n'est connue")
+                raise ErreurTelechargement("winget est absent ou télécharge ailleurs que chez l'éditeur, et aucune "
+                                           "adresse de l'éditeur n'est connue")
             url = o.url_editeur  # même fichier, directement chez l'éditeur
         else:
             url = o.valeur_source
@@ -175,7 +196,7 @@ class GestionnaireOutils:
                          "rien n'a été installé.")
         if o.signataire:
             s = self.sig.signataire(fichier)
-            if s is None or o.signataire.lower() not in s.lower():
+            if s is None or not signataire_conforme(s, o.signataire):
                 fichier.unlink(missing_ok=True)
                 return Ligne(o, Etat.REFUSE, f"La signature numérique de {o.nom} n'est pas celle de {o.signataire} "
                              f"({s or 'absente ou invalide'}). Le fichier a été supprimé et rien n'a été installé.")

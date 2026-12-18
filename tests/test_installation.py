@@ -35,13 +35,17 @@ class FauxTelechargeur:
 
 
 class FauxWinget:
-    def __init__(self, present=True, contenu=CONTENU):
+    def __init__(self, present=True, contenu=CONTENU, adresse="https://ed.example/o.exe"):
         self.present = present
         self.contenu = contenu
+        self.adresse = adresse  # adresse de l'installateur dans le manifeste winget
         self.demandes = []
 
     def disponible(self):
         return self.present
+
+    def url_installateur(self, identifiant, version):
+        return self.adresse
 
     def telecharger(self, identifiant, version, dossier: Path):
         self.demandes.append((identifiant, version))

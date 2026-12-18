@@ -18,6 +18,10 @@ from .moteur import ResultatRecherche, Session
 from .outils.simules import banc_simule
 from .systeme.simule import SystemeSimule
 
+# Temps virtuel : un relevé des capteurs toutes les 15 s simulées suffit au modèle et garde les tests rapides.
+# Avec un vrai outil, le moteur exige un relevé par seconde (config.PAS_ECHANTILLON_S).
+PAS_SIMULATION_S = 15.0
+
 
 def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Options, *,
                              conseiller: Any = None, synchroniser: bool = False,
@@ -25,7 +29,8 @@ def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Option
                              configurer_systeme: Callable[[SystemeSimule], None] | None = None,
                              battement: Callable[[], None] | None = None,
                              sur_session: Callable[[Session], None] | None = None,
-                             max_redemarrages: int = 20) -> tuple[ResultatRecherche, Session]:
+                             max_redemarrages: int = 20,
+                             **options_session: Any) -> tuple[ResultatRecherche, Session]:
     dossier.mkdir(parents=True, exist_ok=True)
     session = None
     for _ in range(max_redemarrages + 1):
@@ -34,7 +39,8 @@ def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Option
             configurer_systeme(systeme)
         session = Session(pilote_pour(carte), banc_simule(carte), systeme,
                           Journal(dossier / "essais.jsonl", synchroniser=synchroniser), options,
-                          conseiller=conseiller, observateur=observateur, battement=battement, dossier=dossier)
+                          conseiller=conseiller, observateur=observateur, battement=battement, dossier=dossier,
+                          pas_echantillon_s=PAS_SIMULATION_S, **options_session)
         if sur_session:
             sur_session(session)
         try:

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage
+from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
 from ..securite.garde import verifier_jeton
 from .base import CapteursMuets, ErreurPilote, PiloteGPU
 
@@ -55,14 +55,31 @@ class PiloteNvml(PiloteGPU):
         except AttributeError:
             return False
 
+    def _texte(self, nom: str) -> str:
+        """Lecture facultative d'une information d'identité (absente des vieilles versions : chaîne vide)."""
+        if not self._a(nom):
+            return ""
+        try:
+            v = getattr(self.n, nom)(self.h)
+        except self.n.NVMLError:
+            return ""
+        return v.decode() if isinstance(v, bytes) else str(v)
+
     def identifier(self) -> InfoGPU:
         n, h = self.n, self.h
         arch = n.nvmlDeviceGetArchitecture(h) if self._a("nvmlDeviceGetArchitecture") else -1
+        pci = n.nvmlDeviceGetPciInfo(h)
+        # nvmlPciInfo_t : identifiant de l'appareil dans les 16 bits hauts, du fabricant dans les 16 bits bas
+        # (même chose pour le sous-système). Format à revérifier sur le PC avec la vraie bibliothèque.
+        sous = int(getattr(pci, "pciSubSystemId", 0) or 0)
         info = InfoGPU(
             marque=Marque.NVIDIA, nom=n.nvmlDeviceGetName(h),
-            pci_id=f"10de:{n.nvmlDeviceGetPciInfo(h).pciDeviceId & 0xFFFF:04x}",
+            pci_id=f"10de:{(pci.pciDeviceId >> 16) & 0xFFFF:04x}",
             generation=ARCHITECTURES.get(arch, "inconnue"), pilote_version=self.version_pilote(),
             vram_mo=n.nvmlDeviceGetMemoryInfo(h).total // 2**20, portable=self.portable,
+            sous_systeme=f"{sous & 0xFFFF:04x}:{(sous >> 16) & 0xFFFF:04x}" if sous else "",
+            bios=self._texte("nvmlDeviceGetVbiosVersion"),
+            identifiant_unique=hacher_identifiant(self._texte("nvmlDeviceGetUUID")),
         )
         if arch < ARCH_MIN_PRISE_EN_CHARGE:
             info.prise_en_charge = False

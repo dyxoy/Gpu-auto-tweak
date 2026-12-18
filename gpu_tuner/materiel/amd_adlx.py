@@ -13,9 +13,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage
+from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
 from ..securite.garde import verifier_jeton
 from .base import CapteursMuets, ErreurPilote, PiloteGPU
+
+
+def _ok(res: Any) -> bool:
+    """Vrai seulement si ADLX répond explicitement ADLX_OK (énumération) ou 0 (code brut).
+
+    Une réponse absente ou d'une autre forme est un échec : jamais « succès par défaut ». La forme exacte
+    renvoyée par la liaison Python officielle reste à confirmer sur le PC."""
+    nom = getattr(res, "name", None)
+    if nom is not None:
+        return nom == "ADLX_OK"
+    return type(res) is int and res == 0
 
 
 def _plage(d: Any) -> tuple[int, int, int]:
@@ -31,7 +42,7 @@ class PiloteAdlx(PiloteGPU):
         self.adlx = adlx
         self.aide = adlx.ADLXHelper()
         res = self.aide.Initialize()
-        if getattr(res, "name", "ADLX_OK") != "ADLX_OK":
+        if not _ok(res):
             raise RuntimeError(f"ADLX n'a pas pu s'initialiser ({res})")
         self.sys = self.aide.GetSystemServices()
         self.gpu = self.sys.GetGPUs()[index]
@@ -58,11 +69,31 @@ class PiloteAdlx(PiloteGPU):
     def version_pilote(self) -> str:
         return str(self.gpu.DriverVersion())
 
+    def _facultatif(self, nom: str) -> Any:
+        """Information d'identité facultative (méthode absente ou en erreur : None)."""
+        try:
+            return getattr(self.gpu, nom)()
+        except Exception:  # noqa: BLE001
+            return None
+
     def identifier(self) -> InfoGPU:
         cap = self.capacites()
+        bios = self._facultatif("BIOSInfo")
+        if isinstance(bios, dict):
+            bios = bios.get("version", "")
+        elif isinstance(bios, tuple | list) and len(bios) > 1:
+            bios = bios[1]  # (partNumber, version, date) : forme à confirmer sur le PC
+        vendeur, sous = self._facultatif("SubSystemVendorId"), self._facultatif("SubSystemId")
         info = InfoGPU(marque=Marque.AMD, nom=self.gpu.Name(), pci_id=f"1002:{self.gpu.DeviceId()}",
                        generation="?", pilote_version=self.version_pilote(), vram_mo=int(self.gpu.TotalVRAM()),
-                       portable=not self.gpu.IsExternal())
+                       portable=not self.gpu.IsExternal(),
+                       integree="INTEGRATED" in str(self._facultatif("Type") or "").upper(),
+                       sous_systeme=f"{vendeur}:{sous}" if vendeur or sous else "",
+                       bios=str(bios or ""), identifiant_unique=hacher_identifiant(self._facultatif("UniqueId")))
+        if info.integree:
+            info.prise_en_charge = False
+            info.raison = "GPU intégré au processeur : gpu-tuner ne règle que les cartes graphiques dédiées."
+            return info
         if not cap.disponible("freq_max_gpu"):
             info.prise_en_charge = False
             info.raison = ("Le pilote AMD n'autorise pas le réglage manuel de cette carte "
@@ -175,15 +206,14 @@ class PiloteAdlx(PiloteGPU):
                 res = appel(v)
             except AttributeError as e:
                 raise ErreurPilote(cle, f"fonction absente ({e})") from e
-            nom = getattr(res, "name", str(res))
-            if nom != "ADLX_OK":
-                raise ErreurPilote(cle, f"ADLX a refusé la valeur {v} ({nom})")
+            if not _ok(res):
+                raise ErreurPilote(cle, f"ADLX a refusé la valeur {v} ({getattr(res, 'name', res)})")
 
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         verifier_jeton(jeton)
         # Usine d'abord (couvre tout), puis les valeurs d'origine si elles différaient de l'usine.
         res = self.tuning.ResetToFactory(self.gpu)
-        if getattr(res, "name", "ADLX_OK") != "ADLX_OK":
+        if not _ok(res):
             raise ErreurPilote("restauration", f"ResetToFactory a échoué ({res})")
         if self.lire_reglage() != origine:
             self.ecrire_reglage(jeton, origine)

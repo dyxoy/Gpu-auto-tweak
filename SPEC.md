@@ -486,6 +486,21 @@ GPU simulés, module de sécurité, journal des essais, moteur de recherche, int
 | A13 | Couche IA locale (faux modèle ; réponses absurdes sans effet) | ✅ | `python -m pytest -q tests/test_ia.py` |
 | A14 | Workflows GitHub Actions, PyInstaller, Inno Setup **écrits mais jamais exécutés** (à tester sur le PC / sur GitHub) | ✅ écrit | `python scripts/verifier_depot.py --ci` |
 
+| A15 | Corrections de la revue indépendante (22 points : sécurité et bon fonctionnement), un test par point | ✅ | `QT_QPA_PLATFORM=offscreen python -m pytest -q tests/test_corrections_revue.py && python scripts/verifier_ecritures.py` |
+
+**Règles précisées par la revue (A15)** :
+- Un réglage autre que l'origine n'est actif **que pendant un essai ouvert dans le journal** (ESSAI_PREVU écrit, VERDICT pas encore) ; l'origine est remise et relue **avant** d'écrire le verdict, même stable. La mesure de l'unité VRAM (AMD) est un essai journalisé comme les autres (phase `calibration_vram`).
+- Ctrl+C, fermeture de la fenêtre, restauration ratée : l'origine est remise (deux tentatives) ; si elle ne peut pas être relue, statut `restauration_echouee`, aucun profil, le surveillant reste actif et la marche à suivre est affichée.
+- Le surveillant doit être **prêt avant la première écriture** (sinon aucune recherche) ; il continue après une alerte, surveille aussi la température (max + 5 °C), et ne s'arrête sur « fin normale » que si l'origine a été remise. Sous Windows, le processus principal est testé par OpenProcess / GetExitCodeProcess (à tester sur le PC).
+- §10.2 : code de sortie anormal sans message de plantage, ou outil qui ne finit pas → **instable**. §10.3 : la règle des 25 % de mesures bridées s'applique à la vérification du point visé (charge légère) ; une fréquence au-dessus du plafond demandé (NVML ne le relit pas) → non concluant puis arrêt de sécurité. Une dérive de température n'est pas un problème d'environnement et ne provoque pas de pause ; trois non concluants dus à l'environnement → pause.
+- Reprise : toujours confirmée (sans terminal : refusée sauf `--oui`) ; un refus clôt l'essai coupé comme instable et remet l'origine. L'origine d'une reprise vient du journal.
+- Empreinte de carte : marque, identifiant PCI, sous-système, BIOS, pilote et identifiant unique haché : un profil n'est jamais réappliqué sur une autre carte du même modèle.
+- Réglages déjà modifiés au départ : sauvegarde dans `sauvegardes/`, avertissement, et proposition de partir des valeurs d'usine.
+- Installateur : sur un hébergeur partagé (github.com…), le domaine de l'éditeur doit inclure son compte ; winget n'est utilisé que si l'installateur qu'il télécharge est chez l'éditeur ; le signataire est comparé **exactement** (nom commun du certificat, à relever sur le PC).
+- IA locale : ni mandataire (variables HTTP_PROXY ignorées) ni redirection.
+- `scripts/verifier_ecritures.py` voit aussi les appels par nom (`getattr`, concaténations de textes) et analyse `outils_pc/`, avec des exceptions motivées.
+- **Préalable à la partie B (NVAPI)** : les fonctions privées restent désactivées sans accord explicite de l'utilisateur, et toute écriture NVAPI passera par la garde avec relecture.
+
 **Volontairement absent de la partie A** (sinon il aurait fallu inventer des formats) : les adaptateurs des vrais outils (FurMark 2, Cinebench 2026, Blender Benchmark, memtest_vulkan, PresentMon, benchmarks de jeu) et leurs analyseurs de résultats, le branchement sur les vraies bibliothèques NVML/ADLX, la lecture du journal d'événements Windows, la tâche planifiée Windows et l'exécution réelle des installateurs. Les vrais fichiers de sortie nécessaires sont listés à la fin de TESTS_PC.md.
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)

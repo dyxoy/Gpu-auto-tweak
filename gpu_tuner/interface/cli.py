@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -18,14 +17,16 @@ from pathlib import Path
 from .. import EDITION_PUBLIEE, __version__
 from ..config import Options, Temperatures
 from ..journal import Journal, lire_journal
+from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..materiel.simulation import SCENARIOS, creer_scenario, pilote_pour
 from ..materiel.simulation.carte import CarteSimulee, RedemarrageSimule
-from ..modeles import Duree, Mode
+from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
 from ..outils.simules import banc_simule
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import exporter_anonyme
-from ..securite.surveillant import ecrire_signal
+from ..securite.surveillant import LienSurveillant, SurveillantAbsent
+from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
 
 PHRASE_CONFIRMATION = "J'AI COMPRIS"
@@ -51,6 +52,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
                        help="GPU simulé (mode par défaut pendant le développement)")
         q.add_argument("--graine", type=int, default=1, help="numéro du GPU simulé")
         q.add_argument("--absents", default="", help="outils simulés absents, ex. : jeu,memoire")
+        q.add_argument("--carte", type=int, default=None,
+                       help="numéro de la carte à régler si le PC a plusieurs cartes dédiées")
 
     d = sp.add_parser("diagnostic", help="vérifier la carte, le pilote et les outils (ne modifie rien)")
     simulation(d)
@@ -66,12 +69,18 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     r.add_argument("--autoriser-puissance", type=int, default=0,
                    help="augmenter la limite de puissance de N %% (dans la plage du constructeur)")
     r.add_argument("--vram", choices=["oui", "non", "defaut"], default="defaut")
-    r.add_argument("--sans-surveillant", action="store_true", help="ne pas lancer le processus de surveillance")
+    r.add_argument("--sans-surveillant", action="store_true", help=argparse.SUPPRESS)  # tests seulement
+    r.add_argument("--oui", action="store_true",
+                   help="confirmer la reprise d'une recherche interrompue sans terminal (tâche planifiée)")
+    r.add_argument("--usine", action="store_true",
+                   help="si les réglages de départ ne sont pas ceux d'usine, partir des réglages d'usine")
     r.add_argument("--ia", action="store_true", help="couche IA locale facultative (désactivée par défaut)")
     r.add_argument("--ralentir-ms", type=float, default=0.0, help=argparse.SUPPRESS)  # tests d'arrêt brutal
 
-    sp.add_parser("reprendre", help="reprendre une recherche interrompue (confirmation demandée)")
+    rp = sp.add_parser("reprendre", help="reprendre une recherche interrompue ou en pause (confirmation demandée)")
+    rp.add_argument("--oui", action="store_true", help="confirmer sans terminal")
     sp.add_parser("restaurer", help="remettre les réglages d'origine")
+    sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
     ra.add_argument("--anonyme", action="store_true", help="retirer toute information personnelle")
     return p.parse_args(argv)
@@ -101,10 +110,14 @@ def mode_materiel(a: argparse.Namespace, entree=input) -> int:
 
 # ---------------------------------------------------------------- simulation persistante
 def carte_simulee(a: argparse.Namespace, dossier: Path) -> CarteSimulee:
+    return carte_pour(dossier, getattr(a, "simulation", None), getattr(a, "graine", None))
+
+
+def carte_pour(dossier: Path, scenario: str | None, graine: int | None) -> CarteSimulee:
     """L'état de la carte simulée est gardé dans un fichier, comme celui d'un vrai pilote."""
     etat = dossier / "etat_carte.json"
     meta = dossier / "simulation.json"
-    voulu = {"scenario": getattr(a, "simulation", None), "graine": getattr(a, "graine", None)}
+    voulu = {"scenario": scenario, "graine": graine}
     if etat.exists() and meta.exists():
         ancien = json.loads(meta.read_text(encoding="utf-8"))
         if voulu["scenario"] is None or ancien == voulu:
@@ -118,14 +131,6 @@ def carte_simulee(a: argparse.Namespace, dossier: Path) -> CarteSimulee:
     return carte
 
 
-def lancer_surveillant(dossier: Path) -> subprocess.Popen | None:
-    try:
-        return subprocess.Popen([sys.executable, "-m", "gpu_tuner.securite.surveillant", "--dossier", str(dossier),
-                                 "--pid", str(os.getpid())], stdout=subprocess.DEVNULL)
-    except OSError:
-        return None
-
-
 def afficher(evt: str, d: object) -> None:
     if evt == "etape":
         print(f"\n== {d}")
@@ -135,8 +140,21 @@ def afficher(evt: str, d: object) -> None:
         print(f"  essai {r.numero:3d} [{r.phase:10}] {r.reglage.cle():70} → {r.verdict.value}{motif}")  # type: ignore[attr-defined]
 
 
+def verifier_choix_carte(a: argparse.Namespace, carte: CarteSimulee) -> str | None:
+    """SPEC.md §16 cas 1 : la simulation n'a qu'une carte ; avec plusieurs cartes, le choix est obligatoire."""
+    try:
+        choisir_carte([pilote_pour(carte).identifier()], getattr(a, "carte", None))
+    except ChoixImpossible as e:
+        return str(e)
+    return None
+
+
 def cmd_diagnostic(a: argparse.Namespace, dossier: Path) -> int:
     carte = creer_scenario(a.simulation, a.graine)
+    erreur = verifier_choix_carte(a, carte)
+    if erreur:
+        print(erreur)
+        return 3
     absents = tuple(x for x in a.absents.split(",") if x)
     session = Session(pilote_pour(carte), banc_simule(carte, absents), SystemeSimule(carte),
                       Journal(dossier / "diagnostic.jsonl"), Options())
@@ -169,81 +187,147 @@ def options_depuis(a: argparse.Namespace) -> Options:
                    autoriser_puissance_pct=a.autoriser_puissance, vram=vram, ia=a.ia)
 
 
-def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None = None) -> int:
+def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None = None,
+                   reprise: bool = False) -> int:
     carte = carte_simulee(a, dossier)
+    erreur = verifier_choix_carte(a, carte)
+    if erreur:
+        print(erreur)
+        return 3
     options = options or options_depuis(a)
     absents = tuple(x for x in getattr(a, "absents", "").split(",") if x)
-    pilote = pilote_pour(carte)
-    (dossier / "origine.json").write_text(json.dumps(pilote.lire_reglage().en_dict()), encoding="utf-8") \
-        if not (dossier / "origine.json").exists() or lire_journal(dossier / "essais.jsonl").session_terminee() \
-        else None
-    (dossier / "fin_normale").unlink(missing_ok=True)
-    surveillant = None if getattr(a, "sans_surveillant", False) else lancer_surveillant(dossier)
-    dernier = [0.0]
-
     ralentir = getattr(a, "ralentir_ms", 0.0) / 1000
+    lien = None
+    if not getattr(a, "sans_surveillant", False):
+        # Le surveillant doit être prêt AVANT la moindre écriture ; sinon, aucune recherche.
+        lien = LienSurveillant(dossier, temp_max=options.temperatures.gpu, avant_signal=carte.sauvegarder)
+        try:
+            lien.demarrer()
+        except SurveillantAbsent as e:
+            print(f"\n{e}")
+            return 6
 
     def battement() -> None:
         if ralentir:
             time.sleep(ralentir)
-        if time.time() - dernier[0] > 0.5:
-            ecrire_signal(dossier)
-            dernier[0] = time.time()
+        if lien is not None:
+            lien.battement()
 
-    ecrire_signal(dossier)
     conseiller = None
     if options.ia:
         from ..ia.conseiller import ConseillerOllama
         conseiller = ConseillerOllama()
 
+    redemarrage_simule = [False]
+
     def confirmer() -> bool:
-        if not sys.stdin.isatty():
+        if getattr(a, "oui", False):
             return True
-        rep = input("Une recherche a été interrompue (plantage ou redémarrage). L'essai en cours sera marqué "
-                    "instable. Reprendre ? [o/N] ")
+        if redemarrage_simule[0]:
+            # Démonstration : le « redémarrage » a lieu pendant cette même commande, que l'utilisateur vient de
+            # lancer ; la relance simulée vaut confirmation. Une vraie relance demande toujours.
+            print("(simulation : reprise après le redémarrage simulé)")
+            return True
+        if not sys.stdin.isatty():
+            # §12.7 : la reprise exige une confirmation ; sans terminal, personne ne peut la donner.
+            print("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
+                  "Les réglages d'origine sont remis. Pour reprendre sans terminal : --oui.")
+            return False
+        rep = input("Une recherche a été interrompue (plantage ou redémarrage) ou mise en pause. Un essai "
+                    "interrompu sera marqué instable. Reprendre ? [o/N] ")
         return rep.strip().lower() in ("o", "oui")
 
+    def proposer_usine(actuel: Reglage, usine: Reglage) -> bool:
+        if getattr(a, "usine", False):
+            return True
+        if not sys.stdin.isatty():
+            return False
+        ecarts = ", ".join(f"{k} = {actuel[k]} (usine {usine[k]})" for k in actuel if actuel[k] != usine.get(k))
+        rep = input(f"Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
+                    "Partir des réglages d'usine ? [o/N] ")
+        return rep.strip().lower() in ("o", "oui")
+
+    res = None
     try:
         while True:
             session = Session(pilote_pour(carte), banc_simule(carte, absents), SystemeSimule(carte),
                               Journal(dossier / "essais.jsonl"), options, battement=battement,
                               observateur=afficher, conseiller=conseiller, confirmer_reprise=confirmer,
-                              dossier=dossier)
+                              dossier=dossier, pas_echantillon_s=PAS_SIMULATION_S, reprise=reprise,
+                              proposer_usine=proposer_usine)
             try:
                 res = session.rechercher()
                 break
             except RedemarrageSimule:
                 print("\n!! Le PC simulé a redémarré : le logiciel est relancé et reprend depuis le journal.")
+                reprise = False  # la relance reprend d'elle-même la recherche interrompue
+                redemarrage_simule[0] = True
     finally:
-        (dossier / "fin_normale").write_text("1", encoding="utf-8")
-        if surveillant is not None:
-            surveillant.wait(timeout=10)
+        carte.sauvegarder()
+        if lien is not None:
+            # « Fin normale » seulement si l'origine a été relue ; sinon le surveillant reste et réessaie.
+            lien.terminer(res is not None and res.origine_remise)
     j, h = ecrire_rapport(res, dossier)
     print(f"\nRésultat : {res.statut} — {res.motif}" if res.motif else f"\nRésultat : {res.statut}")
+    for w in res.avertissements:
+        print(f"  ⚠ {w}")
     if res.final is not None:
         print("Meilleur réglage validé : " + res.final.cle())
         print("(réglages d'origine remis ; le profil est enregistré dans profil.json)")
     print(f"Rapport : {h}")
+    if res.statut == "restauration_echouee":
+        return 5
     return 0 if res.statut in ("valide", "aucun") else 4
 
 
 def cmd_reprendre(a: argparse.Namespace, dossier: Path) -> int:
     contenu = lire_journal(dossier / "essais.jsonl")
-    debuts = contenu.du_type("debut_session")
-    if not debuts:
-        print("Aucune recherche à reprendre.")
+    if not contenu.recherche_en_cours():
+        print("Aucune recherche interrompue ou en pause à reprendre.")
         return 1
-    d = debuts[-1]
+    d = contenu.chaine_de_reprise()[-1][0]
     options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
     a.simulation = None
-    return cmd_rechercher(a, dossier, options)
+    return cmd_rechercher(a, dossier, options, reprise=True)
 
 
 def cmd_restaurer(a: argparse.Namespace, dossier: Path) -> int:
     from ..securite.surveillant import restaurer
     ok = restaurer(dossier, "demande de l'utilisateur")
-    print("Réglages d'origine remis." if ok else "Rien à restaurer (aucune simulation dans ce dossier).")
-    return 0 if ok else 1
+    if ok is None:
+        print("Rien à restaurer (aucune simulation dans ce dossier).")
+        return 1
+    if not ok:
+        print("ÉCHEC : les réglages d'origine n'ont pas pu être remis (relecture différente ou pilote muet). "
+              "Redémarrez le PC ; sur une carte AMD, remettez aussi les réglages par défaut dans le logiciel AMD.")
+        return 5
+    print("Réglages d'origine remis (relecture confirmée).")
+    return 0
+
+
+def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
+    """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
+    from ..securite.surveillant import restaurer
+    ok = restaurer(dossier, "désinstallation de gpu-tuner")
+    if ok is False:
+        print("ÉCHEC de la remise des réglages d'origine : redémarrez le PC ; sur une carte AMD, remettez aussi "
+              "les réglages par défaut dans le logiciel AMD.")
+    elif ok:
+        print("Réglages d'origine remis.")
+    profil = dossier / "profil.json"
+    if profil.exists():  # plus rien ne sera réappliqué au démarrage
+        profil.replace(dossier / "profil.desactive.json")
+        print("Profil désactivé : aucun réglage ne sera plus appliqué au démarrage.")
+    outils: list[str] = []
+    for registre in dossier.rglob("installes.json"):
+        try:
+            outils += [str(x) for x in json.loads(registre.read_text(encoding="utf-8"))]
+        except (OSError, ValueError):
+            continue
+    if outils:
+        print("Outils installés par gpu-tuner (les autres ne sont jamais touchés) : " + ", ".join(outils))
+        print("Leur désinstallation guidée est faite en partie B ; vous pouvez les retirer depuis Windows.")
+    return 5 if ok is False else 0
 
 
 def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
@@ -267,7 +351,7 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     if not EDITION_PUBLIEE:
         print("[mode simulé — développement : aucune carte réelle n'est touchée]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,
-                 "restaurer": cmd_restaurer, "rapport": cmd_rapport}
+                 "restaurer": cmd_restaurer, "rapport": cmd_rapport, "desinstallation": cmd_desinstallation}
     return commandes[a.commande](a, dossier)
 
 

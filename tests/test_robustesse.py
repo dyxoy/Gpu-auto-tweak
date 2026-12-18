@@ -9,7 +9,7 @@ from gpu_tuner.materiel.simulation import creer_carte, creer_scenario, pilote_po
 from gpu_tuner.modeles import Duree, Echantillon, Marque, Mode, TypeCharge, Verdict
 from gpu_tuner.moteur import Session
 from gpu_tuner.outils.simules import banc_simule
-from gpu_tuner.simulation import rechercher_en_simulation
+from gpu_tuner.simulation import PAS_SIMULATION_S, rechercher_en_simulation
 from gpu_tuner.systeme.simule import SystemeSimule
 
 
@@ -19,7 +19,7 @@ def lancer(tmp_path, carte, mode=Mode.OC_UV, **kw):
 
 def session_prete(tmp_path, carte, mode=Mode.OC):
     s = Session(pilote_pour(carte), banc_simule(carte), SystemeSimule(carte), Journal(tmp_path / "j.jsonl"),
-                Options(mode=mode, duree=Duree.RAPIDE, vram=True))
+                Options(mode=mode, duree=Duree.RAPIDE, vram=True), pas_echantillon_s=PAS_SIMULATION_S)
     s.demarrer()
     s.mesurer_reference()
     return s

@@ -3,7 +3,7 @@
 Une fois un réglage validé, et seulement si l'utilisateur l'accepte, une tâche le réapplique à
 l'ouverture de session (les réglages NVML disparaissent au redémarrage). Elle ne réapplique RIEN :
 - après un arrêt anormal du PC ;
-- si une recherche était en cours (essai interrompu dans le journal) ;
+- si une recherche était en cours (non terminée dans le journal, même sans essai ouvert) ;
 - si le pilote a été mis à jour ou si la carte a changé ;
 - si le profil n'est pas validé ou si l'utilisateur n'a pas donné son accord.
 Dans ces cas elle remet l'origine (utile pour AMD, dont les réglages survivent au redémarrage)
@@ -55,12 +55,19 @@ def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool, accord
     chemin_profil = dossier / "profil.json"
     profil = json.loads(chemin_profil.read_text(encoding="utf-8")) if chemin_profil.exists() else None
     journal = lire_journal(dossier / "essais.jsonl")
-    interrompue = journal.essai_en_cours() is not None
+    # Une recherche non terminée, même sans essai ouvert (PC figé entre deux essais, SPEC.md §16 cas 20).
+    interrompue = journal.recherche_en_cours()
     info = pilote.identifier()
     d = decider(profil, info.empreinte(), arret_anormal, interrompue, accord)
     plages = pilote.plages()
-    origine = Reglage(profil["origine"]) if profil and profil.get("origine") else \
-        Reglage({k: p.defaut for k, p in plages.items()})
+    en_cours = journal.origine_en_cours()
+    debut = journal.chaine_de_reprise()[-1][0] if en_cours is not None else None
+    if en_cours is not None and debut is not None and debut.get("empreinte") == info.empreinte():
+        origine = Reglage(en_cours["reglage"])  # l'origine de la recherche interrompue, pas l'état de la carte
+    elif profil and profil.get("origine"):
+        origine = Reglage(profil["origine"])
+    else:
+        origine = Reglage({k: p.defaut for k, p in plages.items()})
     from ..modeles import Mode
     bornes = calculer_bornes(info.marque, Mode(profil["mode"]) if profil else Mode.OC_UV, plages, origine)
     nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)

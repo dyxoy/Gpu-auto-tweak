@@ -29,6 +29,10 @@ RESULTAT = "resultat"
 FIN_SESSION = "fin_session"
 PILOTE_CHANGE = "pilote_change"
 INFO = "info"
+REFUS = "refus"  # réglage refusé par la garde (SPEC.md §12.2)
+SAUVEGARDE = "sauvegarde"  # état de la carte au départ, avant toute écriture (SPEC.md §9 étape 2)
+
+FINS_DE_SESSION = (FIN_SESSION, ARRET_SECURITE, PILOTE_CHANGE)
 
 
 class Journal:
@@ -82,20 +86,78 @@ class ContenuJournal:
 
     def essai_en_cours(self) -> dict[str, Any] | None:
         """Dernier essai prévu sans verdict ni récupération, dans la dernière session."""
+        ouverts = self.essais_ouverts([self.derniere_session()])
+        return ouverts[-1] if ouverts else None
+
+    @staticmethod
+    def essais_ouverts(sessions: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        """Essais prévus sans verdict ni récupération dans ces sessions (une chaîne de reprises : un
+        arrêt brutal pendant une reprise ne doit pas faire oublier l'essai que cette reprise devait clore)."""
         ouverts: dict[int, dict[str, Any]] = {}
-        for e in self.derniere_session():
+        for e in (x for s in sessions for x in s):
             t = e.get("type")
             if t == ESSAI_PREVU:
                 ouverts[e["essai"]] = e
             elif t in (VERDICT, RECUPERATION) and "essai" in e:
                 ouverts.pop(e["essai"], None)
-        if not ouverts:
-            return None
-        return ouverts[max(ouverts)]
+        return [ouverts[k] for k in sorted(ouverts)]
 
     def session_terminee(self) -> bool:
         s = self.derniere_session()
         return bool(s) and s[-1].get("type") in (FIN_SESSION, PAUSE, ARRET_SECURITE, PILOTE_CHANGE)
+
+    def sessions(self) -> list[list[dict[str, Any]]]:
+        """Les sessions du journal, chacune commençant par son DEBUT_SESSION."""
+        res: list[list[dict[str, Any]]] = []
+        for e in self.entrees:
+            if e.get("type") == DEBUT_SESSION:
+                res.append([e])
+            elif res:
+                res[-1].append(e)
+        return res
+
+    def etat_derniere_session(self) -> str:
+        """« aucune », « terminee » (fin normale, arrêt de sécurité, pilote changé), « pause » ou
+        « interrompue » (plantage, redémarrage, logiciel tué : la dernière ligne n'est pas une fin)."""
+        s = self.sessions()
+        if not s:
+            return "interrompue" if self.entrees else "aucune"
+        dernier = s[-1][-1].get("type")
+        if dernier == PAUSE:
+            return "pause"
+        return "terminee" if dernier in FINS_DE_SESSION else "interrompue"
+
+    def recherche_en_cours(self) -> bool:
+        """Vrai tant qu'une recherche n'est pas terminée (interrompue, même sans essai ouvert, ou en pause),
+        ou si sa fin n'a pas pu confirmer le retour à l'origine : pendant ce temps, la tâche de démarrage ne
+        réapplique rien (SPEC.md §12.7)."""
+        if self.etat_derniere_session() in ("interrompue", "pause"):
+            return True
+        s = self.sessions()
+        return bool(s) and s[-1][-1].get("origine_remise") is False
+
+    def origine_en_cours(self) -> dict[str, Any] | None:
+        """Origine de la recherche en cours (la plus ancienne de la chaîne de reprises), si elle existe."""
+        if not self.recherche_en_cours():
+            return None
+        for session in self.chaine_de_reprise():
+            for e in session:
+                if e.get("type") == ORIGINE:
+                    return e
+        return None
+
+    def chaine_de_reprise(self) -> list[list[dict[str, Any]]]:
+        """La dernière session et celles qu'elle reprend (DEBUT_SESSION marqué « reprise »), de la plus
+        ancienne à la plus récente. Une nouvelle recherche ne réutilise jamais les sessions précédentes."""
+        s = self.sessions()
+        if not s:
+            return []
+        chaine = [s[-1]]
+        i = len(s) - 1
+        while i > 0 and s[i][0].get("reprise"):
+            i -= 1
+            chaine.insert(0, s[i])
+        return chaine
 
 
 def lire_journal(chemin: Path | str) -> ContenuJournal:

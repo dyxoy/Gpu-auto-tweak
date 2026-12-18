@@ -2,7 +2,7 @@
 
 ## Commandes
 - Installation (une fois) : `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (Linux : `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` pour Qt)
-- Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~25 s, dont 100 GPU simulés par marque et par mode)
+- Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~40 s, dont 100 GPU simulés par marque et par mode)
 - Lint : `.venv/bin/ruff check .`
 - Contrôles : `.venv/bin/python scripts/verifier_ecritures.py && .venv/bin/python scripts/verifier_depot.py --ci`
 - Démo : `.venv/bin/python -m gpu_tuner --dossier /tmp/demo rechercher --simulation nvidia --mode oc-uv --duree rapide`
@@ -22,3 +22,7 @@
 - Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les noms de fonctions des vraies bibliothèques. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
 - QComboBox renvoie les `StrEnum` en `str` : reconvertir (`Duree(...)`).
 - Les graines textuelles (`random.Random("…")`) sont déterministes ; `hash()` ne l'est pas d'un processus à l'autre.
+- Le moteur refuse un écart entre échantillons plus grand que `pas_echantillon_s` (1 s pour les vrais outils) : la simulation passe `PAS_SIMULATION_S` (15 s) ; un test qui crée une `Session` simulée à la main doit le passer aussi.
+- Invariant : réglage ≠ origine seulement pendant un essai ouvert du journal ; origine remise et relue **avant** le verdict. Ctrl+C est intercepté (statut `arret`) ; une `BaseException` maison sert à imiter la mort du processus dans les tests.
+- Surveillant : `LienSurveillant` (côté principal) attend le fichier `surveillant_pret`, lit `arret_surveillant` (alerte) et n'écrit `fin_normale` que si l'origine a été remise. `--sans-surveillant` (caché) seulement pour les tests.
+- Hook : même un heredoc qui ne fait qu'*éditer* un fichier est bloqué s'il contient un mot interdit (winget, noms d'écriture NVML…) : passer par Write/Edit.

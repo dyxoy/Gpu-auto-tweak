@@ -21,6 +21,19 @@ from urllib.parse import urlparse
 HOTES_LOCAUX = {"127.0.0.1", "localhost", "::1"}
 
 
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    """Une redirection pourrait envoyer les données hors du PC : refusée."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN201
+        raise urllib.error.HTTPError(req.full_url, code, "redirection refusée (IA locale uniquement)", headers, fp)
+
+
+def ouvreur_local() -> urllib.request.OpenerDirector:
+    """Ouvreur HTTP qui ignore les mandataires (HTTP_PROXY…) et refuse les redirections : la requête part
+    uniquement vers l'adresse locale vérifiée."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _SansRedirection())
+
+
 def analyser_valeur(texte: object) -> int | None:
     """Accepte uniquement un JSON {"valeur": <entier>} (espaces autour tolérés)."""
     if not isinstance(texte, str) or len(texte) > 2000:
@@ -73,7 +86,7 @@ class ConseillerOllama(ConseillerIA):
         req = urllib.request.Request(self.adresse + "/api/generate", data=corps,
                                      headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=self.delai_s) as r:  # noqa: S310 - adresse locale vérifiée
+            with ouvreur_local().open(req, timeout=self.delai_s) as r:  # adresse locale vérifiée, sans mandataire
                 return str(json.loads(r.read().decode("utf-8")).get("response", ""))
         except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError):
             return None

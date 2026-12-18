@@ -43,6 +43,7 @@ class NVMLError(Exception):
 @dataclass
 class _Pci:
     pciDeviceId: int
+    pciSubSystemId: int = 0
 
 
 @dataclass
@@ -115,7 +116,16 @@ class NvmlSimule:
         return self._c(h).nom
 
     def nvmlDeviceGetPciInfo(self, h: int) -> _Pci:
-        return _Pci(int(self._c(h).pci_id.split(":")[1], 16))
+        # Comme NVML : identifiant de l'appareil (16 bits hauts) et du fabricant (16 bits bas) réunis.
+        c = self._c(h)
+        sous = c.sous_systeme.split(":") if c.sous_systeme else ["0", "0"]
+        return _Pci((int(c.pci_id.split(":")[1], 16) << 16) | 0x10DE, (int(sous[1], 16) << 16) | int(sous[0], 16))
+
+    def nvmlDeviceGetVbiosVersion(self, h: int) -> str:
+        return self._c(h).bios
+
+    def nvmlDeviceGetUUID(self, h: int) -> str:
+        return self._c(h).uuid
 
     def nvmlDeviceGetMemoryInfo(self, h: int) -> _Memoire:
         return _Memoire(self._c(h).vram_mo * 2**20)
@@ -142,6 +152,9 @@ class NvmlSimule:
     def nvmlDeviceGetTemperature(self, h: int, capteur: int) -> int:
         c = self._c(h)
         self._lecture(c)
+        n = c.pannes.temperature_muette_apres_lectures
+        if n and c.lectures > n:
+            return 0  # capteur de température muet : valeur impossible
         return int(round(c.temperature))
 
     def nvmlDeviceGetPowerUsage(self, h: int) -> int:
@@ -218,6 +231,8 @@ class NvmlSimule:
         self._ecrire(c, "nvmlDeviceSetGpuLockedClocks", f_max, 0, 10_000)
         if f_min != 0:
             raise NVMLError(NVML_ERROR_INVALID_ARGUMENT)
+        if c.pannes.verrou_sans_effet:
+            return  # « succès », mais le plafond n'est pas appliqué (et NVML ne permet pas de le relire)
         c.reglage["plafond_gpu_mhz"] = self._valeur_appliquee(c, "nvmlDeviceSetGpuLockedClocks", f_max)
         self._apres_ecriture(c)
 

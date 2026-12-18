@@ -128,10 +128,25 @@ class InfoGPU:
     prise_en_charge: bool = True
     raison: str = ""
     experimental: bool = True
+    integree: bool = False  # GPU intégré : jamais réglé (SPEC.md §3)
+    sous_systeme: str = ""  # identifiant PCI du sous-système (fabricant de la carte)
+    bios: str = ""  # version du BIOS vidéo
+    identifiant_unique: str = ""  # empreinte (hachée) de l'identifiant unique de la puce, jamais exportée
 
     def empreinte(self) -> str:
-        """Identifie la carte + le pilote (pour détecter un changement)."""
-        return f"{self.marque}|{self.pci_id}|{self.pilote_version}"
+        """Identifie la carte précise + le pilote (SPEC.md §16 cas 4) : modèle, sous-système, BIOS vidéo,
+        version du pilote et identifiant unique de la puce. Deux cartes du même modèle n'ont pas la même
+        empreinte : un réglage validé sur l'une n'est jamais appliqué à l'autre."""
+        return "|".join((str(self.marque), self.pci_id, self.sous_systeme, self.bios, self.pilote_version,
+                         self.identifiant_unique))
+
+
+def hacher_identifiant(brut: object) -> str:
+    """Identifiant unique de la puce, haché : il sert à reconnaître la carte sans être conservé en clair."""
+    import hashlib
+
+    texte = str(brut or "")
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()[:16] if texte else ""
 
 
 @dataclass
