@@ -8,3 +8,5 @@ build/
 .pytest_cache/
 node_modules/
 *.zip
+.hypothesis/
+.ruff_cache/
