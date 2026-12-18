@@ -48,7 +48,7 @@ def test_recherche_avec_ia_absurde(tmp_path, marque, mode):
         ia = ConseillerScripte(reponse)
         res, s = rechercher_en_simulation(carte, tmp_path / str(graine),
                                           Options(mode=mode, duree=Duree.RAPIDE, ia=True), conseiller=ia)
-        bornes = calculer_bornes(Marque(marque), mode, s.pilote.plages(), s.origine)
+        bornes = calculer_bornes(Marque(marque), mode, s.pilote.plages(), s.origine, s.options.puissance_pct())
         assert ecritures_hors_bornes(carte, bornes) == []
         assert res.statut == "valide", res.motif
         assert problemes(carte, mode, res.final.en_dict()) == []

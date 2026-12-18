@@ -1,6 +1,7 @@
 """Critère : sur 100 GPU simulés différents par marque, chacun des 3 modes donne un réglage final
-sous la limite cachée, avec la marge de SPEC.md ; mode 3 : perte max respectée ; mode 2 : tension
-plus basse que l'origine ; mode 1 : jamais au-dessus de la plage de tension d'origine."""
+sous la limite cachée, avec la marge de SPEC.md ; mode 3 : perte max respectée ; mode 2 : même
+consommation, plus de performances ; mode 1 : limite de puissance au maximum, jamais au-dessus de la
+plage de tension d'origine."""
 
 import pytest
 
@@ -34,7 +35,7 @@ def test_cent_gpu_simules(tmp_path, marque, mode):
 
 def test_peu_de_marge_explique(tmp_path):
     """Une carte presque sans marge : pas de réglage inventé, une explication claire."""
-    carte = creer_carte("nvidia", 25, h_haut=62.0, h_bas=70.0)
+    carte = creer_carte("nvidia", 25, h_haut=35.0, h_bas=40.0)
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC_UV, duree=Duree.RAPIDE))
     assert res.statut == "aucun"
     assert "trop peu de marge" in res.motif and "undervolting seul" in res.motif

@@ -152,11 +152,16 @@ Aucun avantage concret de B n'a été trouvé. Chaque marque a son **module mat�
 
 Notations : **origine** = état du pilote au début, après sauvegarde, ramené aux valeurs d'usine si l'utilisateur l'accepte (§16, cas 14) ; **référence** = mesures à l'origine (§9.1) ; **T** = variation normale du score (§10.1).
 
-Réglages communs à tous les modes (modifiables) : température max (§10.4), limite de puissance (origine par défaut ; augmentation seulement avec l'option `--autoriser-puissance`, dans la plage du constructeur), bornes de recherche (intersection avec les plages du pilote), outils de test, durée (rapide / normale / approfondie).
+En une phrase (choix de l'utilisateur, 18 décembre 2026) :
+- **mode 1, OC** : plus de performances, plus de chaleur ;
+- **mode 2, OC + UV** : même chaleur, plus de performances ;
+- **mode 3, UV** : mêmes performances, moins de chaleur.
+
+Réglages communs à tous les modes (modifiables) : température max (§10.4), limite de puissance (mode 1 : **relevée au maximum autorisé par le fabricant** par défaut, `--autoriser-puissance N` pour la limiter à +N %, 0 pour la garder ; modes 2 et 3 : toujours celle d'origine), bornes de recherche (intersection avec les plages du pilote), outils de test, durée (rapide / normale / approfondie).
 
 ### Mode 1 — Overclocking seul
 
-Objectif : performances maximales, sans abaisser la tension et sans dépasser la plage de tension d'origine.
+Objectif : **plus de performances, plus de chaleur**. Performances maximales, limite de puissance relevée au maximum du fabricant, sans abaisser la tension et sans dépasser la plage de tension d'origine. Si la validation longue dépasse la température max, c'est la limite de puissance qui redescend (de moitié vers l'origine, 3 fois au plus), pas la fréquence : une carte bridée par la puissance chaufferait autant.
 
 | | NVIDIA | AMD |
 |---|---|---|
@@ -166,16 +171,16 @@ Objectif : performances maximales, sans abaisser la tension et sans dépasser la
 
 ### Mode 2 — Overclocking + undervolting
 
-Objectif : pour une tension plus basse que l'origine, trouver la fréquence stable la plus haute ; au moins les performances d'origine, avec moins de watts et de chaleur. VRAM : option (désactivée par défaut).
+Objectif : **même chaleur, plus de performances**. Tension plus basse pour chaque fréquence, puis fréquence relevée tant que la **consommation moyenne en charge de score** reste au plus celle d'origine + 3 % (mesurée en watts : ne dépend pas de la pièce). Limite de puissance d'origine. VRAM : option (désactivée par défaut).
 
 | | NVIDIA | AMD |
 |---|---|---|
-| Réglé | Un point de tension cible V et la fréquence F à ce point. La courbe est relevée jusqu'à F à V et plafonnée à F au-delà | Tension GPU abaissée (valeur absolue sur RDNA2/3, décalage négatif sur RDNA4), puis fréquence max relevée |
-| Retenu | Parmi les couples (V, F) stables avec score ≥ référence − T, celui de **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score | Idem |
+| Réglé | Décalage Δ > 0 avec un plafond F = fréquence la plus haute atteinte à l'origine (charge légère) : en charge légère, même fréquence avec moins de tension ; en charge lourde, bridée par la limite de puissance, plus de fréquence pour les mêmes watts | Tension GPU abaissée (valeur absolue sur RDNA2/3, décalage négatif sur RDNA4), puis fréquence max relevée à cette tension |
+| Retenu | Le Δ stable le plus grand ; si la consommation dépasse l'origine + 3 %, le plafond le plus haut qui la respecte. Revérifié après les marges (moins de Δ = plus de tension au plafond) : plafond baissé d'un pas si besoin | Fréquence max la plus haute stable ; redescendue si la consommation dépasse l'origine + 3 %, revérifiée après les marges |
 
 ### Mode 3 — Undervolting seul
 
-Objectif : conserver les performances d'origine (perte max configurable, **2 % par défaut**) avec la tension la plus basse possible. VRAM d'origine.
+Objectif : **mêmes performances, moins de chaleur**. Conserver les performances d'origine (perte max configurable, **2 % par défaut**) avec la tension la plus basse possible. Limite de puissance et VRAM d'origine.
 
 | | NVIDIA | AMD |
 |---|---|---|
@@ -426,7 +431,7 @@ tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU sim
 gpu-tuner diagnostic [--json]
 gpu-tuner outils {liste,installer,verifier}
 gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
-                     [--temp-max-gpu 83] [--perte-max 2] [--autoriser-puissance +N%]
+                     [--temp-max-gpu 83] [--perte-max 2] [--autoriser-puissance N]
                      [--outils ...] [--vram] [--simulation {nvidia,amd,...}]
                      (le vrai matériel exige --hardware et une confirmation tapée ; mode simulé par défaut)
 gpu-tuner pause | reprendre | restaurer
@@ -487,6 +492,7 @@ GPU simulés, module de sécurité, journal des essais, moteur de recherche, int
 | A14 | Workflows GitHub Actions, PyInstaller, Inno Setup **écrits mais jamais exécutés** (à tester sur le PC / sur GitHub) | ✅ écrit | `python scripts/verifier_depot.py --ci` |
 
 | A15 | Corrections de la revue indépendante (22 points : sécurité et bon fonctionnement), un test par point | ✅ | `QT_QPA_PLATFORM=offscreen python -m pytest -q tests/test_corrections_revue.py && python scripts/verifier_ecritures.py` |
+| A16 | Modes redéfinis (§7) : OC = + perfs + chaleur (puissance au maximum du fabricant), OC+UV = même chaleur + perfs, UV = mêmes perfs − chaleur | ✅ | `python -m pytest -q tests/test_modes.py tests/test_recherche_masse.py` |
 
 **Règles précisées par la revue (A15)** :
 - Un réglage autre que l'origine n'est actif **que pendant un essai ouvert dans le journal** (ESSAI_PREVU écrit, VERDICT pas encore) ; l'origine est remise et relue **avant** d'écrire le verdict, même stable. La mesure de l'unité VRAM (AMD) est un essai journalisé comme les autres (phase `calibration_vram`).

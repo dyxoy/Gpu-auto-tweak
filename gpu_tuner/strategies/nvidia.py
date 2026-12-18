@@ -17,7 +17,7 @@ PAS = 15
 
 class StrategieNvidia(Strategie):
     def _r(self, d: int = 0, f: int = 0, m: int | None = None) -> Reglage:
-        return self.o.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=f,
+        return self.base.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=f,
                            decalage_vram_mhz=self.o["decalage_vram_mhz"] if m is None else m)
 
     def rechercher(self) -> Reglage | None:
@@ -33,48 +33,44 @@ class StrategieNvidia(Strategie):
 
     # ------------------------------------------------------------------ mode 2
     def _oc_uv(self) -> Reglage | None:
-        f_ref = arrondir_bas(self.ref.f_score, PAS)
+        """Même chaleur, plus de performances (SPEC.md §7, mode 2).
+
+        Plafond F = fréquence la plus haute atteinte à l'origine (charge légère), décalage Δ > 0 : chaque
+        fréquence est atteinte à une tension plus basse. En charge légère, même fréquence qu'à l'origine avec
+        moins de tension ; en charge lourde (bridée par la limite de puissance, restée à l'origine), la carte
+        monte plus haut pour les mêmes watts. Si la consommation mesurée dépasse quand même celle d'origine,
+        le plafond redescend jusqu'à la retrouver : on garde le plus haut qui tient.
+        """
         dmax = self.pl["decalage_gpu_mhz"].max
-        candidats = []
-        # Décalage le plus grand qui reste stable avec un plafond à Fref : il dépend de la carte.
-        d_max = self.chercher_max(lambda x: self._r(x, f_ref), 0, 60, PAS, dmax) or 0
-        for dc in sorted({d_max, d_max - 30, d_max - 60}, reverse=True):
-            if dc < 45:  # il doit rester un décalage positif après la marge de 30 MHz
-                continue
-            # Borne : après la marge de 30 MHz, la fréquence demandée doit rester au moins un point de courbe
-            # (≤ 60 MHz) sous Fref sur la courbe d'origine, pour que la tension soit vraiment plus basse.
-            # NVML ne donnant ni la courbe ni la tension, c'est la seule garantie par construction.
-            borne_f = min(arrondir_bas(f_ref + dc - 90, PAS), self.pl["plafond_gpu_mhz"].max)
-            depart = min(f_ref, borne_f)
-
-            def construire(f: int, dc: int = dc) -> Reglage:
-                return self._r(dc, f)
-
-            if self.stable(construire(depart)):
-                f = self.chercher_max(construire, depart, 60, PAS, borne_f)
-            else:
-                f = None
-                x = depart - 60
-                while x >= max(f_ref - 300, self.pl["plafond_gpu_mhz"].min):
-                    if self.stable(construire(x)):
-                        f = self.chercher_max(construire, x, PAS, PAS, x + 45)
-                        break
-                    x -= 60
-            if f is None:
-                continue
-            e = self.s.essai(construire(f))
-            if e.stable and e.score is not None and e.score >= self.ref.score * (1 - self.ref.t):
-                candidats.append((e.puissance_w or math.inf, -(e.score or 0), dc, f))
-        if not candidats:
+        pl_f = self.pl["plafond_gpu_mhz"]
+        f_haut = min(max(arrondir_bas(self.ref.f_legere, PAS), pl_f.min), pl_f.max)
+        d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax) or 0
+        if d < 45:  # il doit rester un décalage positif après la marge de 30 MHz
             self.explication = (
-                f"Cette carte a trop peu de marge (décalage stable maximal {d_max} MHz) pour baisser la tension "
-                "en gardant les performances d'origine. Essayez le mode « undervolting seul », qui accepte une "
-                "petite perte de performances.")
+                f"Cette carte a trop peu de marge (décalage stable maximal {d} MHz) pour baisser la tension "
+                "en gagnant des performances à chaleur égale. Essayez le mode « undervolting seul », qui garde "
+                "les performances avec moins de chaleur.")
             return None
-        p_min = min(c[0] for c in candidats)
-        proches = [c for c in candidats if c[0] <= p_min * 1.03]
-        _, _, dc, f = min(proches, key=lambda c: (c[1], c[0]))
-        return self._r(dc, f)
+        r = self._r(d, f_haut)
+        e = self.s.essai(r)
+        if e.stable and not self.meme_chaleur(e.puissance_w):
+            # Trop de watts : plafond le plus haut qui garde la consommation d'origine.
+            def tient(f: int, phase: str) -> bool:
+                ef = self.s.essai(self._r(d, f), phase)
+                return ef.stable and self.meme_chaleur(ef.puissance_w)
+
+            depart = min(max(arrondir_bas(self.ref.f_score, PAS), pl_f.min), f_haut)
+            if not tient(depart, "gros"):
+                self.explication = ("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : "
+                                    "aucun gain possible à chaleur égale sur cette carte.")
+                return None
+            f = self.chercher_max(lambda x: self._r(d, x), depart, 60, PAS, f_haut, test=tient)
+            r = self._r(d, f if f is not None else depart)
+            e = self.s.essai(r)
+        if not e.stable or (e.score is not None and e.score < self.ref.score * (1 - self.ref.t)):
+            self.explication = "Aucun réglage plus performant à chaleur égale n'a tenu les essais."
+            return None
+        return r
 
     # ------------------------------------------------------------------ mode 3
     def _uv(self) -> Reglage | None:
@@ -141,15 +137,18 @@ class StrategieNvidia(Strategie):
         if r["decalage_vram_mhz"] > 0 and r["decalage_gpu_mhz"] == 0:
             return r.avec(decalage_vram_mhz=max(0, r["decalage_vram_mhz"] - self._pas_vram()))
         if r["decalage_gpu_mhz"] >= PAS:
-            if self.s.options.mode == Mode.OC_UV and r["plafond_gpu_mhz"] - PAS >= self.pl["plafond_gpu_mhz"].min:
-                # Mode 2 : décalage ET plafond baissent ensemble. La carte reste au même point de tension (plus
-                # basse que l'origine) au lieu de remonter la courbe : le recul ne détruit pas l'undervolt.
-                return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS,
-                              plafond_gpu_mhz=r["plafond_gpu_mhz"] - PAS)
+            # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
         return None
 
     def verifier_final(self, r: Reglage) -> Reglage | None:
+        if self.s.options.mode == Mode.OC_UV:
+            if not self.trop_de_watts_en_validation(r):
+                return r
+            f = r["plafond_gpu_mhz"] - PAS  # plafond un pas plus bas : moins de tension, moins de watts
+            if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
+                return None
+            return r.avec(plafond_gpu_mhz=f)
         if self.s.options.mode != Mode.UV:
             return r
         e = self.s.essai(r, "mesure")

@@ -16,7 +16,8 @@ F, V, M = "freq_max_gpu", "tension_gpu", "freq_max_vram"
 class StrategieAmd(Strategie):
     def _r(self, f: int | None = None, v: int | None = None, m: int | None = None) -> Reglage:
         o = self.o
-        return o.avec(**{F: o[F] if f is None else f, V: o[V] if v is None else v, M: o[M] if m is None else m})
+        return self.base.avec(**{F: o[F] if f is None else f, V: o[V] if v is None else v,
+                                 M: o[M] if m is None else m})
 
     def _p(self, cle: str, pas: int) -> int:
         """Pas de la stratégie arrondi au multiple supérieur du pas déclaré par le pilote."""
@@ -58,6 +59,9 @@ class StrategieAmd(Strategie):
 
     # ------------------------------------------------------------------ mode 2
     def _oc_uv(self) -> Reglage | None:
+        """Même chaleur, plus de performances (SPEC.md §7, mode 2) : tension la plus basse, puis fréquence max
+        la plus haute qui tient à cette tension. La limite de puissance reste celle d'origine ; si la
+        consommation mesurée dépasse celle d'origine, la fréquence max redescend jusqu'à la retrouver."""
         o = self.o
         v = self.chercher_min(lambda x: self._r(v=x), o[V], self._p(V, 25), self._p(V, 5), self.pl[V].min)
         if v is None or v >= o[V] - 15:
@@ -78,6 +82,13 @@ class StrategieAmd(Strategie):
                 break
             f, v = f_nouveau, v_bas
         e = self.s.essai(self._r(f=f, v=v))
+        while e.stable and not self.meme_chaleur(e.puissance_w) and f - self._p(F, 10) >= o[F]:
+            f -= self._p(F, 10)  # plus de watts qu'à l'origine : fréquence max redescendue
+            e = self.s.essai(self._r(f=f, v=v))
+        if not self.meme_chaleur(e.puissance_w):
+            self.explication = ("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : "
+                                "aucun gain possible à chaleur égale sur cette carte.")
+            return None
         if e.score is not None and e.score < self.ref.score * (1 - self.ref.t):
             f = o[F]  # performances insuffisantes avec la fréquence relevée : on garde la fréquence d'origine
         r = self._r(f=f, v=v)
@@ -151,6 +162,12 @@ class StrategieAmd(Strategie):
         return None if nouveau == r or nouveau == o else nouveau
 
     def verifier_final(self, r: Reglage) -> Reglage | None:
+        if self.s.options.mode == Mode.OC_UV:
+            if not self.trop_de_watts_en_validation(r):
+                return r
+            if r[F] - self._p(F, 10) < self.o[F]:
+                return None
+            return r.avec(**{F: r[F] - self._p(F, 10)})  # fréquence max un pas plus bas : moins de watts
         if self.s.options.mode != Mode.UV:
             return r
         e = self.s.essai(r, "mesure")
