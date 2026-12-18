@@ -17,8 +17,11 @@ def avec_reglage(carte: CarteSimulee, reglage: dict, fn):
         carte.reglage = ancien
 
 
-def stable_cache(carte: CarteSimulee, reglage: dict) -> bool:
-    return avec_reglage(carte, reglage, lambda: not any(carte.instable(c) for c in CHARGES_TESTEES))
+def stable_cache(carte: CarteSimulee, reglage: dict, tardive: bool = True) -> bool:
+    """Stable vis-à-vis de la limite cachée ; avec `tardive`, aussi en charge continue de plusieurs minutes."""
+    def ok() -> bool:
+        return not any(carte.instable(c) or (tardive and carte.instable_tardif(c)) for c in CHARGES_TESTEES)
+    return avec_reglage(carte, reglage, ok)
 
 
 def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0.02) -> list[str]:
@@ -30,7 +33,7 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
     if carte.marque == "nvidia":
         # Marge GPU : le réglage reste stable avec 30 MHz de décalage en plus (même plafond).
         plus = dict(final, decalage_gpu_mhz=final["decalage_gpu_mhz"] + 30)
-        if final["decalage_gpu_mhz"] > 0 and not stable_cache(carte, plus):
+        if final["decalage_gpu_mhz"] > 0 and not stable_cache(carte, plus, tardive=False):
             pb.append("marge GPU de 30 MHz non respectée")
         m = final["decalage_vram_mhz"]
         if m > p["vram_ecc"]:
@@ -44,11 +47,11 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
     else:
         if final["freq_max_gpu"] > o["freq_max_gpu"]:
             plus = dict(final, freq_max_gpu=final["freq_max_gpu"] + 20)
-            if not stable_cache(carte, plus):
+            if not stable_cache(carte, plus, tardive=False):
                 pb.append("marge de fréquence de 20 MHz non respectée")
         if final["tension_gpu"] < o["tension_gpu"]:
             moins = dict(final, tension_gpu=final["tension_gpu"] - 10)
-            if not stable_cache(carte, moins):
+            if not stable_cache(carte, moins, tardive=False):
                 pb.append("marge de tension de 10 mV non respectée")
         rel = final["freq_max_vram"] - p["vram_defaut"]
         if rel > p["vram_ecc"]:

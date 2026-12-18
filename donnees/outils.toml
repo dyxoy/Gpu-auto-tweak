@@ -5,6 +5,9 @@
 # l'installation automatique de cet outil est alors refusée, seul le lien officiel est proposé.
 # Les empreintes déjà présentes viennent des manifestes winget officiels (microsoft/winget-pkgs) ;
 # elles seront confirmées sur le PC (« à tester sur le PC »).
+#
+# domaines_editeur : sur un hébergeur partagé (github.com…), toujours avec le compte de l'éditeur
+# (« github.com/Compte ») : n'importe qui peut publier sur github.com.
 
 [[outil]]
 id = "furmark2"
@@ -36,7 +39,7 @@ requis_pour = ["jeu"]
 version = "2.6.1.0"
 source = "winget:Intel.PresentMon.Console"
 url_editeur = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe"
-domaines_editeur = ["github.com"]
+domaines_editeur = ["github.com/GameTechDev"]
 sha256 = "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A"
 signataire = ""
 taille_octets = 0
@@ -56,6 +59,7 @@ source = "url:https://mx-app-blob-prod.maxon.net/mx-package-production/website/w
 url_editeur = ""
 domaines_editeur = ["maxon.net"]
 sha256 = ""
+# Comparé EXACTEMENT au nom commun (CN) du certificat : nom complet à relever sur le PC (« à tester sur le PC »).
 signataire = "Maxon"
 taille_octets = 0
 options_silencieuses = []
@@ -90,7 +94,7 @@ requis_pour = ["vram"]
 version = "0.5.0"
 source = "page:https://github.com/GpuZelenograd/memtest_vulkan/releases"
 url_editeur = ""
-domaines_editeur = ["github.com"]
+domaines_editeur = ["github.com/GpuZelenograd"]
 sha256 = ""
 signataire = ""
 taille_octets = 0

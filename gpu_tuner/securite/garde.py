@@ -13,7 +13,7 @@ from __future__ import annotations
 import weakref
 from dataclasses import dataclass, field
 
-from ..journal import ECRITURE, RESTAURATION, Journal
+from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
 from ..materiel.base import ErreurPilote, PiloteGPU
 from ..modeles import Reglage
 from .bornes import Bornes
@@ -64,20 +64,29 @@ class Garde:
         self.dernier_demande: Reglage = self.origine
         self.dernier_applique: Reglage = self.origine
         self.ecritures: list[ResultatEcriture] = []
+        self.derniere_restauration_ok = True
 
-    def valider(self, reglage: object) -> Reglage:
+    def valider(self, reglage: object, essai: int | None = None) -> Reglage:
+        """Vérifie un réglage sans rien écrire. Un refus est journalisé (SPEC.md §12.2)."""
+        motif = None
         if not isinstance(reglage, Reglage):
             try:
                 reglage = Reglage(reglage)  # type: ignore[arg-type]
             except Exception as e:  # noqa: BLE001
-                raise RefusReglage(f"réglage illisible : {e}") from e
-        motif = self.bornes.verifier(reglage)
+                motif = f"réglage illisible : {e}"
+        if motif is None:
+            assert isinstance(reglage, Reglage)
+            motif = self.bornes.verifier(reglage)
         if motif:
+            if self.journal:
+                self.journal.ecrire(REFUS, essai=essai, motif=motif,
+                                    demande=reglage.en_dict() if isinstance(reglage, Reglage) else repr(reglage))
             raise RefusReglage(motif)
+        assert isinstance(reglage, Reglage)
         return reglage
 
     def appliquer(self, reglage: object, essai: int | None = None) -> ResultatEcriture:
-        r = self.valider(reglage)
+        r = self.valider(reglage, essai)
         if self.journal:
             self.journal.ecrire(ECRITURE, etape="avant", essai=essai, demande=r.en_dict(),
                                 origine=self.origine.en_dict())
@@ -113,6 +122,7 @@ class Garde:
             motif = f"{motif} ; ÉCHEC de la restauration : {e}"
             ok = False
         self.dernier_demande = self.dernier_applique = self.origine
+        self.derniere_restauration_ok = ok
         if self.journal:
             self.journal.ecrire(RESTAURATION, motif=motif, confirme=ok, origine=self.origine.en_dict())
         return ok

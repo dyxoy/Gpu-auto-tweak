@@ -36,6 +36,10 @@ class OutilSimule(OutilDeTest):
             duree_s = self.duree_score_s
         nom_charge = CHARGE_SIM[charge]
         t_plantage = rng.uniform(3, 30) if c.instable(nom_charge) else math.inf
+        if t_plantage == math.inf and c.instable_tardif(nom_charge):
+            # Zone tardive : plantage après plusieurs minutes de charge continue (générateur à part, pour ne
+            # pas changer le bruit des mesures).
+            t_plantage = c.rng("tardive", round(c.t, 3), charge.value).uniform(70, 250)
         erreurs = c.erreurs_vram() if charge == TypeCharge.VRAM else 0
         if erreurs:  # memtest signale les erreurs dès les premières passes
             t_plantage = min(t_plantage, rng.uniform(5, 20))
@@ -59,6 +63,9 @@ class OutilSimule(OutilDeTest):
                         return
                     effet = c.plantage(rng)  # peut lever RedemarrageSimule
                     c.charge = "repos"
+                    if c.pannes.plantage_silencieux:
+                        yield Fin(code_sortie=3)  # sortie en erreur, sans message ni drapeau de plantage
+                        return
                     yield Fin(code_sortie=-1, plantage=True, message=f"plantage ({effet})")
                     return
                 progression = 0.0 if c.pannes.outil_bloque else min(1.0, t / duree_s)

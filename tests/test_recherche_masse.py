@@ -50,3 +50,16 @@ def test_perte_configurable_mode_3(tmp_path, marque, perte):
                                           Options(mode=Mode.UV, duree=Duree.RAPIDE, perte_max=perte))
         assert res.statut == "valide", (graine, res.motif)
         assert problemes(carte, Mode.UV, res.final.en_dict(), perte_max=perte) == []
+
+
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+def test_la_validation_longue_sert_a_quelque_chose(tmp_path, marque):
+    # Mode 2 : il touche à la tension sur les deux marques (en mode 1, AMD s'arrête souvent faute de gain).
+    """Les GPU simulés ont une zone d'instabilité tardive : certains réglages passent les essais courts et
+    ne plantent qu'en charge continue. La validation longue doit en attraper, sinon elle n'est pas testée."""
+    echecs = 0
+    for graine in range(1, 41):
+        _, s = rechercher_en_simulation(creer_carte(marque, graine), tmp_path / str(graine),
+                                        Options(mode=Mode.OC_UV, duree=Duree.RAPIDE))
+        echecs += sum(1 for e in s.historique if e.phase in ("validation", "mesure") and not e.stable)
+    assert echecs > 0

@@ -18,6 +18,11 @@ class StrategieAmd(Strategie):
         o = self.o
         return o.avec(**{F: o[F] if f is None else f, V: o[V] if v is None else v, M: o[M] if m is None else m})
 
+    def _p(self, cle: str, pas: int) -> int:
+        """Pas de la stratégie arrondi au multiple supérieur du pas déclaré par le pilote."""
+        pilote = max(1, self.pl[cle].pas)
+        return -(-pas // pilote) * pilote
+
     def rechercher(self) -> Reglage | None:
         mode = self.s.options.mode
         if mode == Mode.OC:
@@ -46,14 +51,15 @@ class StrategieAmd(Strategie):
                     return False
             return True
 
-        pas_gros = 50 if v is None else 25
-        f = self.chercher_max(lambda x: self._r(f=x, v=v), o[F], pas_gros, 10, self.pl[F].max, test=test)
+        pas_gros = self._p(F, 50 if v is None else 25)
+        f = self.chercher_max(lambda x: self._r(f=x, v=v), o[F], pas_gros, self._p(F, 10), self.pl[F].max,
+                              test=test)
         return f if f is not None else o[F]
 
     # ------------------------------------------------------------------ mode 2
     def _oc_uv(self) -> Reglage | None:
         o = self.o
-        v = self.chercher_min(lambda x: self._r(v=x), o[V], 25, 5, self.pl[V].min)
+        v = self.chercher_min(lambda x: self._r(v=x), o[V], self._p(V, 25), self._p(V, 5), self.pl[V].min)
         if v is None or v >= o[V] - 15:
             return None  # pas d'undervolt possible : le mode 2 n'a rien à proposer
         f = o[F]
@@ -62,10 +68,11 @@ class StrategieAmd(Strategie):
             # Revalidation de la tension avec la nouvelle fréquence (charges légères comprises).
             v_nouveau = v
             while not self.stable(self._r(f=f_nouveau, v=v_nouveau), "fin") and v_nouveau < o[V] - 15:
-                v_nouveau += 5
+                v_nouveau += self._p(V, 5)
             if not self.stable(self._r(f=f_nouveau, v=v_nouveau), "fin"):
                 f_nouveau, v_nouveau = f, v
-            v_bas = self.chercher_min(lambda x, f=f_nouveau: self._r(f=f, v=x), v_nouveau, 25, 5, self.pl[V].min)
+            v_bas = self.chercher_min(lambda x, f=f_nouveau: self._r(f=f, v=x), v_nouveau, self._p(V, 25),
+                                     self._p(V, 5), self.pl[V].min)
             v_bas = v_nouveau if v_bas is None else v_bas
             if (f_nouveau, v_bas) == (f, v):
                 break
@@ -90,7 +97,8 @@ class StrategieAmd(Strategie):
             plafond += 10
             e = self.s.essai(self._r(f=plafond))
         self.plafond_uv = plafond
-        v = self.chercher_min(lambda x: self._r(f=plafond, v=x), o[V], 25, 5, self.pl[V].min)
+        v = self.chercher_min(lambda x: self._r(f=plafond, v=x), o[V], self._p(V, 25), self._p(V, 5),
+                              self.pl[V].min)
         if v is None:
             return None
         return self._r(f=plafond, v=v)
@@ -113,7 +121,8 @@ class StrategieAmd(Strategie):
                 scores[m] = e.score
             return e.stable
 
-        m = self.chercher_max(lambda x: r.avec(**{M: x}), o[M], 40, 10, self.pl[M].max, test=test)
+        m = self.chercher_max(lambda x: r.avec(**{M: x}), o[M], self._p(M, 40), self._p(M, 10), self.pl[M].max,
+                              test=test)
         return r.avec(**{M: m if m is not None else o[M]})
 
     # ------------------------------------------------------------------ marges et recul (§8.3)
@@ -133,11 +142,11 @@ class StrategieAmd(Strategie):
         o = self.o
         f, v, m = r[F], r[V], r[M]
         if m > o[M]:
-            m = max(o[M], m - 10)
+            m = max(o[M], m - self._p(M, 10))
         if f > o[F]:
-            f = max(o[F], f - 10)
+            f = max(o[F], f - self._p(F, 10))
         if v < o[V]:
-            v = min(o[V], v + 5)
+            v = min(o[V], v + self._p(V, 5))
         nouveau = self._r(f=f, v=v, m=m)
         return None if nouveau == r or nouveau == o else nouveau
 
@@ -145,6 +154,8 @@ class StrategieAmd(Strategie):
         if self.s.options.mode != Mode.UV:
             return r
         e = self.s.essai(r, "mesure")
+        if not e.stable:
+            return r  # mesure instable : le moteur recule (la perte de performance ne veut rien dire ici)
         if e.score is not None and e.score >= self.ref.score * (1 - self.s.options.perte_max):
             return r
         if r[F] + 10 > self.o[F]:

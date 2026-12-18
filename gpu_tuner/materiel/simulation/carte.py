@@ -9,7 +9,10 @@ Chaque carte a :
 - une **limite de puissance** ;
 - une **VRAM** dont les performances baissent (correction d'erreurs) avant de planter ;
 - des **plantages** : réinitialisation du pilote (réglages remis à l'origine), plantage de l'outil seul,
-  ou redémarrage du PC.
+  ou redémarrage du PC ;
+- une **zone d'instabilité tardive** juste sous la limite : un réglage y passe les essais courts et ne
+  plante qu'après plusieurs minutes de charge continue (seule la validation longue le voit) ;
+- une **identité** (sous-système, BIOS vidéo, identifiant unique) propre à chaque exemplaire.
 
 Les réglages sont exprimés dans les unités de l'API du fabricant (NVML ou ADLX).
 L'état peut être sauvegardé dans un fichier, comme l'état d'un vrai pilote.
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -54,6 +58,9 @@ class Pannes:
     capteurs_muets_apres_lectures: int = 0  # 0 = jamais
     outil_bloque: bool = False  # l'outil ne progresse plus
     surchauffe: bool = False  # refroidissement défaillant
+    temperature_muette_apres_lectures: int = 0  # 0 = jamais ; ensuite la température lue vaut 0 (capteur muet)
+    verrou_sans_effet: bool = False  # le pilote accepte le plafond de fréquence sans l'appliquer
+    plantage_silencieux: bool = False  # l'outil qui plante sort avec un code d'erreur, sans message de plantage
     proba_redemarrage: float = 0.05  # en cas de plantage
     proba_plantage_outil_seul: float = 0.15
 
@@ -69,6 +76,10 @@ class CarteSimulee:
     graine: int
     portable: bool = False
     prise_en_charge: bool = True
+    sous_systeme: str = ""  # identifiant PCI du sous-système (fabricant de la carte)
+    bios: str = ""  # version du BIOS vidéo
+    uuid: str = ""  # identifiant unique de la puce
+    integree: bool = False  # GPU intégré au processeur
     # --- état courant (unités de l'API) ---
     reglage: dict[str, int] = field(default_factory=dict)
     charge: str = "repos"
@@ -88,8 +99,12 @@ class CarteSimulee:
     # ------------------------------------------------------------------ persistance
     def sauvegarder(self) -> None:
         if self.chemin:
+            # Écriture atomique : le surveillant (autre processus) ne lit jamais un fichier à moitié écrit.
             d = asdict(self)
-            Path(self.chemin).write_text(json.dumps(d), encoding="utf-8")
+            chemin = Path(self.chemin)
+            tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(d), encoding="utf-8")
+            os.replace(tmp, chemin)
 
     @staticmethod
     def charger(chemin: str | Path) -> CarteSimulee:
@@ -155,6 +170,12 @@ class CarteSimulee:
         if self.marque == "nvidia":
             return instable_nvidia(self, charge)
         return instable_amd(self, charge)
+
+    def instable_tardif(self, charge: str) -> bool:
+        """Vrai si la charge exerce un point de la zone tardive : stable quelques minutes, puis plantage."""
+        if self.marque == "nvidia":
+            return instable_nvidia(self, charge, self.params.get("zone_tardive", 0.0))
+        return instable_amd(self, charge, self.params.get("zone_tardive", 0.0))
 
     def facteur_vram(self) -> float:
         p = self.params
@@ -224,14 +245,14 @@ def point_nvidia(c: CarteSimulee, charge: str) -> dict[str, float]:
     return meilleur
 
 
-def instable_nvidia(c: CarteSimulee, charge: str) -> bool:
+def instable_nvidia(c: CarteSimulee, charge: str, zone: float = 0.0) -> bool:
     p = c.params
     d = c.reglage["decalage_gpu_mhz"]
     if charge == "repos" or d <= 0:
         return False
     # Les créneaux passent par tous les points jusqu'au point de la charge légère.
     v = point_nvidia(c, "legere" if charge in CHARGES_POINT_HAUT else charge)["v"]
-    return d > marge_nvidia(p, v)
+    return d > marge_nvidia(p, v) - zone
 
 
 def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
@@ -257,6 +278,8 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         "plage_vram": [-1000, 3000],
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])
+    # Générateurs séparés : ajouter ces tirages ne change pas les autres paramètres de la carte.
+    p["zone_tardive"] = random.Random(f"{graine}|tardive").uniform(0, 45)  # MHz sous la limite des essais courts
     p["vram_ecc"] = rng.uniform(500, 1600)
     p["vram_crash"] = p["vram_ecc"] + rng.uniform(150, 500)
     puissance_defaut = float(rng.choice([170, 220, 285, 320, 450]))
@@ -278,7 +301,7 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         marque="nvidia", nom=noms.get(architecture, "GeForce (simulée)"),
         pci_id=f"10de:{0x2700 + graine % 255:04x}", generation=str(architecture),
         pilote_version="591.44", vram_mo=rng.choice([6144, 8192, 12288, 16384]), graine=graine,
-        reglage=dict(origine), origine=dict(origine), params=p,
+        reglage=dict(origine), origine=dict(origine), params=p, **_identite(graine, "nvidia"),
     )
     for cle, val in surcharges.items():
         if cle in p:
@@ -334,13 +357,13 @@ def point_amd(c: CarteSimulee, charge: str) -> dict[str, float]:
     return {"f": f, "v": v, "p": p["p_repos"] + k * p["c_puissance"] * f * (v / 1000.0) ** 2, "bride": float(bride)}
 
 
-def instable_amd(c: CarteSimulee, charge: str) -> bool:
+def instable_amd(c: CarteSimulee, charge: str, zone: float = 0.0) -> bool:
     if charge == "repos":
         return False
     p = c.params
     _, dv, _ = _amd_valeurs(c)
     f = point_amd(c, "legere" if charge in CHARGES_POINT_HAUT else charge)["f"]
-    return -dv > marge_amd(p, f)
+    return -dv > marge_amd(p, f) - zone
 
 
 def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
@@ -371,6 +394,7 @@ def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
     }
     p["vram_ecc"] = rng.uniform(40, 160)
     p["vram_crash"] = p["vram_ecc"] + rng.uniform(25, 90)
+    p["zone_tardive"] = random.Random(f"{graine}|tardive").uniform(0, 15)  # mV sous la limite des essais courts
     puissance_defaut = float(rng.choice([180, 230, 263, 304, 355]))
     f_haut = min(f_max_defaut, p["f_vmax"])
     v_haut = v0_amd(p, f_haut)
@@ -395,7 +419,7 @@ def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
     c = CarteSimulee(
         marque="amd", nom=noms.get(generation, "Radeon (simulée)"), pci_id=f"1002:{0x7400 + graine % 255:04x}",
         generation=generation, pilote_version="25.12.1", vram_mo=rng.choice([8192, 12288, 16384]), graine=graine,
-        reglage=dict(origine), origine=dict(origine), params=p,
+        reglage=dict(origine), origine=dict(origine), params=p, **_identite(graine, "amd"),
     )
     for cle, val in surcharges.items():
         if cle in p:
@@ -404,3 +428,15 @@ def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
             setattr(c, cle, val)
     p["f_score_origine"] = point_amd(c, "score")["f"]
     return c
+
+
+# ====================================================================== identité
+def _identite(graine: int, marque: str) -> dict[str, str]:
+    """Sous-système, BIOS vidéo et identifiant unique : deux exemplaires du même modèle diffèrent."""
+    r = random.Random(f"{graine}|identite|{marque}")
+    fabricants = ["1043", "1458", "1462", "19da", "1da2", "1682", "3842"]
+    return {
+        "sous_systeme": f"{r.choice(fabricants)}:{r.randrange(0x10000):04x}",
+        "bios": f"{r.randint(80, 96)}.{r.randint(0, 9)}.{r.randint(10, 99)}.00.{r.randint(10, 99)}",
+        "uuid": f"GPU-{r.getrandbits(128):032x}",
+    }

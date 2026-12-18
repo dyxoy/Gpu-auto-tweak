@@ -95,8 +95,8 @@ def test_kill_9_pendant_la_recherche(tmp_path):
             break
         time.sleep(0.1)
     assert CarteSimulee.charger(tmp_path / "etat_carte.json").reglage == origine
-    # Reprise (stdin non interactif : confirmation automatique dans ce test).
-    r = subprocess.run([sys.executable, "-m", "gpu_tuner", "--dossier", str(tmp_path), "reprendre"], cwd=RACINE,
+    # Reprise sans terminal : la confirmation est donnée explicitement par --oui.
+    r = subprocess.run([sys.executable, "-m", "gpu_tuner", "--dossier", str(tmp_path), "reprendre", "--oui"], cwd=RACINE,
                        capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
     assert r.returncode == 0, r.stdout + r.stderr
     apres = lire_journal(tmp_path / "essais.jsonl")

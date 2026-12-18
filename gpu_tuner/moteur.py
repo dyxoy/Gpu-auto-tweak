@@ -1,8 +1,13 @@
 """Moteur de recherche déterministe (SPEC.md §8–§10).
 
 Il orchestre : vérifications, sauvegarde de l'origine, mesure de référence, essais
-(proposer → bornes → journal → appliquer → relire → tester → juger), marges,
-validation longue, enregistrement. Il fonctionne sans IA et sans Internet.
+(proposer → bornes → journal → appliquer → relire → tester → remettre l'origine → juger), marges,
+validation longue, mesure finale, enregistrement. Il fonctionne sans IA et sans Internet.
+
+Invariant de sécurité : un réglage autre que l'origine n'est actif QUE pendant un essai ouvert
+dans le journal (ESSAI_PREVU écrit, VERDICT pas encore écrit). Après chaque essai, stable ou non,
+l'origine est remise et relue AVANT d'écrire le verdict. Ainsi, après un arrêt brutal, la reprise
+et la tâche de démarrage savent toujours quel réglage était peut-être actif.
 """
 
 from __future__ import annotations
@@ -10,7 +15,8 @@ from __future__ import annotations
 import json
 import statistics
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +36,9 @@ from .journal import (
     RECUPERATION,
     REFERENCE,
     RESULTAT,
+    SAUVEGARDE,
     VERDICT,
+    ContenuJournal,
     Journal,
     lire_journal,
 )
@@ -40,6 +48,11 @@ from .outils.base import Banc, Contexte, Fin, Tic
 from .securite.bornes import Bornes, calculer_bornes
 from .securite.garde import Garde
 from .systeme.base import Systeme, motif_evenement
+
+# Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
+# mesure finale doivent être faites pour de vrai, même si le réglage a déjà passé un essai court.
+PHASES_SEPAREES = ("validation", "mesure")
+PHASE_CALIBRATION = "calibration_vram"
 
 
 # ====================================================================== exceptions d'arrêt
@@ -61,6 +74,16 @@ class PiloteChange(ArretRecherche):
     pass
 
 
+def conseil_restauration(marque: Marque) -> str:
+    """Que faire quand gpu-tuner n'a pas pu remettre l'origine (affiché tel quel)."""
+    if marque == Marque.NVIDIA:
+        return ("Redémarrez le PC : le pilote NVIDIA efface ces réglages au redémarrage. N'utilisez pas la carte "
+                "pour jouer avant.")
+    return ("Remettez les réglages par défaut du GPU dans le logiciel AMD (réglage manuel du GPU, "
+            "réinitialisation), puis redémarrez : un réglage AMD survit au redémarrage. N'utilisez pas la carte "
+            "pour jouer avant.")
+
+
 # ====================================================================== résultats
 @dataclass
 class ResultatEssai:
@@ -78,6 +101,9 @@ class ResultatEssai:
     point_non_atteint: bool = False
     phase: str = ""
     applique: Reglage | None = None
+    environnement: bool = False  # non concluant à cause du PC (activité, autre application, capteurs…)
+    revenu: bool = False  # non concluant : réglages revenus à l'origine sans événement
+    relecture: bool = False  # non concluant : le pilote a refusé ou appliqué une autre valeur
 
     @property
     def stable(self) -> bool:
@@ -89,6 +115,17 @@ class ResultatEssai:
         d["applique"] = self.applique.en_dict() if self.applique else None
         d["verdict"] = self.verdict.value
         return d
+
+    @staticmethod
+    def depuis_journal(e: dict[str, Any]) -> ResultatEssai:
+        noms = {f.name for f in fields(ResultatEssai)}
+        d = {k: v for k, v in e.items() if k in noms}
+        d["numero"] = e["essai"]
+        d["reglage"] = Reglage(e["reglage"])
+        d["verdict"] = Verdict(e["verdict"])
+        d["applique"] = Reglage(e["applique"]) if e.get("applique") else None
+        d.setdefault("motifs", [])
+        return ResultatEssai(**d)
 
 
 @dataclass
@@ -122,7 +159,8 @@ class Diagnostic:
 
 @dataclass
 class ResultatRecherche:
-    statut: str  # "valide", "aucun", "arret", "pause", "pilote_change"
+    # "valide", "aucun", "arret", "pause", "pilote_change", "restauration_echouee"
+    statut: str
     motif: str = ""
     origine: Reglage | None = None
     final: Reglage | None = None
@@ -133,15 +171,19 @@ class ResultatRecherche:
     info: InfoGPU | None = None
     mode: Mode | None = None
     avertissements: list[str] = field(default_factory=list)
+    origine_remise: bool = True  # la relecture a confirmé le retour à l'origine à la fin
 
 
 # ====================================================================== session
 class Session:
     def __init__(self, pilote: PiloteGPU, banc: Banc, systeme: Systeme, journal: Journal,
                  options: Options, horloge: Horloge | None = None, conseiller: Any = None,
-                 battement: Callable[[], None] | None = None, pas_echantillon_s: float = 15.0,
+                 battement: Callable[[], None] | None = None,
+                 pas_echantillon_s: float = config.PAS_ECHANTILLON_S,
                  confirmer_reprise: Callable[[], bool] = lambda: True,
-                 dossier: Path | None = None, observateur: Callable[[str, Any], None] | None = None) -> None:
+                 dossier: Path | None = None, observateur: Callable[[str, Any], None] | None = None,
+                 reprise: bool = False,
+                 proposer_usine: Callable[[Reglage, Reglage], bool] | None = None) -> None:
         self.pilote = pilote
         self.banc = banc
         self.systeme = systeme
@@ -152,6 +194,11 @@ class Session:
         self.battement = battement or (lambda: None)
         self.contexte = Contexte(pas_echantillon_s)
         self.confirmer_reprise = confirmer_reprise
+        # `reprise` : l'utilisateur a demandé de reprendre une recherche en pause (commande « reprendre »).
+        # Une recherche interrompue (plantage, redémarrage) est toujours proposée à la reprise.
+        self.reprise = reprise
+        # Réglages de départ différents de ceux d'usine : proposer de partir de l'usine (SPEC.md §16 cas 14).
+        self.proposer_usine = proposer_usine or (lambda actuel, usine: False)
         self.dossier = dossier or journal.chemin.parent
         self.observateur = observateur or (lambda evt, donnees: None)
         self.marque = pilote.marque
@@ -165,6 +212,7 @@ class Session:
         self.cache: dict[str, ResultatEssai] = {}
         self.instables_reprise: dict[str, ResultatEssai] = {}
         self._numero = 0
+        self._session_ouverte = False
         self.pause_demandee = False
         self.arret_urgence = False
         self.seuil_memoire = config.Temperatures().memoire_min
@@ -218,9 +266,47 @@ class Session:
             raise ArretRecherche(" ".join(d.bloquants))
         self.avertissements.extend(d.avertissements)
         precedent = lire_journal(self.journal.chemin)
-        # Reprise d'une session interrompue : l'origine est celle du journal, PAS l'état actuel de la carte
-        # (après un redémarrage, AMD/Adrenalin réapplique le dernier réglage essayé).
-        self.origine = self._origine_du_journal(precedent) or self.pilote.lire_reglage()
+        etat = precedent.etat_derniere_session()
+        chaine = precedent.chaine_de_reprise() if etat in ("interrompue", "pause") else []
+        # Reprise : l'origine est celle du journal, PAS l'état actuel de la carte (après un redémarrage,
+        # AMD/Adrenalin réapplique le dernier réglage essayé).
+        origine_journal = self._origine_de_la_chaine(chaine)
+        reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise)
+        if etat == "interrompue" and chaine and origine_journal is None:
+            self.avertissements.append("Une recherche interrompue concernait une autre carte ou un autre pilote : "
+                                       "elle n'est pas reprise.")
+        if self.reprise and not reprendre:
+            raise ArretRecherche("Aucune recherche en pause ou interrompue à reprendre pour cette carte et ce "
+                                 "pilote : lancez une nouvelle recherche.")
+        accord = self.confirmer_reprise() if reprendre else False
+        if reprendre and not accord and etat != "interrompue":
+            raise ArretRecherche("Reprise annulée : la recherche reste en pause.")
+
+        actuel = usine = None
+        if reprendre:
+            assert origine_journal is not None
+            self.origine = origine_journal
+        else:
+            actuel = self.pilote.lire_reglage()
+            usine = self.pilote.reglage_usine()
+            self.origine = actuel
+        self._preparer_garde()
+        self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
+                            duree=self.options.duree.value, empreinte=self.info.empreinte(),
+                            carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord))
+        self._session_ouverte = True
+        if actuel is not None and usine is not None:
+            self._verifier_depart_usine(actuel, usine)
+        assert self.origine is not None and self.bornes is not None
+        self.journal.ecrire(ORIGINE, reglage=self.origine.en_dict(),
+                            bornes={k: [p.min, p.max] for k, p in self.bornes.plages.items()})
+        if reprendre:
+            self._reprendre(precedent, chaine, accord)
+        self.systeme.empecher_veille(True)
+        return d
+
+    def _preparer_garde(self) -> None:
+        assert self.origine is not None and self.capacites is not None
         desactives = {p for p, c in self.capacites.parametres.items() if not c.disponible}
         if not self.options.vram_active():
             desactives |= {"decalage_vram_mhz", "freq_max_vram"}
@@ -229,73 +315,112 @@ class Session:
                                       desactives & set(PARAM(self.marque)))
         nr = () if self.capacites.plafond_relisible else ("plafond_gpu_mhz",)
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
-        self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
-                            duree=self.options.duree.value, empreinte=self.info.empreinte(),
-                            carte=self.info.nom, pilote=self.info.pilote_version)
-        self.journal.ecrire(ORIGINE, reglage=self.origine.en_dict(),
-                            bornes={k: [p.min, p.max] for k, p in self.bornes.plages.items()})
-        self._reprendre(precedent)
-        self.systeme.empecher_veille(True)
-        return d
+        # Le surveillant (autre processus) et la commande « restaurer » remettent cette origine-là.
+        fichier = self.dossier / "origine.json"
+        tmp = fichier.with_name("origine.json.tmp")
+        tmp.write_text(json.dumps(self.origine.en_dict()), encoding="utf-8")
+        tmp.replace(fichier)
 
-    def _origine_du_journal(self, precedent: Any) -> Reglage | None:
-        if not precedent.entrees or precedent.session_terminee():
+    def _verifier_depart_usine(self, actuel: Reglage, usine: Reglage) -> None:
+        """§9 étape 2 et §16 cas 14 : sauvegarde de l'état de départ ; s'il n'est pas celui d'usine, on le dit
+        et on propose de partir de l'usine (sinon l'état actuel sert d'origine)."""
+        assert self.garde is not None
+        nr = self.garde.non_relisibles
+        ecarts = [k for k in actuel if k not in nr and k in usine and actuel[k] != usine[k]]
+        dossier = self.dossier / "sauvegardes"
+        dossier.mkdir(parents=True, exist_ok=True)
+        horodatage = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        fichier = dossier / f"depart-{horodatage}.json"
+        fichier.write_text(json.dumps({"actuel": actuel.en_dict(), "usine": usine.en_dict(),
+                                       "non_relisibles": list(nr)}, ensure_ascii=False, indent=2),
+                           encoding="utf-8")
+        self.journal.ecrire(SAUVEGARDE, actuel=actuel.en_dict(), usine=usine.en_dict(), fichier=str(fichier),
+                            ecarts=ecarts)
+        if not ecarts:
+            return
+        details = ", ".join(f"{k} = {actuel[k]} (usine {usine[k]})" for k in ecarts)
+        if self.proposer_usine(actuel, usine):
+            self.origine = usine
+            self._preparer_garde()
+            self._restaurer_ou_arreter("remise aux réglages d'usine demandée avant la recherche")
+            self.avertissements.append(f"Réglages de départ différents de ceux d'usine ({details}) : remis à "
+                                       f"l'usine à votre demande. Sauvegarde : {fichier}.")
+        else:
+            self.avertissements.append(
+                f"Réglages de départ différents de ceux d'usine ({details}) : ils servent d'origine et seront "
+                f"remis à la fin. Sauvegarde : {fichier}. Pour partir de l'usine, acceptez la remise à l'usine.")
+
+    def _origine_de_la_chaine(self, chaine: list[list[dict[str, Any]]]) -> Reglage | None:
+        """Origine de la recherche à reprendre, si elle concerne la même carte et le même pilote."""
+        if not chaine:
             return None
-        session = precedent.derniere_session()
-        debut = session[0] if session and session[0].get("type") == DEBUT_SESSION else None
         assert self.info is not None
-        if debut is None or debut.get("empreinte") != self.info.empreinte():
+        if chaine[-1][0].get("empreinte") != self.info.empreinte():
             return None
-        for e in session:
-            if e.get("type") == ORIGINE:
-                return Reglage(e["reglage"])
+        for session in chaine:  # la première origine de la chaîne : celle d'avant tout essai
+            for e in session:
+                if e.get("type") == ORIGINE:
+                    return Reglage(e["reglage"])
         return None
 
-    def _reprendre(self, precedent: Any) -> None:
-        """Reprise : l'essai en cours est marqué instable, les verdicts connus sont réutilisés."""
-        en_cours = precedent.essai_en_cours()
-        if en_cours is not None:
-            if not self.confirmer_reprise():
-                raise ArretRecherche("Reprise refusée : la recherche recommencera depuis le début.")
+    def _reprendre(self, precedent: ContenuJournal, chaine: list[list[dict[str, Any]]], accord: bool) -> None:
+        """Reprise : l'essai en cours est marqué instable, les verdicts connus sont réutilisés, l'origine du
+        journal est remise. Refus de reprendre : l'origine est remise quand même et la recherche s'arrête."""
+        assert self.garde is not None and self.info is not None
+        self._numero = max([e["essai"] for e in precedent.entrees if isinstance(e.get("essai"), int)], default=0)
+        ouverts = ContenuJournal.essais_ouverts(chaine)
+        for en_cours in ouverts:
             r = Reglage(en_cours["reglage"])
             self.journal.ecrire(RECUPERATION, essai=en_cours["essai"], reglage=r.en_dict(),
-                                verdict=Verdict.INSTABLE.value,
+                                verdict=Verdict.INSTABLE.value, phase=en_cours.get("phase", ""),
                                 motif="essai interrompu par un arrêt brutal ou un redémarrage : marqué instable")
-            self.garde.restaurer("reprise après arrêt brutal")
-            self.cache[r.cle()] = ResultatEssai(en_cours["essai"], r, Verdict.INSTABLE,
-                                                ["interrompu par un arrêt brutal : marqué instable"])
-            self.instables_reprise[r.cle()] = self.cache[r.cle()]
+        self._restaurer_ou_arreter("reprise : réglages d'origine du journal remis")
+        if not accord:
+            raise ArretRecherche("Reprise refusée : réglages d'origine remis. La prochaine recherche recommencera "
+                                 "depuis le début.")
+        for en_cours in ouverts:
+            r = Reglage(en_cours["reglage"])
+            ancien = ResultatEssai(en_cours["essai"], r, Verdict.INSTABLE,
+                                   ["interrompu par un arrêt brutal : marqué instable"], phase="reprise")
+            self.instables_reprise[r.cle()] = ancien
         empreinte = self.info.empreinte()
-        session_ok = False
-        for e in precedent.entrees:
-            t = e.get("type")
-            if t == DEBUT_SESSION:
-                session_ok = (e.get("empreinte") == empreinte and e.get("mode") == self.options.mode.value
-                              and e.get("duree") == self.options.duree.value)
-            elif not session_ok:
+        for session in chaine:
+            debut = session[0]
+            session_ok = (debut.get("empreinte") == empreinte and debut.get("mode") == self.options.mode.value
+                          and debut.get("duree") == self.options.duree.value)
+            if not session_ok:
                 continue
-            elif t == REFERENCE and self.reference is None:
-                self.reference = Reference(**e["reference"])
-            elif t == VERDICT and e.get("phase") != "validation":
-                r = Reglage(e["reglage"])
-                v = Verdict(e["verdict"])
-                ancien = ResultatEssai(
-                    e["essai"], r, v, e.get("motifs", []), e.get("score"), e.get("puissance_w"),
-                    e.get("temp_max"), e.get("freq_score"), e.get("freq_legere"), e.get("tension_mv"),
-                    e.get("thermique", False), e.get("point_non_atteint", False), e.get("phase", ""))
-                self.historique.append(ancien)  # le rapport montre tout l'historique, reprises comprises
-                if v != Verdict.NON_CONCLUANT or r.cle() not in self.cache:
-                    self.cache[r.cle()] = ancien
-            elif t == RECUPERATION:
-                r = Reglage(e["reglage"])
-                ancien = ResultatEssai(e["essai"], r, Verdict.INSTABLE, [e.get("motif", "")], phase="reprise")
-                self.historique.append(ancien)
-                self.cache[r.cle()] = ancien
-                self.instables_reprise[r.cle()] = ancien
-            elif t == INFO and e.get("cle") == "facteur_vram":
-                self.facteur_vram = e.get("valeur")
-            if "essai" in e and isinstance(e["essai"], int):
-                self._numero = max(self._numero, e["essai"])
+            for e in session[1:]:
+                t = e.get("type")
+                if t == REFERENCE and self.reference is None:
+                    self.reference = Reference(**e["reference"])
+                elif t == VERDICT:
+                    ancien = ResultatEssai.depuis_journal(e)
+                    self.historique.append(ancien)  # le rapport montre tout l'historique, reprises comprises
+                    if ancien.phase == PHASE_CALIBRATION:
+                        if ancien.verdict == Verdict.INSTABLE:
+                            self.instables_reprise[ancien.reglage.cle()] = ancien
+                        continue
+                    cle = self._cle(ancien.reglage, ancien.phase)
+                    if ancien.verdict != Verdict.NON_CONCLUANT or cle not in self.cache:
+                        self.cache[cle] = ancien
+                elif t == RECUPERATION:
+                    r = Reglage(e["reglage"])
+                    ancien = ResultatEssai(e["essai"], r, Verdict.INSTABLE, [e.get("motif", "")], phase="reprise")
+                    self.historique.append(ancien)
+                    self.instables_reprise[r.cle()] = ancien
+                elif t == INFO and e.get("cle") == "facteur_vram":
+                    self.facteur_vram = e.get("valeur")
+        for r in self.instables_reprise.values():
+            if r not in self.historique:
+                self.historique.append(r)
+
+    # ------------------------------------------------------------------ restauration
+    def _restaurer_ou_arreter(self, motif: str) -> None:
+        """Remet l'origine ; si la relecture ne le confirme pas, la recherche s'arrête immédiatement."""
+        assert self.garde is not None
+        if not self.garde.restaurer(motif):
+            raise ArretSecurite("ÉCHEC de la remise des réglages d'origine (" + motif + ") : recherche arrêtée.")
 
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
@@ -310,15 +435,18 @@ class Session:
         res = ResultatCharge(charge, outil.description.nom, duree_s)
         t0 = self._maintenant()
         gpu_max, chaud_max, mem_max = self._seuils()
+        pas_max = self.contexte.pas_echantillon_s
         ecoule = 0.0
         derniere_progression = 0.0
         t_progression = 0.0
         muet = 0.0
         depasse = 0.0
+        fin_recue = False
         gen = outil.executer(charge, duree_s, self.contexte)
         try:
             for ev in gen:
                 if isinstance(ev, Fin):
+                    fin_recue = True
                     res.termine = not ev.plantage and ev.code_sortie == 0
                     res.plantage = ev.plantage
                     res.code_sortie = ev.code_sortie
@@ -327,20 +455,31 @@ class Session:
                     res.erreurs_memoire = ev.erreurs_memoire
                     break
                 assert isinstance(ev, Tic)
-                self.horloge.avancer(ev.dt) if isinstance(self.horloge, HorlogeVirtuelle) else None
+                if ev.dt > pas_max * 1.001:
+                    # Les capteurs ne sont relevés qu'à chaque tic : un outil qui en émet trop peu
+                    # laisserait la carte sans surveillance de température.
+                    raise ArretSecurite(
+                        f"{outil.description.nom} ne laisse relever les capteurs que toutes les {ev.dt:.1f} s "
+                        f"(au plus {pas_max:.1f} s) : arrêt de sécurité, réglages d'origine remis.")
+                if isinstance(self.horloge, HorlogeVirtuelle):
+                    self.horloge.avancer(ev.dt)
                 ecoule += ev.dt
                 self.battement()
                 try:
                     e = self.pilote.capteurs(ecoule)
-                    res.echantillons.append(e)
-                    muet = 0.0
                 except CapteursMuets:
+                    e = None
+                if e is not None and (e.temp_gpu is None or e.temp_gpu < config.TEMP_PLAUSIBLE_MIN):
+                    e = None  # sans température plausible, la mesure ne protège plus la carte : capteur muet
+                if e is None:
                     res.lectures_muettes += 1
                     muet += ev.dt
                     if muet >= config.CAPTEURS_MUETS_S:
-                        raise ArretSecurite("Les capteurs de la carte ne répondent plus : arrêt de sécurité, "
-                                            "réglages d'origine remis.") from None
+                        raise ArretSecurite("Les capteurs de la carte (température comprise) ne répondent plus : "
+                                            "arrêt de sécurité, réglages d'origine remis.")
                     continue
+                res.echantillons.append(e)
+                muet = 0.0
                 trop = []
                 if e.temp_gpu is not None and e.temp_gpu > gpu_max:
                     trop.append(f"GPU {e.temp_gpu:.0f} °C > {gpu_max:.0f} °C")
@@ -362,6 +501,8 @@ class Session:
                     raise ArretSecurite("Arrêt d'urgence demandé : réglages d'origine remis.")
         finally:
             gen.close()
+        if not fin_recue and not res.bloque and not res.surchauffe:
+            res.sans_fin = True  # l'outil s'est arrêté sans fin normale ni code d'erreur
         res.activite = self.systeme.activite_utilisateur_depuis(t0)
         res.autre_processus = self.systeme.autre_processus_gpu_depuis(t0)
         for source, id_ in self.systeme.evenements_depuis(t0):
@@ -406,23 +547,32 @@ class Session:
             return self.reference
         self.observateur("etape", "Mesure de référence aux réglages d'origine")
         n = max(3, config.DUREES[self.options.duree]["repetitions"])
-        charges = [self.executer_charge(TypeCharge.LOURDE, 180)]
-        charges += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
-        scores = [c.score for c in charges if c and c.score is not None]
-        if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-            charges += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(5 - n)]
-        charges.append(self.executer_charge(TypeCharge.LEGERE, 60))
-        charges = [c for c in charges if c]
-        jug = juger(self.marque, charges, score_attendu=None, t=config.T_MIN, frequence_visee=None)
-        if jug.verdict == Verdict.INSTABLE:
-            raise ArretSecurite("La carte n'est pas stable à ses réglages d'origine ("
-                                + "; ".join(jug.motifs) + "). Aucun réglage ne sera recherché.")
+        charges: list[ResultatCharge] = []
+        for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
+            self._controles_avant_essai()
+            brutes = [self.executer_charge(TypeCharge.LOURDE, 180)]
+            brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
+            scores = [c.score for c in brutes if c and c.score is not None]
+            if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
+                brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(5 - n)]
+            brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
+            charges = [c for c in brutes if c]
+            jug = juger(self.marque, charges, score_attendu=None, t=config.T_MIN, frequence_visee=None)
+            if jug.verdict == Verdict.INSTABLE:
+                raise ArretSecurite("La carte n'est pas stable à ses réglages d'origine ("
+                                    + "; ".join(jug.motifs) + "). Aucun réglage ne sera recherché.")
+            if jug.verdict == Verdict.NON_CONCLUANT and jug.environnement:
+                if tentative == config.ESSAIS_NON_CONCLUANTS_MAX:
+                    raise PauseDemandee("La mesure de référence n'a rien pu prouver 3 fois de suite ("
+                                        + "; ".join(jug.motifs) + "). " + CONSEIL_ENVIRONNEMENT)
+                continue
+            break
         scores = [c.score for c in charges if c.charge == TypeCharge.SCORE and c.score is not None]
         if not scores:
             raise ArretRecherche("Aucun score n'a pu être mesuré.")
         sc = [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
-        tout = [c for c in charges]
+        tout = list(charges)
         ref = Reference(
             scores=scores, score=statistics.fmean(scores), t=variation_normale(scores),
             puissance_w=_moy([c.moyenne("puissance_w") for c in sc]),
@@ -450,53 +600,87 @@ class Session:
                 "refroidissement insuffisant. Seul le mode « undervolting seul » est permis.")
 
     # ------------------------------------------------------------------ un essai (§8 boucle)
+    @staticmethod
+    def _cle(reglage: Reglage, phase: str) -> str:
+        return reglage.cle() + (f"|{phase}" if phase in PHASES_SEPAREES else "")
+
     def essai(self, reglage: Reglage, phase: str = "gros", score_minimum: float | None = None) -> ResultatEssai:
         # Un réglage interrompu par un arrêt brutal est instable pour toutes les phases.
         if reglage.cle() in self.instables_reprise:
             return self.instables_reprise[reglage.cle()]
-        cle = reglage.cle() + ("|validation" if phase == "validation" else "")
+        cle = self._cle(reglage, phase)
         if cle in self.cache:
             return self.cache[cle]
         assert self.garde is not None and self.reference is not None
+        tentatives: list[ResultatEssai] = []
         r: ResultatEssai | None = None
         for _tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
-            self._controles_avant_essai()
-            self._numero += 1
-            n = self._numero
-            self.journal.ecrire(ESSAI_PREVU, essai=n, reglage=reglage.en_dict(), phase=phase)
-            self.observateur("essai", {"numero": n, "reglage": reglage, "phase": phase})
-            ecr = self.garde.appliquer(reglage, essai=n)
-            self.observateur("ecriture", ecr)
-            if not ecr.conforme:
-                r = ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase)
-            else:
-                charges = self._executer_plan(self.plan(phase), ecr.applique)
-                jug = self._juger(reglage, charges, score_minimum)
-                sc = [c for c in charges if c.charge == TypeCharge.SCORE]
-                lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
-                scores = [c.score for c in sc if c.score is not None]
-                r = ResultatEssai(
-                    n, reglage, jug.verdict, jug.motifs,
-                    score=statistics.fmean(scores) if scores else None,
-                    puissance_w=_moy([c.moyenne("puissance_w") for c in sc]),
-                    temp_max=_max([c.maximum("temp_gpu") for c in charges]),
-                    freq_score=_moy([c.median("freq_gpu") for c in sc]),
-                    freq_legere=_moy([c.median("freq_gpu") for c in lg]),
-                    tension_mv=_moy([c.median("tension_mv") for c in sc]),
-                    thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
-                    applique=ecr.applique)
-                if jug.verdict != Verdict.STABLE:
-                    self.garde.restaurer(f"essai {n} {jug.verdict.value}")
-            d = r.en_dict()
-            d.pop("numero")
-            self.journal.ecrire(VERDICT, essai=n, **d)
-            self.historique.append(r)
-            self.observateur("verdict", r)
+            r, jug = self._tentative(reglage, phase, score_minimum)
+            tentatives.append(r)
+            derniere = len(tentatives) == 1 + config.ESSAIS_NON_CONCLUANTS_MAX
+            if derniere and r.verdict == Verdict.NON_CONCLUANT and all(t.revenu for t in tentatives):
+                # §10.2 : réglages revenus à l'origine sans événement, encore et encore → instable.
+                r.verdict = Verdict.INSTABLE
+                r.motifs.append("réglages revenus à l'origine 3 fois de suite : le pilote rejette ce réglage")
+            self._noter_verdict(r)
+            if jug is not None and jug.plafond_depasse:
+                raise ArretSecurite(
+                    "Le pilote n'applique pas le plafond de fréquence demandé (" + "; ".join(jug.motifs) + ") : "
+                    "l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.")
             if r.verdict != Verdict.NON_CONCLUANT or r.point_non_atteint:
                 break
         assert r is not None
+        if r.verdict == Verdict.NON_CONCLUANT and r.environnement:
+            # §10.3 : au-delà de 2 nouveaux essais, la recherche se met en pause avec une explication.
+            # (Point non atteint, relecture refusée, température qui dérive : refaire ne changerait rien ; le
+            # réglage reste « non concluant » et n'est jamais retenu.)
+            raise PauseDemandee("Trois essais de suite n'ont rien pu prouver (" + "; ".join(r.motifs) + "). "
+                                + CONSEIL_ENVIRONNEMENT)
         self.cache[cle] = r
         return r
+
+    def _tentative(self, reglage: Reglage, phase: str,
+                   score_minimum: float | None) -> tuple[ResultatEssai, Jugement | None]:
+        """Une application du réglage : journal, écriture, charges, remise de l'origine. Pas de verdict écrit."""
+        assert self.garde is not None
+        self._controles_avant_essai()
+        self._numero += 1
+        n = self._numero
+        self.garde.valider(reglage, n)  # un refus est journalisé et arrête la recherche (erreur de stratégie)
+        self.journal.ecrire(ESSAI_PREVU, essai=n, reglage=reglage.en_dict(), phase=phase)
+        self.observateur("essai", {"numero": n, "reglage": reglage, "phase": phase})
+        ecr = self.garde.appliquer(reglage, essai=n)
+        self.observateur("ecriture", ecr)
+        if not ecr.conforme:
+            if not self.garde.derniere_restauration_ok:
+                raise ArretSecurite("ÉCHEC de la remise des réglages d'origine après un refus du pilote : "
+                                    "recherche arrêtée.")
+            return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase, relecture=True), None
+        charges = self._executer_plan(self.plan(phase), ecr.applique)
+        # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
+        self._restaurer_ou_arreter(f"fin de l'essai {n}")
+        jug = self._juger(reglage, charges, score_minimum)
+        sc = [c for c in charges if c.charge == TypeCharge.SCORE]
+        lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
+        scores = [c.score for c in sc if c.score is not None]
+        r = ResultatEssai(
+            n, reglage, jug.verdict, jug.motifs,
+            score=statistics.fmean(scores) if scores else None,
+            puissance_w=_moy([c.moyenne("puissance_w") for c in sc]),
+            temp_max=_max([c.maximum("temp_gpu") for c in charges]),
+            freq_score=_moy([c.median("freq_gpu") for c in sc]),
+            freq_legere=_moy([c.median("freq_gpu") for c in lg]),
+            tension_mv=_moy([c.median("tension_mv") for c in sc]),
+            thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
+            applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu)
+        return r, jug
+
+    def _noter_verdict(self, r: ResultatEssai) -> None:
+        d = r.en_dict()
+        d.pop("numero")
+        self.journal.ecrire(VERDICT, essai=r.numero, **d)
+        self.historique.append(r)
+        self.observateur("verdict", r)
 
     def _controles_avant_essai(self) -> None:
         assert self.info is not None
@@ -521,15 +705,18 @@ class Session:
                 res.reglage_revenu = any(relu[k] != applique[k] for k in applique if k not in nr)
             charges.append(res)
             if res.plantage or res.bloque or res.surchauffe or res.erreurs_memoire or res.evenements \
-                    or res.reglage_revenu:
+                    or res.reglage_revenu or res.sans_fin or res.code_sortie:
                 break  # inutile de continuer : l'essai est déjà instable ou à refaire
         return charges
 
     def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None) -> Jugement:
         ref = self.reference
         assert ref is not None
+        plafond = None
+        if self.marque == Marque.NVIDIA and reglage.get("plafond_gpu_mhz"):
+            plafond = float(reglage["plafond_gpu_mhz"])
         return juger(self.marque, charges, score_attendu=ref.score, t=ref.t,
-                     frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum)
+                     frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond)
 
     def frequence_visee(self, r: Reglage) -> float | None:
         ref = self.reference
@@ -546,26 +733,46 @@ class Session:
 
     # ------------------------------------------------------------------ calibration de l'unité VRAM (§2.2)
     def calibrer_vram(self, parametre: str) -> float | None:
+        """Mesure l'unité du réglage VRAM. C'est un essai comme un autre : journalisé avant l'écriture, jugé,
+        origine remise avant le verdict (un plantage ici est vu par la reprise et la tâche de démarrage)."""
         if self.facteur_vram is not None:
             return self.facteur_vram
-        assert self.garde and self.reference and self.origine
+        assert self.garde and self.reference and self.origine and self.bornes
         ref = self.reference
         p = self.bornes.plages[parametre]
         petit = min(100, p.max - self.origine[parametre])
         if petit <= 0 or ref.freq_vram_legere is None:
             return None
         r = self.origine.avec(**{parametre: self.origine[parametre] + petit})
-        ecr = self.garde.appliquer(r)
         facteur = None
+        if r.cle() in self.instables_reprise:
+            self.avertissements.append("La mesure de l'unité VRAM a été interrompue par un arrêt brutal : réglage "
+                                       "de la VRAM désactivé par prudence.")
+            self.journal.ecrire(INFO, cle="facteur_vram", valeur=None)
+            return None
+        self._controles_avant_essai()
+        self._numero += 1
+        n = self._numero
+        self.garde.valider(r, n)
+        self.journal.ecrire(ESSAI_PREVU, essai=n, reglage=r.en_dict(), phase=PHASE_CALIBRATION)
+        self.observateur("essai", {"numero": n, "reglage": r, "phase": PHASE_CALIBRATION})
+        ecr = self.garde.appliquer(r, essai=n)
         if ecr.conforme:
             c = self.executer_charge(TypeCharge.LEGERE, 30)
+            self._restaurer_ou_arreter("fin de la mesure de l'unité VRAM")
+            jug = juger(self.marque, [c] if c else [], score_attendu=None, t=ref.t, frequence_visee=None)
+            res = ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION, applique=ecr.applique)
             mesure = c.median("freq_vram") if c else None
-            if mesure is not None:
+            if jug.verdict == Verdict.STABLE and mesure is not None:
                 brut = (mesure - ref.freq_vram_legere) / petit
                 for candidat in (0.5, 1.0, 2.0):
                     if abs(brut - candidat) <= 0.1 * candidat:
                         facteur = candidat
-        self.garde.restaurer("fin de la mesure de l'unité VRAM")
+        else:
+            if not self.garde.derniere_restauration_ok:
+                raise ArretSecurite("ÉCHEC de la remise des réglages d'origine après la mesure de l'unité VRAM.")
+            res = ResultatEssai(n, r, Verdict.NON_CONCLUANT, [ecr.motif], phase=PHASE_CALIBRATION, relecture=True)
+        self._noter_verdict(res)
         self.journal.ecrire(INFO, cle="facteur_vram", valeur=facteur)
         if facteur is None:
             self.avertissements.append("L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la "
@@ -573,11 +780,40 @@ class Session:
         self.facteur_vram = facteur
         return facteur
 
+    # ------------------------------------------------------------------ marges et validation (§8.3)
+    def valider_final(self, strat: Any, dernier: Reglage) -> tuple[Reglage | None, ResultatEssai | None]:
+        """Marges, validation longue puis mesure finale. Un échec fait reculer d'un pas fin vers l'origine,
+        au plus 3 fois ; la mesure finale doit elle aussi être stable."""
+        final = strat.marges(dernier)
+        reculs = 0
+        for _tour in range(4 * (config.RECULS_VALIDATION_MAX + 1)):
+            if final is None or final == self.origine:
+                return None, None
+            if self.essai(final, "validation").stable:
+                ajuste = strat.verifier_final(final)  # ex. perte de performance du mode 3
+                if ajuste is None:
+                    return None, None
+                if ajuste != final:
+                    final = ajuste
+                    continue
+                mesure = self.essai(final, "mesure")
+                if mesure.stable:
+                    return final, mesure
+            reculs += 1
+            if reculs > config.RECULS_VALIDATION_MAX:
+                strat.explication = (strat.explication or
+                                     "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage "
+                                     "n'est assez sûr sur cette carte.")
+                return None, None
+            final = strat.reculer(final)  # un pas fin de plus vers l'origine
+        return None, None
+
     # ------------------------------------------------------------------ déroulé complet
     def rechercher(self) -> ResultatRecherche:
         from .strategies import strategie_pour
 
         res = ResultatRecherche(statut="aucun", mode=self.options.mode)
+        type_fin = FIN_SESSION
         try:
             self.demarrer()
             res.info, res.origine = self.info, self.origine
@@ -586,59 +822,61 @@ class Session:
             strat = strategie_pour(self)
             self.observateur("etape", "Recherche à gros pas puis à pas fins")
             dernier = strat.rechercher()
-            final = None
+            final, mesure = None, None
             if dernier is not None and dernier != self.origine:
-                self.observateur("etape", "Marges de sécurité et validation longue")
-                final = strat.marges(dernier)
-                valide = False
-                for _ in range(6):
-                    if final is None or final == self.origine:
-                        break
-                    if not self.essai(final, "validation").stable:
-                        final = strat.reculer(final)  # un pas fin de plus vers l'origine
-                        continue
-                    ajuste = strat.verifier_final(final)  # ex. perte de performance du mode 3
-                    if ajuste == final:
-                        valide = True
-                        break
-                    final = ajuste
-                if not valide:
-                    final = None
+                self.observateur("etape", "Marges de sécurité, validation longue et mesure finale")
+                final, mesure = self.valider_final(strat, dernier)
             if final is None:
                 res.statut = "aucun"
                 res.motif = strat.explication or "Aucun réglage meilleur que l'origine n'a pu être validé."
             else:
                 res.final = final
                 res.statut = "valide"
-                res.mesure_finale = self.essai(final, "mesure")
+                res.mesure_finale = mesure
                 res.charge_de_jeu = bool(self.banc.pour(TypeCharge.JEU))
-                self._enregistrer_profil(final)
             self.journal.ecrire(RESULTAT, statut=res.statut, final=final.en_dict() if final else None,
                                 motif=res.motif)
-            self._terminer("fin de recherche : réglages d'origine remis (le meilleur réglage validé est "
-                           "enregistré dans le profil)", FIN_SESSION)
+            motif_fin = ("fin de recherche : réglages d'origine remis (le meilleur réglage validé est enregistré "
+                         "dans le profil)")
         except PauseDemandee as e:
-            res.statut, res.motif = "pause", e.motif
-            self._terminer(e.motif, PAUSE)
+            res.statut, res.motif, motif_fin, type_fin = "pause", e.motif, e.motif, PAUSE
         except PiloteChange as e:
-            res.statut, res.motif = "pilote_change", e.motif
-            self._terminer(e.motif, PILOTE_CHANGE)
+            res.statut, res.motif, motif_fin, type_fin = "pilote_change", e.motif, e.motif, PILOTE_CHANGE
         except ArretRecherche as e:
-            res.statut, res.motif = "arret", e.motif
-            self._terminer(e.motif, ARRET_SECURITE)
+            res.statut, res.motif, motif_fin, type_fin = "arret", e.motif, e.motif, ARRET_SECURITE
+        except KeyboardInterrupt:  # Ctrl+C = arrêt d'urgence (SPEC.md §12.4) : l'origine est remise
+            res.statut, type_fin = "arret", ARRET_SECURITE
+            res.motif = motif_fin = "Arrêt d'urgence (Ctrl+C) : réglages d'origine remis."
         except Exception as e:  # noqa: BLE001 - erreur imprévue : l'origine est remise quoi qu'il arrive
-            res.statut, res.motif = "arret", f"Erreur interne imprévue ({type(e).__name__} : {e}) : réglages d'origine remis."
-            self._terminer(res.motif, ARRET_SECURITE)
+            res.statut, type_fin = "arret", ARRET_SECURITE
+            res.motif = motif_fin = (f"Erreur interne imprévue ({type(e).__name__} : {e}) : réglages d'origine "
+                                     "remis.")
+        # Les autres BaseException (mort simulée du processus) ne sont pas interceptées : comme un vrai
+        # arrêt brutal, elles laissent le journal ouvert pour la reprise et le surveillant.
+        res.origine_remise = self._terminer(motif_fin, type_fin)
+        if not res.origine_remise:
+            res.final = None  # rien n'est enregistré tant que la carte n'est pas revenue à l'origine
+            res.statut = "restauration_echouee"
+            res.motif = ("ÉCHEC de la remise des réglages d'origine : la carte garde peut-être un réglage d'essai. "
+                         + conseil_restauration(self.marque) + " (" + res.motif + ")")
+        elif res.statut == "valide" and res.final is not None:
+            self._enregistrer_profil(res.final)
         res.historique = list(self.historique)
         res.avertissements = list(self.avertissements)
         return res
 
-    def _terminer(self, motif: str, type_: str) -> None:
+    def _terminer(self, motif: str, type_: str) -> bool:
+        """Remet l'origine et ferme la session. Renvoie True si la relecture confirme l'origine."""
+        ok = True
         if self.garde is not None:
-            self.garde.restaurer(motif)
-        self.journal.ecrire(type_, motif=motif)
+            ok = self.garde.restaurer(motif)
+            if not ok:  # une seconde tentative, la première a pu échouer sur un pilote occupé
+                ok = self.garde.restaurer(motif + " (nouvelle tentative)")
+        if self._session_ouverte:  # rien d'écrit avant l'ouverture : une session interrompue le reste
+            self.journal.ecrire(type_, motif=motif, origine_remise=ok)
         self.systeme.empecher_veille(False)
         self.observateur("fin", motif)
+        return ok
 
     def _enregistrer_profil(self, final: Reglage) -> None:
         assert self.info is not None
@@ -647,6 +885,10 @@ class Session:
                   "origine": self.origine.en_dict() if self.origine else None, "valide": True}
         (self.dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2),
                                                   encoding="utf-8")
+
+
+CONSEIL_ENVIRONNEMENT = ("Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant les tests, "
+                         "vérifiez le refroidissement, puis reprenez la recherche (commande « reprendre »).")
 
 
 def PARAM(marque: Marque) -> tuple[str, ...]:  # noqa: N802

@@ -79,6 +79,21 @@ class GPU(_Base):
     def IsExternal(self) -> bool:  # noqa: N802
         return not self._c.portable
 
+    def UniqueId(self) -> str:  # noqa: N802
+        return self._c.uuid
+
+    def SubSystemId(self) -> str:  # noqa: N802
+        return self._c.sous_systeme.split(":")[1] if self._c.sous_systeme else ""
+
+    def SubSystemVendorId(self) -> str:  # noqa: N802
+        return self._c.sous_systeme.split(":")[0] if self._c.sous_systeme else ""
+
+    def BIOSInfo(self) -> dict[str, str]:  # noqa: N802
+        return {"partNumber": "", "version": self._c.bios, "date": ""}
+
+    def Type(self) -> str:  # noqa: N802 - GPU_TYPE (forme exacte de la liaison Python : à confirmer)
+        return "GPUTYPE_INTEGRATED" if self._c.integree else "GPUTYPE_DISCRETE"
+
 
 class ManualGraphicsTuning2(_Base):
     def GetGPUMaxFrequencyRange(self) -> dict[str, int]:  # noqa: N802
@@ -192,6 +207,9 @@ class Metriques(_Base):
 
     def GPUTemperature(self) -> float:  # noqa: N802
         self._lecture()
+        n = self._c.pannes.temperature_muette_apres_lectures
+        if n and self._c.lectures > n:
+            return 0.0  # capteur muet : ADLX renvoie une valeur nulle
         return round(self._c.temperature, 1)
 
     def GPUHotspotTemperature(self) -> float:  # noqa: N802

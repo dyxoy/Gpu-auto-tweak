@@ -15,7 +15,7 @@ from gpu_tuner.modeles import Marque, Mode, Reglage
 from gpu_tuner.securite.bornes import calculer_bornes
 from gpu_tuner.securite.demarrage import decider, executer_tache
 from gpu_tuner.securite.garde import Garde
-from gpu_tuner.securite.surveillant import ecrire_signal
+from gpu_tuner.securite.surveillant import FICHIER_ALERTE, ecrire_signal
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -54,12 +54,20 @@ def test_logiciel_fige(tmp_path, marque):
     try:
         ecrire_signal(tmp_path)  # un seul signal de vie, puis plus rien
         surveillant = lancer_surveillant(tmp_path, principal.pid, delai=1.0)
-        sortie, _ = surveillant.communicate(timeout=20)
-        assert "figé" in sortie
+        t0 = time.time()
+        while not (tmp_path / FICHIER_ALERTE).exists() and time.time() - t0 < 20:
+            time.sleep(0.05)
+        assert CarteSimulee.charger(tmp_path / "etat_carte.json").reglage == carte.origine
+        types = [e["type"] for e in lire_journal(tmp_path / "essais.jsonl").entrees]
+        assert types[-1] == "restauration"
+        # Le logiciel principal est peut-être encore là : il lira l'alerte. Le surveillant reste actif.
+        assert "figé" in (tmp_path / FICHIER_ALERTE).read_text(encoding="utf-8")
+        assert surveillant.poll() is None
     finally:
         principal.kill()
-    assert CarteSimulee.charger(tmp_path / "etat_carte.json").reglage == carte.origine
-    assert lire_journal(tmp_path / "essais.jsonl").entrees[-1]["type"] == "restauration"
+        principal.wait()
+    sortie, _ = surveillant.communicate(timeout=20)
+    assert "figé" in sortie and "disparu" in sortie
 
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])

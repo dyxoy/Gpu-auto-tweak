@@ -10,7 +10,6 @@
 from __future__ import annotations
 
 import sys
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -42,10 +41,13 @@ from PySide6.QtWidgets import (
 
 from .. import EDITION_PUBLIEE
 from ..config import Options, Temperatures
-from ..materiel.simulation import SCENARIOS, creer_scenario
+from ..journal import lire_journal
+from ..materiel.simulation import SCENARIOS
 from ..modeles import LIBELLES, Duree, Mode
 from ..rapport.rapport import ecrire as ecrire_rapport
+from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import rechercher_en_simulation
+from .cli import carte_pour, dossier_defaut
 
 DESCRIPTIONS = {
     Mode.OC: "Performances maximales. Fréquences GPU et VRAM augmentées, tension jamais abaissée ni dépassée.",
@@ -60,31 +62,54 @@ DUREES_ESTIMEES = {Duree.RAPIDE: "1 h 30 à 2 h 30", Duree.NORMALE: "3 à 5 h", 
 
 
 class Travailleur(QObject):
+    """Mène la recherche hors du fil de l'interface. Le dossier est fixe : journal, état de la carte et origine
+    y restent après un plantage, pour la reprise, le surveillant et la commande « restaurer »."""
+
     evenement = Signal(str, object)
     termine = Signal(object)
 
-    def __init__(self, scenario: str, graine: int, options: Options, dossier: Path, ralentir_s: float = 0.0) -> None:
+    def __init__(self, scenario: str, graine: int, options: Options, dossier: Path, ralentir_s: float = 0.0,
+                 accord_reprise: bool = False, reprise: bool = False) -> None:
         super().__init__()
         self.scenario, self.graine, self.options, self.dossier = scenario, graine, options, dossier
         self.ralentir_s = ralentir_s
+        self.accord_reprise = accord_reprise  # demandé dans le fil de l'interface, avant le départ
+        self.reprise = reprise
         self.session: Any = None
         self.carte: Any = None
 
     def executer(self) -> None:
-        self.carte = creer_scenario(self.scenario, self.graine)
+        from ..moteur import ResultatRecherche
 
-        def battement() -> None:
-            if self.ralentir_s:
-                time.sleep(self.ralentir_s)
-
+        res: Any = None
+        lien: LienSurveillant | None = None
         try:
+            self.dossier.mkdir(parents=True, exist_ok=True)
+            self.carte = carte_pour(self.dossier, self.scenario, self.graine)
+            lien = LienSurveillant(self.dossier, temp_max=self.options.temperatures.gpu,
+                                   avant_signal=self.carte.sauvegarder)
+            lien.demarrer()  # aucune écriture sans surveillant prêt
+
+            def battement() -> None:
+                if self.ralentir_s:
+                    time.sleep(self.ralentir_s)
+                lien.battement()
+
             res, _ = rechercher_en_simulation(self.carte, self.dossier, self.options,
                                               observateur=lambda e, d: self.evenement.emit(e, d),
-                                              battement=battement, sur_session=self._noter)
+                                              battement=battement, sur_session=self._noter,
+                                              confirmer_reprise=lambda: self.accord_reprise, reprise=self.reprise)
             ecrire_rapport(res, self.dossier)
+        except SurveillantAbsent as e:
+            lien = None
+            res = ResultatRecherche(statut="arret", motif=str(e))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
-            from ..moteur import ResultatRecherche
-            res = ResultatRecherche(statut="arret", motif=f"Erreur interne : {e}")
+            res = ResultatRecherche(statut="arret", motif=f"Erreur interne : {e}", origine_remise=False)
+        finally:
+            if self.carte is not None:
+                self.carte.sauvegarder()
+            if lien is not None:
+                lien.terminer(res is not None and res.origine_remise)
         self.termine.emit(res)
 
     def _noter(self, session: Any) -> None:
@@ -103,7 +128,7 @@ class FenetrePrincipale(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Any = None, ralentir_s: float = 0.0) -> None:
         super().__init__()
         self.setWindowTitle("gpu-tuner — meilleur réglage validé")
-        self.dossier = dossier or Path(tempfile.mkdtemp(prefix="gpu-tuner-demo-"))
+        self.dossier = dossier or dossier_defaut() / "demonstration"
         self.confirmer = confirmer or self._confirmer_dialogue
         self.ralentir_s = ralentir_s
         self.fil: QThread | None = None
@@ -226,14 +251,21 @@ class FenetrePrincipale(QMainWindow):
         self.tableau.setRowCount(0)
         self.resultat = None
         self.resultat_label.setText("")
-        self.travailleur = Travailleur(self.scenario.currentText(), self.graine.value(), opts,
-                                       self.dossier / f"recherche-{int(time.time() * 1000)}", self.ralentir_s)
-        self.fil = QThread()
-        self.travailleur.moveToThread(self.fil)
-        self.fil.started.connect(self.travailleur.executer)
+        # §12.7 : une reprise se confirme ici, dans le fil de l'interface, avant de lancer quoi que ce soit.
+        etat = lire_journal(self.dossier / "essais.jsonl").etat_derniere_session()
+        accord = reprise = False
+        if etat == "interrompue":
+            accord = self.confirmer("Une recherche a été interrompue (plantage ou redémarrage). L'essai en cours "
+                                    "sera marqué instable. La reprendre ?\n\nNon : les réglages d'origine sont "
+                                    "remis et la recherche s'arrête.")
+        elif etat == "pause":
+            accord = reprise = self.confirmer("Une recherche est en pause. La reprendre ?\n\nNon : une nouvelle "
+                                              "recherche commence.")
+        self.travailleur = Travailleur(self.scenario.currentText(), self.graine.value(), opts, self.dossier,
+                                       self.ralentir_s, accord_reprise=accord, reprise=reprise)
+        self.fil = _Fil(self.travailleur)
         self.travailleur.evenement.connect(self.sur_evenement)
         self.travailleur.termine.connect(self.sur_fin)
-        self.travailleur.termine.connect(self.fil.quit)
         self.b_demarrer.setEnabled(False)
         self.b_pause.setEnabled(True)
         self.b_urgence.setEnabled(True)
@@ -250,6 +282,14 @@ class FenetrePrincipale(QMainWindow):
         if self.travailleur:
             self.travailleur.urgence()
             self.etape.setText("ARRÊT D'URGENCE : retour immédiat aux réglages d'origine…")
+
+    def closeEvent(self, event: Any) -> None:  # noqa: N802 - nom imposé par Qt
+        """Fermer la fenêtre pendant une recherche = arrêt d'urgence : l'origine est remise AVANT de quitter
+        (sinon le fil serait tué à la sortie du programme avec le réglage d'essai actif)."""
+        if self.fil is not None and self.fil.isRunning():
+            self.urgence()
+            self.fil.wait(120_000)
+        event.accept()
 
     # ------------------------------------------------------------------ événements du moteur
     def sur_evenement(self, evt: str, d: Any) -> None:
@@ -287,12 +327,18 @@ class FenetrePrincipale(QMainWindow):
         self.b_urgence.setEnabled(False)
         texte = {"valide": "Meilleur réglage validé trouvé.", "aucun": "Aucun réglage meilleur que l'origine.",
                  "arret": "Recherche arrêtée.", "pause": "Recherche en pause (reprise possible).",
-                 "pilote_change": "Pilote modifié : nouvelle recherche nécessaire."}.get(res.statut, res.statut)
+                 "pilote_change": "Pilote modifié : nouvelle recherche nécessaire.",
+                 "restauration_echouee": "ÉCHEC DE LA REMISE DES RÉGLAGES D'ORIGINE."}.get(res.statut, res.statut)
         if res.final is not None:
             texte += "\nRéglage : " + ", ".join(f"{LIBELLES.get(k, k)} = {v}" for k, v in res.final.en_dict().items())
         if res.motif:
             texte += "\n" + res.motif
-        texte += "\nRéglages d'origine remis. Rapport : rapport.html"
+        for w in getattr(res, "avertissements", []):
+            texte += "\n⚠ " + w
+        if res.origine_remise:
+            texte += "\nRéglages d'origine remis (relecture confirmée). Rapport : rapport.html"
+        else:
+            texte += "\nLes réglages d'origine n'ont PAS pu être confirmés : le surveillant réessaiera à la fermeture."
         self.etape.setText("Terminé.")
         self.resultat_label.setText(texte)
 
@@ -315,8 +361,24 @@ def ecran_materiel_reel(parent: QWidget | None = None) -> str:
     return "quitter"
 
 
+class _Fil(QThread):
+    """Fil de la recherche : il se termine quand la recherche est finie (pas de boucle d'événements à
+    arrêter), ce qui permet de l'attendre à la fermeture de la fenêtre."""
+
+    def __init__(self, travailleur: Travailleur) -> None:
+        super().__init__()
+        self.travailleur = travailleur
+
+    def run(self) -> None:
+        self.travailleur.executer()
+
+
 def main() -> int:
     app = QApplication(sys.argv)
+    if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
+        QMessageBox.information(None, "gpu-tuner", "L'écran d'installation des outils de test arrive en partie B. "
+                                "Rien n'a été installé.")
+        return 0
     if EDITION_PUBLIEE:
         choix = ecran_materiel_reel()
         if choix == "quitter":

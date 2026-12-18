@@ -1,12 +1,20 @@
 """Processus de surveillance SÉPARÉ (SPEC.md §12.5).
 
 Le logiciel principal écrit un « signal de vie » (fichier) au moins une fois par seconde.
-Si ce signal n'est plus mis à jour pendant `delai` secondes, ou si le processus principal
-a disparu, le surveillant remet les réglages d'origine par la bibliothèque du pilote, l'écrit
-dans le journal, puis s'arrête.
+Le surveillant remet les réglages d'origine par la bibliothèque du pilote, et l'écrit dans le journal :
+- si le processus principal a disparu (il s'arrête alors) ;
+- si le signal de vie n'est plus mis à jour pendant `delai` secondes (logiciel figé) ;
+- si la température du GPU dépasse sa propre limite (seuil du moteur + 5 °C) pendant 3 s.
+Dans les deux derniers cas le logiciel principal est peut-être encore là : le surveillant dépose un
+fichier d'alerte, que le logiciel principal lit à chaque battement pour s'arrêter, et CONTINUE de
+surveiller jusqu'à la fin de la recherche.
+
+Le logiciel principal ne lance aucune recherche tant que le surveillant n'a pas signalé qu'il est
+prêt (`LienSurveillant`). À la fin, il ne dépose « fin normale » que si l'origine a été remise et
+relue ; sinon le surveillant tente encore la restauration quand le logiciel principal se ferme.
 
 En partie A il pilote le GPU simulé dont l'état est enregistré dans un fichier (comme un vrai
-pilote). Le branchement sur le vrai pilote est fait en partie B.
+pilote). Le branchement sur le vrai pilote est fait en partie B (« à tester sur le PC »).
 
 Utilisation : python -m gpu_tuner.securite.surveillant --dossier DOSSIER --pid PID [--delai 10]
 """
@@ -16,32 +24,75 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from .. import config
 from ..journal import Journal
 from ..modeles import Reglage
 
 FICHIER_SIGNAL = "signal_de_vie"
+FICHIER_PRET = "surveillant_pret"  # écrit par le surveillant quand il surveille (contient son pid)
+FICHIER_ALERTE = "arret_surveillant"  # écrit par le surveillant quand il a remis l'origine de lui-même
+FICHIER_FIN = "fin_normale"  # écrit par le logiciel principal : recherche finie, origine relue
+STILL_ACTIVE = 259  # GetExitCodeProcess : processus toujours actif
 
 
 def ecrire_signal(dossier: Path) -> None:
-    (dossier / FICHIER_SIGNAL).write_text(str(time.time()), encoding="utf-8")
+    _ecrire_atomique(dossier / FICHIER_SIGNAL, str(time.time()))
 
 
-def processus_vivant(pid: int) -> bool:
+def _ecrire_atomique(chemin: Path, texte: str) -> None:
+    tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
+    tmp.write_text(texte, encoding="utf-8")
+    os.replace(tmp, chemin)
+
+
+# ---------------------------------------------------------------- processus principal vivant ?
+def processus_vivant(pid: int, systeme: str = os.name, kernel32: Any = None) -> bool:
+    """Vrai si le processus existe. En cas de doute : vrai (le signal de vie couvre le logiciel figé).
+
+    Sous Windows, `os.kill(pid, 0)` ne teste rien (il envoie CTRL_C_EVENT ou échoue) : on interroge
+    le processus par OpenProcess / GetExitCodeProcess (« à tester sur le PC »)."""
+    if systeme == "nt":
+        return _vivant_windows(pid, kernel32)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    except PermissionError:
+    except OSError:  # PermissionError (processus d'un autre utilisateur) ou erreur inattendue
         return True
     return True
 
 
-def restaurer(dossier: Path, motif: str) -> bool:
+def _vivant_windows(pid: int, kernel32: Any = None, derniere_erreur: Callable[[], int] | None = None) -> bool:
+    import ctypes
+
+    if kernel32 is None:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    if derniere_erreur is None:
+        derniere_erreur = getattr(ctypes, "get_last_error", lambda: 0)
+    process_query_limited_information = 0x1000
+    h = kernel32.OpenProcess(process_query_limited_information, False, pid)
+    if not h:
+        erreur = derniere_erreur()
+        return erreur != 87  # ERROR_INVALID_PARAMETER : aucun processus de ce numéro ; sinon (accès refusé) : vivant
+    try:
+        code = ctypes.c_ulong()
+        if not kernel32.GetExitCodeProcess(h, ctypes.byref(code)):
+            return True
+        return code.value == STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(h)
+
+
+# ---------------------------------------------------------------- actions
+def restaurer(dossier: Path, motif: str) -> bool | None:
+    """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue."""
     from ..materiel.simulation import charger_pilote
     from ..modeles import Mode
     from .bornes import calculer_bornes
@@ -50,31 +101,161 @@ def restaurer(dossier: Path, motif: str) -> bool:
     etat = dossier / "etat_carte.json"
     origine_f = dossier / "origine.json"
     if not etat.exists() or not origine_f.exists():
+        return None
+    try:
+        carte, pilote = charger_pilote(etat)
+        origine = Reglage(json.loads(origine_f.read_text(encoding="utf-8")))
+        bornes = calculer_bornes(pilote.marque, Mode.OC_UV, pilote.plages(), origine)
+        nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
+        journal = Journal(dossier / "essais.jsonl")
+        return Garde(pilote, bornes, journal, non_relisibles=nr).restaurer("surveillant : " + motif)
+    except Exception:  # noqa: BLE001 - le surveillant ne doit jamais s'arrêter sur une erreur
         return False
-    carte, pilote = charger_pilote(etat)
-    origine = Reglage(json.loads(origine_f.read_text(encoding="utf-8")))
-    bornes = calculer_bornes(pilote.marque, Mode.OC_UV, pilote.plages(), origine)
-    nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
-    journal = Journal(dossier / "essais.jsonl")
-    return Garde(pilote, bornes, journal, non_relisibles=nr).restaurer("surveillant : " + motif)
 
 
-def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_S, intervalle: float = 0.2) -> str:
+def lire_temperature(dossier: Path) -> float | None:
+    """Température du GPU lue par le surveillant lui-même (lecture seule)."""
+    from ..materiel.base import CapteursMuets
+    from ..materiel.simulation import charger_pilote
+
+    etat = dossier / "etat_carte.json"
+    if not etat.exists():
+        return None
+    try:
+        _, pilote = charger_pilote(etat)
+        return pilote.capteurs(0.0).temp_gpu
+    except (CapteursMuets, OSError, ValueError, KeyError):
+        return None
+
+
+def _alerter(dossier: Path, motif: str, ok: bool | None) -> None:
+    etat = "origine remise" if ok else ("rien à restaurer" if ok is None else "ÉCHEC de la restauration")
+    _ecrire_atomique(dossier / FICHIER_ALERTE, f"{motif} ({etat})")
+
+
+def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_S, intervalle: float = 0.2,
+               temp_max: float = config.Temperatures().gpu + config.SURVEILLANT_MARGE_TEMP,
+               duree_temp: float = config.DEPASSEMENT_TEMP_S,
+               vivant: Callable[[int], bool] = processus_vivant) -> str:
+    """Surveille jusqu'à la fin normale ou la disparition du logiciel principal. Renvoie ce qui s'est passé."""
     signal = dossier / FICHIER_SIGNAL
+    _ecrire_atomique(dossier / FICHIER_PRET, str(os.getpid()))
+    evenements: list[str] = []
+    fige = False
+    chaud_depuis: float | None = None
     while True:
-        if (dossier / "fin_normale").exists():
-            return "fin normale"
-        if not processus_vivant(pid):
+        if (dossier / FICHIER_FIN).exists():
+            return " ; ".join(evenements + ["fin normale"])
+        if not vivant(pid):
             restaurer(dossier, "le logiciel principal a disparu")
-            return "processus disparu"
+            return " ; ".join(evenements + ["processus disparu"])
         try:
             age = time.time() - float(signal.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             age = 0.0
-        if age > delai:
-            restaurer(dossier, f"aucun signal de vie depuis {age:.0f} s (logiciel figé)")
-            return "logiciel figé"
+        if age > delai and not fige:
+            motif = f"aucun signal de vie depuis {age:.0f} s (logiciel figé)"
+            _alerter(dossier, motif, restaurer(dossier, motif))
+            evenements.append("logiciel figé")
+            fige = True
+        elif age <= delai:
+            fige = False
+        t = lire_temperature(dossier)
+        if t is not None and t > temp_max:
+            chaud_depuis = chaud_depuis if chaud_depuis is not None else time.time()
+            if time.time() - chaud_depuis >= duree_temp:
+                motif = f"température {t:.0f} °C au-delà de {temp_max:.0f} °C"
+                _alerter(dossier, motif, restaurer(dossier, motif))
+                evenements.append("température trop haute")
+                chaud_depuis = None
+        else:
+            chaud_depuis = None
         time.sleep(intervalle)
+
+
+# ---------------------------------------------------------------- côté logiciel principal
+class SurveillantAbsent(Exception):
+    """Le surveillant n'a pas démarré : aucune recherche ne doit commencer."""
+
+
+class LienSurveillant:
+    """Lance le surveillant, attend qu'il soit prêt, envoie le signal de vie et lit ses alertes."""
+
+    def __init__(self, dossier: Path, temp_max: float = config.Temperatures().gpu,
+                 delai: float = config.SURVEILLANT_DELAI_S, attente_s: float = 15.0,
+                 lanceur: Callable[..., subprocess.Popen] = subprocess.Popen,
+                 avant_signal: Callable[[], None] | None = None) -> None:
+        self.dossier = dossier
+        self.temp_max = temp_max + config.SURVEILLANT_MARGE_TEMP
+        self.delai = delai
+        self.attente_s = attente_s
+        self.lanceur = lanceur
+        self.avant_signal = avant_signal or (lambda: None)  # ex. : enregistrer l'état de la carte simulée
+        self.processus: subprocess.Popen | None = None
+        self._dernier = 0.0
+
+    def commande(self) -> list[str]:
+        args = ["--dossier", str(self.dossier), "--pid", str(os.getpid()), "--delai", str(self.delai),
+                "--temp-max", str(self.temp_max)]
+        if getattr(sys, "frozen", False):  # version installée : exécutable séparé (installateur/gpu-tuner.spec)
+            nom = "gpu-tuner-surveillant.exe" if os.name == "nt" else "gpu-tuner-surveillant"
+            return [str(Path(sys.executable).with_name(nom)), *args]
+        return [sys.executable, "-m", "gpu_tuner.securite.surveillant", *args]
+
+    def demarrer(self) -> None:
+        for f in (FICHIER_PRET, FICHIER_ALERTE, FICHIER_FIN):
+            (self.dossier / f).unlink(missing_ok=True)
+        ecrire_signal(self.dossier)
+        try:
+            self.processus = self.lanceur(self.commande(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            raise SurveillantAbsent(f"Le processus de surveillance n'a pas pu être lancé ({e}) : recherche refusée, "
+                                    "rien n'a été modifié.") from e
+        t0 = time.time()
+        pret = self.dossier / FICHIER_PRET
+        while time.time() - t0 < self.attente_s:
+            if pret.exists() and pret.read_text(encoding="utf-8").strip() == str(self.processus.pid):
+                return
+            if self.processus.poll() is not None:
+                break
+            time.sleep(0.02)
+        self._arreter_processus()
+        raise SurveillantAbsent("Le processus de surveillance n'a pas démarré : recherche refusée, rien n'a été "
+                                "modifié (sans lui, un logiciel figé laisserait un réglage d'essai actif).")
+
+    def battement(self) -> None:
+        """À chaque tic du moteur. Lève ArretSecurite si le surveillant a agi ou s'est arrêté."""
+        maintenant = time.time()
+        if maintenant - self._dernier < 0.5:
+            return
+        self._dernier = maintenant
+        from ..moteur import ArretSecurite  # import tardif : le surveillant n'a pas besoin du moteur
+
+        alerte = self.dossier / FICHIER_ALERTE
+        if alerte.exists():
+            raise ArretSecurite("Le surveillant a remis les réglages d'origine ("
+                                + alerte.read_text(encoding="utf-8").strip() + ") : recherche arrêtée.")
+        if self.processus is not None and self.processus.poll() is not None:
+            raise ArretSecurite("Le processus de surveillance s'est arrêté : recherche arrêtée par prudence.")
+        self.avant_signal()
+        ecrire_signal(self.dossier)
+
+    def terminer(self, origine_remise: bool) -> None:
+        """Fin de la recherche. « Fin normale » seulement si l'origine a été remise et relue : sinon le
+        surveillant reste actif et retente la restauration quand le logiciel principal se ferme."""
+        if not origine_remise:
+            return
+        _ecrire_atomique(self.dossier / FICHIER_FIN, "1")
+        if self.processus is not None:
+            try:
+                self.processus.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self._arreter_processus()
+
+    def _arreter_processus(self) -> None:
+        if self.processus is not None and self.processus.poll() is None:
+            self.processus.kill()
+            self.processus.wait(timeout=10)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -82,8 +263,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dossier", required=True)
     p.add_argument("--pid", type=int, required=True)
     p.add_argument("--delai", type=float, default=config.SURVEILLANT_DELAI_S)
+    p.add_argument("--temp-max", type=float, default=config.Temperatures().gpu + config.SURVEILLANT_MARGE_TEMP)
     a = p.parse_args(argv)
-    print(surveiller(Path(a.dossier), a.pid, a.delai))
+    print(surveiller(Path(a.dossier), a.pid, a.delai, temp_max=a.temp_max), flush=True)
     return 0
 
 

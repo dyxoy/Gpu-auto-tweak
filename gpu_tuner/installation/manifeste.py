@@ -27,7 +27,7 @@ class OutilExterne:
     requis_pour: list[str]
     version: str
     source: str  # winget:ID | url:https://… | steam:APPID | page:https://…
-    domaines_editeur: list[str]
+    domaines_editeur: list[str]  # « editeur.com » ou, sur un hébergeur partagé, « github.com/Compte »
     url_editeur: str = ""
     sha256: str = ""
     signataire: str = ""
@@ -51,19 +51,40 @@ class OutilExterne:
         return self.url_editeur or self.url_licence
 
 
-def _domaine_autorise(url: str, domaines: list[str]) -> bool:
+# Hébergeurs partagés : n'importe qui peut y publier. Le domaine seul ne prouve rien ; il faut le compte
+# de l'éditeur (ex. « github.com/GameTechDev »).
+HEBERGEURS_PARTAGES = {"github.com", "gitlab.com", "bitbucket.org", "sourceforge.net", "codeberg.org",
+                       "raw.githubusercontent.com", "objects.githubusercontent.com",
+                       "release-assets.githubusercontent.com"}
+
+
+def domaine_autorise(url: str, domaines: list[str]) -> bool:
+    """Vrai si l'URL (HTTPS) est sur un domaine de l'éditeur. Une entrée « hôte/compte » exige aussi que le
+    chemin commence par ce compte (insensible à la casse, comme GitHub)."""
     u = urlparse(url)
-    if u.scheme != "https" or not u.hostname:
+    if u.scheme != "https" or not u.hostname or u.username or u.password or u.port not in (None, 443):
         return False
     h = u.hostname.lower()
-    return any(h == d or h.endswith("." + d) for d in domaines)
+    for d in domaines:
+        hote, _, compte = d.lower().partition("/")
+        if not (h == hote or h.endswith("." + hote)):
+            continue
+        if not compte:
+            return True
+        if (u.path.lower() + "/").startswith("/" + compte.strip("/") + "/"):
+            return True
+    return False
 
 
 def verifier(o: OutilExterne) -> None:
     if o.type_source not in ("winget", "url", "steam", "page"):
         raise ManifesteInvalide(f"{o.id} : type de source inconnu ({o.source})")
+    for d in o.domaines_editeur:
+        if d.lower().strip("/") in HEBERGEURS_PARTAGES:
+            raise ManifesteInvalide(f"{o.id} : {d} est un hébergeur partagé : indiquer le compte de l'éditeur "
+                                    f"(ex. {d}/NomDuCompte)")
     for url in [o.valeur_source if o.type_source in ("url", "page") else "", o.url_editeur]:
-        if url and not _domaine_autorise(url, o.domaines_editeur):
+        if url and not domaine_autorise(url, o.domaines_editeur):
             raise ManifesteInvalide(f"{o.id} : {url} n'est pas sur un domaine de l'éditeur "
                                     f"({', '.join(o.domaines_editeur)}) — jamais de site miroir")
     if o.sha256 and not re.fullmatch(r"[0-9A-Fa-f]{64}", o.sha256):

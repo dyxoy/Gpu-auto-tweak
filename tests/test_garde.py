@@ -74,7 +74,7 @@ def test_pilote_qui_applique_une_autre_valeur(tmp_path, marque, fonction):
 def test_pilote_qui_refuse(marque, fonction):
     carte, pilote, garde = environnement(marque, 4, Mode.OC_UV, refus={fonction: 0})
     if marque == "nvidia":
-        r = garde.origine.avec(decalage_gpu_mhz=30, decalage_vram_mhz=200)
+        r = garde.origine.avec(decalage_gpu_mhz=30, plafond_gpu_mhz=1500, decalage_vram_mhz=200)
     else:
         r = garde.origine.avec(tension_gpu=garde.origine["tension_gpu"] - 20)
     res = garde.appliquer(r)

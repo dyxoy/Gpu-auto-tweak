@@ -31,8 +31,16 @@ DERIVE_TEMP_MAX = 3.0
 # §9.3 autre processus > 5 % du GPU pendant > 5 s
 AUTRE_PROCESSUS_PCT = 5.0
 AUTRE_PROCESSUS_S = 5.0
+# Une température sous 5 °C est impossible pour un GPU allumé : capteur muet (certains pilotes renvoient 0)
+TEMP_PLAUSIBLE_MIN = 5.0
 # §12.5 surveillant : sans signal de vie pendant 10 s
 SURVEILLANT_DELAI_S = 10.0
+# §12.5 surveillant : sa propre limite de température (au-dessus du seuil du moteur, en dernier recours)
+SURVEILLANT_MARGE_TEMP = 5.0
+# §8.3 échec de la validation longue : recul d'un pas fin, au plus 3 fois
+RECULS_VALIDATION_MAX = 3
+# Capteurs relevés au moins une fois par seconde avec un vrai outil (en simulation : pas plus long)
+PAS_ECHANTILLON_S = 1.0
 
 # §8.3 marges
 MARGES = {

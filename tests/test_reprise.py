@@ -52,12 +52,20 @@ def test_arret_brutal_a_chaque_etape(tmp_path, monkeypatch, marque, mode):
 
         avant = lire_journal(dossier / "essais.jsonl")  # 1) le journal reste lisible
         assert avant.lignes_illisibles == 0
-        en_cours = avant.essai_en_cours()
+        ouverts = avant.essais_ouverts(avant.chaine_de_reprise()) if avant.recherche_en_cours() else []
+        en_cours = ouverts[-1] if ouverts else None
 
         # 2) Le programme est relancé (la carte garde l'état laissé par le plantage du logiciel).
         res, session = simulation.rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE))
         apres_reprise = lire_journal(dossier / "essais.jsonl")
-        recup = apres_reprise.du_type(RECUPERATION)
+        # Récupérations écrites par la reprise (une reprise interne au 1er lancement, après un redémarrage
+        # simulé, a pu en écrire avant l'arrêt brutal).
+        # Seule la première session relancée compte : un redémarrage simulé pendant cette 2e recherche en
+        # ouvre d'autres, avec leurs propres récupérations.
+        nouvelles = apres_reprise.entrees[len(avant.entrees):]
+        debuts = [i for i, e in enumerate(nouvelles) if e["type"] == "debut_session"]
+        premiere = nouvelles[: debuts[1]] if len(debuts) > 1 else nouvelles
+        recup = [e for e in premiere if e["type"] == RECUPERATION]
         if en_cours is not None:
             assert any(r["essai"] == en_cours["essai"] and r["verdict"] == "instable" for r in recup), apres
             # Ce réglage n'est jamais retenu ni revalidé comme stable.

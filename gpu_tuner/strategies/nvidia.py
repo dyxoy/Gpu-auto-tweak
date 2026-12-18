@@ -116,7 +116,9 @@ class StrategieNvidia(Strategie):
                 scores[m] = e.score
             return e.stable
 
-        m = self.chercher_max(lambda x: r.avec(decalage_vram_mhz=x), 0, 250, 50,
+        # Pas exprimés en MHz effectifs (50 et 250 MHz), convertis dans l'unité du pilote mesurée.
+        pas_fin = self._pas_vram()
+        m = self.chercher_max(lambda x: r.avec(decalage_vram_mhz=x), 0, 5 * pas_fin, pas_fin,
                               self.pl["decalage_vram_mhz"].max, test=test)
         self.facteur_vram = facteur
         return r.avec(decalage_vram_mhz=m or 0)
@@ -131,10 +133,19 @@ class StrategieNvidia(Strategie):
             m = max(0, m - math.ceil(marge["vram_mhz_mesures"] / facteur))
         return r.avec(decalage_gpu_mhz=d, decalage_vram_mhz=m)
 
+    def _pas_vram(self) -> int:
+        facteur = self.s.facteur_vram or 1.0
+        return max(1, round(50 / facteur))
+
     def reculer(self, r: Reglage) -> Reglage | None:
         if r["decalage_vram_mhz"] > 0 and r["decalage_gpu_mhz"] == 0:
-            return r.avec(decalage_vram_mhz=max(0, r["decalage_vram_mhz"] - 50))
+            return r.avec(decalage_vram_mhz=max(0, r["decalage_vram_mhz"] - self._pas_vram()))
         if r["decalage_gpu_mhz"] >= PAS:
+            if self.s.options.mode == Mode.OC_UV and r["plafond_gpu_mhz"] - PAS >= self.pl["plafond_gpu_mhz"].min:
+                # Mode 2 : décalage ET plafond baissent ensemble. La carte reste au même point de tension (plus
+                # basse que l'origine) au lieu de remonter la courbe : le recul ne détruit pas l'undervolt.
+                return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS,
+                              plafond_gpu_mhz=r["plafond_gpu_mhz"] - PAS)
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
         return None
 
@@ -142,6 +153,8 @@ class StrategieNvidia(Strategie):
         if self.s.options.mode != Mode.UV:
             return r
         e = self.s.essai(r, "mesure")
+        if not e.stable:
+            return r  # mesure instable : le moteur recule (la perte de performance ne veut rien dire ici)
         if e.score is not None and e.score >= self.ref.score * (1 - self.s.options.perte_max):
             return r
         f = r["plafond_gpu_mhz"] + PAS
