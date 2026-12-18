@@ -1,8 +1,6 @@
 """Interface en ligne de commande : explications, mode matériel protégé, rapport, arrêt brutal réel."""
 
 import json
-import os
-import signal
 import subprocess
 import sys
 import time
@@ -82,7 +80,7 @@ def test_kill_9_pendant_la_recherche(tmp_path):
         if c.essai_en_cours() is not None and len(c.du_type("verdict")) >= 3:
             break
         time.sleep(0.05)
-    os.kill(p.pid, signal.SIGKILL)
+    p.kill()  # arrêt brutal : SIGKILL sous Linux, TerminateProcess sous Windows
     p.wait()
     avant = lire_journal(tmp_path / "essais.jsonl")
     assert avant.lignes_illisibles == 0
