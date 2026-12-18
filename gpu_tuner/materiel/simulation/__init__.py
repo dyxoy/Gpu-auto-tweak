@@ -1,0 +1,52 @@
+"""GPU simulés : une carte (modèle physique) + l'imitation de la bibliothèque de sa marque."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from ..amd_adlx import PiloteAdlx
+from ..base import PiloteGPU
+from ..nvidia_nvml import PiloteNvml
+from .adlx_simule import AdlxSimule
+from .carte import CarteSimulee, creer_amd, creer_nvidia
+from .nvml_simule import NvmlSimule
+
+# Scénarios pour la démonstration et les tests « le logiciel explique la situation ».
+SCENARIOS = {
+    "nvidia": {"marque": "nvidia"},
+    "amd": {"marque": "amd"},
+    "nvidia-ancienne": {"marque": "nvidia", "architecture": 4},  # Pascal : non prise en charge
+    "nvidia-portable-verrouille": {"marque": "nvidia", "portable": True, "plage_gpu": [0, 0], "plage_vram": [0, 0]},
+    "amd-ancienne": {"marque": "amd", "generation": "RDNA1", "prise_en_charge": False},
+    "amd-rdna4": {"marque": "amd", "generation": "RDNA4"},
+    "nvidia-surchauffe": {"marque": "nvidia", "surchauffe": True},
+}
+
+
+def creer_carte(marque: str, graine: int = 1, **surcharges: Any) -> CarteSimulee:
+    pannes = {k: surcharges.pop(k) for k in list(surcharges) if k in (
+        "fonctions_absentes", "refus", "applique_autre", "version_change_apres_ecritures",
+        "capteurs_muets_apres_lectures", "outil_bloque", "surchauffe", "proba_redemarrage",
+        "proba_plantage_outil_seul")}
+    carte = creer_nvidia(graine, **surcharges) if marque == "nvidia" else creer_amd(graine, **surcharges)
+    for k, v in pannes.items():
+        setattr(carte.pannes, k, v)
+    return carte
+
+
+def creer_scenario(nom: str, graine: int = 1) -> CarteSimulee:
+    s = dict(SCENARIOS[nom])
+    marque = s.pop("marque")
+    return creer_carte(marque, graine, **s)
+
+
+def pilote_pour(carte: CarteSimulee) -> PiloteGPU:
+    if carte.marque == "nvidia":
+        return PiloteNvml(NvmlSimule([carte]), 0, portable=carte.portable)
+    return PiloteAdlx(AdlxSimule([carte]), 0)
+
+
+def charger_pilote(chemin_etat: str | Path) -> tuple[CarteSimulee, PiloteGPU]:
+    carte = CarteSimulee.charger(chemin_etat)
+    return carte, pilote_pour(carte)

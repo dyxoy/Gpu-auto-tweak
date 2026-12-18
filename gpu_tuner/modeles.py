@@ -1,0 +1,178 @@
+"""Types de données communs."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+class Marque(StrEnum):
+    NVIDIA = "nvidia"
+    AMD = "amd"
+
+
+class Mode(StrEnum):
+    OC = "oc"  # overclocking seul
+    OC_UV = "oc-uv"  # overclocking + undervolting
+    UV = "uv"  # undervolting seul
+
+    @property
+    def libelle(self) -> str:
+        return {
+            Mode.OC: "Overclocking seul",
+            Mode.OC_UV: "Overclocking + undervolting",
+            Mode.UV: "Undervolting seul",
+        }[self]
+
+
+class Duree(StrEnum):
+    RAPIDE = "rapide"
+    NORMALE = "normale"
+    APPROFONDIE = "approfondie"
+
+
+class Verdict(StrEnum):
+    STABLE = "stable"
+    INSTABLE = "instable"
+    NON_CONCLUANT = "non concluant"
+
+
+class TypeCharge(StrEnum):
+    SCORE = "score"  # benchmark de score (Cinebench, Blender, jeu)
+    LOURDE = "lourde"  # charge lourde et constante (FurMark)
+    LEGERE = "legere"  # charge légère, fréquence haute
+    CRENEAUX = "creneaux"  # transitions repos/charge
+    JEU = "jeu"  # benchmark de jeu
+    VRAM = "vram"  # test mémoire (memtest_vulkan)
+
+
+# Noms des paramètres réglables, par marque.
+PARAM_NVIDIA = ("decalage_gpu_mhz", "plafond_gpu_mhz", "decalage_vram_mhz", "limite_puissance_w")
+PARAM_AMD = ("freq_max_gpu", "tension_gpu", "freq_max_vram", "limite_puissance_pct")
+PARAMETRES = {Marque.NVIDIA: PARAM_NVIDIA, Marque.AMD: PARAM_AMD}
+
+LIBELLES = {
+    "decalage_gpu_mhz": "Décalage fréquence GPU (MHz)",
+    "plafond_gpu_mhz": "Plafond fréquence GPU (MHz, 0 = aucun)",
+    "decalage_vram_mhz": "Décalage VRAM (unité du pilote)",
+    "limite_puissance_w": "Limite de puissance (W)",
+    "freq_max_gpu": "Fréquence max GPU",
+    "tension_gpu": "Tension GPU",
+    "freq_max_vram": "Fréquence max VRAM (MHz)",
+    "limite_puissance_pct": "Limite de puissance (%)",
+}
+
+
+class Reglage(Mapping[str, int]):
+    """Ensemble immuable de valeurs entières, une par paramètre."""
+
+    __slots__ = ("_v",)
+
+    def __init__(self, valeurs: Mapping[str, int] | None = None, **kw: int) -> None:
+        d = dict(valeurs or {})
+        d.update(kw)
+        self._v = dict(sorted(d.items()))
+
+    def __getitem__(self, cle: str) -> int:
+        return self._v[cle]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._v)
+
+    def __len__(self) -> int:
+        return len(self._v)
+
+    def __hash__(self) -> int:
+        return hash(tuple(self._v.items()))
+
+    def __eq__(self, autre: object) -> bool:
+        return isinstance(autre, Mapping) and dict(self._v) == dict(autre)
+
+    def __repr__(self) -> str:
+        return f"Reglage({self._v})"
+
+    def avec(self, **kw: int) -> Reglage:
+        d = dict(self._v)
+        d.update(kw)
+        return Reglage(d)
+
+    def en_dict(self) -> dict[str, int]:
+        return dict(self._v)
+
+    def cle(self) -> str:
+        return ",".join(f"{k}={v}" for k, v in self._v.items())
+
+
+@dataclass(frozen=True)
+class Plage:
+    min: int
+    max: int
+    pas: int = 1
+    defaut: int = 0
+
+    def contient(self, v: int) -> bool:
+        return self.min <= v <= self.max
+
+
+@dataclass
+class InfoGPU:
+    marque: Marque
+    nom: str
+    pci_id: str
+    generation: str
+    pilote_version: str
+    vram_mo: int
+    dediee: bool = True
+    portable: bool = False
+    prise_en_charge: bool = True
+    raison: str = ""
+    experimental: bool = True
+
+    def empreinte(self) -> str:
+        """Identifie la carte + le pilote (pour détecter un changement)."""
+        return f"{self.marque}|{self.pci_id}|{self.pilote_version}"
+
+
+@dataclass
+class Capacite:
+    disponible: bool
+    explication: str = ""
+
+
+@dataclass
+class Capacites:
+    parametres: dict[str, Capacite] = field(default_factory=dict)
+    tension_lisible: bool = False
+    plafond_relisible: bool = True
+    temp_memoire_lisible: bool = False
+    temp_point_chaud_lisible: bool = False
+    limite_temp_memoire: int | None = None
+
+    def disponible(self, param: str) -> bool:
+        c = self.parametres.get(param)
+        return bool(c and c.disponible)
+
+    def explications(self) -> list[str]:
+        return [f"{LIBELLES.get(p, p)} : {c.explication}" for p, c in self.parametres.items()
+                if not c.disponible]
+
+
+@dataclass(slots=True)
+class Echantillon:
+    """Une mesure des capteurs. None = capteur muet ou non disponible."""
+
+    t: float
+    temp_gpu: float | None
+    puissance_w: float | None
+    freq_gpu: float | None
+    freq_vram: float | None
+    tension_mv: float | None = None
+    temp_point_chaud: float | None = None
+    temp_memoire: float | None = None
+    charge_pct: float | None = None
+    bride_puissance: bool = False
+    bride_thermique: bool = False
+
+    def muet(self) -> bool:
+        return self.temp_gpu is None and self.puissance_w is None and self.freq_gpu is None

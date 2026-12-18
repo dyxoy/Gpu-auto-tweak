@@ -1,0 +1,54 @@
+"""Interface commune des pilotes de carte graphique.
+
+Les méthodes d'écriture exigent un jeton délivré par `securite.garde` :
+aucun autre module ne peut modifier un réglage.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from ..modeles import Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage
+
+
+class ErreurPilote(Exception):
+    """Le pilote a refusé ou n'a pas pu appliquer une valeur."""
+
+    def __init__(self, parametre: str, message: str) -> None:
+        super().__init__(f"{parametre} : {message}")
+        self.parametre = parametre
+
+
+class CapteursMuets(Exception):
+    """Les capteurs ne répondent plus."""
+
+
+class PiloteGPU(ABC):
+    marque: Marque
+
+    @abstractmethod
+    def identifier(self) -> InfoGPU: ...
+
+    @abstractmethod
+    def capacites(self) -> Capacites: ...
+
+    @abstractmethod
+    def plages(self) -> dict[str, Plage]: ...
+
+    @abstractmethod
+    def lire_reglage(self) -> Reglage:
+        """Valeurs relues dans le pilote (celles qu'il ne sait pas relire sont signalées dans capacites())."""
+
+    @abstractmethod
+    def capteurs(self, t: float) -> Echantillon: ...
+
+    @abstractmethod
+    def version_pilote(self) -> str: ...
+
+    @abstractmethod
+    def ecrire(self, jeton: object, reglage: Reglage) -> None:
+        """Applique le réglage. Lève ErreurPilote si le pilote refuse. Réservé à la garde."""
+
+    @abstractmethod
+    def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
+        """Remet les valeurs d'origine. Réservé à la garde."""

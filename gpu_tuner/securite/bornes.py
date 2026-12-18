@@ -1,0 +1,81 @@
+"""Calcul des bornes : la plus stricte entre les plages du pilote, nos règles et l'utilisateur.
+
+Règles de sécurité (SPEC.md §12) :
+- jamais de tension au-dessus de l'origine ;
+- limite de puissance d'origine, sauf option explicite, et toujours dans la plage du constructeur ;
+- règles propres à chaque mode.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..modeles import Marque, Mode, Plage, Reglage
+
+
+@dataclass(frozen=True)
+class Bornes:
+    marque: Marque
+    mode: Mode
+    plages: dict[str, Plage]  # plages effectives (déjà intersectées)
+    origine: Reglage
+
+    def verifier(self, reglage: Reglage) -> str | None:
+        """Renvoie le motif du refus, ou None si le réglage est acceptable."""
+        attendus = set(self.plages)
+        if set(reglage) != attendus:
+            return f"paramètres inattendus : {sorted(set(reglage) ^ attendus)}"
+        for cle, v in reglage.items():
+            if type(v) is not int:  # refuse bool, float, texte, None
+                return f"{cle} : valeur non entière ({v!r})"
+            p = self.plages[cle]
+            if cle == "plafond_gpu_mhz" and v == 0:
+                continue  # 0 = aucun plafond
+            if not p.contient(v):
+                return f"{cle} = {v} hors bornes [{p.min}, {p.max}]"
+        return self._regles_mode(reglage)
+
+    def _regles_mode(self, r: Reglage) -> str | None:
+        o = self.origine
+        if self.marque == Marque.NVIDIA:
+            if self.mode == Mode.OC and r["plafond_gpu_mhz"] != 0:
+                return "mode overclocking seul : pas de plafond de fréquence"
+            if self.mode == Mode.UV and r["decalage_vram_mhz"] != o["decalage_vram_mhz"]:
+                return "mode undervolting seul : VRAM d'origine"
+        else:
+            if self.mode == Mode.OC and r["tension_gpu"] != o["tension_gpu"]:
+                return "mode overclocking seul : tension d'origine"
+            if self.mode == Mode.UV and r["freq_max_vram"] != o["freq_max_vram"]:
+                return "mode undervolting seul : VRAM d'origine"
+        return None
+
+
+def calculer_bornes(marque: Marque, mode: Mode, plages_pilote: dict[str, Plage], origine: Reglage,
+                    autoriser_puissance_pct: int = 0,
+                    utilisateur: dict[str, tuple[int, int]] | None = None,
+                    desactives: set[str] | None = None) -> Bornes:
+    utilisateur = utilisateur or {}
+    desactives = desactives or set()
+    eff: dict[str, Plage] = {}
+    for cle, p in plages_pilote.items():
+        o = origine[cle]
+        mn, mx = p.min, p.max
+        if cle in desactives:
+            mn = mx = o  # option non disponible : figée à l'origine
+        elif cle in ("tension_gpu",):
+            mx = min(mx, o)  # jamais au-dessus de l'origine
+        elif cle in ("limite_puissance_w",):
+            mx = min(mx, int(o * (1 + autoriser_puissance_pct / 100)))
+        elif cle in ("limite_puissance_pct",):
+            mx = min(mx, o + autoriser_puissance_pct)
+        elif cle in ("decalage_gpu_mhz", "decalage_vram_mhz"):
+            mn = max(mn, 0)  # pas de décalage négatif : inutile pour nos modes
+        elif cle in ("freq_max_vram",):
+            mn = max(mn, o)
+        if cle in utilisateur:
+            umn, umx = utilisateur[cle]
+            mn, mx = max(mn, umn), min(mx, umx)
+        if mn > mx:  # bornes contradictoires : on fige à l'origine si elle est dedans, sinon rien n'est permis
+            mn = mx = o
+        eff[cle] = Plage(mn, mx, p.pas, o)
+    return Bornes(marque, mode, eff, origine)

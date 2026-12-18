@@ -1,0 +1,85 @@
+"""Seuils et paramètres chiffrés de SPEC.md, réunis en un seul endroit."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .modeles import Duree, Marque, Mode
+
+# §10.1 variation normale : T = max(1 %, 2 × coefficient de variation)
+T_MIN = 0.01
+# §10.2 score anormalement bas : < attendu − max(5 %, 3 T)
+BAISSE_ANORMALE_MIN = 0.05
+# §10.3 non concluant : au plus 2 nouveaux essais
+ESSAIS_NON_CONCLUANTS_MAX = 2
+# §10.3 point non atteint NVIDIA : médiane < visée − 15 MHz
+TOLERANCE_POINT_MHZ = 15
+# AMD : ≥ 95 % de la fréquence visée pendant au moins 20 % du temps léger
+AMD_FRACTION_FREQ = 0.95
+AMD_FRACTION_TEMPS = 0.20
+# §10.3 bridage : > 25 % des mesures bridées = mesure de score non concluante
+FRACTION_BRIDEE_MAX = 0.25
+# §10.3 capteurs : > 10 % de mesures manquantes = non concluant ; 5 s muets = arrêt
+FRACTION_MUETTE_MAX = 0.10
+CAPTEURS_MUETS_S = 5.0
+# §10.2 dépassement de température pendant 3 s
+DEPASSEMENT_TEMP_S = 3.0
+# §10.2 blocage : aucune progression pendant 60 s, ou durée > 1,5 × prévue + 60 s
+BLOCAGE_S = 60.0
+# §9.1 série de mesures valable si la température reste à ± 3 °C
+DERIVE_TEMP_MAX = 3.0
+# §9.3 autre processus > 5 % du GPU pendant > 5 s
+AUTRE_PROCESSUS_PCT = 5.0
+AUTRE_PROCESSUS_S = 5.0
+# §12.5 surveillant : sans signal de vie pendant 10 s
+SURVEILLANT_DELAI_S = 10.0
+
+# §8.3 marges
+MARGES = {
+    Marque.NVIDIA: {"gpu_mhz": 30, "vram_mhz_mesures": 100},
+    Marque.AMD: {"gpu_mhz": 20, "vram_mhz": 20, "tension_mv": 10},
+}
+
+# §8.4 durées (secondes de charge)
+DUREES = {
+    Duree.RAPIDE: {"gros": 120, "fin": 180, "repetitions": 2, "validation": 20 * 60},
+    Duree.NORMALE: {"gros": 240, "fin": 360, "repetitions": 3, "validation": 60 * 60},
+    Duree.APPROFONDIE: {"gros": 480, "fin": 720, "repetitions": 5, "validation": 180 * 60},
+}
+
+
+@dataclass
+class Temperatures:
+    """§10.4, profil « standard »."""
+
+    gpu: float = 83.0
+    point_chaud: float = 100.0
+    memoire_min: float = 100.0  # le seuil réel s'adapte à la carte (voir seuil_memoire)
+
+
+def seuil_memoire(temps: Temperatures, max_origine: float | None, limite_constructeur: int | None) -> float:
+    """§10.4 : max(100 °C, max à l'origine + 5 °C), sans dépasser limite constructeur − 5 °C."""
+    s = temps.memoire_min
+    if max_origine is not None:
+        s = max(s, max_origine + 5.0)
+    if limite_constructeur is not None:
+        s = min(s, limite_constructeur - 5.0)
+    return s
+
+
+@dataclass
+class Options:
+    mode: Mode = Mode.OC_UV
+    duree: Duree = Duree.NORMALE
+    temperatures: Temperatures = field(default_factory=Temperatures)
+    perte_max: float = 0.02  # mode 3
+    autoriser_puissance_pct: int = 0  # 0 = limite d'origine
+    vram: bool | None = None  # None = valeur par défaut du mode
+    outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
+    bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
+    ia: bool = False
+
+    def vram_active(self) -> bool:
+        if self.vram is not None:
+            return self.vram and self.mode != Mode.UV
+        return self.mode == Mode.OC
