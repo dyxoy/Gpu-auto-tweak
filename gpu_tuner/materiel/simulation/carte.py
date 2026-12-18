@@ -242,7 +242,9 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         "v_max": v_max,
         "f_vmin": float(15 * round(rng.uniform(900, 1300) / 15)),
         "pente": rng.uniform(3.0, 4.5),
-        "h_haut": rng.uniform(60, 200),
+        # Marge de la puce au point le plus haut. Une carte à moins de ~70 MHz de marge ne peut pas être
+        # sous-voltée sans perte (testé à part : le logiciel doit alors l'expliquer).
+        "h_haut": rng.uniform(75, 200),
         "p_repos": rng.uniform(15, 30),
         "t_amb": 25.0,
         "bruit": rng.uniform(0.002, 0.005),

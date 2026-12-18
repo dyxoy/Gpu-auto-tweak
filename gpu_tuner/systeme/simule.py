@@ -1,0 +1,41 @@
+"""Système Windows simulé (journal d'événements de la carte simulée, activité injectable)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ..materiel.simulation.carte import CarteSimulee
+from .base import EtatPoste, Systeme
+
+
+@dataclass
+class SystemeSimule(Systeme):
+    carte: CarteSimulee
+    poste: EtatPoste = field(default_factory=EtatPoste)
+    # Nombre de prochains tests perturbés (activité clavier/souris, autre application sur le GPU).
+    tests_avec_activite: int = 0
+    tests_avec_autre_processus: int = 0
+    veille_bloquee: bool = False
+
+    def etat(self) -> EtatPoste:
+        return self.poste
+
+    def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
+        # Strictement après le début du test : un événement survenu à la fin du test précédent
+        # ne doit pas être attribué au suivant.
+        return [(e["source"], e["id"]) for e in self.carte.evenements if e["t"] > t]
+
+    def activite_utilisateur_depuis(self, t: float) -> bool:
+        if self.tests_avec_activite > 0:
+            self.tests_avec_activite -= 1
+            return True
+        return False
+
+    def autre_processus_gpu_depuis(self, t: float) -> bool:
+        if self.tests_avec_autre_processus > 0:
+            self.tests_avec_autre_processus -= 1
+            return True
+        return False
+
+    def empecher_veille(self, actif: bool) -> None:
+        self.veille_bloquee = actif

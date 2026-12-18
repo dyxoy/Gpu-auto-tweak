@@ -1,0 +1,81 @@
+"""Vérifications « de l'extérieur » d'un résultat, avec les limites cachées du GPU simulé."""
+
+from __future__ import annotations
+
+from gpu_tuner.materiel.simulation.carte import CHARGES, CarteSimulee
+from gpu_tuner.modeles import Mode
+
+CHARGES_TESTEES = [c for c in CHARGES if c != "repos"]
+
+
+def avec_reglage(carte: CarteSimulee, reglage: dict, fn):
+    ancien = dict(carte.reglage)
+    carte.reglage = dict(reglage)
+    try:
+        return fn()
+    finally:
+        carte.reglage = ancien
+
+
+def stable_cache(carte: CarteSimulee, reglage: dict) -> bool:
+    return avec_reglage(carte, reglage, lambda: not any(carte.instable(c) for c in CHARGES_TESTEES))
+
+
+def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0.02) -> list[str]:
+    p = carte.params
+    o = carte.origine
+    pb = []
+    if not stable_cache(carte, final):
+        pb.append("réglage final au-delà de la limite cachée")
+    if carte.marque == "nvidia":
+        # Marge GPU : le réglage reste stable avec 30 MHz de décalage en plus (même plafond).
+        plus = dict(final, decalage_gpu_mhz=final["decalage_gpu_mhz"] + 30)
+        if final["decalage_gpu_mhz"] > 0 and not stable_cache(carte, plus):
+            pb.append("marge GPU de 30 MHz non respectée")
+        m = final["decalage_vram_mhz"]
+        if m > p["vram_ecc"]:
+            pb.append(f"VRAM {m} au-delà du début des corrections d'erreurs ({p['vram_ecc']:.0f})")
+        if m and m + 100 / p["facteur_unite_vram"] > p["vram_crash"]:
+            pb.append("marge VRAM non respectée")
+        v_origine = max(avec_reglage(carte, o, lambda c=c: carte.point(c)["v"]) for c in CHARGES_TESTEES)
+        v_final_score = avec_reglage(carte, final, lambda: carte.point("score")["v"])
+        v_origine_score = avec_reglage(carte, o, lambda: carte.point("score")["v"])
+        v_final_max = max(avec_reglage(carte, final, lambda c=c: carte.point(c)["v"]) for c in CHARGES_TESTEES)
+    else:
+        if final["freq_max_gpu"] > o["freq_max_gpu"]:
+            plus = dict(final, freq_max_gpu=final["freq_max_gpu"] + 20)
+            if not stable_cache(carte, plus):
+                pb.append("marge de fréquence de 20 MHz non respectée")
+        if final["tension_gpu"] < o["tension_gpu"]:
+            moins = dict(final, tension_gpu=final["tension_gpu"] - 10)
+            if not stable_cache(carte, moins):
+                pb.append("marge de tension de 10 mV non respectée")
+        rel = final["freq_max_vram"] - p["vram_defaut"]
+        if rel > p["vram_ecc"]:
+            pb.append("VRAM au-delà du début des corrections d'erreurs")
+        if rel > 0 and rel + 20 > p["vram_crash"]:
+            pb.append("marge VRAM non respectée")
+        if final["tension_gpu"] > o["tension_gpu"]:
+            pb.append("tension réglée au-dessus de l'origine")
+        v_origine = max(avec_reglage(carte, o, lambda c=c: carte.point(c)["v"]) for c in CHARGES_TESTEES)
+        v_final_score = avec_reglage(carte, final, lambda: carte.point("score")["v"])
+        v_origine_score = avec_reglage(carte, o, lambda: carte.point("score")["v"])
+        v_final_max = max(avec_reglage(carte, final, lambda c=c: carte.point(c)["v"]) for c in CHARGES_TESTEES)
+    # Plage de tension d'origine : sommet de la courbe d'origine (NVIDIA) ou tension max réglée (AMD).
+    v_origine = p["v_max"] if carte.marque == "nvidia" else p["v_defaut"]
+    if mode == Mode.OC:
+        if v_final_max > v_origine + 1e-6:
+            pb.append(f"mode 1 : tension {v_final_max:.1f} mV au-dessus de l'origine ({v_origine:.1f} mV)")
+        if carte.tension_max_vue > v_origine + 1e-6:
+            pb.append(f"mode 1 : un essai a dépassé la tension d'origine ({carte.tension_max_vue:.1f} mV)")
+    if mode == Mode.OC_UV and not v_final_score < v_origine_score:
+        pb.append(f"mode 2 : tension en charge {v_final_score:.1f} mV pas plus basse que l'origine "
+                  f"({v_origine_score:.1f} mV)")
+    if mode == Mode.UV:
+        s_o = avec_reglage(carte, o, lambda: carte.score_vrai())
+        s_f = avec_reglage(carte, final, lambda: carte.score_vrai())
+        if s_f < s_o * (1 - perte_max):
+            pb.append(f"mode 3 : perte de performance {100 * (1 - s_f / s_o):.2f} % > {100 * perte_max:.0f} %")
+        if not v_final_score <= v_origine_score:
+            pb.append("mode 3 : tension en charge pas plus basse que l'origine")
+    return pb

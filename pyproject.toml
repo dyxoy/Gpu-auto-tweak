@@ -35,3 +35,6 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "UP", "I"]
 ignore = ["E501", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"outils_pc/*" = ["B023"]  # fonctions internes appelées immédiatement dans la boucle

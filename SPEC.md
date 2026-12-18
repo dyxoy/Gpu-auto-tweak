@@ -201,8 +201,8 @@ Notations : **Δ** = décalage de fréquence GPU (toute la courbe monte de Δ) ;
 3. Validation ensemble, marges, validation longue.
 
 **Mode 2 (overclocking + undervolting)** :
-1. Décalages candidats Δ = 60, 120, 180 MHz (dans la plage du pilote).
-2. Pour chaque Δ : plafond F le plus haut stable, entre Fref et **Fref + Δ − 45 MHz** (cette borne garantit qu'après la marge de 30 MHz la carte tourne toujours à une tension plus basse que l'origine). Départ à Fref, montée par **+60 MHz**, dichotomie à **15 MHz** ; si Fref est déjà instable, descente par **−60 MHz**.
+1. Décalage maximal **Δmax** stable avec un plafond à Fref (montée par 60, dichotomie à 15). Décalages candidats : Δmax, Δmax − 30, Δmax − 60, en gardant ceux d'au moins 45 MHz (il reste un décalage positif après la marge). Le contrôle de performance (score ≥ référence − T) décide si un plafond un peu sous Fref est acceptable.
+2. Pour chaque Δ : plafond F le plus haut stable, au plus **Fref + Δ − 90 MHz**. Cette borne garantit qu'après la marge de 30 MHz la fréquence demandée reste au moins un point de courbe (≤ 60 MHz) sous Fref sur la courbe d'origine, donc à une tension plus basse : NVML ne donnant ni la courbe ni la tension, c'est la seule garantie par construction (correction du 18 décembre, trouvée par les tests sur GPU simulés : l'ancienne borne Fref + Δ − 45 laissait parfois la tension inchangée). Départ à min(Fref, borne), montée par **+60 MHz**, dichotomie à **15 MHz** ; si le départ est instable, descente par **−60 MHz**.
 3. Candidat retenu : score ≥ référence − T et **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score. VRAM facultative.
 
 **Mode 3 (undervolting seul)** :
