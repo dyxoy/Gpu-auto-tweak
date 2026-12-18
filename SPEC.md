@@ -1,0 +1,452 @@
+# SPEC — gpu-tuner
+
+Version de la spécification : 1.0 (18 décembre 2026)
+Statut : spécification validée par questions/réponses. Aucune ligne de l'application n'est encore écrite.
+
+Légende utilisée partout : ✅ confirmé · 🟡 source secondaire · ❌ infirmé · 🧪 **à tester sur le PC** (voir `TESTS_PC.md`)
+
+---
+
+## 1. Résumé
+
+gpu-tuner est un **chef d'orchestre** open source pour Windows 10 et 11. Il trouve le **meilleur réglage validé** d'une carte graphique NVIDIA GeForce ou AMD Radeon dédiée. Il ne réimplémente ni l'overclocking ni les benchmarks : il pilote des interfaces et des outils externes, lit leurs résultats, décide si c'est stable, ajuste et recommence.
+
+Le résultat s'appelle toujours **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
+
+## 2. Résultats de faisabilité
+
+Le détail, les sources et les extraits de code sont dans `docs/recherche/FAISABILITE.md`. Synthèse :
+
+| Point | Statut | Conclusion |
+|---|---|---|
+| Courbe NVIDIA via profils `.cfg` d'Afterburner | 🟡 confiance ~60 % (RTX 30/40), ~50 % (RTX 50) | Format décodé par 2 projets (gputune, aiup), mais non documenté ; Afterburner réécrit le fichier en quittant et doit être redémarré à chaque essai. |
+| Courbe NVIDIA via NVML (+ NVAPI en lecture) | 🟡 confiance ~85 % | API officielle, plages lues dans le pilote, relecture exacte. Undervolting par « décalage + plafond de fréquence ». Tension lue par NVAPI (non documenté, lecture seule, ~65 %). |
+| **Décision NVIDIA** | — | **Les deux voies sont prévues derrière une même interface. Le choix se fera d'après TESTS_PC.md** (ta réponse : « décider après tests »). Critères de choix au §9.4. |
+| AMD : ADLX contre Afterburner | ✅ | **ADLX retenu** : interface officielle, plages, `ResetToFactory`, capteurs, paquet Python officiel `amd-adlx` (MIT). Afterburner ne prend en charge les RX 9000 que de façon « non officielle ». |
+| `-Profile1` à `-Profile5` | 🟡 | Utilisé par gputune ; 🧪 |
+| Mémoire partagée de contrôle d'Afterburner (MACM) | 🟡 | Décalages, puissance, ventilateurs, mais aucun champ de courbe trouvé ; 🧪 lire l'en-tête du SDK sur le PC. |
+| FurMark 2 en ligne de commande | 🟡 | `--demo furmark-gl|furmark-vk`, `--max-time`, `--benchmark`, `--log-gpu-data` ; sélection du GPU et détecteur d'artefacts 🧪 |
+| Cinebench 2026 en ligne de commande | 🟡 | `g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1`, score lu dans la console (`CB 1234.56 (…)`). EULA à accepter une fois à la main. **8 Go de VRAM minimum.** |
+| Blender Benchmark CLI | 🟡 | `benchmark … --device-type OPTIX|CUDA|HIP --json` ; envoi en ligne seulement avec `--submit`, jamais utilisé. |
+| memtest_vulkan | ✅ (code lu) | Pas d'option de durée ; `memtest_vulkan.exe <index>` = non interactif ; journal `memtest_vulkan.log` ; bits d'erreur dans le code de sortie. Arrêt par Ctrl+Break, sinon fin forcée. |
+| PresentMon console | ✅ (README lu) | `--process_name`, `--output_file`, `--timed`, `--terminate_after_timed`, `--stop_existing_session`. |
+| Identifiants winget | ✅ / ❌ | FurMark 2, PresentMon, Steam : conformes. **Afterburner : le paquet winget pointe vers un miroir (ftp.nluug.nl) → téléchargement depuis MSI à la place.** Pas de paquet pour Cinebench 2026, Blender Benchmark CLI ni memtest_vulkan → téléchargement direct chez l'éditeur. |
+| ADLX depuis Python | ✅ | `pip install amd-adlx` (wheels Windows, Python 3.10 à 3.14). |
+| FFXIV sans clic | ✅ (code lu) | Lancement direct de `game\ffxiv_dx11.exe SYS.…=…`, score dans `ffxivbenchmarklauncher.ini` `[SCORE]`. **Evercold** (7 déc. 2026, Windows 11) et **Dawntrail** pris en charge. |
+| Wukong sans clic | ❌ | Impossible : démarrage par le menu → navigation automatisée en dernier recours, si les conditions d'utilisation ne l'interdisent pas (🧪). |
+| Signature de code gratuite | 🟡 | SignPath Foundation existe (sur dossier). **Décision : pas de signature** ; empreintes SHA-256 publiées. |
+
+## 3. Périmètre
+
+### Dans le périmètre (v1)
+
+- Windows 10 22H2 et Windows 11, 64 bits.
+- Une carte dédiée NVIDIA ou AMD prise en charge (§4). S'il y en a plusieurs, l'utilisateur choisit ; les GPU intégrés sont ignorés.
+- Les 3 modes (§7), une recherche automatique déterministe, une validation finale automatique, une validation guidée facultative.
+- Un installateur unique qui installe aussi les outils externes manquants (§11).
+- Une interface en ligne de commande, puis une interface graphique, en français.
+- Rapport avant/après, export anonymisé.
+- Deux GPU simulés (NVIDIA, AMD) pour développer et tester sans matériel.
+- Une couche IA facultative, **locale uniquement**, désactivée par défaut (§14).
+
+### Hors périmètre
+
+- Augmentation de tension, déverrouillage de surtension, flash de BIOS, modification des protections.
+- Réglage des ventilateurs (courbe d'origine conservée ; seule leur vitesse est relevée).
+- Overclocking du processeur ou de la RAM système.
+- GPU Intel Arc, GPU intégrés, cartes NVIDIA antérieures à Turing, cartes AMD antérieures à RDNA2.
+- Linux et macOS.
+- Toute donnée envoyée en ligne. Pas de mise à jour automatique : le logiciel indique seulement le lien des nouvelles versions si l'utilisateur le demande.
+- Contournement des limites des éditions gratuites (3DMark, OCCT, Superposition), y compris par simulation de clics.
+- Mesures par OCR ou capture vidéo.
+
+## 4. Générations prises en charge
+
+| Marque | Prises en charge | Raisons | Refusées (explication affichée, rien n'est modifié) |
+|---|---|---|---|
+| NVIDIA | **Turing et plus récent** : GTX 16, RTX 20, RTX 30, RTX 40, RTX 50 | Toujours couvertes par les pilotes actuels ; décalages et verrouillage de fréquence par NVML ; OptiX dans Blender (RTX) ou CUDA (GTX 16) ; Cinebench exige une compute capability ≥ 5.0. | Pascal et plus ancien (pilotes plus mis à jour, pas de courbe moderne), GPU de portable dont les plages de décalage lues valent 0, cartes professionnelles. |
+| AMD | **RDNA2 et plus récent** : RX 6000, RX 7000, RX 9000 | Réglage par `IADLXManualGraphicsTuning2` (fréquence min/max et tension ; décalages sur RDNA4), HIP dans Blender et Cinebench. | RDNA1, Vega et plus ancien (ancienne interface par états, peu de tests possibles), portables si `IsSupportedManualGFXTuning` renvoie faux. |
+
+La détection se fait **toujours par ce que le pilote déclare** (identifiant PCI, interfaces et plages disponibles). Aucun modèle de carte n'est codé en dur. Le tableau des générations sert seulement au message affiché.
+
+**Statut « expérimental »** : toute génération qui n'apparaît pas dans `donnees/validations.toml` (générations validées sur du vrai matériel, alimenté par les rapports de la communauté) porte le bandeau « expérimental » dans l'interface et dans le rapport. Au départ, ce fichier est vide. Le premier essai réel est prévu sur NVIDIA.
+
+## 5. Un logiciel ou deux
+
+**Choix : option A, un seul logiciel.**
+
+| Critère | A. Un logiciel, un module par marque | B. Deux logiciels + bibliothèque commune |
+|---|---|---|
+| Fiabilité | Moteur, critères et tests communs, testés une seule fois sur les deux GPU simulés. | Même code commun, mais deux chaînes de publication à garder synchronisées. |
+| Sécurité | Le module de sécurité existe une fois et sert aux deux marques. | Possible aussi, mais deux exécutables à auditer, avec un risque de décalage de versions. |
+| Installation | Un installateur ; seules les dépendances de la marque détectée sont chargées (NVML ou ADLX). | L'utilisateur doit choisir le bon logiciel ; un PC qui change de carte doit en réinstaller un autre. |
+| Taille | `amd-adlx` + `nvidia-ml-py` < 10 Mo au total | Gain négligeable |
+
+Aucun avantage concret de B n'a été trouvé. Chaque marque a son **module matériel** et sa **stratégie de recherche** propres (§8), qui ne se traduisent pas l'une dans l'autre.
+
+## 6. Licence du projet et distribution
+
+- **Licence : GPL-3.0-only** (ton choix). En clair : tout le monde peut utiliser, étudier, modifier et redistribuer gpu-tuner gratuitement, mais une version modifiée distribuée doit rester sous GPL-3.0 avec son code source. MIT aurait permis d'en faire un logiciel fermé.
+- **Compatibilité des bibliothèques** (versions PyPI vérifiées le 18 déc. 2026) :
+
+| Bibliothèque | Licence | Compatible GPL-3.0 |
+|---|---|---|
+| nvidia-ml-py 13.620.70 | BSD | ✅ |
+| amd-adlx 1.0.4 | MIT | ✅ |
+| PySide6 6.12 (interface graphique) | LGPL-3.0 / GPL | ✅ |
+| psutil 7.2 | BSD-3-Clause | ✅ |
+| pywin32 312 | PSF | ✅ |
+| pydantic 2.14 | MIT | ✅ |
+| tomli-w | MIT | ✅ |
+| PyInstaller 6.22 (outil de compilation, non inclus) | GPL-2.0+ avec exception pour les programmes produits | ✅ |
+| Inno Setup (installateur, outil) | licence Inno Setup, usage gratuit | ✅ |
+| pytest, hypothesis, ruff (développement) | MIT / MPL-2.0 / MIT | ✅ |
+
+- Code repris de projets MIT (gputune, aiup, afterglow) : permis, avec mention du copyright d'origine dans `NOTICE`. Code des suites GPL-3.0 (markbench-tests) : permis grâce au choix GPL-3.0. Projets sans licence (Anarrikot/Benchmark, ffxiv-benchmark-launcher, XIVBench) : **aucune réutilisation de code**, seulement des faits techniques.
+- **Outils externes** : jamais copiés dans le dépôt ni dans l'installateur ; téléchargés chez l'éditeur et lancés comme programmes séparés ; chacun garde sa licence (`OUTILS_EXTERNES.md`).
+- **Publication** : GitHub Actions (`windows-latest`) compile sur un tag `v*` : tests, PyInstaller (mode dossier), Inno Setup, puis publie `gpu-tuner-setup-X.Y.Z.exe` et `SHA256SUMS.txt`. **Pas de signature de code** : le README explique l'avertissement SmartScreen et comment vérifier l'empreinte (`Get-FileHash`).
+- **Aucune donnée en ligne** : le logiciel ne contacte Internet que pour télécharger les outils listés, après accord. Rapport exportable anonymisé (§13).
+- Fichiers du dépôt : `README.md`, `LICENSE`, `NOTICE`, `OUTILS_EXTERNES.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/rapport_bug.yml`, `.github/ISSUE_TEMPLATE/carte_validee.yml`.
+
+## 7. Définition des 3 modes
+
+Notations : **origine** = état du pilote au début, après sauvegarde, ramené aux valeurs d'usine si l'utilisateur l'accepte (§16, cas 14) ; **référence** = mesures à l'origine (§9.1) ; **T** = variation normale du score (§10.1).
+
+Réglages communs à tous les modes (modifiables) : température max (§10.4), limite de puissance (origine par défaut ; augmentation seulement avec l'option `--autoriser-puissance`, dans la plage du constructeur), bornes de recherche (intersection avec les plages du pilote), outils de test, durée (rapide / normale / approfondie).
+
+### Mode 1 — Overclocking seul
+
+Objectif : performances maximales, sans abaisser la tension et sans dépasser la plage de tension d'origine.
+
+| | NVIDIA | AMD |
+|---|---|---|
+| Réglé | Décalage de fréquence GPU (toute la courbe), décalage VRAM | Fréquence max GPU (absolue sur RDNA2/3, décalage sur RDNA4), fréquence max VRAM, option « timings rapides » si le pilote l'expose |
+| Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence | Toute tension supérieure à l'origine ; la tension reste à l'origine |
+| Retenu | Réglage stable au meilleur score moyen ; une hausse de fréquence qui n'apporte pas au moins T de score sur 2 pas consécutifs n'est pas poursuivie | Idem. Sur AMD, la fréquence max ne sert que si la carte l'atteint (§10.3) |
+
+### Mode 2 — Overclocking + undervolting
+
+Objectif : pour une tension plus basse que l'origine, trouver la fréquence stable la plus haute ; au moins les performances d'origine, avec moins de watts et de chaleur. VRAM : option (désactivée par défaut).
+
+| | NVIDIA | AMD |
+|---|---|---|
+| Réglé | Un point de tension cible V et la fréquence F à ce point. La courbe est relevée jusqu'à F à V et plafonnée à F au-delà | Tension GPU abaissée (valeur absolue sur RDNA2/3, décalage négatif sur RDNA4), puis fréquence max relevée |
+| Retenu | Parmi les couples (V, F) stables avec score ≥ référence − T, celui de **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score | Idem |
+
+### Mode 3 — Undervolting seul
+
+Objectif : conserver les performances d'origine (perte max configurable, **2 % par défaut**) avec la tension la plus basse possible. VRAM d'origine.
+
+| | NVIDIA | AMD |
+|---|---|---|
+| Réglé | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte)), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
+| Retenu | Tension la plus basse stable avec score ≥ référence × (1 − perte) | Idem |
+
+## 8. Algorithmes de recherche par marque
+
+Principes communs :
+- Recherche **à gros pas, puis à pas fins** (dichotomie entre le dernier pas réussi et le premier échec).
+- **GPU puis VRAM, séparément**, puis validation ensemble.
+- Chaque essai suit la boucle : proposer → contrôle des bornes par le module de sécurité → écriture du journal sur disque → application → relecture → préchauffage → tests → analyse → décision.
+- Un essai « non concluant » est refait au plus 2 fois ; au-delà, la recherche se met en pause avec une explication.
+- Les pas sont lus dans le pilote quand il les déclare (pas de fréquence NVIDIA : 15 MHz ; pas ADLX `step`) ; sinon, valeurs par défaut ci-dessous.
+
+### 8.1 NVIDIA — courbe tension/fréquence
+
+Données lues au départ : courbe d'origine C0(V) (lecture NVAPI ou profil Afterburner), plages de décalage GPU/VRAM et de puissance (NVML), fréquence et tension effectives médianes sous charge de référence (Vref, Fref).
+
+**Mode 1.**
+1. GPU : décalage Δ de 0 vers la borne max, par pas de **+75 MHz** (5 pas de 15 MHz). Au premier échec, dichotomie jusqu'à **15 MHz** de précision.
+2. VRAM : décalage par pas de **+250 MHz**, puis dichotomie à **50 MHz**. À chaque pas, contrôle de régression (§10.2, critère VRAM).
+3. Validation ensemble, marges (§8.3), validation longue.
+
+**Mode 2.**
+1. Tensions candidates : Vref − 50, − 100, − 150 mV (sans descendre sous le premier point actif de la courbe), arrondies au point de courbe le plus proche.
+2. Pour chaque V : point de départ F = C0(V), puis montée par **+60 MHz** et dichotomie à **15 MHz**. Application : plafond = F, décalage = F − C0(V).
+3. Le candidat retenu est celui du §7. Si la tension la plus basse donne le meilleur résultat, un candidat à − 25 mV de plus est testé.
+4. VRAM facultative comme en mode 1.
+
+**Mode 3.**
+1. F* : départ à Fref × (1 − perte), vérifié par le score ; ajusté par pas de 15 MHz jusqu'au plus bas qui respecte la perte max.
+2. Tension : départ au point où C0(V) ≥ F*, puis baisse par pas de **25 mV**, puis de **un point de courbe** (6 à 12,5 mV selon la carte), en gardant le plafond F*.
+3. Arrêt au premier échec, retour au dernier stable.
+
+### 8.2 AMD — fréquence max et tension globale (ADLX)
+
+Données lues : `GetGPUMaxFrequencyRange`, `GetGPUVoltageRange`, `GetMaxVRAMFrequencyRange`, `GetPowerLimitRange`, valeurs `…Default` et `IsSupportedMemoryTiming`. Sur RDNA2/3, fréquence et tension sont absolues ; sur RDNA4, ce sont des décalages (« Start from Navi4+ … offset », d'après l'en-tête ADLX).
+
+**Mode 1.** Fréquence max par pas de **+50 MHz**, puis **10 MHz** ; arrêt dès que la carte n'atteint plus la fréquence demandée (point non atteint) ou que le gain reste inférieur à T sur 2 pas. VRAM par pas de **+40 MHz**, puis **10 MHz**, puis essai « timings rapides » s'il est proposé.
+
+**Mode 2.** Alternance :
+1. Tension par pas de **−25 mV**, puis **−5 mV**, fréquence d'origine.
+2. Au dernier stable, fréquence max par pas de **+25 MHz**, puis **+10 MHz**.
+3. Revalidation de la tension avec la nouvelle fréquence, **en particulier en charge légère** (le point faible typique des Radeon sous-voltées).
+4. Au plus 3 alternances ; on garde le meilleur couple selon le §7.
+
+**Mode 3.** Fréquence max plafonnée à la fréquence effective d'origine sous charge (+1 pas), puis tension par pas de **−25 mV** et **−5 mV** ; vérification de la perte de score.
+
+### 8.3 Marges de sécurité et validation longue
+
+| Paramètre | NVIDIA | AMD |
+|---|---|---|
+| Fréquence GPU | − 30 MHz (2 pas) | − 20 MHz |
+| VRAM | − 100 MHz | − 20 MHz |
+| Tension (modes 2 et 3) | + 1 point de courbe (≈ + 12,5 mV) | + 10 mV (vers l'origine) |
+
+Durée de la validation longue : rapide **20 min**, normale **60 min**, approfondie **180 min**, répartis entre toutes les charges disponibles (§9.2). En cas d'échec : recul d'un pas fin supplémentaire et nouvelle validation, au plus 3 fois ; ensuite, retour au dernier réglage validé ou à l'origine, avec explication.
+
+### 8.4 Durées par essai et durée estimée
+
+| Durée | Charge par essai (gros pas) | Pas fins | Répétitions du score | Durée totale typique* |
+|---|---|---|---|---|
+| Rapide | 2 min | 3 min | 2 | 1 h 30 à 2 h 30 |
+| Normale | 4 min | 6 min | 3 | 3 à 5 h |
+| Approfondie | 8 min | 12 min | 5 | 7 à 12 h |
+
+\* Calculée avant le départ d'après le mode, les outils installés et le nombre de pas prévus dans les plages du pilote ; affichée et mise à jour en direct.
+
+## 9. Déroulement
+
+1. **Vérifications** : GPU et génération, pilote, droits administrateur, Windows et redémarrage en attente, secteur (portable), espace disque, outils présents et versions (`donnees/outils.toml`), aucun autre logiciel d'overclocking actif (liste de processus dans `donnees/conflits.toml` : réglage automatique de NVIDIA App, Adrenalin en mode overclocking automatique, Precision X1, GPU Tweak, etc.), aucun bureau à distance.
+2. **Sauvegarde** : état du pilote (valeurs NVML ou ADLX), dossier `Profiles` d'Afterburner et sa configuration de démarrage, réglages des benchmarks de jeu modifiés (`GameUserSettings.ini`). Sauvegarde horodatée dans `%LOCALAPPDATA%\gpu-tuner\sauvegardes`.
+3. **Avant de commencer** : message expliquant pourquoi ne pas utiliser le PC, demande d'enregistrer les fichiers et de fermer les applications, durée estimée, bouton « Commencer ». Mise en veille bloquée (`SetThreadExecutionState`), rétablie à la fin. Application des réglages au démarrage de Windows désactivée (§12).
+4. **Référence** : préchauffage, puis au moins 3 passages de chaque benchmark de score (5 si la variation dépasse 1,5 %).
+5. **Boucle de recherche** (§8).
+6. **Marges + validation longue** (§8.3).
+7. **Enregistrement** : emplacement de profil Afterburner choisi par l'utilisateur (avec sauvegarde et accord) ou profil gpu-tuner ; application au démarrage seulement si l'utilisateur l'accepte ; rapport avant/après.
+8. **Validation guidée facultative** : le logiciel indique quoi lancer (OCCT gratuit, 3DMark gratuit, Wukong si la navigation automatique est interdite, ou un jeu de l'utilisateur), surveille la carte, les plantages et les réinitialisations du pilote, puis demande le résultat.
+
+### 9.1 Référence et comparaisons à température proche
+
+- Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max).
+- Une mesure de score n'est comparée qu'à une mesure prise à **± 3 °C** de température GPU moyenne. Sinon : préchauffage ou refroidissement, puis mesure refaite (non concluant).
+
+### 9.2 Charges utilisées
+
+| Type de charge | Outils | Rôle |
+|---|---|---|
+| Score de performance | Cinebench 2026 GPU, Blender Benchmark (OptiX/CUDA/HIP), benchmarks de jeu installés | Gain, régression, score anormalement bas |
+| Lourde et constante | FurMark 2 OpenGL et Vulkan (avec PresentMon) | Chaleur, puissance, artefacts |
+| Proche d'un jeu | Wukong (ray tracing), FFXIV Evercold ou Dawntrail | Stabilité en charge de jeu, images par seconde |
+| Légère, fréquence haute | FFXIV ; FurMark dans une petite fenêtre (640 × 360) | Point faible des undervolts |
+| **Transitions repos/charge** | **Manquant dans les outils.** Solution : « charge en créneaux » : 10 cycles de FurMark (`--max-time 15`) séparés de 10 s de repos, puis Blender (scène classroom, avec ses phases CPU naturelles) | Changements de fréquence brusques |
+| VRAM | memtest_vulkan, puis contrôle du score | Erreurs mémoire, correction d'erreurs silencieuse |
+
+Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Sans Cinebench (absent ou carte de moins de 8 Go), le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
+
+### 9.3 Utilisateur et PC pendant la recherche
+
+- Activité clavier ou souris (`GetLastInputInfo`) pendant un test → test non concluant, refait.
+- Autre processus utilisant le GPU à plus de 5 % pendant plus de 5 s (compteurs Windows « GPU Engine » par processus) → non concluant.
+- **Bouton pause** : termine le test en cours proprement, remet l'origine, enregistre l'état ; `gpu-tuner reprendre` repart du dernier essai validé (référence conservée si le pilote, la carte et la version des outils sont identiques).
+
+### 9.4 Choix final de la voie NVIDIA (après TESTS_PC.md)
+
+| Résultat des tests | Décision |
+|---|---|
+| NVML : plafond et décalage appliqués et relus (tests 19–20), remis à zéro au redémarrage (test 21) ET tension lisible (test 9) | **NVML** pendant la recherche ; Afterburner seulement pour exporter le profil final. |
+| NVML fonctionne mais la tension n'est pas lisible | NVML ; tension déduite de C0(V) et de la fréquence mesurée, signalée « estimée ». |
+| NVML refuse (droits, pilote) ET Afterburner applique `-ProfileN` et relit un `.cfg` modifié (tests 22–23) | **Afterburner `.cfg`** avec redémarrage à chaque essai. |
+| Aucun des deux | NVIDIA reste « non pris en charge » ; publication AMD seule. |
+
+## 10. Critères stable / instable / non concluant
+
+### 10.1 Variation normale
+
+T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), calculé par benchmark.
+
+### 10.2 Instable (un seul signe suffit)
+
+| Signe | Seuil |
+|---|---|
+| Plantage ou blocage de l'outil | Code de sortie anormal ; aucune progression (sortie console, images, journal) pendant 60 s ; durée > 1,5 × la durée prévue + 60 s |
+| Artefacts | Détecteur de FurMark > 0 (si disponible 🧪) |
+| Réinitialisation du pilote | Journal Système pendant la fenêtre du test : `Display` 4101 ; `nvlddmkm` 13, 14, 153 ou tout niveau Erreur ; `amdkmdag` ou `amdwddmg` niveau Erreur |
+| Erreur matérielle | `WHEA-Logger` 17, 18, 19, 47 (marquée « peut venir d'autre chose que le GPU » dans le rapport) |
+| Redémarrage inattendu | Essai en cours dans le journal au démarrage, `Kernel-Power` 41 |
+| Réglages revenus à l'origine | Relecture ≠ réglage demandé ET un des événements ci-dessus (sinon : non concluant, réapplication, puis instable si ça se répète) |
+| VRAM | memtest_vulkan : une ligne « Error found » ou le bit `0x02` dans le code de sortie |
+| VRAM, correction silencieuse | Score moyen < score du dernier pas VRAM stable − T |
+| Score anormalement bas | Score < score attendu − max(5 %, 3 × T) |
+| Température | Dépassement du seuil pendant 3 s → arrêt et retour à l'origine ; essai instable « thermique » (pas de nouvel essai plus haut) |
+
+### 10.3 Non concluant (essai refait, au plus 2 fois)
+
+| Cas | Seuil |
+|---|---|
+| Point visé non atteint (NVIDIA) | Pendant la phase stable du benchmark de score : fréquence médiane < cible − 15 MHz, ou moins de 70 % des mesures à ± 30 MHz de la cible, ou tension médiane > cible + 12,5 mV |
+| Point visé non atteint (AMD) | Fréquence effective ≥ 95 % de la fréquence max demandée pendant moins de 20 % du temps des charges légères et moyennes |
+| Limite de puissance ou de température | Plus de 25 % des mesures bridées en charge de score → mesure non concluante pour le point. FurMark sert alors seulement à la chaleur, à la puissance et aux artefacts. |
+| Température hors fenêtre | > ± 3 °C de la référence |
+| Capteurs | Plus de 10 % de mesures manquantes ; aucune mesure pendant 5 s = arrêt de sécurité |
+| Activité ou autre application | §9.3 |
+| Outil absent ou version différente de la référence | Mesure refaite ou référence recalculée |
+
+### 10.4 Températures maximales par défaut (profil « standard », ton choix)
+
+- GPU : **83 °C**. Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
+- Mémoire : **non fixe.** Seuil = valeur la plus haute entre **100 °C** et **(maximum mesuré à l'origine sous FurMark + 5 °C)**, sans jamais dépasser **limite du constructeur − 5 °C** quand le pilote la déclare (ADLX `GetGPUMemoryTemperatureRange`, champs de seuil NVML). Raison : les mémoires GDDR6 de certains fabricants (par exemple SK hynix sur certaines RX 9070 XT) fonctionnent normalement autour de 90 °C et sont prévues pour plus de 110 °C, alors que d'autres (Samsung) chauffent moins. Aucun modèle n'est codé en dur.
+- Si le pilote déclare une limite plus basse que ces valeurs, c'est la limite du pilote qui compte.
+- Si la carte dépasse déjà un seuil aux réglages d'origine : avertissement (refroidissement insuffisant), et la recherche n'est permise qu'en mode 3.
+
+### 10.5 Stable
+
+Toutes les charges prévues pour l'essai sont passées, sans signe d'instabilité ni résultat non concluant. Un réglage « validé » a en plus passé les marges et la validation longue (§8.3).
+
+## 11. Outils externes et installateur
+
+### 11.1 Outils retenus
+
+| Outil | Rôle | Source (éditeur uniquement) | Licence | Installation automatisée / usage personnel |
+|---|---|---|---|---|
+| MSI Afterburner 4.6.6 | NVIDIA : voie Afterburner, export du profil final | Lien officiel de la page MSI (🧪 relever l'URL ; **pas winget, qui pointe vers un miroir**) | Freeware (MSI) | NSIS `/S` 🟡 ; RivaTuner Statistics Server proposé par l'installateur : **refusé** sauf s'il est nécessaire 🧪 ; EULA à lire 🧪 |
+| FurMark 2 (2.10.2) | Charge lourde, chaleur, puissance, artefacts, CSV | winget `Geeks3D.FurMark.2` (geeks3d.com / gpumagick.com) | Propriétaire, gratuit (Geeks3D) | Inno Setup silencieux ✅ (winget) ; EULA 🧪 |
+| Cinebench 2026 | Score Redshift | `mx-app-blob-prod.maxon.net/.../Cinebench2026_win_x86_64.zip` (lien utilisé par LTT Labs) | EULA Maxon, gratuit | Décompression ; **EULA acceptée par l'utilisateur au premier lancement**, jamais contournée 🧪 |
+| Blender Benchmark CLI 3.1.0 | 2e score, ray tracing (OptiX/HIP) | `download.blender.org/.../benchmark-launcher-cli-3.1.0-windows.zip` | Blender : GPL ; scènes 🧪 | Décompression ; Blender et scènes téléchargés à l'installation ; jamais `--submit` |
+| memtest_vulkan (v0.5.0 stable) | Erreurs de VRAM | GitHub Releases GpuZelenograd | zlib ✅ | Exécutable seul ✅ |
+| PresentMon Console 2.6.1 | Images par seconde, régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT ✅ | Portable ✅ |
+| Black Myth: Wukong Benchmark Tool | Charge de jeu avec ray tracing | Steam : `steam://install/3132990` (Steam télécharge et vérifie) | Accord Steam + EULA du jeu 🧪 | Pas d'identifiants demandés ; navigation du menu seulement si autorisée 🧪 |
+| FFXIV Evercold (Windows 11) / Dawntrail | Charge de jeu modérée, fréquences hautes | Page officielle Square Enix, ouverte dans le navigateur (l'utilisateur accepte l'accord de licence sur le site) ; le logiciel reprend ensuite le fichier téléchargé et vérifie son empreinte | Accord de licence Square Enix 🧪 | Décompression |
+| Facultatifs détectés : 3DMark, OCCT, Superposition, benchmarks intégrés aux jeux | Validation guidée | Jamais installés par gpu-tuner | Propriétaires ; automatisation réservée aux éditions payantes (EULA 3DMark 🟡) | Pilotés seulement si une édition qui le permet est déjà installée |
+
+### 11.2 Fichier unique des versions testées : `donnees/outils.toml`
+
+Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `facultatif`, `requis_pour` (types de charge), `version`, `source` (`winget:<id>` ou `url:<https…>` ou `steam:<appid>` ou `page:<url>`), `sha256`, `signataire` (sujet Authenticode attendu, ou vide), `taille_octets`, `options_silencieuses`, `chemin_detection`. Une version plus récente n'est proposée qu'après mise à jour de ce fichier dans une nouvelle version de gpu-tuner.
+
+### 11.3 Installateur
+
+- **Un seul fichier** `gpu-tuner-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
+- **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**.
+- **Téléchargement** : winget seulement si l'URL du manifeste est chez l'éditeur (`winget download` vers un dossier temporaire, puis vérification par gpu-tuner, puis installation silencieuse du fichier vérifié) ; sinon, téléchargement HTTPS direct depuis l'URL officielle de `outils.toml`.
+- **Vérification avant exécution** : SHA-256 identique à `outils.toml` ET signature Authenticode valide au nom de l'éditeur quand `signataire` est renseigné. En cas d'écart : fichier supprimé, installation de cet outil arrêtée, message clair (« L'empreinte du fichier ne correspond pas à la version testée. Rien n'a été installé. »).
+- **Steam** : ouverture de `steam://install/3132990` ; aucun identifiant demandé.
+- **Outil déjà présent** : réutilisé ; une version différente de la version testée est signalée, jamais remplacée sans accord.
+- **Logiciels supplémentaires** des installateurs tiers : refusés (options silencieuses), sauf s'ils sont nécessaires.
+- **Sans Internet, sans winget ou si un téléchargement échoue** : lien officiel affiché, bouton « Choisir un fichier déjà téléchargé » (vérifié de la même façon), reprise de l'installation ; liste des tests impossibles.
+- **Désinstallation** : remet l'origine (pilote, profils Afterburner sauvegardés, démarrage automatique), puis demande quels outils garder. Elle ne propose de retirer que ceux installés par gpu-tuner (liste dans `%LOCALAPPDATA%\gpu-tuner\installes.json`).
+
+## 12. Règles de sécurité
+
+Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par lequel passe chaque écriture de réglage. Les modules matériels n'exposent leurs fonctions d'écriture qu'avec un jeton créé par la garde ; un test automatique (`scripts/verifier_ecritures.py`) refuse tout appel d'écriture ailleurs.
+
+1. Jamais de déverrouillage de surtension, de tension au-dessus de l'origine (NVIDIA : `CoreVoltageBoost` et points de courbe ≤ origine ; AMD : tension ≤ valeur par défaut, décalage ≤ 0), de flash de BIOS, ni de désactivation d'une protection.
+2. Bornes = intersection de : plages déclarées par le pilote, tension d'origine, bornes de l'utilisateur. Un réglage hors bornes est refusé et journalisé, qu'il vienne du moteur ou de l'IA.
+3. Limite de puissance : origine par défaut ; augmentation seulement avec une option explicite, dans la plage du constructeur.
+4. Arrêt et retour à l'origine : température au-dessus du seuil pendant 3 s, capteurs muets pendant 5 s, bouton d'arrêt d'urgence (interface graphique, Ctrl+C dans la console).
+5. **Processus de surveillance séparé** (`gpu-tuner-surveillant.exe`) : signal de vie toutes les secondes ; sans signal pendant 10 s, ou si le processus principal disparaît, il remet l'origine par l'API du pilote (NVML : décalages à 0, `ResetGpuLockedClocks`, puissance par défaut ; ADLX : `ResetToFactory`, puis valeurs sauvegardées ; voie Afterburner : profil d'origine sauvegardé). Il surveille aussi la température de façon indépendante.
+6. **Journal écrit avant application** (`essais.jsonl`, écriture puis `fsync`). Au démarrage suivant, un essai « en cours » est marqué **instable** et l'origine est rétablie par une tâche planifiée « à l'ouverture de session » (droits élevés), créée au début de la recherche et supprimée à la fin.
+7. Pendant la recherche : application au démarrage désactivée (section `[Startup]` d'Afterburner et démarrage automatique d'Afterburner sauvegardés et neutralisés ; réglages Adrenalin remis à l'usine par la tâche de récupération). **La reprise après redémarrage demande une confirmation.**
+8. Les profils existants ne sont jamais écrasés sans sauvegarde et accord.
+9. Outils externes : seulement depuis les sources de `outils.toml`, après accord et vérification.
+10. Toute décision de sécurité est écrite dans le journal et visible dans le rapport.
+
+## 13. Architecture
+
+- **Langage : Python 3.12** (wheels officiels `amd-adlx` et `nvidia-ml-py`, développement rapide, tests faciles). Aucun autre langage n'est nettement meilleur pour ADLX (le binding Python est officiel) ni pour l'installation (PyInstaller + Inno Setup).
+- **Interface** : CLI en français d'abord (`argparse`), puis interface graphique PySide6 : choix du mode, réglages, progression en direct, graphique température/fréquence, **bouton d'arrêt d'urgence** toujours visible.
+
+```
+gpu_tuner/
+  noyau/          moteur, état de la recherche, journal d'essais, estimation de durée
+  strategies/     nvidia.py, amd.py (algorithmes du §8)
+  securite/       garde.py (seul point d'écriture), bornes.py, surveillant.py, recuperation.py
+  materiel/       interface PiloteGPU ; nvidia_nvml.py, nvidia_afterburner.py, amd_adlx.py, simule.py
+  outils/         interface OutilDeTest ; furmark.py, cinebench.py, blender.py, memtest_vulkan.py,
+                  presentmon.py, wukong.py, ffxiv.py, creneaux.py, guide.py, simules.py
+  analyse/        criteres.py (§10), statistiques.py, lecteurs de sorties (console, JSON, CSV, journal)
+  systeme/        journal d'événements Windows, activité, veille, secteur, processus en conflit
+  installation/   outils.toml, téléchargement, SHA-256, Authenticode, winget, Steam
+  rapport/        HTML + JSON, anonymisation
+  ia/             (facultatif) client Ollama local, propositions → garde
+  interface/      cli.py, gui/
+donnees/          outils.toml, conflits.toml, validations.toml
+tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU simulés, fixtures de sorties réelles
+```
+
+- **Adaptateur par outil** : `OutilDeTest` déclare `types_de_charge`, `est_disponible()`, `preparer()`, `lancer(duree, options) → Execution`, `analyser(execution) → Mesure`. Ajouter un outil = un fichier + une entrée dans `outils.toml`, sans toucher au moteur.
+- **Interface matérielle** `PiloteGPU` : `identifier()`, `lire_plages()`, `lire_etat()`, `capteurs()`, `appliquer(jeton, reglage)`, `relire()`, `restaurer_origine(jeton)`.
+- **Moteur déterministe** : même historique et mêmes mesures → mêmes décisions ; fonctionne sans IA et sans Internet.
+- **GPU simulés** NVIDIA et AMD : courbe, plages, limite de puissance, bridage thermique, seuil de stabilité caché par point, instabilité en charge légère, correction d'erreurs VRAM (score qui baisse), réinitialisation du pilote qui remet l'origine, redémarrage simulé. Bruit de mesure paramétrable et graine fixe.
+- **Rapport** : HTML et JSON ; avant/après (scores, images par seconde moyennes et 1 % bas, watts, températures, fréquences, tension), historique de tous les essais, mention « validé automatiquement » / « validé aussi en charge de jeu » / « validation guidée réussie », bandeau « expérimental » si besoin. **Export anonymisé** : sans nom d'utilisateur, nom du PC, numéros de série, chemins personnels ni identifiants matériels uniques (identifiant PCI du modèle conservé).
+
+## 14. Couche IA facultative
+
+- Désactivée par défaut ; **locale uniquement** (ton choix) : un modèle installé par l'utilisateur (par exemple avec Ollama), joint seulement sur `localhost`. Aucune donnée ne sort du PC.
+- Elle lit l'historique (JSON), **propose** le prochain essai et **explique** les résultats en français.
+- Ses propositions passent par la même garde que le moteur ; si elle se tait, se trompe ou est indisponible, le moteur déterministe continue seul.
+- Aucun accès au pilote, à Afterburner, aux fichiers ni au terminal.
+
+## 15. Commandes prévues
+
+```
+gpu-tuner diagnostic [--json]
+gpu-tuner outils {liste,installer,verifier}
+gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
+                     [--temp-max-gpu 83] [--perte-max 2] [--autoriser-puissance +N%]
+                     [--outils ...] [--vram] [--simulation {nvidia,amd}]
+gpu-tuner pause | reprendre | restaurer
+gpu-tuner validation-guidee
+gpu-tuner rapport [--anonyme] [--sortie fichier.html]
+```
+
+## 16. Cas limites
+
+1. Plusieurs cartes dédiées : choix demandé ; les autres ne sont jamais modifiées.
+2. Portable : secteur exigé ; GPU verrouillé (plages nulles, interface non prise en charge) → explication, rien n'est modifié ; carte en mode hybride (Optimus) : les tests de jeu doivent tourner sur la carte dédiée (vérifié par PresentMon et la charge GPU).
+3. Carte non prise en charge ou pilote trop ancien → explication et lien vers le pilote officiel.
+4. Mise à jour du pilote ou changement de carte entre deux sessions → référence invalide, nouvelle référence (empreinte : identifiant PCI, sous-système, version du pilote et du BIOS vidéo).
+5. Version d'un outil différente de la référence → nouvelle référence pour cet outil.
+6. Carte déjà bridée thermiquement à l'origine → avertissement ; seul le mode 3 est permis.
+7. Carte toujours limitée par la puissance → la hausse de fréquence n'apporte rien : arrêt rapide du mode 1 avec explication, mode 2 conseillé.
+8. Moins de 8 Go de VRAM → pas de Cinebench.
+9. Windows 10 → FFXIV Dawntrail à la place d'Evercold.
+10. Images par seconde plafonnées (synchronisation verticale, limiteur du pilote) → détection d'un plateau, avertissement, tests de jeu non concluants.
+11. Autre logiciel d'overclocking actif ou réglage automatique du constructeur actif → refus de démarrer tant qu'il n'est pas fermé ou désactivé.
+12. Redémarrage Windows en attente ou mises à jour en cours → avertissement avant de démarrer.
+13. Afterburner absent ou version non testée → voie NVML seule si elle est retenue ; export Afterburner désactivé.
+14. Réglages déjà modifiés au départ (décalages ≠ 0, ADLX `IsAtFactory` faux) → sauvegarde, puis proposition de revenir à l'usine pour la référence ; si l'utilisateur refuse, l'état actuel devient « origine ».
+15. Panne de courant ou écran noir → journal + tâche de récupération (§12).
+16. Session de bureau à distance → refus (le GPU de rendu n'est pas le bon).
+17. Espace disque insuffisant pour les outils (Wukong et FFXIV : environ 15 Go) → taille affichée avant accord ; outils de jeu facultatifs.
+18. Température ambiante qui change pendant une longue recherche → comparaisons limitées à ± 3 °C (§9.1).
+19. Wukong : conditions d'utilisation qui interdisent l'automatisation, ou menu changé par une mise à jour → Wukong passe en validation guidée.
+20. Plantage qui fige le PC sans événement → détecté au démarrage suivant par le journal (§12.6).
+21. Antivirus qui bloque un outil → message avec le nom de l'outil et le test devenu impossible.
+
+## 17. Étapes de développement
+
+Chaque étape se termine par un commit et, pour les étapes importantes, par l'envoi de `gpu-tuner.zip`. La **commande de preuve** doit réussir pour considérer l'étape terminée.
+
+### Partie A — faisable sans PC (serveur Linux, GPU simulés)
+
+| # | Étape | Commande qui prouve qu'elle est terminée |
+|---|---|---|
+| A0 | Squelette : `pyproject.toml`, ruff, pytest, CI Linux, fichiers du dépôt | `python -m pytest -q && ruff check . && python scripts/verifier_depot.py` |
+| A1 | Modèle de données, journal d'essais écrit avant application, reprise | `python -m pytest tests/noyau -q` |
+| A2 | Module de sécurité : bornes, garde, jeton d'écriture, tests de propriétés | `python -m pytest tests/securite -q && python scripts/verifier_ecritures.py` |
+| A3 | GPU simulés NVIDIA et AMD | `python -m pytest tests/materiel/test_simule.py -q` |
+| A4 | Interfaces d'outils + outils simulés + charge en créneaux | `python -m pytest tests/outils -q` |
+| A5 | Analyse : critères du §10, lecteurs de sorties (exemples tirés de la doc et du code étudié, remplacés en partie B par de vraies sorties) | `python -m pytest tests/analyse -q` |
+| A6 | Stratégies NVIDIA et AMD + moteur ; la recherche retrouve le seuil caché du simulateur à 1 pas fin près, dans les 3 modes | `python -m pytest tests/bout_en_bout -q` puis `python -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide` |
+| A7 | Pause, reprise, redémarrage simulé, récupération | `python -m pytest tests/bout_en_bout/test_reprise.py -q` |
+| A8 | Processus de surveillance (arrêt brutal du processus principal → origine rétablie en moins de 10 s sur le simulateur) | `python -m pytest tests/securite/test_surveillant.py -q` |
+| A9 | Rapport HTML/JSON et export anonymisé | `python -m pytest tests/rapport -q` |
+| A10 | CLI française complète | `python -m gpu_tuner --help && python -m pytest tests/interface/test_cli.py -q` |
+| A11 | Gestionnaire d'outils : `outils.toml`, téléchargement (serveur HTTP local de test), SHA-256, refus et suppression en cas d'écart | `python -m pytest tests/installation -q` |
+| A12 | Interface graphique PySide6 (tests hors écran) | `QT_QPA_PLATFORM=offscreen python -m pytest tests/interface/gui -q` |
+| A13 | Couche IA locale (client simulé ; une proposition hors bornes est refusée) | `python -m pytest tests/ia -q` |
+| A14 | Scripts de compilation Windows et workflow GitHub Actions écrits (non exécutables ici) | `python scripts/verifier_depot.py --ci` (syntaxe YAML, fichiers présents) |
+
+### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
+
+| # | Étape | Prérequis | Commande de preuve (sur le PC) |
+|---|---|---|---|
+| B1 | Lecture NVIDIA réelle (NVML + NVAPI) | Tests 1–9 | `gpu-tuner diagnostic --json` : carte, pilote, plages, courbe, capteurs corrects |
+| B2 | Écriture NVIDIA et choix de la voie (§9.4) | Tests 19–23 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
+| B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 10–16 | `python -m pytest tests/outils -m pc` |
+| B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 6, 21 | `gpu-tuner diagnostic --systeme` |
+| B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 10–12 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
+| B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
+| B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 17–18 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
+| B8 | AMD ADLX réel (reste « expérimental » sans testeur) | Tests AMD (annexe de TESTS_PC.md) | `gpu-tuner diagnostic --json` sur une Radeon |
+| B9 | Version publique v0.1.0 | B1–B7 | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |

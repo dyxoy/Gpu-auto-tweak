@@ -67,6 +67,7 @@ C'est une décision à valider avec toi (question n° 1), car tu avais demandé 
 | 7 | PresentMon sans export du benchmark | ✅ | `README-ConsoleApplication.md` : `--process_name`, `--output_file`, `--timed`, `--terminate_after_timed`, `--stop_existing_session`, `--no_console_stats`, `--v2_metrics`. Licence MIT. |
 | 8 | Identifiants winget | voir §4 | |
 | 9 | ADLX depuis Python | ✅ | Paquet officiel `amd-adlx` sur PyPI, sans compilation. |
+| 10 | Liaison Python NVML | ✅ | `nvidia-ml-py` 13.620.70 lu : `nvmlDeviceGet/SetGpcClkVfOffset`, `…MemClk…`, `…MinMaxVfOffset`, `nvmlDeviceSetGpuLockedClocks`, `nvmlDeviceResetGpuLockedClocks`, limites de puissance. **Défaut trouvé** : `nvmlDeviceGetClockOffsets` / `SetClockOffsets` (API R555+) ne passent pas la structure par référence et ignorent le code de retour → gpu-tuner les appellera directement par ctypes. |
 
 ## 4. Identifiants winget et sources officielles
 
