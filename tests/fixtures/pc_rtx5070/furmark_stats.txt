@@ -1,0 +1,18 @@
+[ Demo Quick Stats ]
+- demo                 : FurMark (VK) (built-in: YES)
+- renderer             : NVIDIA GeForce RTX 5070
+- 3D API               : Vulkan 1.4.357
+- resolution           : 1280x720
+- frames               : 25544
+- duration             : 60000 ms
+- FPS (min/avg/max)    : 416 / 426 / 435
+- GPU 0: NVIDIA GeForce RTX 5070 [10DE-2F04]
+  .max temperature: 73░C
+  .max usage: 99%
+  .max core clock: 2662 MHz
+  .min core clock: 2438 MHz
+- GPU 1: AMD Radeon(TM) Graphics [1002-164E]
+  .max usage: 0%
+  .max core clock: 600 MHz
+  .min core clock: 600 MHz
+- GPU 2: Parsec Virtual Display Adapter [1CEE5-110D5559]

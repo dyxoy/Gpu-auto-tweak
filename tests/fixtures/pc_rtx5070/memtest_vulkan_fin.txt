@@ -1,0 +1,15 @@
+    199 iteration. Passed  5.0090 seconds  written: 1148.0GB 561.2GB/sec        checked: 1722.0GB 581.1GB/sec
+   1182 iteration. Passed 30.0294 seconds  written: 6881.0GB 560.8GB/sec        checked:10321.5GB 581.2GB/sec
+   2173 iteration. Passed 30.0238 seconds  written: 6937.0GB 565.6GB/sec        checked:10405.5GB 585.9GB/sec
+   3166 iteration. Passed 30.0224 seconds  written: 6951.0GB 566.9GB/sec        checked:10426.5GB 587.0GB/sec
+   4159 iteration. Passed 30.0179 seconds  written: 6951.0GB 567.1GB/sec        checked:10426.5GB 587.1GB/sec
+   5150 iteration. Passed 30.0091 seconds  written: 6937.0GB 566.0GB/sec        checked:10405.5GB 586.2GB/sec
+   6141 iteration. Passed 30.0200 seconds  written: 6937.0GB 565.7GB/sec        checked:10405.5GB 585.9GB/sec
+   7132 iteration. Passed 30.0079 seconds  written: 6937.0GB 566.1GB/sec        checked:10405.5GB 586.1GB/sec
+   8124 iteration. Passed 30.0095 seconds  written: 6944.0GB 566.6GB/sec        checked:10416.0GB 586.7GB/sec
+   9115 iteration. Passed 30.0205 seconds  written: 6937.0GB 566.0GB/sec        checked:10405.5GB 585.7GB/sec
+Standard 5-minute test PASSed! Just press Ctrl+C unless you plan long test run.
+Extended endless test started; testing more than 2 hours is usually unneeded
+use Ctrl+C to stop it when you decide it's enough
+  11097 iteration. Passed 30.0296 seconds  written: 6944.0GB 566.2GB/sec        checked:10416.0GB 586.3GB/sec
+  12089 iteration. Passed 30.0290 seconds  written: 6944.0GB 566.4GB/sec        checked:10416.0GB 586.2GB/sec

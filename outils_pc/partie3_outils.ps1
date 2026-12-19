@@ -89,8 +89,16 @@ Add-Content -Path $fichier -Value "`r`nLogiciels de reglage ouverts au depart : 
 
 $furmark = Choisir "FurMark" @(Get-ChildItem "C:\Program Files*" -Recurse -Filter "FurMark*.exe" -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty FullName) "FurMark.exe"
-$presentmon = Choisir "PresentMon" @(Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet" -Recurse -Filter "PresentMon*.exe" -ErrorAction SilentlyContinue |
-    Select-Object -ExpandProperty FullName) ""
+# PresentMon : le 19/12/2026, la recherche dans le seul dossier WinGet ne l'a pas trouve. On cherche aussi
+# les commandes connues de Windows (PATH, raccourcis de winget) et les dossiers Program Files d'Intel.
+$candidatsPresentmon = @()
+$candidatsPresentmon += @(Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet" -Recurse -Filter "PresentMon*.exe" -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty FullName)
+$candidatsPresentmon += @(Get-Command "PresentMon*" -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty Source)
+$candidatsPresentmon += @(Get-ChildItem "C:\Program Files*\Intel" -Recurse -Filter "PresentMon*.exe" -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty FullName)
+$presentmon = Choisir "PresentMon" @($candidatsPresentmon | Where-Object { $_ } | Sort-Object -Unique) ""
 
 # ---------- Test 8 : FurMark 2 et PresentMon ----------
 Noter "Test 8a : aide de FurMark (--help)" {
@@ -113,11 +121,25 @@ Noter "Test 8b : FurMark 60 s (1280x720) avec PresentMon 30 s" {
             "--timed", "30", "--terminate_after_timed", "--stop_existing_session")
         Start-Sleep -Seconds 2
     } else {
-        "PresentMon introuvable : FurMark tourne seul."
+        "PresentMon introuvable : FurMark tourne seul. Dis-le a Claude avec la sortie de : winget list PresentMon"
     }
     Write-Host "FurMark tourne 60 secondes et doit se fermer seul..." -ForegroundColor Yellow
-    & $furmark --demo furmark-vk --width 1280 --height 720 --max-time 60 --log-gpu-data
+    # Journal des capteurs ecrit directement dans le dossier des resultats (option vue dans --help le 19/12/2026 ;
+    # sans elle, FurMark ecrit dans son dossier de Program Files, interdit sans droits administrateur).
+    $csvGpu = Join-Path $dossierResultats "13_furmark_gpu.csv"
+    & $furmark --demo furmark-vk --width 1280 --height 720 --max-time 60 --log-gpu-data --log-gpu-data-filename $csvGpu
     "Code de sortie de FurMark : $LASTEXITCODE"
+    if (Test-Path $csvGpu) {
+        $lignesGpu = @(Get-Content $csvGpu)
+        "13_furmark_gpu.csv : $($lignesGpu.Count) lignes. En-tete et lignes de la carte NVIDIA/AMD dediee (debut et fin) :"
+        $lignesGpu[0]
+        $carte = @($lignesGpu | Where-Object { $_ -match "GeForce|Radeon RX" })
+        $carte | Select-Object -First 3
+        "..."
+        $carte | Select-Object -Last 3
+    } else {
+        "13_furmark_gpu.csv absent : l'option --log-gpu-data-filename n'a pas ete prise en compte."
+    }
     if ($pm) {
         $pm | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
         if (-not $pm.HasExited) { "PresentMon ne s'est pas arrete seul apres 30 s : arrete par le script."; Stop-Process -Id $pm.Id }
@@ -153,13 +175,17 @@ Noter "Test 9 : Cinebench 2026 en ligne de commande (test GPU, 3 fois)" {
         for ($essai = 1; $essai -le 3; $essai++) {
             Write-Host "Cinebench, essai $essai sur 3..." -ForegroundColor Yellow
             Add-Content -Path $sortie -Value "----- essai $essai -----" -Encoding UTF8
-            .\Cinebench.exe g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1 | Tee-Object -FilePath $sortie -Append | Out-Null
+            # Le 19/12/2026, Tee-Object -Append (UTF-16 sous PowerShell 5.1) dans un fichier UTF-8 a donne
+            # "C B   7 7 8 0 3 . 4 0" : on garde la sortie en memoire, on retire les caracteres nuls, puis on
+            # l'ajoute en UTF-8.
+            $texte = (.\Cinebench.exe g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1 2>&1 | Out-String) -replace "`0", ""
+            Add-Content -Path $sortie -Value $texte -Encoding UTF8
         }
     } finally {
         Pop-Location
     }
     "Lignes de score (attendu : CB 12345.67 (0.00), une par essai) :"
-    $scores = @(Select-String -Path $sortie -Pattern "^\s*CB\s")
+    $scores = @(Select-String -Path $sortie -Pattern "^\s*CB\s+\d")
     if ($scores.Count) { $scores | ForEach-Object { $_.Line.Trim() } } else { "(aucune) Fin de la sortie :"; Get-Content $sortie -Tail 15 }
 }
 
@@ -172,8 +198,13 @@ Noter "Test 10 : Blender Benchmark en ligne de commande" {
     try {
         .\benchmark-launcher-cli.exe --help > (Join-Path $dossierResultats "15_blender_help.txt")
         "--- blender list ---"
-        $liste = (.\benchmark-launcher-cli.exe blender list | Out-String)
+        $liste = (.\benchmark-launcher-cli.exe blender list 2>&1 | Out-String)
         $liste
+        # Vu le 19/12/2026 avec la 3.1.0 : "ERROR: The current launcher version is no longer supported."
+        if ($liste -match "no longer supported") {
+            "Lanceur Blender perime : relance la partie 2, qui telecharge la version indiquee ci-dessus."
+            return
+        }
         $versions = @([regex]::Matches($liste, "\b\d+\.\d+\.\d+\b") | ForEach-Object { $_.Value } | Sort-Object -Unique { [version]$_ })
         $proposee = if ($versions.Count) { $versions[-1] } else { "" }
         # La plus recente de la liste, sans rien demander ; on ne demande que si aucune n'est reconnue.

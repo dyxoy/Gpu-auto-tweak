@@ -1,0 +1,4 @@
+ERROR: The current launcher version is no longer supported.
+ERROR: Download the latest launcher at:
+https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip
+ERROR: current launcher not supported

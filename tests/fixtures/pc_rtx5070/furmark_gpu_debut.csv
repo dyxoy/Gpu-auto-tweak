@@ -1,0 +1,4 @@
+gpu_name, frame, time, dt, fps, gpu_temp, gpu_hotspot, vram_temp, gpu_usage, vram_usage, gpu_core_clock, vram_clock, gpu_power
+NVIDIA GeForce RTX 5070, 0, 0.000, 0.000000, 0, 37, -1, 46, 3, 1, 188, 28003, 25
+AMD Radeon(TM) Graphics, 0, 0.000, 0.000000, 0, 39, -1, -1, 0, -1, 600, 3000, 45
+Parsec Virtual Display Adapter, 0, 0.000, 0.000000, 0, -1, -1, -1, -1, -1, -1, -1, -1
