@@ -181,6 +181,30 @@ def test_facultatif_decoche_et_sans_accord(tmp_path):
     assert all(x.etat == Etat.IGNORE for x in r2.lignes) and len(ex.installes) == 1
 
 
+def test_outil_decoche_par_defaut(tmp_path):
+    g, ex = gestionnaire(tmp_path, [outil(), outil(id="opt", facultatif=True, coche_par_defaut=False)])
+    assert {e["id"]: e["coche"] for e in g.ecran()} == {"outil": True, "opt": False}
+    assert g.choix_par_defaut() == {"outil"}
+    r = g.installer(g.choix_par_defaut(), accord=True)  # « Tout accepter et installer » sans rien changer
+    assert r.par_id("opt").etat == Etat.IGNORE and r.par_id("outil").etat == Etat.INSTALLE
+    assert g.installer({"outil", "opt"}, accord=True).par_id("opt").etat == Etat.INSTALLE  # case cochée à la main
+
+
+def test_outil_necessaire_jamais_decoche():
+    with pytest.raises(ManifesteInvalide, match="décoché"):
+        verifier(outil(facultatif=False, coche_par_defaut=False))
+
+
+def test_installation_par_defaut_sans_etape_a_la_main():
+    """Choix de l'utilisateur : par défaut, rien qui demande d'accepter une licence dans l'outil lui-même."""
+    outils = {o.id: o for o in charger()}
+    defaut = outils["cinebench2026"]
+    assert defaut.facultatif and not defaut.coche_par_defaut
+    assert outils["blender_benchmark"].coche_par_defaut and not outils["blender_benchmark"].facultatif
+    a_la_main = [o.id for o in outils.values() if o.coche_par_defaut and "premier lancement" in o.licence]
+    assert a_la_main == []
+
+
 def test_desinstallation_seulement_nos_outils(tmp_path):
     g, ex = gestionnaire(tmp_path, [outil(), outil(id="autre")], det=FauxDetecteur({"autre": "1.0"}))
     g.installer({"outil", "autre"}, accord=True)

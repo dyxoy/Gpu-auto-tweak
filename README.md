@@ -2,7 +2,7 @@
 
 **Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
 
-gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Cinebench, Blender Benchmark, memtest_vulkan, PresentMon, des benchmarks de jeu gratuits), lit leurs résultats, décide si c'est stable, ajuste et recommence.
+gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, PresentMon, des benchmarks de jeu gratuits, et Cinebench si vous le cochez), lit leurs résultats, décide si c'est stable, ajuste et recommence.
 
 > **Statut : partie A terminée (développement sur cartes graphiques simulées).** Le logiciel complet fonctionne en simulation : 3 modes pour NVIDIA et AMD, sécurité, reprise après plantage, interface, rapport, installateur (testé avec de faux téléchargements). **Il ne pilote pas encore de vraie carte** : c'est la partie B, après les tests de [TESTS_PC.md](TESTS_PC.md). Voir [SPEC.md](SPEC.md).
 >

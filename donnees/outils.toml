@@ -54,11 +54,14 @@ options_silencieuses = []
 [[outil]]
 id = "cinebench2026"
 nom = "Cinebench 2026"
-role = "Score GPU (moteur de rendu Redshift)"
+role = "Deuxième score de rendu 3D sur la carte (test GPU seulement, moteur Redshift), en plus de Blender"
 editeur = "Maxon"
 licence = "EULA Maxon, gratuit (licence acceptée par l'utilisateur au premier lancement)"
 url_licence = "https://www.maxon.net/legal/eula/"
-facultatif = false
+# Facultatif et décoché par défaut (choix de l'utilisateur, 19/12/2026) : il fait presque doublon avec Blender
+# et sa licence s'accepte à la main au premier lancement. Sans lui, l'installation ne demande qu'un clic.
+facultatif = true
+coche_par_defaut = false
 requis_pour = ["score"]
 version = "2026"
 source = "url:https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip"
