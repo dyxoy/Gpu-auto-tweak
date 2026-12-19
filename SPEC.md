@@ -311,6 +311,8 @@ Tests 1 à 5 en lecture seule, lancés par l'utilisateur avec l'installateur `v0
 | Autres cartes | GPU AMD intégré (ignoré, §3) et écran virtuel de **Parsec** (accès à distance) | La vérification d'avant recherche (§9) devra signaler Parsec comme un bureau à distance (B4) |
 | Test 6, adaptateur du logiciel (`v0.1.0-demo3`) | Prise en charge, fonctions R555+ pour GPU et VRAM, réglage d'origine lu (0 / 0 / 250 W / pas de plafond), capteurs corrects, sous-système `10b0:f327`, BIOS `98.05.36.00.4f` | **B1 confirmé sur le PC** (lecture). Disposition du sous-système confirmée (fabricant dans les 16 bits bas) |
 | Bornes affichées par le test 6 | ±1000 MHz et +6000 repris tels quels, mêmes plages dans les 3 modes | **Nos propres bornes** ajoutées (§12.2) et règles de chaque mode reportées dans les plages |
+| Test 6, `v0.1.0-demo4` | Tension `oui`, `tension_mv` 960 (NVAPI seul : 960 mV) ; bornes par mode exactement celles du §12.2 (OC : GPU 0–500, VRAM 0–3000, pas de plafond ; OC+UV : plafond 300–3590 ; UV : VRAM figée), puissance 250 W partout | **Tension dans l'adaptateur confirmée sur le PC** ; nos bornes appliquées sur la vraie carte |
+| Raisons de bridage au bureau | NVML `0x400`, que `nvidia-smi` affiche « Reliability : Active » (seule raison active) | Bit non documenté dans notre liaison : **pas compté comme bridage** de puissance ou de chaleur (l'adaptateur ne lit que `0x4`, `0x8`, `0x20`) ; c'est la limite normale de tension/fiabilité du boost |
 | Journal d'événements | 3 erreurs `nvlddmkm` 153 en 30 jours (7, 11, 15 décembre) | Instabilité possible **avant tout réglage** : à éclaircir avec l'utilisateur avant B6 ; la référence (§9.1) doit être stable, sinon la recherche s'arrête |
 
 ## 10. Critères stable / instable / non concluant
@@ -533,7 +535,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
-| B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **✅ lecture NVML confirmée sur la RTX 5070 (test 6, §9.5)** ; tension NVAPI dans l'adaptateur : à tester sur le PC | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
+| B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **✅ confirmée sur la RTX 5070 (test 6, §9.5) : NVML, et tension NVAPI dans l'adaptateur (`v0.1.0-demo4`)** | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
 | B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
 | B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
 | B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |
