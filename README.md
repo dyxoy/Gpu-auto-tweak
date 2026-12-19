@@ -14,6 +14,41 @@ gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVI
 > python -m gpu_tuner.interface.gui
 > ```
 
+## Tuto : aider le projet en testant votre PC (5 minutes, lecture seule)
+
+Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Pas besoin des droits administrateur. Ils servent à préparer la partie B (le pilotage d'une vraie carte). Le lanceur n'a pas encore été essayé sur un vrai PC : à tester sur le PC.
+
+**1. Installer Python (une seule fois)**
+1. Allez sur **python.org** → **Downloads** → **Windows**, et téléchargez l'installateur **Python 3.12** (« Windows installer (64-bit) »). Prenez bien la version du site : celle du Microsoft Store n'a pas la commande `py` dont le script a besoin.
+2. Lancez l'installateur. En bas de la première fenêtre, cochez **« Add python.exe to PATH »**, puis cliquez sur **Install Now**.
+3. À la fin, cliquez sur **Close**.
+
+Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est sauté.
+
+**2. Télécharger le projet**
+1. En haut de cette page GitHub, cliquez sur le bouton vert **Code**, puis **Download ZIP**.
+2. Dans vos Téléchargements, faites un clic droit sur `Gpu-auto-tweak-main.zip` → **Extraire tout…**, tapez `C:\gpu-tuner` comme destination, puis **Extraire**.
+3. Si vous l'aviez déjà téléchargé avant, retéléchargez-le : les scripts changent souvent.
+
+**3. Lancer les tests**
+1. Ouvrez le dossier `C:\gpu-tuner\Gpu-auto-tweak-main`.
+2. Double-cliquez sur **`LANCER_TESTS.bat`**. Si les extensions sont masquées, le fichier s'appelle juste `LANCER_TESTS`, avec une icône d'engrenage.
+3. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. C'est l'avertissement normal pour un fichier venu d'Internet.
+4. Une fenêtre noire s'ouvre et affiche les tests. Attendez environ une minute.
+
+**4. Envoyer le résultat**
+1. À la fin, le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt`.
+2. Faites **Ctrl+A** (tout sélectionner), puis **Ctrl+C** (copier).
+3. Collez le texte dans la conversation, ou dans un [nouveau ticket GitHub](../../issues/new). Le fichier ne contient ni numéro de série ni nom d'ordinateur.
+4. Appuyez sur une touche dans la fenêtre noire pour la fermer.
+
+**En cas de problème**
+- *« Le fichier outils_pc\partie1_lecture.ps1 est introuvable »* : le ZIP n'a pas été extrait. Refaites l'étape 2 (clic droit → Extraire tout), puis lancez le fichier depuis le dossier extrait.
+- *« Python n'est pas installé »* alors que vous venez de l'installer : fermez la fenêtre noire et relancez `LANCER_TESTS.bat`. Si le message revient, réinstallez Python depuis python.org.
+- *Une erreur rouge s'affiche* : copiez-la aussi et envoyez-la. C'est une information utile.
+
+Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md).
+
 ## Trois modes
 
 1. **Overclocking seul** : performances maximales, sans toucher à la tension.
