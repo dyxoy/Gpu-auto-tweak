@@ -1,18 +1,27 @@
 # PyInstaller (mode dossier : la bibliothèque PySide6/LGPL reste remplaçable). À TESTER SUR LE PC.
+# Compilé par .github/workflows/compilation.yml (vérifie que le .exe démarre) et publication.yml.
 # -*- mode: python -*-
+import os
 
-a = Analysis(["lanceur_gui.py"], pathex=[".."], datas=[("../donnees", "donnees")], hiddenimports=[])
-pyz = PYZ(a.pure)
-gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=False)
+# Chemins absolus : un chemin relatif de `pathex` se lit depuis le dossier où PyInstaller est lancé, pas
+# depuis ce fichier (le .exe ne trouvait pas le paquet gpu_tuner).
+RACINE = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 - SPECPATH fourni par PyInstaller
+DONNEES = [(os.path.join(RACINE, "donnees"), "donnees")]
+
+a = Analysis([os.path.join(SPECPATH, "lanceur_gui.py")], pathex=[RACINE], datas=DONNEES, hiddenimports=[])  # noqa: F821
+pyz = PYZ(a.pure)  # noqa: F821
+gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=False)  # noqa: F821
 
 # pynvml : importé à la demande par `tests-pc` (gpu_tuner/materiel/lecture_pc.py), Python inclus dans le .exe.
-b = Analysis(["lanceur_cli.py"], pathex=[".."], datas=[("../donnees", "donnees")], hiddenimports=["pynvml"])
-pyz_b = PYZ(b.pure)
-cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)
+b = Analysis([os.path.join(SPECPATH, "lanceur_cli.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821
+             hiddenimports=["pynvml"])
+pyz_b = PYZ(b.pure)  # noqa: F821
+cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)  # noqa: F821
 
-c = Analysis(["lanceur_surveillant.py"], pathex=[".."])
-pyz_c = PYZ(c.pure)
-surveillant = EXE(pyz_c, c.scripts, [], exclude_binaries=True, name="gpu-tuner-surveillant", console=False)
+c = Analysis([os.path.join(SPECPATH, "lanceur_surveillant.py")], pathex=[RACINE])  # noqa: F821
+pyz_c = PYZ(c.pure)  # noqa: F821
+surveillant = EXE(pyz_c, c.scripts, [], exclude_binaries=True, name="gpu-tuner-surveillant",  # noqa: F821
+                  console=False)
 
-COLLECT(gui, a.binaries, a.datas, cli, b.binaries, b.datas, surveillant, c.binaries, c.datas,
+COLLECT(gui, a.binaries, a.datas, cli, b.binaries, b.datas, surveillant, c.binaries, c.datas,  # noqa: F821
         name="gpu-tuner")

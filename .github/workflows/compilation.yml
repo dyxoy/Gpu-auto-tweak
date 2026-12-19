@@ -30,6 +30,8 @@ jobs:
           $cli = "dist\gpu-tuner\gpu-tuner-cli.exe"
           & $cli --version; if ($LASTEXITCODE -ne 0) { exit 1 }
           & $cli --dossier "$env:RUNNER_TEMP\demo" diagnostic --simulation nvidia; if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $cli --dossier "$env:RUNNER_TEMP\demo2" rechercher --simulation nvidia --mode oc-uv --duree rapide
+          if ($LASTEXITCODE -ne 0) { Write-Error "recherche simulée (surveillant compris) en échec"; exit 1 }
           & $cli tests-pc --help; if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path "dist\gpu-tuner\gpu-tuner.exe")) { Write-Error "interface absente"; exit 1 }
           if (-not (Test-Path "dist\gpu-tuner\gpu-tuner-surveillant.exe")) { Write-Error "surveillant absent"; exit 1 }
