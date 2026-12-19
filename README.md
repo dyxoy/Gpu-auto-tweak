@@ -55,7 +55,7 @@ Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est saut
 - *« Python n'est pas installé »* alors que vous venez de l'installer : fermez la fenêtre noire et relancez `LANCER_TESTS.bat`. Si le message revient, réinstallez Python depuis python.org.
 - *Une erreur rouge s'affiche* : copiez-la aussi et envoyez-la. C'est une information utile.
 
-Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md).
+Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md). Les parties 2 et 3 (installer les outils de test, puis les lancer aux réglages d'origine, sans rien modifier) se lancent aussi en un clic : `LANCER_PARTIE2.bat` puis `LANCER_PARTIE3.bat`, ou les raccourcis « Tests partie 2 » et « Tests partie 3 » du menu Démarrer. Elles demandent l'autorisation administrateur ; la partie 3 fait travailler la carte environ 30 minutes.
 
 ## Trois modes
 

@@ -5,7 +5,7 @@ name: compilation
 
 on:
   pull_request:
-    paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "pyproject.toml", ".github/workflows/compilation.yml",
+    paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "outils_pc/*.ps1", "pyproject.toml", ".github/workflows/compilation.yml",
             ".github/workflows/publication.yml"]
   workflow_dispatch:
 

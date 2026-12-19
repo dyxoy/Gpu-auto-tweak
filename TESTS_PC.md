@@ -90,10 +90,12 @@ Résultat obtenu : ____________________
 
 Pour chaque fichier téléchargé, on relève son **empreinte SHA-256** et sa **signature**. Ce sont ces valeurs qui iront dans `donnees/outils.toml`.
 
+> **Raccourci pour la partie 2 (tests 6 et 7)** : double-clique sur **`LANCER_PARTIE2.bat`** (dossier du ZIP), ou, si tu as installé gpu-tuner, sur le raccourci **« Tests partie 2 - installer les outils de test »** du menu Démarrer. Windows demande l'autorisation administrateur : réponds Oui. Le script fait les commandes ci-dessous (avec, en plus des empreintes et signatures de FurMark et PresentMon) et s'arrête aux trois étapes qui restent à la main : télécharger memtest_vulkan sur sa page GitHub (elle s'ouvre toute seule), puis accepter la licence de Cinebench (il s'ouvre tout seul ; ferme-le ensuite). Lancer le script vaut acceptation des conditions de FurMark et de PresentMon (options `--accept-…` de winget). Un seul fichier à renvoyer : `C:\gpu-tuner-tests\resultats_partie2.txt`. Pas encore essayé sur un vrai PC : à tester sur le PC.
+
 ### 6. FurMark 2, PresentMon, memtest_vulkan
 ```powershell
-winget install -e --id Geeks3D.FurMark.2
-winget install -e --id Intel.PresentMon.Console
+winget install -e --id Geeks3D.FurMark.2 --accept-source-agreements --accept-package-agreements
+winget install -e --id Intel.PresentMon.Console --accept-source-agreements --accept-package-agreements
 Get-ChildItem "C:\Program Files*" -Recurse -Filter "FurMark*.exe" -ErrorAction SilentlyContinue | Select-Object FullName
 Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet" -Recurse -Filter "PresentMon*.exe" -ErrorAction SilentlyContinue | Select-Object FullName
 ```
@@ -122,6 +124,8 @@ Résultat obtenu (et si l'un des liens ne marche plus, note-le) : ______________
 ## Partie 3 — Les outils aux réglages d'origine (charge, mais aucun réglage modifié)
 
 Ferme tes autres programmes pendant ces tests.
+
+> **Raccourci pour la partie 3 (tests 8 à 11)** : après la partie 2, double-clique sur **`LANCER_PARTIE3.bat`**, ou sur le raccourci **« Tests partie 3 - outils aux réglages d'origine (30 min) »** du menu Démarrer. Réponds Oui à la demande administrateur, puis n'utilise pas le PC pendant environ 30 minutes. Le script vérifie d'abord qu'aucun logiciel de réglage (Afterburner…) n'est ouvert, puis enchaîne les commandes ci-dessous : FurMark 60 s avec PresentMon, Cinebench 3 fois, Blender (il te propose la version la plus récente : appuie sur Entrée ; il prend OPTIX s'il le voit, sinon CUDA), memtest_vulkan 400 s. S'il trouve plusieurs fichiers FurMark ou PresentMon, il te demande lequel utiliser. Résultat : `C:\gpu-tuner-tests\resultats_partie3.txt` (avec les fichiers bruts `13_*`, `14_*`, `15_*` à côté : envoie-les aussi). Les tests 12 et 13 (jeux) restent à la main. Pas encore essayé sur un vrai PC : à tester sur le PC.
 
 ### 8. FurMark 2 : options, durée, journal, et PresentMon
 Remplace `CHEMIN_FURMARK` par le chemin trouvé au test 6.
