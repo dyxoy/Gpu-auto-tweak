@@ -1,0 +1,126 @@
+"""Tests du PC intégrés au logiciel (`gpu-tuner-cli tests-pc`) : LECTURE SEULE.
+
+Ici, PowerShell, la bibliothèque NVIDIA et NVAPI sont remplacés par des imitations : rien de réel n'est lancé.
+Le vrai fonctionnement sous Windows reste à tester sur le PC.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import types
+
+from gpu_tuner.interface import cli
+from gpu_tuner.materiel import lecture_pc
+
+
+class FauxNvml(types.SimpleNamespace):
+    """Imite pynvml : chaque fonction appelée est notée ; aucune fonction d'écriture n'existe."""
+
+    def __init__(self):
+        super().__init__(NVML_CLOCK_GRAPHICS=0, NVML_CLOCK_MEM=2, NVML_TEMPERATURE_GPU=0, NVML_PSTATE_0=0,
+                         nvmlClockOffset_v1=1)
+        self.appels: list[str] = []
+
+    def __getattr__(self, nom):
+        if nom.startswith("__"):
+            raise AttributeError(nom)
+        if not nom.startswith("nvml") or nom.startswith(("nvmlDeviceSet", "nvmlDeviceReset")):
+            raise AttributeError(nom)  # pas de c_nvmlClockOffset_t : la nouvelle API est notée en erreur
+
+        def f(*args):
+            self.appels.append(nom)
+            return {"nvmlDeviceGetCount": 1, "nvmlDeviceGetName": "NVIDIA GeForce RTX 5070",
+                    "nvmlSystemGetDriverVersion": "999.99", "nvmlDeviceGetPowerUsage": 25_000,
+                    "nvmlDeviceGetPowerManagementLimitConstraints": [150_000, 250_000]}.get(nom, 0)
+        return f
+
+
+def test_lecture_nvml_seulement_des_lectures():
+    n = FauxNvml()
+    sortie = lecture_pc.lire_nvml(n)
+    assert sortie["pilote"] == "999.99"
+    carte = sortie["cartes"][0]
+    assert carte["nom"] == "NVIDIA GeForce RTX 5070" and carte["puissance_w"] == 25.0
+    assert carte["bornes_puissance_w"] == [150.0, 250.0]
+    assert str(carte["decalage_gpu_api_r555"]).startswith("ERREUR")  # une lecture ratée n'arrête pas les autres
+    lectures = {a for a in n.appels if a not in ("nvmlInit", "nvmlShutdown")}
+    assert lectures and all(re.match(r"nvml(Device|System)Get", a) for a in lectures), lectures
+    assert n.appels[0] == "nvmlInit" and n.appels[-1] == "nvmlShutdown"
+
+
+def test_lecture_seule_note_les_erreurs():
+    def absente():
+        raise OSError("nvapi64.dll introuvable")
+    r = lecture_pc.lecture_seule(nvml=lambda: {"pilote": "1"}, nvapi=absente)
+    assert r["nvml"] == {"pilote": "1"}
+    assert r["tension_nvapi_mV"].startswith("ERREUR: OSError")
+
+
+def test_commandes_powershell_en_lecture():
+    for script in (lecture_pc.TEST1_POWERSHELL, lecture_pc.TEST4_POWERSHELL):
+        sans_textes = re.sub(r"'[^']*'", "''", script)  # 'Microsoft-Windows-WHEA-Logger' n'est pas une commande
+        verbes = set(re.findall(r"\b([A-Z][a-z]+)-[A-Z]", sans_textes))
+        assert verbes <= {"Get", "Select", "Format", "Out"}, verbes
+
+
+def test_rapport_complet_et_seulement_des_lectures(tmp_path):
+    lancees: list[list[str]] = []
+
+    def executer(commande):
+        lancees.append(commande)
+        return {"nvidia-smi": "Clocks ...", "winget": "v1.9"}.get(commande[0], "RTX 5070  999.99")
+
+    fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: True,
+                                  lecture=lambda: {"nvml": {"pilote": "999.99"}}, afficher=lambda t: None)
+    texte = fichier.read_text(encoding="utf-8")
+    for i in range(1, 6):
+        assert f"===== Test {i} :" in texte
+    assert "Clocks ..." in texte and "v1.9" in texte and "999.99" in texte
+    assert json.loads((tmp_path / "05_lecture.json").read_text(encoding="utf-8")) == {"nvml": {"pilote": "999.99"}}
+    autorisees = [lecture_pc.powershell(lecture_pc.TEST1_POWERSHELL),
+                  ["nvidia-smi", "-q", "-d", "CLOCK,POWER,TEMPERATURE,PERFORMANCE"], ["winget", "--version"],
+                  lecture_pc.powershell(lecture_pc.TEST4_POWERSHELL)]
+    assert lancees == autorisees
+
+
+def test_outils_absents_et_erreur_ne_bloquent_pas(tmp_path):
+    def executer(commande):
+        raise RuntimeError("PowerShell en panne")
+
+    fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: None,
+                                  lecture=lambda: {"python": "3.12"}, afficher=lambda t: None)
+    texte = fichier.read_text(encoding="utf-8")
+    assert "nvidia-smi introuvable" in texte and "winget introuvable" in texte
+    assert texte.count("ERREUR : RuntimeError") == 2 and "===== Test 5" in texte
+
+
+def test_commande_cli_tests_pc(tmp_path, monkeypatch, capsys):
+    appel = {}
+
+    def faux_tests(dossier, **kw):
+        appel["dossier"] = dossier
+        f = dossier / "resultats_partie1.txt"
+        dossier.mkdir(parents=True, exist_ok=True)
+        f.write_text("ok", encoding="utf-8")
+        return f
+
+    monkeypatch.setattr(lecture_pc, "tests_pc", faux_tests)
+    sortie = tmp_path / "res"
+    code = cli.main(["--dossier", str(tmp_path / "d"), "tests-pc", "--sortie", str(sortie), "--sans-bloc-notes"])
+    texte = capsys.readouterr().out
+    assert code == 0 and appel["dossier"] == sortie
+    assert "LECTURE SEULE" in texte and "resultats_partie1.txt" in texte
+    assert "mode simulé" not in texte  # ce sont de vraies lectures : pas de bandeau de simulation
+
+
+def test_installateur_propose_tester_mon_pc():
+    from pathlib import Path
+    racine = Path(__file__).resolve().parent.parent
+    iss = (racine / "installateur" / "gpu-tuner.iss").read_bytes()
+    assert iss.startswith(b"\xef\xbb\xbf"), "Inno Setup lit les accents correctement avec un BOM UTF-8"
+    texte = iss.decode("utf-8-sig")
+    assert re.search(r'(?m)^Name: "\{group\}\\Tester mon PC[^"]*"; Filename: "\{app\}\\gpu-tuner-cli\.exe"; '
+                     r'Parameters: "tests-pc"', texte)
+    spec = (racine / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
+    assert '"pynvml"' in spec

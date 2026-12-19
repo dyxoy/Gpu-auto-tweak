@@ -16,7 +16,15 @@ gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVI
 
 ## Tuto : aider le projet en testant votre PC (5 minutes, lecture seule)
 
-Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Pas besoin des droits administrateur. Ils servent à préparer la partie B (le pilotage d'une vraie carte). Le lanceur n'a pas encore été essayé sur un vrai PC : à tester sur le PC.
+Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à préparer la partie B (le pilotage d'une vraie carte). Rien n'a encore été essayé sur un vrai PC : à tester sur le PC.
+
+**Méthode la plus simple : l'installateur (Python inclus, rien d'autre à installer)**
+1. Page **Releases** du projet (colonne de droite sur GitHub) → dernière version de démonstration → téléchargez `gpu-tuner-setup-….exe`.
+2. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** (programme non signé). Suivez l'installation.
+3. À la dernière page, laissez cochée **« Tester mon PC maintenant »**, puis **Terminer**. Plus tard, le test se relance par le menu Démarrer → gpu-tuner → **Tester mon PC (lecture seule)**.
+4. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans la conversation ou dans un [nouveau ticket GitHub](../../issues/new).
+
+**Autre méthode, sans installateur** (Python à installer soi-même), si aucune version n'est encore publiée :
 
 **1. Installer Python (une seule fois)**
 1. Allez sur **python.org** → **Downloads** → **Windows**, et téléchargez l'installateur **Python 3.12** (« Windows installer (64-bit) »). Prenez bien la version du site : celle du Microsoft Store n'a pas la commande `py` dont le script a besoin.

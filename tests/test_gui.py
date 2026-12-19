@@ -39,7 +39,7 @@ def test_recherche_affiche_origine_demande_applique_et_journal(app, tmp_path):
     f.scenario.setCurrentText("nvidia")
     f.demarrer()
     attendre_fin(app, f)
-    assert f.resultat.statut == "valide"
+    assert f.resultat.statut == "valide", f"motif : {f.resultat.motif}"  # échec ponctuel vu sous Windows (CI)
     entetes = [f.tableau.horizontalHeaderItem(i).text() for i in range(4)]
     assert entetes[1:] == ["Origine", "Demandé", "Réellement appliqué (relu)"]
     assert f.tableau.rowCount() == 4 and f.journal.count() > 0

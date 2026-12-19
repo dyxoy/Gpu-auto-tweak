@@ -74,11 +74,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --prerelease --target "${{ github.sha }}"
-          --title "gpu-tuner $env:VERSION — DÉMONSTRATION (cartes simulées)"
-          --notes "PRÉ-VERSION DE DÉMONSTRATION. Elle ne règle PAS votre carte graphique : tout se passe sur des
-          cartes graphiques simulées (bandeau « mode démonstration »). Les vrais réglages et les vrais
-          benchmarks arrivent après les tests sur PC (partie B). Version non signée : Windows SmartScreen peut
-          avertir ; vérifiez l'empreinte avec Get-FileHash et SHA256SUMS.txt."
+          --title "gpu-tuner $env:VERSION — DÉMONSTRATION + tests du PC"
+          --notes "PRÉ-VERSION DE DÉMONSTRATION, tout compris (Python inclus, rien d'autre à installer).
+          1) Raccourci « Tester mon PC (lecture seule) » : lit votre carte NVIDIA (tests 1 à 5 de TESTS_PC.md)
+          SANS RIEN MODIFIER et crée C:\gpu-tuner-tests\resultats_partie1.txt, à renvoyer. 2) Le logiciel
+          gpu-tuner : il ne règle PAS encore votre carte, la recherche se fait sur des cartes simulées
+          (bandeau « mode démonstration »). Les vrais réglages et les vrais benchmarks arrivent après les
+          tests sur PC (partie B). Jamais essayée sur un vrai PC avant vous. Version non signée : Windows
+          SmartScreen peut avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez
+          l'empreinte avec Get-FileHash et SHA256SUMS.txt."
       - name: Publication
         if: env.DEMO != 'true'
         env:
