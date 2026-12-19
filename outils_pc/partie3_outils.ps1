@@ -71,7 +71,15 @@ if ($reglage.Count) {
     Write-Host "ATTENTION : un logiciel de reglage est ouvert : $(($reglage | Select-Object -ExpandProperty Name) -join ', ')" -ForegroundColor Red
     Write-Host "Ces tests doivent tourner aux reglages d'ORIGINE : remets-le a zero (Reset) et ferme-le." -ForegroundColor Red
 }
+$distance = @(Get-Process parsec* -ErrorAction SilentlyContinue)
+if ($distance.Count) {
+    Write-Host ""
+    Write-Host "ATTENTION : Parsec est ouvert ($(($distance | Select-Object -ExpandProperty Name -Unique) -join ', '))." -ForegroundColor Red
+    Write-Host "Tes 3 plantages du pilote ont eu lieu pendant Parsec : quitte-le completement si tu peux," -ForegroundColor Red
+    Write-Host "et ne lance pas ces tests a distance, sinon un plantage ne dirait rien sur la carte." -ForegroundColor Red
+}
 Read-Host "Appuie sur Entree pour commencer (ou ferme la fenetre pour arreter)"
+Add-Content -Path $fichier -Value "Parsec ouvert au depart : $(if ($distance.Count) { 'oui' } else { 'non' })" -Encoding UTF8
 Add-Content -Path $fichier -Value "`r`nLogiciels de reglage ouverts au depart : $(if ($reglage.Count) { ($reglage | Select-Object -ExpandProperty Name) -join ', ' } else { 'aucun' })" -Encoding UTF8
 
 $furmark = Choisir "FurMark" @(Get-ChildItem "C:\Program Files*" -Recurse -Filter "FurMark*.exe" -ErrorAction SilentlyContinue |

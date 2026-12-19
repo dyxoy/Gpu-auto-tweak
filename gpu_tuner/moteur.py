@@ -237,6 +237,11 @@ class Session:
         if poste.logiciels_en_conflit:
             d.bloquants.append("Fermez d'abord ces logiciels de réglage (gpu-tuner ne modifie jamais leurs "
                                f"profils) : {', '.join(poste.logiciels_en_conflit)}.")
+        if poste.acces_a_distance:
+            d.avertissements.append(
+                f"Logiciel d'accès à distance ouvert ({', '.join(poste.acces_a_distance)}) : fermez-le pendant la "
+                "recherche. Il utilise aussi la carte (encodage vidéo, écran virtuel) ; un plantage du pilote "
+                "pendant la recherche serait compté contre le réglage en cours.")
         if poste.redemarrage_en_attente:
             d.avertissements.append("Un redémarrage de Windows est en attente : faites-le avant la recherche.")
         for _o, raison in self.banc.manquants():
