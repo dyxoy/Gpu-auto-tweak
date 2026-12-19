@@ -6,27 +6,42 @@ Leur exécution réelle reste à tester sur le PC ; la CI Windows vérifie la sy
 import re
 from pathlib import Path
 
+import pytest
+
 RACINE = Path(__file__).resolve().parent.parent
-LANCEUR = RACINE / "LANCER_TESTS.bat"
+LANCEURS = sorted(RACINE.glob("LANCER_*.bat"))
+SCRIPTS_PS1 = sorted((RACINE / "outils_pc").glob("*.ps1"))
+PARTIES_2_3 = [RACINE / "outils_pc" / "partie2_installation.ps1", RACINE / "outils_pc" / "partie3_outils.ps1"]
+TESTS_PC = (RACINE / "TESTS_PC.md").read_text(encoding="utf-8")
 
 
-def test_lanceur_ascii_et_crlf():
-    octets = LANCEUR.read_bytes()
+def test_les_lanceurs_attendus_existent():
+    noms = {p.name for p in LANCEURS}
+    assert {"LANCER_TESTS.bat", "LANCER_PARTIE2.bat", "LANCER_PARTIE3.bat"} <= noms
+
+
+@pytest.mark.parametrize("lanceur", LANCEURS, ids=lambda p: p.name)
+def test_lanceur_ascii_et_crlf(lanceur):
+    octets = lanceur.read_bytes()
     assert octets.isascii(), "cmd.exe lit le .bat dans la page de code OEM : pas d'accents"
     assert b"\n" in octets
     assert octets.count(b"\n") == octets.count(b"\r\n"), "fins de ligne Windows (CRLF) partout"
 
 
-def test_lanceur_appelle_un_script_existant():
-    texte = LANCEUR.read_text(encoding="ascii")
+@pytest.mark.parametrize("lanceur", LANCEURS, ids=lambda p: p.name)
+def test_lanceur_appelle_un_script_existant(lanceur):
+    texte = lanceur.read_text(encoding="ascii")
     scripts = re.findall(r"-File \"%~dp0([^\"]+)\"", texte)
     assert scripts, "le .bat doit lancer un script PowerShell avec un chemin relatif au .bat"
     for script in scripts:
         assert (RACINE / script.replace("\\", "/")).is_file(), script
+        assert script.replace("\\", "/") in texte.replace("\\", "/").split("if exist", 1)[1], \
+            "le .bat vérifie que ce script est là (ZIP décompressé)"
 
 
-def test_lanceur_etiquettes_definies():
-    texte = LANCEUR.read_text(encoding="ascii")
+@pytest.mark.parametrize("lanceur", LANCEURS, ids=lambda p: p.name)
+def test_lanceur_etiquettes_definies(lanceur):
+    texte = lanceur.read_text(encoding="ascii")
     cibles = set(re.findall(r"(?im)^\s*(?:if .*?)?goto (\w+)", texte))
     etiquettes = set(re.findall(r"(?m)^:(\w+)", texte))
     assert cibles and cibles <= etiquettes
@@ -35,3 +50,44 @@ def test_lanceur_etiquettes_definies():
 def test_bat_sans_conversion_de_fins_de_ligne():
     attributs = (RACINE / ".gitattributes").read_text(encoding="utf-8")
     assert re.search(r"(?m)^\*\.bat\s+-text\s*$", attributs)
+
+
+@pytest.mark.parametrize("script", SCRIPTS_PS1, ids=lambda p: p.name)
+def test_ps1_en_ascii(script):
+    # Windows PowerShell 5.1 lit un .ps1 UTF-8 sans BOM comme de l'ANSI : les accents seraient abîmés.
+    assert script.read_bytes().isascii()
+
+
+@pytest.mark.parametrize("script", PARTIES_2_3, ids=lambda p: p.name)
+def test_parties_2_3_options_toutes_dans_tests_pc(script):
+    """Ne rien inventer : chaque option d'outil du script figure déjà dans TESTS_PC.md."""
+    texte = script.read_text(encoding="ascii")
+    code = "\n".join(ligne for ligne in texte.splitlines() if not ligne.lstrip().startswith("#"))
+    options = set(re.findall(r"(?<![\w-])--[a-z][\w-]*", code))
+    options |= set(re.findall(r"\bg_Cinebench\w+=\w+", code))
+    assert options
+    absentes = sorted(o for o in options if o not in TESTS_PC)
+    assert not absentes, f"options absentes de TESTS_PC.md : {absentes}"
+
+
+@pytest.mark.parametrize("script", PARTIES_2_3, ids=lambda p: p.name)
+def test_parties_2_3_ne_reglent_rien(script):
+    texte = script.read_text(encoding="ascii").lower()
+    code = "\n".join(ligne for ligne in texte.splitlines() if not ligne.lstrip().startswith("#"))
+    # Aucun outil ou appel de réglage, aucun envoi de score en ligne.
+    for interdit in ["nvidia-smi", "pynvml", "nvml", "nvapi", "adlx", "essai_nvml", "--submit", "set-itemproperty"]:
+        assert interdit not in code, interdit
+    # Les logiciels de réglage ne sont que détectés (Get-Process), jamais lancés.
+    assert "start-process" not in "".join(ligne for ligne in code.splitlines() if "afterburner" in ligne)
+    assert "aucun reglage" in texte
+    assert "a tester sur le pc" in texte
+
+
+def test_parties_2_3_dans_l_installateur():
+    # Sous Windows, git extrait le .iss en CRLF : on ramène tout en LF avant les recherches ligne à ligne.
+    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    for script in PARTIES_2_3:
+        assert f'Source: "..\\outils_pc\\{script.name}"; DestDir: "{{app}}\\outils_pc"' in texte
+        assert re.search(r'(?m)^Name: "\{group\}\\Tests partie \d[^"]*"; Filename: "powershell\.exe"; '
+                         r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
+                         + re.escape(script.name) + '"""$', texte), script.name

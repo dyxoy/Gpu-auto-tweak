@@ -28,11 +28,17 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Files]
 Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; Parties 2 et 3 de TESTS_PC.md (installer les outils de test, puis les lancer aux réglages d'origine).
+Source: "..\outils_pc\partie2_installation.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
+Source: "..\outils_pc\partie3_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
 ; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans C:\gpu-tuner-tests.
 Name: "{group}\Tester mon PC (lecture seule)"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
+; Aucun réglage modifié ; les scripts se relancent en administrateur et écrivent dans C:\gpu-tuner-tests.
+Name: "{group}\Tests partie 2 - installer les outils de test"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie2_installation.ps1"""
+Name: "{group}\Tests partie 3 - outils aux réglages d'origine (30 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie3_outils.ps1"""
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]
