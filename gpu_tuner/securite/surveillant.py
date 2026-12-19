@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import config
+from ..fichiers import ecrire_atomique
 from ..journal import Journal
 from ..modeles import Reglage
 
@@ -47,9 +48,7 @@ def ecrire_signal(dossier: Path) -> None:
 
 
 def _ecrire_atomique(chemin: Path, texte: str) -> None:
-    tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
-    tmp.write_text(texte, encoding="utf-8")
-    os.replace(tmp, chemin)
+    ecrire_atomique(chemin, texte)  # retente si l'autre processus lit le fichier au même instant (Windows)
 
 
 # ---------------------------------------------------------------- processus principal vivant ?

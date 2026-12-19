@@ -23,6 +23,7 @@ from typing import Any
 from . import config
 from .analyse.criteres import Jugement, ResultatCharge, juger, variation_normale
 from .config import Options
+from .fichiers import ecrire_atomique
 from .horloge import Horloge, HorlogeVirtuelle
 from .journal import (
     ARRET_SECURITE,
@@ -322,9 +323,7 @@ class Session:
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
         # Le surveillant (autre processus) et la commande « restaurer » remettent cette origine-là.
         fichier = self.dossier / "origine.json"
-        tmp = fichier.with_name("origine.json.tmp")
-        tmp.write_text(json.dumps(self.origine.en_dict()), encoding="utf-8")
-        tmp.replace(fichier)
+        ecrire_atomique(fichier, json.dumps(self.origine.en_dict()))
 
     def _verifier_depart_usine(self, actuel: Reglage, usine: Reglage) -> None:
         """§9 étape 2 et §16 cas 14 : sauvegarde de l'état de départ ; s'il n'est pas celui d'usine, on le dit
