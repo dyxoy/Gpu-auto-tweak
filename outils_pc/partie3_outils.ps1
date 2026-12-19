@@ -78,7 +78,12 @@ if ($distance.Count) {
     Write-Host "Tes 3 plantages du pilote ont eu lieu pendant Parsec : quitte-le completement si tu peux," -ForegroundColor Red
     Write-Host "et ne lance pas ces tests a distance, sinon un plantage ne dirait rien sur la carte." -ForegroundColor Red
 }
-Read-Host "Appuie sur Entree pour commencer (ou ferme la fenetre pour arreter)"
+if ($reglage.Count -or $distance.Count) {
+    Read-Host "Appuie sur Entree une fois ferme(s) (ou ferme cette fenetre pour arreter)"
+} else {
+    Write-Host "Debut dans 10 secondes (ferme cette fenetre pour arreter)..." -ForegroundColor Yellow
+    Start-Sleep -Seconds 10
+}
 Add-Content -Path $fichier -Value "Parsec ouvert au depart : $(if ($distance.Count) { 'oui' } else { 'non' })" -Encoding UTF8
 Add-Content -Path $fichier -Value "`r`nLogiciels de reglage ouverts au depart : $(if ($reglage.Count) { ($reglage | Select-Object -ExpandProperty Name) -join ', ' } else { 'aucun' })" -Encoding UTF8
 
@@ -104,7 +109,7 @@ Noter "Test 8b : FurMark 60 s (1280x720) avec PresentMon 30 s" {
     if ($presentmon) {
         "PresentMon utilise : $presentmon"
         $pm = Start-Process -FilePath $presentmon -PassThru -WindowStyle Minimized -ArgumentList @(
-            "--process_name", "FurMark.exe", "--output_file", $csvPresentmon,
+            "--process_name", (Split-Path $furmark -Leaf), "--output_file", $csvPresentmon,
             "--timed", "30", "--terminate_after_timed", "--stop_existing_session")
         Start-Sleep -Seconds 2
     } else {
@@ -171,8 +176,8 @@ Noter "Test 10 : Blender Benchmark en ligne de commande" {
         $liste
         $versions = @([regex]::Matches($liste, "\b\d+\.\d+\.\d+\b") | ForEach-Object { $_.Value } | Sort-Object -Unique { [version]$_ })
         $proposee = if ($versions.Count) { $versions[-1] } else { "" }
-        $reponse = Read-Host "Version de Blender a utiliser (Entree = $proposee)"
-        $version = if ($reponse) { $reponse.Trim() } else { $proposee }
+        # La plus recente de la liste, sans rien demander ; on ne demande que si aucune n'est reconnue.
+        $version = if ($proposee) { $proposee } else { (Read-Host "Version de Blender a utiliser (vue ci-dessus)").Trim() }
         if (-not $version) { "Aucune version choisie : etape sautee."; return }
         "Version choisie : $version"
         Write-Host "Telechargement de Blender $version et des scenes (peut etre long)..." -ForegroundColor Yellow

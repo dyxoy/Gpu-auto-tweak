@@ -2,26 +2,19 @@
 # AUCUN reglage de la carte n'est modifie. Les commandes sont celles de TESTS_PC.md, rien d'autre.
 # (Fichier volontairement sans accents : Windows PowerShell 5.1 lit mal l'UTF-8 sans BOM.)
 #
-# Statut : NON TESTE sur Windows (ecrit sur un serveur sans GPU ; seule la syntaxe est verifiee par la CI
-# Windows). A tester sur le PC.
+# Statut : premiere version lancee sur le PC le 19/12/2026 (FurMark, memtest_vulkan, Cinebench et Blender OK ;
+# PresentMon refuse en administrateur). Cette version corrigee : a tester sur le PC.
 #
 # Usage : double-clic sur LANCER_PARTIE2.bat, ou dans PowerShell depuis le dossier du projet :
 #     powershell -ExecutionPolicy Bypass -File outils_pc\partie2_installation.ps1
-# Le script se relance tout seul en administrateur (Windows demande la permission).
+# PAS en administrateur : winget refuse d'installer PresentMon (paquet par utilisateur) depuis une fenetre
+# administrateur ("not permitted from an administrator context", vu sur le PC). L'installateur de FurMark
+# demande lui-meme l'autorisation administrateur (fenetre de Windows : Oui).
 # Resultat : C:\gpu-tuner-tests\resultats_partie2.txt (chemins, empreintes SHA-256, signatures).
-# Trois etapes restent a la main, le script dit quand : telecharger memtest_vulkan (page GitHub),
-# accepter la licence de Cinebench au premier lancement, et accepter les licences de FurMark et PresentMon
-# (en lancant le script, tu acceptes les conditions de ces deux outils, installes par winget).
+# Une seule etape a la main : la licence de Cinebench, que Cinebench affiche lui-meme au premier lancement.
+# En lancant ce script, tu acceptes les conditions de FurMark et de PresentMon (installes par winget).
 
 $ErrorActionPreference = "Continue"
-
-$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Host "Relance en administrateur (Windows va demander la permission)..."
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    Start-Process powershell -Verb RunAs -Wait -ArgumentList $arguments
-    exit
-}
 
 $dossierResultats = "C:\gpu-tuner-tests"
 $dossierOutils = "C:\Outils"
@@ -56,11 +49,14 @@ function Empreinte_et_signature([string[]]$chemins) {
     }
 }
 
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+$enAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
 Write-Host ""
 Write-Host "Partie 2 : installation de FurMark 2, PresentMon, memtest_vulkan, Cinebench 2026 et Blender Benchmark." -ForegroundColor Yellow
-Write-Host "Aucun reglage de la carte n'est modifie. FurMark et PresentMon sont installes par winget :" -ForegroundColor Yellow
-Write-Host "en continuant, tu acceptes leurs conditions d'utilisation." -ForegroundColor Yellow
-Read-Host "Appuie sur Entree pour continuer (ou ferme la fenetre pour arreter)"
+Write-Host "Aucun reglage de la carte n'est modifie. Rien a faire, sauf repondre Oui a Windows pour FurMark" -ForegroundColor Yellow
+Write-Host "et accepter la licence de Cinebench a la fin." -ForegroundColor Yellow
+Add-Content -Path $fichier -Value "Fenetre administrateur : $(if ($enAdmin) { 'oui (PresentMon risque d etre refuse)' } else { 'non' })" -Encoding UTF8
 
 # ---------- Test 6 : FurMark 2 et PresentMon (winget) ----------
 Noter "Test 6a : installation de FurMark 2 et PresentMon (winget)" {
@@ -86,9 +82,25 @@ Noter "Test 6b : chemins, empreintes et signatures de FurMark et PresentMon" {
     Empreinte_et_signature ($furmark + $presentmon)
 }
 
-# ---------- Test 6 : memtest_vulkan (telechargement a la main) ----------
+# ---------- Test 6 : memtest_vulkan ----------
+# Recherche du fichier Windows de la v0.5.0 dans la liste officielle des fichiers de la version (API GitHub,
+# lue au moment du lancement : aucun nom de fichier n'est suppose). S'il n'y a pas exactement UN fichier
+# Windows, on retombe sur le telechargement a la main.
 $dossierMemtest = Join-Path $dossierOutils "memtest_vulkan"
 New-Item -ItemType Directory -Force -Path $dossierMemtest | Out-Null
+if (-not (Get-ChildItem $dossierMemtest -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue)) {
+    Noter "Test 6c : telechargement de memtest_vulkan v0.5.0 (liste officielle GitHub)" {
+        $ProgressPreference = "SilentlyContinue"
+        $version = Invoke-RestMethod "https://api.github.com/repos/GpuZelenograd/memtest_vulkan/releases/tags/v0.5.0"
+        $fichiers = @($version.assets | Where-Object { $_.name -match "win" -and $_.name -match "\.(zip|exe)$" })
+        "Fichiers de la version : $(($version.assets | Select-Object -ExpandProperty name) -join ', ')"
+        if ($fichiers.Count -ne 1) { "Pas exactement un fichier Windows : telechargement a la main."; return }
+        $cible = Join-Path $dossierOutils $fichiers[0].name
+        Invoke-WebRequest $fichiers[0].browser_download_url -OutFile $cible
+        Get-FileHash $cible | Format-List Path, Algorithm, Hash
+        if ($cible -match "\.zip$") { Expand-Archive $cible $dossierMemtest -Force } else { Copy-Item $cible $dossierMemtest -Force }
+    }
+}
 if (-not (Get-ChildItem $dossierMemtest -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue)) {
     Write-Host ""
     Write-Host "memtest_vulkan : la page des versions va s'ouvrir dans ton navigateur." -ForegroundColor Yellow
@@ -98,7 +110,7 @@ if (-not (Get-ChildItem $dossierMemtest -Recurse -Filter "*.exe" -ErrorAction Si
     Read-Host "Quand c'est fait, appuie sur Entree (ou directement Entree pour sauter memtest_vulkan)"
 }
 
-Noter "Test 6c : empreinte et signature de memtest_vulkan" {
+Noter "Test 6d : empreinte et signature de memtest_vulkan" {
     $exes = @(Get-ChildItem $dossierMemtest -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty FullName)
     if (-not $exes.Count) { "aucun .exe dans $dossierMemtest (etape sautee)"; return }
@@ -135,9 +147,8 @@ Noter "Test 7b : decompression et signature de Cinebench" {
 
 if (Test-Path $cinebench) {
     Write-Host ""
-    Write-Host "Cinebench va s'ouvrir une fois : LIS et ACCEPTE la licence, puis ferme Cinebench." -ForegroundColor Yellow
-    Write-Host "(Le script attend que tu le fermes.)" -ForegroundColor Yellow
-    Read-Host "Appuie sur Entree pour ouvrir Cinebench"
+    Write-Host "Cinebench s'ouvre une fois : si sa licence s'affiche, LIS-la et ACCEPTE-la, puis ferme Cinebench." -ForegroundColor Yellow
+    Write-Host "(Deja acceptee lors d'un lancement precedent : ferme-le simplement. Le script attend.)" -ForegroundColor Yellow
     Start-Process $cinebench -Wait
     Add-Content -Path $fichier -Value "`r`nCinebench ouvert une fois a la main pour la licence." -Encoding UTF8
 }
@@ -147,4 +158,3 @@ Write-Host "Termine. Aucun reglage de la carte n'a ete modifie." -ForegroundColo
 Write-Host "Ouvre ce fichier et colle tout son contenu dans la conversation :" -ForegroundColor Green
 Write-Host "    $fichier" -ForegroundColor Green
 notepad $fichier
-Read-Host "Appuie sur Entree pour fermer cette fenetre"

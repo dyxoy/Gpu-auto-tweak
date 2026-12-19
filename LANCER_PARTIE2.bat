@@ -1,8 +1,8 @@
 @echo off
 rem gpu-tuner : partie 2 de TESTS_PC.md (tests 6 et 7) en un double-clic.
 rem Installe les outils de test. AUCUN reglage de la carte n'est modifie.
-rem Lance outils_pc\partie2_installation.ps1, qui se relance en administrateur
-rem et ecrit C:\gpu-tuner-tests\resultats_partie2.txt.
+rem Lance outils_pc\partie2_installation.ps1 (PAS en administrateur : winget refuse alors
+rem d'installer PresentMon), qui ecrit C:\gpu-tuner-tests\resultats_partie2.txt.
 rem Statut : non teste sur Windows (ecrit sur un serveur sans GPU). A tester sur le PC.
 rem Fichier en ASCII avec fins de ligne Windows (CRLF), voir .gitattributes.
 
@@ -21,8 +21,8 @@ exit /b 1
 :script_present
 echo.
 echo Partie 2 : installation des outils de test (aucun reglage de la carte modifie).
-echo Windows va demander l'autorisation administrateur : reponds Oui.
-echo Une nouvelle fenetre s'ouvre ; suis ce qu'elle dit.
+echo Rien a faire : reponds juste Oui si Windows le demande pour FurMark,
+echo puis accepte la licence de Cinebench quand il s'ouvre, et ferme-le.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0outils_pc\partie2_installation.ps1"
 echo.
