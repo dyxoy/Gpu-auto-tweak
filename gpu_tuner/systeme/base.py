@@ -36,6 +36,10 @@ class EtatPoste:
     bureau_a_distance: bool = False
     redemarrage_en_attente: bool = False
     logiciels_en_conflit: tuple[str, ...] = ()
+    # Accès à distance qui utilise la carte elle-même (Parsec : encodage vidéo + écran virtuel). Ce n'est pas
+    # une session de bureau à distance Windows : la carte de rendu est la bonne, donc pas de refus. Mais sur le
+    # PC de l'utilisateur, les 3 plantages du pilote (nvlddmkm 153) ont eu lieu pendant Parsec (SPEC §9.5).
+    acces_a_distance: tuple[str, ...] = ()
     dernier_arret_anormal: bool = False
 
 
