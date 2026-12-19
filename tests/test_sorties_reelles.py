@@ -82,7 +82,15 @@ def test_blender_lanceur_perime_reconnu_et_remplace():
     adresse = re.search(r"https://\S+\.zip", texte).group(0)
     blender = next(o for o in charger() if o.id == "blender_benchmark")
     assert blender.source == f"url:{adresse}" and blender.version == "3.3.0"
-    assert blender.sha256 == "", "empreinte de la 3.3.0 à relever sur le PC avant l'installation automatique"
+    # Relevée sur le PC (partie 2 relancée) : l'ancienne empreinte, celle de la 3.1.0, ne doit pas rester.
+    assert blender.sha256 == "3F00BB68915800F14DDAD6877083544AA25C56AAC252B77B161BF7962EE67DDE"
+
+
+def test_presentmon_releve_sur_le_pc():
+    presentmon = next(o for o in charger() if o.id == "presentmon")
+    # Fichier installé identique au fichier téléchargé (même empreinte), signé par Intel (signature valide).
+    assert presentmon.sha256 == "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A"
+    assert presentmon.signataire == "Intel Corporation"
 
 
 def test_memtest_vulkan_reussite_sans_erreur():
