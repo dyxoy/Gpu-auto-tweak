@@ -38,7 +38,8 @@ jobs:
       - name: Bibliothèque NVIDIA incluse ?
         shell: pwsh
         run: |
-          $trouve = Get-ChildItem build -Recurse -Filter "xref-*.html" | Select-String -Pattern "pynvml" -Quiet
+          # Les listes de modules (.toc) de chaque programme ; xref-*.html est réécrit par chaque Analysis.
+          $trouve = Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Select-String -Pattern "'pynvml'" -Quiet
           if (-not $trouve) { Write-Error "pynvml absent du .exe : tests-pc ne pourrait pas lire la carte"; exit 1 }
       - name: Inno Setup présent ?
         shell: pwsh
