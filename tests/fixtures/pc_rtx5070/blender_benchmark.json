@@ -1,0 +1,73 @@
+[
+  {
+    "timestamp": "2026-12-19T22:45:20.691220+00:00",
+    "blender_version": {
+      "version": "5.3.0",
+      "build_date": "2026-11-10",
+      "build_time": "01:33:43",
+      "build_commit_date": "2026-11-09",
+      "build_commit_time": "22:11",
+      "build_hash": "02f0899d78e3",
+      "label": "5.3.0",
+      "checksum": "3ac567a63d59d9934f7b9213bfb27ba05760e1fb366f8f55c381573ec3eabfa8"
+    },
+    "benchmark_launcher": {
+      "label": "3.3.0",
+      "checksum": "9d01636a9f9cf2386289bc4ab0cf1be9cd88b65097f0664066d519a197aee236"
+    },
+    "benchmark_script": {
+      "label": "3.1.2",
+      "checksum": "2881a9f160a24ccd4282e43b861bd727e33562a4a230401343b590d10e890272"
+    },
+    "scene": {
+      "label": "classroom",
+      "checksum": "936f0a528f03eba291c67ea87743a0ebde58938fb87471b262721b89b46b875d"
+    },
+    "system_info": {
+      "bitness": "64bit",
+      "machine": "AMD64",
+      "system": "Windows",
+      "dist_name": "",
+      "dist_version": "",
+      "devices": [
+        {
+          "type": "CPU",
+          "name": "AMD Ryzen 7 7700 8-Core Processor"
+        },
+        {
+          "type": "HIP",
+          "name": "AMD Radeon(TM) Graphics",
+          "is_display": false
+        },
+        {
+          "type": "OPTIX",
+          "name": "NVIDIA GeForce RTX 5070",
+          "is_display": false
+        }
+      ],
+      "num_cpu_sockets": 1,
+      "num_cpu_cores": 8,
+      "num_cpu_threads": 16
+    },
+    "device_info": {
+      "device_type": "OPTIX",
+      "compute_devices": [
+        {
+          "type": "OPTIX",
+          "name": "NVIDIA GeForce RTX 5070",
+          "is_display": false
+        }
+      ],
+      "num_cpu_threads": 16
+    },
+    "stats": {
+      "device_peak_memory": 1037,
+      "number_of_samples": 1025,
+      "time_for_samples": 33.549983,
+      "samples_per_minute": 1833.0858766754072,
+      "total_render_time": 34.0765,
+      "render_time_no_sync": 33.5503,
+      "time_limit": 30
+    }
+  }
+]

@@ -162,7 +162,7 @@ cd C:\Outils\blender-cli
 Choisis la version la plus récente affichée (par exemple `4.5.0`) et remplace `VERSION` :
 ```powershell
 .\benchmark-launcher-cli.exe blender download VERSION
-.\benchmark-launcher-cli.exe scenes download --blender-version VERSION monster junkshop classroom
+.\benchmark-launcher-cli.exe scenes download --blender-version VERSION classroom
 .\benchmark-launcher-cli.exe devices -b VERSION
 .\benchmark-launcher-cli.exe benchmark classroom -b VERSION --device-type OPTIX --json > C:\gpu-tuner-tests\15_blender.json
 ```

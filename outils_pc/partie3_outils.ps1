@@ -3,8 +3,9 @@
 # Les tests 12 (Final Fantasy XIV) et 13 (Black Myth: Wukong) restent a la main (licences, Steam).
 # (Fichier volontairement sans accents : Windows PowerShell 5.1 lit mal l'UTF-8 sans BOM.)
 #
-# Statut : NON TESTE sur Windows (ecrit sur un serveur sans GPU ; seule la syntaxe est verifiee par la CI
-# Windows). A tester sur le PC.
+# Statut : passe en entier sur le PC de l'utilisateur le 19/12/2026 (RTX 5070, deuxieme passage). Depuis :
+# Blender ne telecharge plus que la scene classroom et ses barres de progression vont dans un fichier a part
+# : ces deux changements sont a tester sur le PC.
 #
 # A faire avant : la partie 2 (LANCER_PARTIE2.bat), qui installe les outils.
 # Usage : double-clic sur LANCER_PARTIE3.bat, ou dans PowerShell depuis le dossier du projet :
@@ -211,9 +212,16 @@ Noter "Test 10 : Blender Benchmark en ligne de commande" {
         $version = if ($proposee) { $proposee } else { (Read-Host "Version de Blender a utiliser (vue ci-dessus)").Trim() }
         if (-not $version) { "Aucune version choisie : etape sautee."; return }
         "Version choisie : $version"
-        Write-Host "Telechargement de Blender $version et des scenes (peut etre long)..." -ForegroundColor Yellow
-        .\benchmark-launcher-cli.exe blender download $version
-        .\benchmark-launcher-cli.exe scenes download --blender-version $version monster junkshop classroom
+        # Le 19/12/2026, les barres de progression (ecrites sur la sortie d'erreur) ont rempli le fichier des
+        # resultats, avec des faux messages d'erreur de PowerShell : elles vont maintenant dans un fichier a part.
+        $progression = Join-Path $dossierResultats "15_blender_progression.txt"
+        Set-Content -Path $progression -Value "" -Encoding UTF8
+        # Seule la scene classroom sert (benchmark ci-dessous et SPEC) : les deux autres faisaient 430 Mo de plus.
+        Write-Host "Telechargement de Blender $version (environ 400 Mo) et de la scene classroom..." -ForegroundColor Yellow
+        .\benchmark-launcher-cli.exe blender download $version 2>> $progression
+        "Telechargement de Blender : code de sortie $LASTEXITCODE"
+        .\benchmark-launcher-cli.exe scenes download --blender-version $version classroom 2>> $progression
+        "Telechargement de la scene classroom : code de sortie $LASTEXITCODE"
         "--- devices ---"
         $appareils = (.\benchmark-launcher-cli.exe devices -b $version | Out-String)
         $appareils
@@ -221,7 +229,8 @@ Noter "Test 10 : Blender Benchmark en ligne de commande" {
         if (-not $type) { "Ni OPTIX ni CUDA dans la liste : benchmark saute."; return }
         Write-Host "Benchmark classroom avec $type..." -ForegroundColor Yellow
         $json = Join-Path $dossierResultats "15_blender.json"
-        .\benchmark-launcher-cli.exe benchmark classroom -b $version --device-type $type --json > $json
+        .\benchmark-launcher-cli.exe benchmark classroom -b $version --device-type $type --json > $json 2>> $progression
+        "Benchmark : code de sortie $LASTEXITCODE"
         "15_blender.json contient samples_per_minute : $([bool](Select-String -Path $json -Pattern 'samples_per_minute' -Quiet))"
         Get-Content $json
     } finally {

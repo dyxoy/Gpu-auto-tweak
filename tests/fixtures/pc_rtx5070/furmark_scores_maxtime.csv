@@ -1,2 +1,3 @@
 date,demo,platform,vendor,renderer,api_version,width,height,fullscreen,antialiasing,max_time,frames,max_gpu_temp,avg_fps,min_fps,max_fps
 2026.12.19@22:47:06,furmark-vk,Windows 64-bit,NVIDIA,NVIDIA GeForce RTX 5070,Vulkan 1.4.357,1280,720,NO,Off,60,25544,73,425,416,435
+2026.12.19@23:37:39,furmark-vk,Windows 64-bit,NVIDIA,NVIDIA GeForce RTX 5070,Vulkan 1.4.357,1280,720,NO,Off,60,25394,74,423,414,430

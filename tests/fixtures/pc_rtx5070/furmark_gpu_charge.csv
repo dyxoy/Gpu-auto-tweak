@@ -1,0 +1,7 @@
+gpu_name, frame, time, dt, fps, gpu_temp, gpu_hotspot, vram_temp, gpu_usage, vram_usage, gpu_core_clock, vram_clock, gpu_power
+NVIDIA GeForce RTX 5070, 0, 0.000, 0.000000, 0, 46, -1, 54, 0, 1, 338, 28003, 25
+NVIDIA GeForce RTX 5070, 356, 0.847, 0.002373, 0, 68, -1, 56, 99, 2, 2490, 28003, 208
+NVIDIA GeForce RTX 5070, 788, 1.855, 0.002284, 423, 70, -1, 56, 99, 2, 2482, 28003, 250
+NVIDIA GeForce RTX 5070, 24327, 57.474, 0.002425, 423, 74, -1, 60, 99, 2, 2430, 28003, 250
+NVIDIA GeForce RTX 5070, 24753, 58.490, 0.002534, 423, 74, -1, 60, 99, 2, 2438, 28003, 250
+NVIDIA GeForce RTX 5070, 25178, 59.496, 0.002416, 423, 74, -1, 60, 99, 2, 2446, 28003, 250
