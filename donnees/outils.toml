@@ -79,18 +79,21 @@ options_silencieuses = []
 [[outil]]
 id = "blender_benchmark"
 nom = "Blender Benchmark (ligne de commande)"
-role = "Deuxième score GPU, ray tracing (OptiX, CUDA, HIP)"
+role = "Score GPU principal, ray tracing (OptiX, CUDA, HIP)"
 editeur = "Blender Foundation"
 licence = "GPL (Blender) ; licence des scènes à confirmer"
 url_licence = "https://opendata.blender.org/"
 facultatif = false
 requis_pour = ["score"]
-version = "3.1.0"
-source = "url:https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.1.0-windows.zip"
+# PC, 19/12/2026 : le lanceur 3.1.0 (SHA-256 D8009DB3…7E62) répond « ERROR: The current launcher version is
+# no longer supported » et indique la 3.3.0 à cette adresse. Le serveur de Blender peut donc périmer un
+# lanceur : gpu-tuner doit reconnaître ce message et dire qu'une mise à jour de gpu-tuner est nécessaire (B3).
+version = "3.3.0"
+source = "url:https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip"
 url_editeur = ""
 domaines_editeur = ["blender.org"]
-# Relevée sur le PC le 19/12/2026 (benchmark-launcher-cli-3.1.0-windows.zip).
-sha256 = "D8009DB3B053DF4A6EB18C1DCB9C10B8972DAF75B1A526B8A331FDA66B557E62"
+# Empreinte de la 3.3.0 pas encore relevée (partie 2 à relancer) : en attendant, lien officiel seulement.
+sha256 = ""
 signataire = ""
 taille_octets = 0
 options_silencieuses = []

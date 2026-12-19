@@ -119,15 +119,19 @@ Noter "Test 6d : empreinte et signature de memtest_vulkan" {
 
 # ---------- Test 7 : Cinebench 2026 et Blender Benchmark ----------
 $zipCinebench = Join-Path $dossierOutils "Cinebench2026.zip"
-$zipBlender = Join-Path $dossierOutils "blender-cli.zip"
+$script:cinebenchNouveau = $false
+# 3.3.0 : le lanceur 3.1.0 repond "no longer supported" et donne cette adresse (vu sur le PC le 19/12/2026).
+# Nom de fichier avec la version, pour ne pas reprendre l'ancien ZIP deja telecharge.
+$zipBlender = Join-Path $dossierOutils "blender-cli-3.3.0.zip"
 
 Noter "Test 7a : telechargement de Cinebench 2026 et de Blender Benchmark (ligne de commande)" {
     $ProgressPreference = "SilentlyContinue"   # sinon Invoke-WebRequest est tres lent sous PowerShell 5.1
     if (-not (Test-Path $zipCinebench)) {
+        $script:cinebenchNouveau = $true
         Invoke-WebRequest "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip" -OutFile $zipCinebench
     } else { "deja telecharge : $zipCinebench" }
     if (-not (Test-Path $zipBlender)) {
-        Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.1.0-windows.zip" -OutFile $zipBlender
+        Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip" -OutFile $zipBlender
     } else { "deja telecharge : $zipBlender" }
     Get-FileHash $zipCinebench, $zipBlender -ErrorAction SilentlyContinue | Format-List Path, Algorithm, Hash
 }
@@ -145,7 +149,8 @@ Noter "Test 7b : decompression et signature de Cinebench" {
     }
 }
 
-if (Test-Path $cinebench) {
+# Seulement au premier telechargement : en relancant la partie 2, la licence est deja acceptee.
+if ($script:cinebenchNouveau -and (Test-Path $cinebench)) {
     Write-Host ""
     Write-Host "Cinebench s'ouvre une fois : si sa licence s'affiche, LIS-la et ACCEPTE-la, puis ferme Cinebench." -ForegroundColor Yellow
     Write-Host "(Deja acceptee lors d'un lancement precedent : ferme-le simplement. Le script attend.)" -ForegroundColor Yellow

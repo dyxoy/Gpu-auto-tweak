@@ -111,7 +111,7 @@ Résultat obtenu : ____________________
 ```powershell
 mkdir C:\Outils -Force
 Invoke-WebRequest "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip" -OutFile C:\Outils\Cinebench2026.zip
-Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.1.0-windows.zip" -OutFile C:\Outils\blender-cli.zip
+Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip" -OutFile C:\Outils\blender-cli.zip
 Get-FileHash C:\Outils\Cinebench2026.zip, C:\Outils\blender-cli.zip
 Expand-Archive C:\Outils\Cinebench2026.zip C:\Outils\Cinebench2026
 Expand-Archive C:\Outils\blender-cli.zip C:\Outils\blender-cli
@@ -139,8 +139,9 @@ Puis, dans un **deuxième** terminal administrateur, lance PresentMon (chemin du
 ```
 Et dans le premier :
 ```powershell
-& "CHEMIN_FURMARK" --demo furmark-vk --width 1280 --height 720 --max-time 60 --log-gpu-data
+& "CHEMIN_FURMARK" --demo furmark-vk --width 1280 --height 720 --max-time 60 --log-gpu-data --log-gpu-data-filename C:\gpu-tuner-tests\13_furmark_gpu.csv
 ```
+(Lanceur Blender : la 3.1.0 répond « no longer supported » depuis décembre 2026, d'où la 3.3.0 au test 7. `--log-gpu-data-filename` figure dans l'aide de FurMark 2.10.2 relevée sur le PC ; sans elle, le journal va dans le dossier de FurMark sous Program Files.)
 Résultat attendu : l'aide liste les options (cherche : choix du GPU, `--benchmark`, détecteur d'artefacts, fichier de score) ; FurMark tourne 60 s et se ferme seul ; un CSV apparaît dans un dossier `exports` de FurMark ; `13_presentmon.csv` contient des lignes. Si le CSV de PresentMon est vide, regarde dans le Gestionnaire des tâches le vrai nom du processus FurMark et note-le.
 Résultat obtenu : ____________________
 
