@@ -47,7 +47,11 @@ source = "winget:Intel.PresentMon.Console"
 url_editeur = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe"
 domaines_editeur = ["github.com/GameTechDev"]
 sha256 = "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A"
-signataire = ""
+# PC, 19/12/2026 (sans droits administrateur : installé) : le fichier installé, presentmon.exe, a
+# exactement cette empreinte (l'installateur est l'exécutable lui-même) et porte une signature valide
+# « Intel Corporation ». Placé dans %LOCALAPPDATA%\Microsoft\WinGet\Packages\Intel.PresentMon.Console_…
+# avec l'alias « presentmon » ajouté au PATH (nouvelle fenêtre nécessaire).
+signataire = "Intel Corporation"
 taille_octets = 0
 options_silencieuses = []
 
@@ -92,8 +96,8 @@ version = "3.3.0"
 source = "url:https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip"
 url_editeur = ""
 domaines_editeur = ["blender.org"]
-# Empreinte de la 3.3.0 pas encore relevée (partie 2 à relancer) : en attendant, lien officiel seulement.
-sha256 = ""
+# Relevée sur le PC le 19/12/2026 (benchmark-launcher-cli-3.3.0-windows.zip).
+sha256 = "3F00BB68915800F14DDAD6877083544AA25C56AAC252B77B161BF7962EE67DDE"
 signataire = ""
 taille_octets = 0
 options_silencieuses = []
