@@ -5,7 +5,8 @@ le .exe : rien à installer. Aucun réglage n'est modifié : seules des lectures
 - tests 1 et 4 : PowerShell (carte, pilote, Windows ; journal d'événements) ;
 - test 2 : nvidia-smi, s'il est là (fourni avec le pilote NVIDIA) ;
 - test 3 : version de winget, s'il est là (rien n'est installé) ;
-- test 5 : NVML (fonctions Get seulement) et NVAPI (lecture de la tension, appel non documenté).
+- test 5 : NVML (fonctions Get seulement) et NVAPI (lecture de la tension, appel non documenté) ;
+- test 6 : l'adaptateur NVIDIA du logiciel (B1) : ce que gpu-tuner voit et les bornes de chaque mode.
 
 Même contenu que outils_pc/partie1_lecture.ps1 + outils_pc/lecture_seule.py, qui restent pour lancer les
 tests depuis les sources. Résultat : un seul fichier texte à renvoyer, sans numéro de série ni nom d'ordinateur.
@@ -35,8 +36,8 @@ _UTF8 = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
 TEST1_POWERSHELL = (
     "Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion | Format-Table -AutoSize; "
     "(Get-CimInstance Win32_OperatingSystem).Caption; "
-    "'Logiciels de reglage ouverts :'; "
-    "Get-Process MSIAfterburner, PrecisionX*, GPUTweak* -ErrorAction SilentlyContinue | Select-Object Name"
+    "'Logiciels de reglage ou d acces a distance ouverts :'; "
+    "Get-Process MSIAfterburner, PrecisionX*, GPUTweak*, parsec* -ErrorAction SilentlyContinue | Select-Object Name"
 )
 TEST4_POWERSHELL = (
     "$f = @{ LogName = 'System'; ProviderName = 'Display', 'nvlddmkm', 'Microsoft-Windows-WHEA-Logger'; "
@@ -170,6 +171,58 @@ def lire_tension_nvapi() -> list:
     return tensions  # en mV
 
 
+def diagnostic_gpu_tuner(n: Any = None) -> dict:
+    """Test 6 : ce que l'adaptateur NVIDIA du logiciel voit de la carte (B1, lecture seule).
+
+    Même code que celui qui réglera la carte en partie B : identification, famille de fonctions de décalage
+    retenue, capacités, plages du pilote, réglage actuel, un relevé des capteurs, et les bornes de recherche de
+    chaque mode. Aucune fonction d'écriture n'est appelée (ni garde, ni jeton : écrire est impossible ici).
+    """
+    from ..config import Options
+    from ..modeles import Mode
+    from ..securite.bornes import calculer_bornes
+    from .nvidia_nvml import PiloteNvml
+
+    if n is None:
+        import pynvml as n  # paquet nvidia-ml-py, inclus dans le .exe
+
+    pilote = PiloteNvml(n, 0)
+    try:
+        info = pilote.identifier()
+        cap = pilote.capacites()
+        plages = pilote.plages()
+        origine = pilote.lire_reglage()
+        e = pilote.capteurs(0.0)
+
+        def plage(p: Any) -> list:
+            return [p.min, p.max, p.pas, p.defaut]
+
+        bornes = {}
+        for mode in Mode:
+            b = calculer_bornes(info.marque, mode, plages, origine,
+                                autoriser_puissance_pct=Options(mode=mode).puissance_pct())
+            bornes[mode.value] = {k: plage(v) for k, v in b.plages.items()}
+        return {
+            "carte": {"nom": info.nom, "pci_id": info.pci_id, "generation": info.generation,
+                      "pilote": info.pilote_version, "vram_mo": info.vram_mo, "sous_systeme": info.sous_systeme,
+                      "bios": info.bios},
+            "prise_en_charge": info.prise_en_charge, "raison": info.raison,
+            "fonctions_decalage": dict(pilote.voies),
+            "capacites": {k: ("oui" if c.disponible else f"non : {c.explication}") for k, c in cap.parametres.items()},
+            "plages_pilote [min, max, pas, defaut]": {k: plage(v) for k, v in plages.items()},
+            "reglage_actuel": origine.en_dict(),
+            "capteurs": {"temp_gpu_c": e.temp_gpu, "puissance_w": e.puissance_w, "freq_gpu_mhz": e.freq_gpu,
+                         "freq_vram_mhz": e.freq_vram, "charge_pct": e.charge_pct,
+                         "bride_puissance": e.bride_puissance, "bride_thermique": e.bride_thermique},
+            "bornes_de_recherche [min, max, pas, defaut]": bornes,
+        }
+    finally:
+        try:
+            n.nvmlShutdown()
+        except Exception:  # noqa: BLE001 - la lecture est faite, la fermeture est accessoire
+            pass
+
+
 def lecture_seule(nvml: Callable[[], dict] = lire_nvml, nvapi: Callable[[], list] = lire_tension_nvapi) -> dict:
     """Test 5 : NVML + tension NVAPI ; chaque erreur est notée au lieu d'arrêter."""
     resultats: dict = {"python": sys.version.split()[0], "windows": platform.platform(),
@@ -190,8 +243,9 @@ def dossier_resultats_defaut() -> Path:
 
 
 def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Callable[[str], Any] = shutil.which,
-             lecture: Callable[[], dict] = lecture_seule, afficher: Callable[[str], None] = print) -> Path:
-    """Fait les tests 1 à 5 et écrit `resultats_partie1.txt` (+ `05_lecture.json`). Ne modifie rien."""
+             lecture: Callable[[], dict] = lecture_seule, afficher: Callable[[str], None] = print,
+             diagnostic: Callable[[], dict] = diagnostic_gpu_tuner) -> Path:
+    """Fait les tests 1 à 6 et écrit `resultats_partie1.txt` (+ `05_lecture.json`). Ne modifie rien."""
     dossier.mkdir(parents=True, exist_ok=True)
     fichier = dossier / "resultats_partie1.txt"
     morceaux = ["gpu-tuner : TESTS_PC.md, partie 1 (lecture seule, tests intégrés au logiciel)"]
@@ -225,4 +279,6 @@ def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Call
     noter("Test 4 : plantages du pilote sur 30 jours (journal d'evenements, lecture)",
           lambda: executer(powershell(TEST4_POWERSHELL)))
     noter("Test 5 : diagnostic NVML et tension (lecture seule)", test5)
+    noter("Test 6 : ce que gpu-tuner voit de la carte (adaptateur du logiciel, lecture seule)",
+          lambda: json.dumps(diagnostic(), indent=2, ensure_ascii=False))
     return fichier

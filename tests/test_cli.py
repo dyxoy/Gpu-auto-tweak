@@ -46,13 +46,44 @@ def test_sans_outil_de_score_la_recherche_est_refusee(tmp_path, capsys):
 
 @pytest.mark.parametrize("reponse", ["", "oui", "j'ai compris", "non"])
 def test_materiel_reel_exige_la_phrase_exacte(tmp_path, capsys, reponse):
-    code = main(["--dossier", str(tmp_path), "--hardware", "diagnostic"], entree=lambda _: reponse)
+    code = main(["--dossier", str(tmp_path), "--hardware", "restaurer"], entree=lambda _: reponse)
     assert code == 1 and "rien n'a été modifié" in capsys.readouterr().out
 
 
 def test_materiel_reel_partie_a_ne_modifie_rien(tmp_path, capsys):
-    code = main(["--dossier", str(tmp_path), "--hardware", "diagnostic"], entree=lambda _: PHRASE_CONFIRMATION)
+    code = main(["--dossier", str(tmp_path), "--hardware", "restaurer"], entree=lambda _: PHRASE_CONFIRMATION)
     assert code == 2 and "partie B" in capsys.readouterr().out
+
+
+def test_diagnostic_reel_lecture_seule_sans_phrase(tmp_path, capsys, monkeypatch):
+    """B1 : le diagnostic de la vraie carte ne fait que lire, il ne demande donc pas la phrase de confirmation.
+    Ici l'adaptateur réel est branché sur l'imitation d'une carte comme la RTX 5070."""
+    from gpu_tuner.materiel import lecture_pc
+    from gpu_tuner.materiel.simulation import creer_scenario
+    from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
+    carte = creer_scenario("nvidia-rtx50", 2)
+    vrai = lecture_pc.diagnostic_gpu_tuner
+    monkeypatch.setattr(lecture_pc, "diagnostic_gpu_tuner", lambda: vrai(NvmlSimule([carte])))
+    monkeypatch.setattr(lecture_pc, "lire_tension_nvapi", lambda: [970.0])
+
+    def jamais(_):
+        raise AssertionError("confirmation demandée pour une lecture")
+    code = main(["--dossier", str(tmp_path), "--hardware", "diagnostic", "--json"], entree=jamais)
+    d = json.loads(capsys.readouterr().out)
+    assert code == 0 and d["tension_nvapi_mV"] == [970.0]
+    assert set(d["fonctions_decalage"].values()) == {"R555+ (ClockOffsets)"}
+    assert carte.appels_ecriture == []
+
+
+def test_diagnostic_reel_sans_carte_explique(tmp_path, capsys, monkeypatch):
+    from gpu_tuner.materiel import lecture_pc
+
+    def absente():
+        raise ModuleNotFoundError("No module named 'pynvml'")
+    monkeypatch.setattr(lecture_pc, "diagnostic_gpu_tuner", absente)
+    code = main(["--dossier", str(tmp_path), "--hardware", "diagnostic"])
+    texte = capsys.readouterr().out
+    assert code == 3 and "impossible" in texte and "Rien n'a été modifié" in texte
 
 
 def test_recherche_et_rapport_anonyme(tmp_path, capsys, monkeypatch):

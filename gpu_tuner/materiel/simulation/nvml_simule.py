@@ -7,6 +7,7 @@ non documentés (ex. relecture du plafond impossible) suivent SPEC.md §2.2.
 
 from __future__ import annotations
 
+import ctypes
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,6 +18,7 @@ NVML_ERROR_INVALID_ARGUMENT = 2
 NVML_ERROR_NOT_SUPPORTED = 3
 NVML_ERROR_NO_PERMISSION = 4
 NVML_ERROR_FUNCTION_NOT_FOUND = 13
+NVML_ERROR_ARGUMENT_VERSION_MISMATCH = 25
 NVML_ERROR_UNKNOWN = 999
 
 NVML_CLOCK_GRAPHICS = 0
@@ -27,6 +29,20 @@ NVML_DEVICE_ARCH_TURING = 6
 NVML_DEVICE_ARCH_AMPERE = 7
 NVML_DEVICE_ARCH_ADA = 8
 NVML_DEVICE_ARCH_BLACKWELL = 10
+NVML_PSTATE_0 = 0
+
+# Fonctions de décalage R555+ (nvidia-ml-py 13.620.70) : même structure et même version que la bibliothèque.
+nvmlClockOffset_v1 = 0x1000018
+
+
+class c_nvmlClockOffset_t(ctypes.Structure):  # noqa: N801 - nom de la bibliothèque
+    _fields_ = [("version", ctypes.c_uint), ("type", ctypes.c_uint), ("pstate", ctypes.c_uint),
+                ("clockOffsetMHz", ctypes.c_int), ("minClockOffsetMHz", ctypes.c_int),
+                ("maxClockOffsetMHz", ctypes.c_int)]
+
+
+# Nom noté dans `appels_ecriture` pour chaque type d'horloge écrit par la fonction R555+.
+ECRITURE_R555 = {NVML_CLOCK_GRAPHICS: "nvmlDeviceSetClockOffsets:gpu", NVML_CLOCK_MEM: "nvmlDeviceSetClockOffsets:vram"}
 
 nvmlClocksEventReasonGpuIdle = 0x1
 nvmlClocksEventReasonSwPowerCap = 0x4
@@ -60,7 +76,7 @@ class _Utilisation:
 # Fonctions d'écriture (pour les tests qui vérifient qu'aucune valeur hors bornes n'arrive ici).
 FONCTIONS_ECRITURE = (
     "nvmlDeviceSetGpcClkVfOffset", "nvmlDeviceSetMemClkVfOffset", "nvmlDeviceSetGpuLockedClocks",
-    "nvmlDeviceResetGpuLockedClocks", "nvmlDeviceSetPowerManagementLimit",
+    "nvmlDeviceResetGpuLockedClocks", "nvmlDeviceSetPowerManagementLimit", *ECRITURE_R555.values(),
 )
 
 
@@ -68,6 +84,8 @@ class NvmlSimule:
     """Objet « module » : s'utilise comme `import pynvml`."""
 
     NVMLError = NVMLError
+    c_nvmlClockOffset_t = c_nvmlClockOffset_t
+    nvmlClockOffset_v1 = nvmlClockOffset_v1
 
     def __init__(self, cartes: list[CarteSimulee]) -> None:
         self._cartes = cartes
@@ -197,33 +215,99 @@ class NvmlSimule:
         self._apres_ecriture(c)
 
     # ------------------------------------------------------------------ décalages
+    def _ancienne(self, h: int) -> CarteSimulee:
+        """Fonctions VfOffset : « Not Supported » sur une carte qui n'a que les fonctions R555+ (RTX 5070)."""
+        c = self._c(h)
+        if c.params.get("api_decalages", "ancienne") == "r555":
+            raise NVMLError(NVML_ERROR_NOT_SUPPORTED)
+        return c
+
     def nvmlDeviceGetGpcClkVfOffset(self, h: int) -> int:
-        return self._c(h).reglage["decalage_gpu_mhz"]
+        return self._ancienne(h).reglage["decalage_gpu_mhz"]
 
     def nvmlDeviceGetGpcClkMinMaxVfOffset(self, h: int) -> tuple[int, int]:
-        mn, mx = self._c(h).params["plage_gpu"]
+        mn, mx = self._ancienne(h).params["plage_gpu"]
         return mn, mx
 
     def nvmlDeviceSetGpcClkVfOffset(self, h: int, decalage: int) -> None:
-        c = self._c(h)
+        c = self._ancienne(h)
         mn, mx = self.nvmlDeviceGetGpcClkMinMaxVfOffset(h)
         self._ecrire(c, "nvmlDeviceSetGpcClkVfOffset", decalage, mn, mx)
         c.reglage["decalage_gpu_mhz"] = self._valeur_appliquee(c, "nvmlDeviceSetGpcClkVfOffset", decalage)
         self._apres_ecriture(c)
 
     def nvmlDeviceGetMemClkVfOffset(self, h: int) -> int:
-        return self._c(h).reglage["decalage_vram_mhz"]
+        return self._ancienne(h).reglage["decalage_vram_mhz"]
 
     def nvmlDeviceGetMemClkMinMaxVfOffset(self, h: int) -> tuple[int, int]:
-        mn, mx = self._c(h).params["plage_vram"]
+        mn, mx = self._ancienne(h).params["plage_vram"]
         return mn, mx
 
     def nvmlDeviceSetMemClkVfOffset(self, h: int, decalage: int) -> None:
-        c = self._c(h)
+        c = self._ancienne(h)
         mn, mx = self.nvmlDeviceGetMemClkMinMaxVfOffset(h)
         self._ecrire(c, "nvmlDeviceSetMemClkVfOffset", decalage, mn, mx)
         c.reglage["decalage_vram_mhz"] = self._valeur_appliquee(c, "nvmlDeviceSetMemClkVfOffset", decalage)
         self._apres_ecriture(c)
+
+    # ------------------------------------------------------------------ décalages R555+ (par pointeur de fonction)
+    # Comme la bibliothèque : la fonction C reçoit un pointeur vers la structure et RENVOIE un code (elle ne
+    # lève pas d'exception) ; `_nvmlCheckReturn` transforme un code d'erreur en NVMLError.
+    def _nvmlGetFunctionPointer(self, nom: str) -> Any:
+        fonctions = {"nvmlDeviceGetClockOffsets": self._get_clock_offsets,
+                     "nvmlDeviceSetClockOffsets": self._set_clock_offsets}
+        cartes = object.__getattribute__(self, "_cartes")
+        if (nom not in fonctions or any(nom in c.pannes.fonctions_absentes for c in cartes)
+                or any(c.params.get("api_decalages", "ancienne") == "ancienne" for c in cartes)):
+            raise NVMLError(NVML_ERROR_FUNCTION_NOT_FOUND)
+        return fonctions[nom]
+
+    @staticmethod
+    def _nvmlCheckReturn(code: int) -> int:
+        if code != NVML_SUCCESS:
+            raise NVMLError(code)
+        return code
+
+    @staticmethod
+    def _champs(type_: int) -> tuple[str, str] | None:
+        return {NVML_CLOCK_GRAPHICS: ("decalage_gpu_mhz", "plage_gpu"),
+                NVML_CLOCK_MEM: ("decalage_vram_mhz", "plage_vram")}.get(type_)
+
+    def _structure(self, ref: Any) -> tuple[c_nvmlClockOffset_t | None, int]:
+        info = getattr(ref, "_obj", None)  # ctypes.byref(structure)
+        if not isinstance(info, c_nvmlClockOffset_t):
+            return None, NVML_ERROR_INVALID_ARGUMENT
+        if info.version != nvmlClockOffset_v1:
+            return None, NVML_ERROR_ARGUMENT_VERSION_MISMATCH
+        if info.pstate != NVML_PSTATE_0 or self._champs(info.type) is None:
+            return None, NVML_ERROR_INVALID_ARGUMENT
+        return info, NVML_SUCCESS
+
+    def _get_clock_offsets(self, h: int, ref: Any) -> int:
+        info, code = self._structure(ref)
+        if info is None:
+            return code
+        c = self._c(h)
+        cle, plage = self._champs(info.type)  # type: ignore[misc]
+        info.clockOffsetMHz = int(c.reglage[cle])
+        info.minClockOffsetMHz, info.maxClockOffsetMHz = (int(x) for x in c.params[plage])
+        return NVML_SUCCESS
+
+    def _set_clock_offsets(self, h: int, ref: Any) -> int:
+        info, code = self._structure(ref)
+        if info is None:
+            return code
+        c = self._c(h)
+        cle, plage = self._champs(info.type)  # type: ignore[misc]
+        nom = ECRITURE_R555[info.type]
+        mn, mx = c.params[plage]
+        try:
+            self._ecrire(c, nom, info.clockOffsetMHz, mn, mx)
+        except NVMLError as e:
+            return e.value
+        c.reglage[cle] = self._valeur_appliquee(c, nom, info.clockOffsetMHz)
+        self._apres_ecriture(c)
+        return NVML_SUCCESS
 
     # ------------------------------------------------------------------ plafond (non relisible par NVML)
     def nvmlDeviceSetGpuLockedClocks(self, h: int, f_min: int, f_max: int) -> None:

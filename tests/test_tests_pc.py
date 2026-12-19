@@ -72,9 +72,11 @@ def test_rapport_complet_et_seulement_des_lectures(tmp_path):
         return {"nvidia-smi": "Clocks ...", "winget": "v1.9"}.get(commande[0], "RTX 5070  999.99")
 
     fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: True,
-                                  lecture=lambda: {"nvml": {"pilote": "999.99"}}, afficher=lambda t: None)
+                                  lecture=lambda: {"nvml": {"pilote": "999.99"}}, afficher=lambda t: None,
+                                  diagnostic=lambda: {"fonctions_decalage": {"decalage_gpu_mhz": "R555+"}})
     texte = fichier.read_text(encoding="utf-8")
-    for i in range(1, 6):
+    assert "R555+" in texte
+    for i in range(1, 7):
         assert f"===== Test {i} :" in texte
     assert "Clocks ..." in texte and "v1.9" in texte and "999.99" in texte
     assert json.loads((tmp_path / "05_lecture.json").read_text(encoding="utf-8")) == {"nvml": {"pilote": "999.99"}}
@@ -89,10 +91,28 @@ def test_outils_absents_et_erreur_ne_bloquent_pas(tmp_path):
         raise RuntimeError("PowerShell en panne")
 
     fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: None,
-                                  lecture=lambda: {"python": "3.12"}, afficher=lambda t: None)
+                                  lecture=lambda: {"python": "3.12"}, afficher=lambda t: None,
+                                  diagnostic=lambda: (_ for _ in ()).throw(RuntimeError("pas de carte")))
     texte = fichier.read_text(encoding="utf-8")
     assert "nvidia-smi introuvable" in texte and "winget introuvable" in texte
-    assert texte.count("ERREUR : RuntimeError") == 2 and "===== Test 5" in texte
+    assert texte.count("ERREUR : RuntimeError") == 3 and "===== Test 6" in texte
+
+
+def test_diagnostic_gpu_tuner_comme_la_rtx_5070():
+    """Test 6 : l'adaptateur réel, branché ici sur l'imitation d'une carte comme la RTX 5070 ; rien n'est écrit."""
+    from gpu_tuner.materiel.simulation import creer_scenario
+    from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
+    carte = creer_scenario("nvidia-rtx50", 1)
+    d = lecture_pc.diagnostic_gpu_tuner(NvmlSimule([carte]))
+    assert d["prise_en_charge"] is True
+    assert set(d["fonctions_decalage"].values()) == {"R555+ (ClockOffsets)"}
+    assert d["plages_pilote [min, max, pas, defaut]"]["decalage_gpu_mhz"][:2] == [-1000, 1000]
+    bornes = d["bornes_de_recherche [min, max, pas, defaut]"]
+    assert set(bornes) == {"oc", "oc-uv", "uv"}
+    assert bornes["oc"]["decalage_gpu_mhz"][:2] == [0, 1000]  # pas de décalage négatif (inutile à nos modes)
+    assert bornes["oc-uv"]["limite_puissance_w"][1] == d["reglage_actuel"]["limite_puissance_w"]  # pas au-dessus
+    json.dumps(d)  # tout est enregistrable dans le fichier texte
+    assert carte.appels_ecriture == []
 
 
 def test_commande_cli_tests_pc(tmp_path, monkeypatch, capsys):
