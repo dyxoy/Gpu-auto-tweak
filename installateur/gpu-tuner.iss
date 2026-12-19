@@ -1,4 +1,4 @@
-; Installateur unique de gpu-tuner (Inno Setup 6). À TESTER SUR LE PC : écrit en partie A, jamais compilé.
+﻿; Installateur unique de gpu-tuner (Inno Setup 6). À TESTER SUR LE PC : écrit en partie A, jamais compilé.
 ; Il installe gpu-tuner, puis ouvre l'écran des outils externes (rôle, éditeur, source, taille, licence,
 ; un bouton « Tout accepter »). Aucun outil externe n'est inclus ici : ils sont téléchargés chez leur éditeur
 ; et vérifiés (SHA-256 + signature) par gpu-tuner.
@@ -31,11 +31,14 @@ Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignorever
 
 [Icons]
 Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
+; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans C:\gpu-tuner-tests.
+Name: "{group}\Tester mon PC (lecture seule)"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"; Description: "Tester mon PC maintenant (lecture seule, aucun réglage modifié)"; Flags: postinstall nowait runasoriginaluser
 ; Écran des outils externes (partie B : l'option --ecran-outils sera ajoutée à l'interface).
-Filename: "{app}\gpu-tuner.exe"; Parameters: "--ecran-outils"; Description: "Installer les outils de test"; Flags: postinstall nowait
+Filename: "{app}\gpu-tuner.exe"; Parameters: "--ecran-outils"; Description: "Installer les outils de test"; Flags: postinstall nowait unchecked
 
 [UninstallRun]
 ; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par gpu-tuner sont proposés).

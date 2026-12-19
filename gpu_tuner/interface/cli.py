@@ -3,6 +3,7 @@
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
 (lancé par l'utilisateur uniquement). En partie A, les pilotes réels ne sont pas encore branchés :
 --hardware l'explique et ne modifie rien.
+Exception : `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier.
 """
 
 from __future__ import annotations
@@ -84,6 +85,10 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
     ra.add_argument("--anonyme", action="store_true", help="retirer toute information personnelle")
+    tp = sp.add_parser("tests-pc", help="tests du PC en LECTURE SEULE (TESTS_PC.md, tests 1 à 5) : lit la "
+                                        "vraie carte, ne modifie rien, écrit un fichier à renvoyer")
+    tp.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    tp.add_argument("--sans-bloc-notes", action="store_true", help="ne pas ouvrir le résultat à la fin")
     return p.parse_args(argv)
 
 
@@ -331,6 +336,23 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     return 5 if ok is False else 0
 
 
+def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
+    """Tests 1 à 5 de TESTS_PC.md en lecture seule (raccourci « Tester mon PC » de l'installateur)."""
+    from ..materiel import lecture_pc
+    print("Tests du PC en LECTURE SEULE : aucun réglage de la carte n'est modifié. Environ une minute.")
+    fichier = lecture_pc.tests_pc(a.sortie or lecture_pc.dossier_resultats_defaut())
+    print("\nTerminé. Aucun réglage de la carte n'a été modifié.")
+    print(f"Ouvrez ce fichier, faites Ctrl+A puis Ctrl+C, et collez tout dans la conversation :\n    {fichier}")
+    if not a.sans_bloc_notes and os.name == "nt":
+        os.startfile(fichier)  # type: ignore[attr-defined]  # Bloc-notes (éditeur .txt par défaut)
+    if getattr(sys, "frozen", False) and sys.stdin is not None and sys.stdin.isatty():
+        try:  # lancé par le raccourci : la fenêtre se fermerait aussitôt
+            input("\nAppuyez sur Entrée pour fermer cette fenêtre.")
+        except EOFError:
+            pass
+    return 0
+
+
 def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     if not (dossier / "rapport.json").exists():
         print("Aucun rapport : lancez d'abord une recherche.")
@@ -362,6 +384,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     dossier.mkdir(parents=True, exist_ok=True)
     if a.hardware:
         return mode_materiel(a, entree)
+    if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation
+        return cmd_tests_pc(a, dossier)
     if not EDITION_PUBLIEE:
         print("[mode simulé — développement : aucune carte réelle n'est touchée]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,

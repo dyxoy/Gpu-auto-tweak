@@ -5,7 +5,8 @@ a = Analysis(["lanceur_gui.py"], pathex=[".."], datas=[("../donnees", "donnees")
 pyz = PYZ(a.pure)
 gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=False)
 
-b = Analysis(["lanceur_cli.py"], pathex=[".."], datas=[("../donnees", "donnees")])
+# pynvml : importé à la demande par `tests-pc` (gpu_tuner/materiel/lecture_pc.py), Python inclus dans le .exe.
+b = Analysis(["lanceur_cli.py"], pathex=[".."], datas=[("../donnees", "donnees")], hiddenimports=["pynvml"])
 pyz_b = PYZ(b.pure)
 cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)
 

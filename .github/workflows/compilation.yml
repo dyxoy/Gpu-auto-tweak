@@ -1,0 +1,54 @@
+# Fabrique l'installateur Windows SANS le publier, pour savoir avant toute publication que PyInstaller et
+# Inno Setup fonctionnent. Le fichier produit est gardé 7 jours dans l'onglet Actions (« Artifacts »).
+# Vérifie aussi que le .exe compilé démarre (commandes simulées seulement : aucune lecture du matériel ici).
+name: compilation
+
+on:
+  pull_request:
+    paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "pyproject.toml", ".github/workflows/compilation.yml",
+            ".github/workflows/publication.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: pip install -e ".[gui,nvidia,amd]" pyinstaller
+      - name: Compilation (PyInstaller, mode dossier)
+        run: pyinstaller installateur/gpu-tuner.spec --noconfirm
+      - name: Le .exe compilé démarre (simulation)
+        shell: pwsh
+        run: |
+          $cli = "dist\gpu-tuner\gpu-tuner-cli.exe"
+          & $cli --version; if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $cli --dossier "$env:RUNNER_TEMP\demo" diagnostic --simulation nvidia; if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $cli tests-pc --help; if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "dist\gpu-tuner\gpu-tuner.exe")) { Write-Error "interface absente"; exit 1 }
+          if (-not (Test-Path "dist\gpu-tuner\gpu-tuner-surveillant.exe")) { Write-Error "surveillant absent"; exit 1 }
+      - name: Bibliothèque NVIDIA incluse ?
+        shell: pwsh
+        run: |
+          $trouve = Get-ChildItem build -Recurse -Filter "xref-*.html" | Select-String -Pattern "pynvml" -Quiet
+          if (-not $trouve) { Write-Error "pynvml absent du .exe : tests-pc ne pourrait pas lire la carte"; exit 1 }
+      - name: Inno Setup présent ?
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=0.0.0" installateur/gpu-tuner.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpu-tuner-setup-essai
+          path: sortie/*.exe
+          retention-days: 7
