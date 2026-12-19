@@ -84,7 +84,8 @@ def test_parties_2_3_ne_reglent_rien(script):
 
 
 def test_parties_2_3_dans_l_installateur():
-    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig")
+    # Sous Windows, git extrait le .iss en CRLF : on ramène tout en LF avant les recherches ligne à ligne.
+    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     for script in PARTIES_2_3:
         assert f'Source: "..\\outils_pc\\{script.name}"; DestDir: "{{app}}\\outils_pc"' in texte
         assert re.search(r'(?m)^Name: "\{group\}\\Tests partie \d[^"]*"; Filename: "powershell\.exe"; '
