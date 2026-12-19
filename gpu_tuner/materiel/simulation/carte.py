@@ -22,11 +22,12 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+from ...fichiers import ecrire_atomique
 
 # Facteur de charge (part de la puissance maximale demandée par une charge).
 CHARGES = {"lourde": 1.0, "score": 0.97, "jeu": 0.8, "legere": 0.45, "creneaux": 0.45, "vram": 0.3,
@@ -100,11 +101,7 @@ class CarteSimulee:
     def sauvegarder(self) -> None:
         if self.chemin:
             # Écriture atomique : le surveillant (autre processus) ne lit jamais un fichier à moitié écrit.
-            d = asdict(self)
-            chemin = Path(self.chemin)
-            tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
-            tmp.write_text(json.dumps(d), encoding="utf-8")
-            os.replace(tmp, chemin)
+            ecrire_atomique(Path(self.chemin), json.dumps(asdict(self)))
 
     @staticmethod
     def charger(chemin: str | Path) -> CarteSimulee:
