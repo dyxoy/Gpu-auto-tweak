@@ -1,17 +1,23 @@
 """Adaptateur NVIDIA par NVML.
 
-Écrit pour une API au format de `nvidia-ml-py` (`import pynvml`). En partie A il est
-testé avec l'imitation `simulation.nvml_simule`. Le branchement sur la vraie
-bibliothèque est fait en partie B (« à tester sur le PC »).
+Écrit pour une API au format de `nvidia-ml-py` (`import pynvml`). Testé avec l'imitation
+`simulation.nvml_simule`. Lecture branchée sur la vraie bibliothèque en partie B (B1) ; les écritures restent
+« à tester sur le PC ».
 
 Points de SPEC.md §2.2 appliqués ici :
 - interrogation des fonctions disponibles au démarrage (aucun essai à l'aveugle) ;
+- décalages de fréquence : fonctions R555+ `nvmlDeviceGetClockOffsets` / `nvmlDeviceSetClockOffsets` d'abord,
+  anciennes fonctions `…VfOffset` en secours. Sur une RTX 5070 (pilote 621.47, 19 décembre 2026), les anciennes
+  répondent « Not Supported » et les R555+ donnent −1000/+1000 MHz (GPU) et −2000/+6000 (VRAM) ;
+- la liaison Python de ces fonctions R555+ passe la structure sans `byref` et ignore le code de retour : elles
+  sont appelées par leur pointeur, avec `byref` et `_nvmlCheckReturn` (lecture vérifiée sur la RTX 5070) ;
 - NVML ne relit pas le plafond de fréquence : il est déclaré « non relisible » ;
 - NVML ne donne pas la tension : `tension_mv` reste None (jamais estimée ici).
 """
 
 from __future__ import annotations
 
+import ctypes
 from typing import Any
 
 from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
@@ -24,16 +30,21 @@ ARCHITECTURES = {2: "Kepler", 3: "Maxwell", 4: "Pascal", 5: "Volta", 6: "Turing"
 ARCH_MIN_PRISE_EN_CHARGE = 6  # Turing (SPEC.md §4)
 PAS_GPU_MHZ = 15  # pas des horloges NVIDIA
 
-FONCTIONS_REQUISES = {
+# Anciennes fonctions de décalage (secours) : lecture, écriture, plage.
+ANCIENNES = {
     "decalage_gpu_mhz": ("nvmlDeviceGetGpcClkVfOffset", "nvmlDeviceSetGpcClkVfOffset",
                          "nvmlDeviceGetGpcClkMinMaxVfOffset"),
     "decalage_vram_mhz": ("nvmlDeviceGetMemClkVfOffset", "nvmlDeviceSetMemClkVfOffset",
                           "nvmlDeviceGetMemClkMinMaxVfOffset"),
+}
+FONCTIONS_REQUISES = {
     "plafond_gpu_mhz": ("nvmlDeviceSetGpuLockedClocks", "nvmlDeviceResetGpuLockedClocks"),
     "limite_puissance_w": ("nvmlDeviceGetPowerManagementLimit", "nvmlDeviceSetPowerManagementLimit",
                            "nvmlDeviceGetPowerManagementLimitConstraints",
                            "nvmlDeviceGetPowerManagementDefaultLimit"),
 }
+R555 = "R555+ (ClockOffsets)"
+ANCIENNE = "ancienne (VfOffset)"
 
 
 class PiloteNvml(PiloteGPU):
@@ -46,6 +57,7 @@ class PiloteNvml(PiloteGPU):
         self.portable = portable
         self._plafond = 0  # dernier plafond écrit (NVML ne sait pas le relire)
         self._capacites: Capacites | None = None
+        self.voies: dict[str, str] = {}  # paramètre de décalage -> R555 ou ANCIENNE
 
     # ------------------------------------------------------------------ identification
     def _a(self, nom: str) -> bool:
@@ -70,10 +82,11 @@ class PiloteNvml(PiloteGPU):
         arch = n.nvmlDeviceGetArchitecture(h) if self._a("nvmlDeviceGetArchitecture") else -1
         pci = n.nvmlDeviceGetPciInfo(h)
         # nvmlPciInfo_t : identifiant de l'appareil dans les 16 bits hauts, du fabricant dans les 16 bits bas
-        # (même chose pour le sous-système). Format à revérifier sur le PC avec la vraie bibliothèque.
+        # (vérifié sur la RTX 5070 : 0x2f0410de). Même disposition supposée pour le sous-système.
         sous = int(getattr(pci, "pciSubSystemId", 0) or 0)
+        nom = n.nvmlDeviceGetName(h)
         info = InfoGPU(
-            marque=Marque.NVIDIA, nom=n.nvmlDeviceGetName(h),
+            marque=Marque.NVIDIA, nom=nom.decode() if isinstance(nom, bytes) else str(nom),
             pci_id=f"10de:{(pci.pciDeviceId >> 16) & 0xFFFF:04x}",
             generation=ARCHITECTURES.get(arch, "inconnue"), pilote_version=self.version_pilote(),
             vram_mo=n.nvmlDeviceGetMemoryInfo(h).total // 2**20, portable=self.portable,
@@ -92,13 +105,81 @@ class PiloteNvml(PiloteGPU):
         return info
 
     def version_pilote(self) -> str:
-        return str(self.n.nvmlSystemGetDriverVersion())
+        v = self.n.nvmlSystemGetDriverVersion()
+        return v.decode() if isinstance(v, bytes) else str(v)
+
+    # ------------------------------------------------------------------ décalages : deux familles de fonctions
+    def _type_horloge(self, param: str) -> int:
+        return self.n.NVML_CLOCK_GRAPHICS if param == "decalage_gpu_mhz" else self.n.NVML_CLOCK_MEM
+
+    def _structure_r555(self, param: str, valeur: int = 0) -> Any:
+        n = self.n
+        info = n.c_nvmlClockOffset_t()
+        info.version = n.nvmlClockOffset_v1
+        info.type = self._type_horloge(param)
+        info.pstate = n.NVML_PSTATE_0  # état de performance maximal, celui des charges lourdes
+        info.clockOffsetMHz = valeur
+        return info
+
+    def _lire_r555(self, param: str) -> tuple[int, int, int]:
+        """(décalage, min, max) par `nvmlDeviceGetClockOffsets`."""
+        n = self.n
+        info = self._structure_r555(param)
+        fn = n._nvmlGetFunctionPointer("nvmlDeviceGetClockOffsets")
+        n._nvmlCheckReturn(fn(self.h, ctypes.byref(info)))
+        return int(info.clockOffsetMHz), int(info.minClockOffsetMHz), int(info.maxClockOffsetMHz)
+
+    def _ecrire_r555(self, param: str, valeur: int) -> None:
+        n = self.n
+        info = self._structure_r555(param, valeur)
+        fn = n._nvmlGetFunctionPointer("nvmlDeviceSetClockOffsets")
+        n._nvmlCheckReturn(fn(self.h, ctypes.byref(info)))
+
+    def _lire_decalage(self, param: str) -> tuple[int, int, int]:
+        if self.voies.get(param) == R555:
+            return self._lire_r555(param)
+        lire, _, plage = ANCIENNES[param]
+        mn, mx = getattr(self.n, plage)(self.h)
+        return int(getattr(self.n, lire)(self.h)), int(mn), int(mx)
+
+    def _ecrire_decalage(self, param: str, valeur: int) -> None:
+        if self.voies.get(param) == R555:
+            self._ecrire_r555(param, valeur)
+        elif param == "decalage_gpu_mhz":
+            self.n.nvmlDeviceSetGpcClkVfOffset(self.h, valeur)
+        else:
+            self.n.nvmlDeviceSetMemClkVfOffset(self.h, valeur)
+
+    def _capacite_decalage(self, param: str) -> Capacite:
+        """Choisit la famille de fonctions qui répond vraiment (lecture seule), R555+ d'abord."""
+        motifs = []
+        try:
+            _, _, mx = self._lire_r555(param)
+            self.voies[param] = R555
+        except (self.n.NVMLError, AttributeError) as e:
+            motifs.append(f"R555+ : {e}")
+            absentes = [f for f in ANCIENNES[param] if not self._a(f)]
+            if absentes:
+                return Capacite(False, "fonctions de décalage absentes du pilote ou de la bibliothèque "
+                                       f"({'; '.join(motifs)} ; ancienne : {', '.join(absentes)}) : option désactivée")
+            self.voies[param] = ANCIENNE
+            try:
+                _, _, mx = self._lire_decalage(param)
+            except self.n.NVMLError as e2:
+                self.voies.pop(param, None)
+                return Capacite(False, f"le pilote refuse de donner la plage ({'; '.join(motifs)} ; "
+                                       f"ancienne : {e2})")
+        if mx <= 0:
+            return Capacite(False, "plage autorisée nulle (réglage verrouillé)")
+        return Capacite(True)
 
     def capacites(self) -> Capacites:
         if self._capacites is not None:
             return self._capacites
         cap = Capacites(tension_lisible=False, plafond_relisible=False, temp_memoire_lisible=False,
                         temp_point_chaud_lisible=False)
+        for param in ANCIENNES:
+            cap.parametres[param] = self._capacite_decalage(param)
         for param, fonctions in FONCTIONS_REQUISES.items():
             absentes = [f for f in fonctions if not self._a(f)]
             if absentes:
@@ -106,17 +187,6 @@ class PiloteNvml(PiloteGPU):
                                                         f"({', '.join(absentes)}) : option désactivée")
                 continue
             cap.parametres[param] = Capacite(True)
-        # Plages nulles = réglage verrouillé (portable).
-        for param, fn in (("decalage_gpu_mhz", "nvmlDeviceGetGpcClkMinMaxVfOffset"),
-                          ("decalage_vram_mhz", "nvmlDeviceGetMemClkMinMaxVfOffset")):
-            if cap.disponible(param):
-                try:
-                    mn, mx = getattr(self.n, fn)(self.h)
-                except self.n.NVMLError as e:
-                    cap.parametres[param] = Capacite(False, f"le pilote refuse de donner la plage ({e})")
-                    continue
-                if mx <= 0:
-                    cap.parametres[param] = Capacite(False, "plage autorisée nulle (réglage verrouillé)")
         cap.parametres.setdefault("tension", Capacite(False, "NVML ne donne pas la tension : "
                                                              "« tension non disponible » dans le rapport"))
         self._capacites = cap
@@ -127,16 +197,12 @@ class PiloteNvml(PiloteGPU):
         n, h = self.n, self.h
         cap = self.capacites()
         p: dict[str, Plage] = {}
-        if cap.disponible("decalage_gpu_mhz"):
-            mn, mx = n.nvmlDeviceGetGpcClkMinMaxVfOffset(h)
-            p["decalage_gpu_mhz"] = Plage(mn, mx, PAS_GPU_MHZ, 0)
-        else:
-            p["decalage_gpu_mhz"] = Plage(0, 0, PAS_GPU_MHZ, 0)
-        if cap.disponible("decalage_vram_mhz"):
-            mn, mx = n.nvmlDeviceGetMemClkMinMaxVfOffset(h)
-            p["decalage_vram_mhz"] = Plage(mn, mx, 1, 0)
-        else:
-            p["decalage_vram_mhz"] = Plage(0, 0, 1, 0)
+        for param, pas in (("decalage_gpu_mhz", PAS_GPU_MHZ), ("decalage_vram_mhz", 1)):
+            if cap.disponible(param):
+                _, mn, mx = self._lire_decalage(param)
+                p[param] = Plage(mn, mx, pas, 0)
+            else:
+                p[param] = Plage(0, 0, pas, 0)
         f_max = n.nvmlDeviceGetMaxClockInfo(h, n.NVML_CLOCK_GRAPHICS)
         p["plafond_gpu_mhz"] = Plage(300, f_max + max(0, p["decalage_gpu_mhz"].max), PAS_GPU_MHZ, 0)
         if cap.disponible("limite_puissance_w"):
@@ -152,9 +218,13 @@ class PiloteNvml(PiloteGPU):
     def lire_reglage(self) -> Reglage:
         n, h = self.n, self.h
         cap = self.capacites()
+
+        def decalage(param: str) -> int:
+            return self._lire_decalage(param)[0] if cap.disponible(param) else 0
+
         return Reglage(
-            decalage_gpu_mhz=n.nvmlDeviceGetGpcClkVfOffset(h) if cap.disponible("decalage_gpu_mhz") else 0,
-            decalage_vram_mhz=n.nvmlDeviceGetMemClkVfOffset(h) if cap.disponible("decalage_vram_mhz") else 0,
+            decalage_gpu_mhz=decalage("decalage_gpu_mhz"),
+            decalage_vram_mhz=decalage("decalage_vram_mhz"),
             plafond_gpu_mhz=self._plafond,  # non relisible : valeur écrite (vérifiée par la fréquence mesurée)
             limite_puissance_w=n.nvmlDeviceGetPowerManagementLimit(h) // 1000,
         )
@@ -188,10 +258,8 @@ class PiloteNvml(PiloteGPU):
             if v == actuel[cle]:
                 continue
             try:
-                if cle == "decalage_gpu_mhz":
-                    n.nvmlDeviceSetGpcClkVfOffset(h, v)
-                elif cle == "decalage_vram_mhz":
-                    n.nvmlDeviceSetMemClkVfOffset(h, v)
+                if cle in ANCIENNES:
+                    self._ecrire_decalage(cle, v)
                 elif cle == "limite_puissance_w":
                     n.nvmlDeviceSetPowerManagementLimit(h, v * 1000)
                 elif cle == "plafond_gpu_mhz":
@@ -212,8 +280,9 @@ class PiloteNvml(PiloteGPU):
         # Chaque valeur est remise même si une autre échoue.
         for cle, appel in (
             ("plafond_gpu_mhz", lambda: n.nvmlDeviceResetGpuLockedClocks(h)),
-            ("decalage_gpu_mhz", lambda: n.nvmlDeviceSetGpcClkVfOffset(h, origine["decalage_gpu_mhz"])),
-            ("decalage_vram_mhz", lambda: n.nvmlDeviceSetMemClkVfOffset(h, origine["decalage_vram_mhz"])),
+            ("decalage_gpu_mhz", lambda: self._ecrire_decalage("decalage_gpu_mhz", origine["decalage_gpu_mhz"])),
+            ("decalage_vram_mhz", lambda: self._ecrire_decalage("decalage_vram_mhz",
+                                                                origine["decalage_vram_mhz"])),
             ("limite_puissance_w", lambda: n.nvmlDeviceSetPowerManagementLimit(
                 h, origine["limite_puissance_w"] * 1000)),
         ):

@@ -186,6 +186,33 @@ def cmd_diagnostic(a: argparse.Namespace, dossier: Path) -> int:
     return 0 if d.possible else 3
 
 
+def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
+    """Diagnostic de la VRAIE carte NVIDIA, en lecture seule (partie B, étape B1). À tester sur le PC."""
+    from ..materiel import lecture_pc
+    try:
+        d = lecture_pc.diagnostic_gpu_tuner()
+    except Exception as e:  # noqa: BLE001 - bibliothèque absente, pas de carte NVIDIA, pilote muet…
+        print(f"Lecture de la carte NVIDIA impossible : {type(e).__name__}: {e}. Rien n'a été modifié.")
+        return 3
+    try:
+        d["tension_nvapi_mV"] = lecture_pc.lire_tension_nvapi()
+    except Exception as e:  # noqa: BLE001
+        d["tension_nvapi_mV"] = f"non disponible ({type(e).__name__}: {e})"
+    if a.json:
+        print(json.dumps(d, ensure_ascii=False, indent=2))
+    else:
+        c = d["carte"]
+        print(f"Carte : {c['nom']} ({c['generation']}) — pilote {c['pilote']}  [RÉELLE, lecture seule]")
+        print("Prise en charge : " + ("oui (expérimental)" if d["prise_en_charge"] else f"NON — {d['raison']}"))
+        print("Fonctions de décalage : " + (", ".join(f"{k} → {v}" for k, v in d["fonctions_decalage"].items())
+                                            or "aucune"))
+        for cle, etat in d["capacites"].items():
+            print(f"  {cle} : {etat}")
+        print(f"Tension (NVAPI) : {d['tension_nvapi_mV']}")
+        print("Rien n'a été modifié.")
+    return 0 if d["prise_en_charge"] else 3
+
+
 def options_depuis(a: argparse.Namespace) -> Options:
     t = Temperatures(gpu=a.temp_max_gpu)
     vram = None if a.vram == "defaut" else a.vram == "oui"
@@ -382,6 +409,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     a = analyser(argv)
     dossier = a.dossier or dossier_defaut()
     dossier.mkdir(parents=True, exist_ok=True)
+    if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation
+        return cmd_diagnostic_reel(a)
     if a.hardware:
         return mode_materiel(a, entree)
     if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation

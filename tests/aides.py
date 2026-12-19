@@ -10,6 +10,8 @@ from gpu_tuner.securite.garde import Garde
 FONCTION_PARAM = {
     "nvmlDeviceSetGpcClkVfOffset": "decalage_gpu_mhz",
     "nvmlDeviceSetMemClkVfOffset": "decalage_vram_mhz",
+    "nvmlDeviceSetClockOffsets:gpu": "decalage_gpu_mhz",  # fonction R555+ (une seule pour les deux horloges)
+    "nvmlDeviceSetClockOffsets:vram": "decalage_vram_mhz",
     "nvmlDeviceSetGpuLockedClocks": "plafond_gpu_mhz",
     "nvmlDeviceSetPowerManagementLimit": "limite_puissance_w",
     "SetGPUMaxFrequency": "freq_max_gpu",

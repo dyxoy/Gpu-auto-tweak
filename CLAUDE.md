@@ -18,6 +18,7 @@
 - `RedemarrageSimule` hérite de `BaseException` (comme la mort du processus) : le filet `except Exception` du moteur ne doit pas l'intercepter.
 - Après un redémarrage, une carte AMD garde ses réglages (Adrenalin) : à la reprise, l'**origine vient du journal**, pas de la carte.
 - Un réglage interrompu par un arrêt brutal est instable pour **toutes** les phases (`Session.instables_reprise`).
+- Décalages NVIDIA : fonctions R555+ (`…ClockOffsets`, par pointeur + `byref` + `_nvmlCheckReturn`) d'abord, `…VfOffset` en secours ; sur la RTX 5070 de l'utilisateur, les anciennes disent « Not Supported » (SPEC §9.5). Scénario simulé `nvidia-rtx50` ; dans `appels_ecriture`, l'écriture R555+ est notée `nvmlDeviceSetClockOffsets:gpu` / `:vram`.
 - NVML ne relit pas le plafond de fréquence : déclaré « non relisible », vérifié par la fréquence en charge légère.
 - Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les noms de fonctions des vraies bibliothèques. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
 - QComboBox renvoie les `StrEnum` en `str` : reconvertir (`Duree(...)`).

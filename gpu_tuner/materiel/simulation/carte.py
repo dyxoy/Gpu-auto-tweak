@@ -276,6 +276,9 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         "vram_base_mhz": float(rng.choice([9500, 10500, 11000, 14000])),
         "plage_gpu": [-500, 1000],
         "plage_vram": [-1000, 3000],
+        # Fonctions de décalage du pilote : « ancienne » (VfOffset), « r555 » (ClockOffsets seulement, l'ancienne
+        # répond « Not Supported » : vu sur une RTX 5070, pilote 621.47) ou « les_deux ».
+        "api_decalages": "ancienne",
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])
     # Générateurs séparés : ajouter ces tirages ne change pas les autres paramètres de la carte.
@@ -291,6 +294,8 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
     p["puissance_min_w"] = round(puissance_defaut * 0.6)
     p["puissance_max_w"] = round(puissance_defaut * rng.choice([1.0, 1.1, 1.2]))
     p["f_max_horloge"] = f_max
+    if surcharges.pop("puissance_deja_max", False):  # limite d'origine = maximum du fabricant (RTX 5070 : 250 W)
+        p["puissance_max_w"] = int(puissance_defaut)
     architecture = surcharges.pop("architecture", rng.choice([6, 7, 8, 10]))
     noms = {4: "GeForce GTX 1080 (simulée)", 6: "GeForce RTX 2070 (simulée)", 7: "GeForce RTX 3070 (simulée)",
             8: "GeForce RTX 4070 (simulée)", 10: "GeForce RTX 5070 (simulée)"}

@@ -21,6 +21,10 @@ SCENARIOS = {
     "amd-ancienne": {"marque": "amd", "generation": "RDNA1", "prise_en_charge": False},
     "amd-rdna4": {"marque": "amd", "generation": "RDNA4"},
     "nvidia-surchauffe": {"marque": "nvidia", "surchauffe": True},
+    # Comme la RTX 5070 mesurée le 19 décembre 2026 (TESTS_PC.md, partie 1) : seules les fonctions de décalage
+    # R555+ répondent, plages −1000/+1000 (GPU) et −2000/+6000 (VRAM), limite de puissance déjà au maximum.
+    "nvidia-rtx50": {"marque": "nvidia", "architecture": 10, "api_decalages": "r555", "plage_gpu": [-1000, 1000],
+                     "plage_vram": [-2000, 6000], "puissance_deja_max": True},
 }
 
 

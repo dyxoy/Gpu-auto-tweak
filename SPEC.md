@@ -51,6 +51,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 **NVIDIA, deux niveaux derrière la même interface `PiloteGPU` :**
 
 1. **NVML (par défaut)**, documentée par NVIDIA : décalage de fréquence GPU et VRAM, plafond de fréquence (`nvmlDeviceSetGpuLockedClocks`), limite de puissance, capteurs. L'undervolting s'obtient en combinant **un décalage positif et un plafond** : la carte atteint la même fréquence à un point plus bas de sa courbe, donc avec moins de tension. Les 3 modes fonctionnent ainsi (§8.1).
+   **Fonctions de décalage (correction du 19 décembre 2026, d'après le test de la RTX 5070, §9.5)** : d'abord les fonctions récentes `nvmlDeviceGetClockOffsets` / `nvmlDeviceSetClockOffsets` (pilotes R555 et plus récents, structure `nvmlClockOffset_t` version 1, état de performance P0), ensuite seulement les anciennes `nvmlDevice…ClkVfOffset` en secours. Sur la RTX 5070 (pilote 621.47), les anciennes répondent « Not Supported » et les récentes donnent −1000/+1000 MHz (GPU) et −2000/+6000 (VRAM). La liaison Python officielle passe la structure sans `byref` et ignore le code de retour : ces deux fonctions sont donc appelées par leur pointeur, avec `byref`, et leur code de retour est vérifié. La famille retenue est affichée par le diagnostic.
 2. **Courbe point par point par les fonctions privées de NVAPI** : facultative, marquée « expérimental », **désactivée par défaut**, activée seulement si la carte et le pilote répondent correctement à une lecture préalable. **Partie B uniquement.** Aucune structure ni aucun identifiant n'est inventé ; ceux qui seront utilisés viennent des sources ci-dessous et seront revérifiés sur le PC :
 
 | Fonction NVAPI | Identifiant | Source |
@@ -295,6 +296,21 @@ NVML est officielle et documentée, mais ces comportements doivent être vus sur
 | Unité du décalage VRAM | Calibration automatique confirmée | Réglage VRAM désactivé avec explication |
 | Tension lisible (NVAPI, lecture seule, partie B) | Tension mesurée dans le rapport | « Tension non disponible » dans le rapport ; gain jugé par les watts et les performances |
 
+### 9.5 Résultats du PC — partie 1 de TESTS_PC.md (19 décembre 2026, RTX 5070)
+
+Tests 1 à 5 en lecture seule, lancés par l'utilisateur avec l'installateur `v0.1.0-demo2` (Python inclus).
+
+| Point | Résultat | Conséquence |
+|---|---|---|
+| Carte, pilote | RTX 5070 (Blackwell, `10de:2f04`), pilote 621.47, Windows 11 Pro, 12 Go | Disposition de l'identifiant PCI confirmée (appareil dans les 16 bits hauts) |
+| Décalages, anciennes fonctions `…VfOffset` | « Not Supported » | **Correction du §2.2** : fonctions R555+ d'abord, anciennes en secours |
+| Décalages, fonctions R555+ | GPU −1000/+1000 MHz, VRAM −2000/+6000, valeur 0 | Plages très larges : la recherche monte par pas (§8.1), jamais d'un coup ; unité VRAM toujours mesurée (§2.2) |
+| Limite de puissance | 250 W = défaut = maximum (minimum 175 W) | Mode 1 : rien à relever sur cette carte ; le gain vient des décalages seuls |
+| Tension (NVAPI, lecture) | 970 mV | **Tension lisible** : mesurée dans le rapport (§9.4) |
+| Températures | GPU 56 °C, marge avant bridage 29 °C ; point chaud et mémoire non lisibles | Comme prévu (§10.4) |
+| Autres cartes | GPU AMD intégré (ignoré, §3) et écran virtuel de **Parsec** (accès à distance) | La vérification d'avant recherche (§9) devra signaler Parsec comme un bureau à distance (B4) |
+| Journal d'événements | 3 erreurs `nvlddmkm` 153 en 30 jours (7, 11, 15 décembre) | Instabilité possible **avant tout réglage** : à éclaircir avec l'utilisateur avant B6 ; la référence (§9.1) doit être stable, sinon la recherche s'arrête |
+
 ## 10. Critères stable / instable / non concluant
 
 ### 10.1 Variation normale
@@ -515,7 +531,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
-| B1 | Lecture NVIDIA réelle (NVML + NVAPI) | Tests 1–5 | `gpu-tuner diagnostic --json` : carte, pilote, plages, courbe, capteurs corrects |
+| B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **code branché le 19 décembre (fonctions R555+, §2.2), à tester sur le PC** | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
 | B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
 | B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
 | B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |
