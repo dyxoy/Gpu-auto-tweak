@@ -12,12 +12,14 @@ Points de SPEC.md §2.2 appliqués ici :
 - la liaison Python de ces fonctions R555+ passe la structure sans `byref` et ignore le code de retour : elles
   sont appelées par leur pointeur, avec `byref` et `_nvmlCheckReturn` (lecture vérifiée sur la RTX 5070) ;
 - NVML ne relit pas le plafond de fréquence : il est déclaré « non relisible » ;
-- NVML ne donne pas la tension : `tension_mv` reste None (jamais estimée ici).
+- NVML ne donne pas la tension. Elle vient d'une lecture NVAPI facultative (`tension`, voir nvapi_tension.py),
+  utilisée seulement si elle répond au démarrage ; sinon `tension_mv` reste None (jamais estimée ici).
 """
 
 from __future__ import annotations
 
 import ctypes
+from collections.abc import Callable
 from typing import Any
 
 from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
@@ -50,8 +52,10 @@ ANCIENNE = "ancienne (VfOffset)"
 class PiloteNvml(PiloteGPU):
     marque = Marque.NVIDIA
 
-    def __init__(self, nvml: Any, index: int = 0, portable: bool = False) -> None:
+    def __init__(self, nvml: Any, index: int = 0, portable: bool = False,
+                 tension: Callable[[], float] | None = None) -> None:
         self.n = nvml
+        self._tension = tension  # lecture NVAPI (mV), facultative
         self.n.nvmlInit()
         self.h = self.n.nvmlDeviceGetHandleByIndex(index)
         self.portable = portable
@@ -178,6 +182,17 @@ class PiloteNvml(PiloteGPU):
             return self._capacites
         cap = Capacites(tension_lisible=False, plafond_relisible=False, temp_memoire_lisible=False,
                         temp_point_chaud_lisible=False)
+        if self._tension is not None:
+            try:
+                v = float(self._tension())
+                if not 300.0 <= v <= 1500.0:
+                    raise ValueError(f"valeur impossible : {v} mV")
+                cap.tension_lisible = True
+                cap.parametres["tension"] = Capacite(True, "lue par NVAPI (lecture seule, non documentée)")
+            except Exception as e:  # noqa: BLE001 - la tension est accessoire : jamais bloquante
+                self._tension = None
+                cap.parametres["tension"] = Capacite(False, f"NVAPI ne donne pas la tension ({e}) : « tension "
+                                                            "non disponible » dans le rapport")
         for param in ANCIENNES:
             cap.parametres[param] = self._capacite_decalage(param)
         for param, fonctions in FONCTIONS_REQUISES.items():
@@ -239,13 +254,21 @@ class PiloteNvml(PiloteGPU):
                 puissance_w=n.nvmlDeviceGetPowerUsage(h) / 1000.0,
                 freq_gpu=float(n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_GRAPHICS)),
                 freq_vram=float(n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_MEM)),
-                tension_mv=None,  # NVML ne la donne pas ; jamais estimée ici
+                tension_mv=self._lire_tension(),  # NVAPI si disponible, sinon None (jamais estimée)
                 charge_pct=float(n.nvmlDeviceGetUtilizationRates(h).gpu),
                 bride_puissance=bool(raisons & 0x4),  # nvmlClocksEventReasonSwPowerCap
                 bride_thermique=bool(raisons & (0x8 | 0x20)),  # HwSlowdown | SwThermalSlowdown
             )
         except self.n.NVMLError as e:
             raise CapteursMuets(str(e)) from e
+
+    def _lire_tension(self) -> float | None:
+        if self._tension is None:
+            return None
+        try:
+            return float(self._tension())
+        except Exception:  # noqa: BLE001 - une lecture ratée ne rend pas les autres capteurs muets
+            return None
 
     # ------------------------------------------------------------------ écriture (réservée à la garde)
     def ecrire_reglage(self, jeton: object, reglage: Reglage) -> None:

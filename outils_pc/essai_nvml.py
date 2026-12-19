@@ -24,7 +24,18 @@ DECALAGE_ESSAI_MHZ = 15  # valeur imposée : jamais plus
 
 
 def lire(h) -> int:
-    return n.nvmlDeviceGetGpcClkVfOffset(h)
+    # Fonctions R555+ d'abord : sur la RTX 5070 (pilote 621.47), l'ancienne lecture répond « Not Supported »
+    # (SPEC §9.5). Lecture vérifiée sur ce PC le 19 décembre 2026 par « Tester mon PC » (test 5).
+    try:
+        info = n.c_nvmlClockOffset_t()
+        info.version = n.nvmlClockOffset_v1
+        info.type = n.NVML_CLOCK_GRAPHICS
+        info.pstate = n.NVML_PSTATE_0
+        fn = n._nvmlGetFunctionPointer("nvmlDeviceGetClockOffsets")
+        n._nvmlCheckReturn(fn(h, ctypes.byref(info)))
+        return int(info.clockOffsetMHz)
+    except n.NVMLError:
+        return n.nvmlDeviceGetGpcClkVfOffset(h)  # ancienne API
 
 
 def ecrire(h, mhz: int) -> str:

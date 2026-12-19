@@ -306,9 +306,11 @@ Tests 1 à 5 en lecture seule, lancés par l'utilisateur avec l'installateur `v0
 | Décalages, anciennes fonctions `…VfOffset` | « Not Supported » | **Correction du §2.2** : fonctions R555+ d'abord, anciennes en secours |
 | Décalages, fonctions R555+ | GPU −1000/+1000 MHz, VRAM −2000/+6000, valeur 0 | Plages très larges : la recherche monte par pas (§8.1), jamais d'un coup ; unité VRAM toujours mesurée (§2.2) |
 | Limite de puissance | 250 W = défaut = maximum (minimum 175 W) | Mode 1 : rien à relever sur cette carte ; le gain vient des décalages seuls |
-| Tension (NVAPI, lecture) | 970 mV | **Tension lisible** : mesurée dans le rapport (§9.4) |
+| Tension (NVAPI, lecture) | 970 mV, puis 965 mV | **Tension lisible** : lue par l'adaptateur à chaque relevé (module `nvapi_tension`, seulement s'il y a une seule carte NVIDIA : NVML et NVAPI ne numérotent pas forcément les cartes pareil) ; mesurée dans le rapport (§9.4) |
 | Températures | GPU 56 °C, marge avant bridage 29 °C ; point chaud et mémoire non lisibles | Comme prévu (§10.4) |
 | Autres cartes | GPU AMD intégré (ignoré, §3) et écran virtuel de **Parsec** (accès à distance) | La vérification d'avant recherche (§9) devra signaler Parsec comme un bureau à distance (B4) |
+| Test 6, adaptateur du logiciel (`v0.1.0-demo3`) | Prise en charge, fonctions R555+ pour GPU et VRAM, réglage d'origine lu (0 / 0 / 250 W / pas de plafond), capteurs corrects, sous-système `10b0:f327`, BIOS `98.05.36.00.4f` | **B1 confirmé sur le PC** (lecture). Disposition du sous-système confirmée (fabricant dans les 16 bits bas) |
+| Bornes affichées par le test 6 | ±1000 MHz et +6000 repris tels quels, mêmes plages dans les 3 modes | **Nos propres bornes** ajoutées (§12.2) et règles de chaque mode reportées dans les plages |
 | Journal d'événements | 3 erreurs `nvlddmkm` 153 en 30 jours (7, 11, 15 décembre) | Instabilité possible **avant tout réglage** : à éclaircir avec l'utilisateur avant B6 ; la référence (§9.1) doit être stable, sinon la recherche s'arrête |
 
 ## 10. Critères stable / instable / non concluant
@@ -393,8 +395,8 @@ Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `f
 Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par lequel passe chaque écriture de réglage. Les modules matériels n'exposent leurs fonctions d'écriture qu'avec un jeton créé par la garde ; un test automatique (`scripts/verifier_ecritures.py`) refuse tout appel d'écriture ailleurs.
 
 1. Jamais de déverrouillage de surtension, de tension au-dessus de l'origine (NVIDIA : aucune tension n'est jamais écrite, la tension ne peut que baisser par le plafond de fréquence ; AMD : tension ≤ valeur par défaut, décalage ≤ 0), de flash de BIOS, ni de désactivation d'une protection.
-2. Bornes = intersection de : plages déclarées par le pilote, tension d'origine, bornes de l'utilisateur. Un réglage hors bornes est refusé et journalisé, qu'il vienne du moteur ou de l'IA.
-3. Limite de puissance : origine par défaut ; augmentation seulement avec une option explicite, dans la plage du constructeur.
+2. Bornes = intersection de : plages déclarées par le pilote, tension d'origine, **nos propres bornes** (décalage GPU ≤ +500 MHz, décalage VRAM ≤ +3000, jamais négatifs ; plafond ≤ fréquence max + 500 MHz ; ajoutées le 19 décembre 2026 car la RTX 5070 déclare ±1000 et +6000), règles du mode (NVIDIA : pas de plafond en mode 1, VRAM d'origine en mode 3 ; AMD : tension d'origine en mode 1, VRAM d'origine et fréquence max ≤ origine en mode 3) et bornes de l'utilisateur (qui ne peuvent que resserrer). Un réglage hors bornes est refusé et journalisé, qu'il vienne du moteur ou de l'IA.
+3. Limite de puissance : jamais sous l'origine ; au-dessus seulement en mode 1 (§7), dans la plage du constructeur.
 4. Arrêt et retour à l'origine : température au-dessus du seuil pendant 3 s, capteurs muets pendant 5 s, bouton d'arrêt d'urgence (interface graphique, Ctrl+C dans la console).
 5. **Processus de surveillance séparé** (`gpu-tuner-surveillant.exe`) : signal de vie toutes les secondes ; sans signal pendant 10 s, ou si le processus principal disparaît, il remet l'origine par l'API du pilote (NVML : décalages à 0, `ResetGpuLockedClocks`, puissance par défaut ; ADLX : `ResetToFactory`, puis valeurs sauvegardées). Il surveille aussi la température de façon indépendante.
 6. **Journal écrit avant application** (`essais.jsonl`, écriture puis `fsync`). Au démarrage suivant, un essai « en cours » est marqué **instable** et l'origine est rétablie par une tâche planifiée « à l'ouverture de session » (droits élevés), créée au début de la recherche et supprimée à la fin.
@@ -531,7 +533,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
-| B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **code branché le 19 décembre (fonctions R555+, §2.2), à tester sur le PC** | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
+| B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **✅ lecture NVML confirmée sur la RTX 5070 (test 6, §9.5)** ; tension NVAPI dans l'adaptateur : à tester sur le PC | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
 | B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
 | B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
 | B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |

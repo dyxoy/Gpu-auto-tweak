@@ -103,14 +103,20 @@ def test_diagnostic_gpu_tuner_comme_la_rtx_5070():
     from gpu_tuner.materiel.simulation import creer_scenario
     from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
     carte = creer_scenario("nvidia-rtx50", 1)
-    d = lecture_pc.diagnostic_gpu_tuner(NvmlSimule([carte]))
+    d = lecture_pc.diagnostic_gpu_tuner(NvmlSimule([carte]), tension=lambda: 965.0)
     assert d["prise_en_charge"] is True
     assert set(d["fonctions_decalage"].values()) == {"R555+ (ClockOffsets)"}
     assert d["plages_pilote [min, max, pas, defaut]"]["decalage_gpu_mhz"][:2] == [-1000, 1000]
+    assert d["capacites"]["tension"] == "oui" and d["capteurs"]["tension_mv"] == 965.0
     bornes = d["bornes_de_recherche [min, max, pas, defaut]"]
-    assert set(bornes) == {"oc", "oc-uv", "uv"}
-    assert bornes["oc"]["decalage_gpu_mhz"][:2] == [0, 1000]  # pas de décalage négatif (inutile à nos modes)
-    assert bornes["oc-uv"]["limite_puissance_w"][1] == d["reglage_actuel"]["limite_puissance_w"]  # pas au-dessus
+    assert set(bornes) == {"oc", "oc-uv", "uv"} and all("regle" in b for b in bornes.values())
+    assert bornes["oc"]["decalage_gpu_mhz"][:2] == [0, 500]  # nos bornes, plus prudentes que le pilote
+    assert bornes["oc"]["decalage_vram_mhz"][:2] == [0, 3000]
+    assert bornes["oc"]["plafond_gpu_mhz"][:2] == [0, 0]  # mode 1 : aucun plafond
+    assert bornes["uv"]["decalage_vram_mhz"][:2] == [0, 0]  # mode 3 : VRAM d'origine
+    p = d["reglage_actuel"]["limite_puissance_w"]
+    for mode in ("oc", "oc-uv", "uv"):  # déjà au maximum du fabricant : figée partout
+        assert bornes[mode]["limite_puissance_w"][:2] == [p, p]
     json.dumps(d)  # tout est enregistrable dans le fichier texte
     assert carte.appels_ecriture == []
 

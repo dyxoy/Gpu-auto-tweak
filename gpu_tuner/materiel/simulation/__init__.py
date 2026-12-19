@@ -9,7 +9,7 @@ from ..amd_adlx import PiloteAdlx
 from ..base import PiloteGPU
 from ..nvidia_nvml import PiloteNvml
 from .adlx_simule import AdlxSimule
-from .carte import CarteSimulee, creer_amd, creer_nvidia
+from .carte import CarteSimulee, creer_amd, creer_nvidia, point_nvidia
 from .nvml_simule import NvmlSimule
 
 # Scénarios pour la démonstration et les tests « le logiciel explique la situation ».
@@ -24,7 +24,7 @@ SCENARIOS = {
     # Comme la RTX 5070 mesurée le 19 décembre 2026 (TESTS_PC.md, partie 1) : seules les fonctions de décalage
     # R555+ répondent, plages −1000/+1000 (GPU) et −2000/+6000 (VRAM), limite de puissance déjà au maximum.
     "nvidia-rtx50": {"marque": "nvidia", "architecture": 10, "api_decalages": "r555", "plage_gpu": [-1000, 1000],
-                     "plage_vram": [-2000, 6000], "puissance_deja_max": True},
+                     "plage_vram": [-2000, 6000], "puissance_deja_max": True, "tension_nvapi": True},
 }
 
 
@@ -48,7 +48,9 @@ def creer_scenario(nom: str, graine: int = 1) -> CarteSimulee:
 
 def pilote_pour(carte: CarteSimulee) -> PiloteGPU:
     if carte.marque == "nvidia":
-        return PiloteNvml(NvmlSimule([carte]), 0, portable=carte.portable)
+        # Tension « NVAPI » simulée : celle du point de fonctionnement actuel de la carte.
+        tension = (lambda: point_nvidia(carte, carte.charge)["v"]) if carte.params.get("tension_nvapi") else None
+        return PiloteNvml(NvmlSimule([carte]), 0, portable=carte.portable, tension=tension)
     return PiloteAdlx(AdlxSimule([carte]), 0)
 
 

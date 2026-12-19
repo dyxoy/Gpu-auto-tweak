@@ -279,6 +279,7 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # Fonctions de décalage du pilote : « ancienne » (VfOffset), « r555 » (ClockOffsets seulement, l'ancienne
         # répond « Not Supported » : vu sur une RTX 5070, pilote 621.47) ou « les_deux ».
         "api_decalages": "ancienne",
+        "tension_nvapi": False,  # tension lisible par NVAPI (lecture seule), comme sur la RTX 5070
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])
     # Générateurs séparés : ajouter ces tirages ne change pas les autres paramètres de la carte.
