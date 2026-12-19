@@ -33,6 +33,9 @@ class OutilExterne:
     signataire: str = ""
     taille_octets: int = 0
     options_silencieuses: list[str] = field(default_factory=list)
+    # Case cochée d'office sur l'écran des outils. Faux seulement pour un outil facultatif qui demande une étape
+    # à la main (licence affichée par l'outil lui-même) : par défaut, l'installation ne demande alors qu'un clic.
+    coche_par_defaut: bool = True
 
     @property
     def type_source(self) -> str:
@@ -87,6 +90,8 @@ def verifier(o: OutilExterne) -> None:
         if url and not domaine_autorise(url, o.domaines_editeur):
             raise ManifesteInvalide(f"{o.id} : {url} n'est pas sur un domaine de l'éditeur "
                                     f"({', '.join(o.domaines_editeur)}) — jamais de site miroir")
+    if not o.facultatif and not o.coche_par_defaut:
+        raise ManifesteInvalide(f"{o.id} : un outil nécessaire ne peut pas être décoché par défaut")
     if o.sha256 and not re.fullmatch(r"[0-9A-Fa-f]{64}", o.sha256):
         raise ManifesteInvalide(f"{o.id} : empreinte SHA-256 mal formée")
 

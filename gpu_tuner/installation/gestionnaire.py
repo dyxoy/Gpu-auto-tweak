@@ -129,8 +129,12 @@ class GestionnaireOutils:
         """Ce qu'affiche l'écran des outils : rôle, éditeur, source, taille, licence, case à cocher."""
         return [{"id": o.id, "nom": o.nom, "role": o.role, "editeur": o.editeur, "source": o.lien_officiel,
                  "taille_octets": o.taille_octets or None, "licence": o.licence, "url_licence": o.url_licence,
-                 "facultatif": o.facultatif, "coche": True, "present": self.det.version_installee(o)}
+                 "facultatif": o.facultatif, "coche": o.coche_par_defaut, "present": self.det.version_installee(o)}
                 for o in self.outils]
+
+    def choix_par_defaut(self) -> set[str]:
+        """Cases cochées d'office : ce qu'installe « Tout accepter et installer » si rien n'est changé."""
+        return {o.id for o in self.outils if o.coche_par_defaut}
 
     # ------------------------------------------------------------------ installation
     def installer(self, choisis: set[str], accord: bool, remplacer: set[str] | None = None) -> RapportInstallation:

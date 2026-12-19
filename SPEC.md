@@ -270,14 +270,14 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 | Type de charge | Outils | Rôle |
 |---|---|---|
-| Score de performance | Cinebench 2026 GPU, Blender Benchmark (OptiX/CUDA/HIP), benchmarks de jeu installés | Gain, régression, score anormalement bas |
+| Score de performance | Blender Benchmark (OptiX/CUDA/HIP), benchmarks de jeu installés ; Cinebench 2026 GPU s'il a été coché (facultatif, §11.3) | Gain, régression, score anormalement bas |
 | Lourde et constante | FurMark 2 OpenGL et Vulkan (avec PresentMon) | Chaleur, puissance, artefacts |
 | Proche d'un jeu | Wukong (ray tracing), FFXIV Evercold ou Dawntrail | Stabilité en charge de jeu, images par seconde |
 | Légère, fréquence haute | FFXIV ; FurMark dans une petite fenêtre (640 × 360) | Point faible des undervolts |
 | **Transitions repos/charge** | **Manquant dans les outils.** Solution : « charge en créneaux » : 10 cycles de FurMark (`--max-time 15`) séparés de 10 s de repos, puis Blender (scène classroom, avec ses phases CPU naturelles) | Changements de fréquence brusques |
 | VRAM | memtest_vulkan, puis contrôle du score | Erreurs mémoire, correction d'erreurs silencieuse |
 
-Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Sans Cinebench (absent ou carte de moins de 8 Go), le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
+Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Sans Cinebench (facultatif et décoché par défaut, ou carte de moins de 8 Go), le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
 
 ### 9.3 Utilisateur et PC pendant la recherche
 
@@ -384,7 +384,7 @@ Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `f
 ### 11.3 Installateur
 
 - **Un seul fichier** `gpu-tuner-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
-- **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**.
+- **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**. Par défaut, rien ne demande d'étape à la main : un outil facultatif dont la licence s'accepte dans l'outil lui-même est **décoché** (`coche_par_defaut = false` dans `outils.toml` ; aujourd'hui Cinebench 2026, choix de l'utilisateur du 19/12/2026). Un outil nécessaire ne peut pas être décoché par défaut (manifeste refusé).
 - **Téléchargement** : winget seulement si l'URL du manifeste est chez l'éditeur (`winget download` vers un dossier temporaire, puis vérification par gpu-tuner, puis installation silencieuse du fichier vérifié) ; sinon, téléchargement HTTPS direct depuis l'URL officielle de `outils.toml`.
 - **Vérification avant exécution** : SHA-256 identique à `outils.toml` ET signature Authenticode valide au nom de l'éditeur quand `signataire` est renseigné. En cas d'écart : fichier supprimé, installation de cet outil arrêtée, message clair (« L'empreinte du fichier ne correspond pas à la version testée. Rien n'a été installé. »).
 - **Steam** : ouverture de `steam://install/3132990` ; aucun identifiant demandé.

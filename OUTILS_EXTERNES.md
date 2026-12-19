@@ -8,8 +8,8 @@ Les versions exactes, les adresses et les empreintes testées sont dans `donnees
 |---|---|---|---|---|---|
 | NVIDIA NVML (bibliothèque) | NVIDIA | Réglages et capteurs NVIDIA | Fournie avec le pilote NVIDIA ; liaison Python officielle `nvidia-ml-py` (PyPI) | Pilote : licence NVIDIA ; liaison : BSD | Rien à installer |
 | FurMark 2 | Geeks3D | Charge lourde, chaleur, puissance, artefacts | winget `Geeks3D.FurMark.2` (geeks3d.com) | Propriétaire, gratuit | Oui |
-| Cinebench 2026 | Maxon | Score GPU (Redshift) | maxon.net | EULA Maxon, gratuit | Oui |
-| Blender Benchmark (CLI) | Blender Foundation | 2e score GPU, ray tracing | download.blender.org | GPL (Blender) ; scènes : à confirmer | Oui |
+| Cinebench 2026 | Maxon | 2e score de rendu 3D sur la carte (test GPU seulement, Redshift) | maxon.net | EULA Maxon, gratuit, acceptée dans Cinebench au premier lancement | **Non** : facultatif, case décochée (fait presque doublon avec Blender) |
+| Blender Benchmark (CLI) | Blender Foundation | Score GPU principal, ray tracing | download.blender.org | GPL (Blender) ; scènes : à confirmer | Oui |
 | memtest_vulkan | GpuZelenograd | Erreurs de mémoire vidéo | GitHub GpuZelenograd/memtest_vulkan | zlib | Oui |
 | PresentMon (console) | Intel | Images par seconde et régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT | Oui |
 | AMD ADLX (bibliothèque) | AMD | Réglages et capteurs AMD | Fourni avec le pilote AMD ; liaison Python `amd-adlx` (PyPI) | MIT | Rien à installer |
