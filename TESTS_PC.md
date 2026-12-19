@@ -210,6 +210,7 @@ Résultat obtenu (et phrase de l'EULA) : ____________________
 ## Partie 4 — Premiers réglages (minimes, réversibles)
 
 Avant chaque test : autres programmes fermés, Afterburner et autres logiciels de réglage fermés.
+Ces tests demandent **Python** (python.org, voir le README) et le dossier du projet (ZIP de GitHub) : remplace `C:\gpu-tuner\gpu-tuner` par `C:\gpu-tuner\Gpu-auto-tweak-main`. `essai_nvml.py` lit et écrit d'abord par les fonctions R555+ (les anciennes répondent « Not Supported » sur la RTX 5070, SPEC §9.5) ; il n'écrit jamais autre chose que 0 ou +15 MHz.
 **Retour à l'origine dans tous les cas :** `nvidia-smi -rgc` puis `py outils_pc\essai_nvml.py --zero`, puis redémarrer le PC. 
 
 ### 14. Premier réglage : plafond de fréquence légèrement plus BAS (le plus sûr possible)

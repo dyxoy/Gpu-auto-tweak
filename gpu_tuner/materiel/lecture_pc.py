@@ -131,47 +131,24 @@ def lire_nvml(n: Any = None) -> dict:
 
 
 # --------------------------------------------------------------------------- test 5 : NVAPI (lecture seule)
-# Identifiants publiés par des projets open source (Afterglow, LibreHardwareMonitor).
-NVAPI_INITIALIZE = 0x0150E828
-NVAPI_ENUM_PHYSICAL_GPUS = 0xE5AC921F
-NVAPI_VOLT_RAILS_GET_STATUS = 0x465F9BCF  # taille 0x4C, version 1, µV à l'offset 0x28
-
-
 def lire_tension_nvapi() -> list:
-    dll = ctypes.WinDLL("nvapi64.dll")  # type: ignore[attr-defined]  # Windows seulement
-    query = dll.nvapi_QueryInterface
-    query.restype = ctypes.c_void_p
-    query.argtypes = [ctypes.c_uint]
-
-    def fonction(identifiant: int, *types: Any) -> Any:
-        adresse = query(identifiant)
-        if not adresse:
-            raise RuntimeError(f"fonction 0x{identifiant:08X} absente")
-        return ctypes.CFUNCTYPE(ctypes.c_int, *types)(adresse)
-
-    statut = fonction(NVAPI_INITIALIZE)()
-    if statut != 0:
-        raise RuntimeError(f"NvAPI_Initialize = {statut}")
-    poignees = (ctypes.c_void_p * 64)()
-    nombre = ctypes.c_uint()
-    statut = fonction(NVAPI_ENUM_PHYSICAL_GPUS, ctypes.c_void_p, ctypes.c_void_p)(
-        ctypes.addressof(poignees), ctypes.addressof(nombre))
-    if statut != 0:
-        raise RuntimeError(f"NvAPI_EnumPhysicalGPUs = {statut}")
-    lire_rails = fonction(NVAPI_VOLT_RAILS_GET_STATUS, ctypes.c_void_p, ctypes.c_void_p)
-    tensions: list = []
-    for i in range(nombre.value):
-        tampon = (ctypes.c_ubyte * 0x4C)()
-        ctypes.c_uint32.from_buffer(tampon, 0).value = 0x4C | (1 << 16)
-        statut = lire_rails(poignees[i], ctypes.addressof(tampon))
-        if statut != 0:
-            tensions.append(f"ERREUR NVAPI {statut}")
-        else:
-            tensions.append(round(ctypes.c_uint32.from_buffer(tampon, 0x28).value / 1000, 1))
-    return tensions  # en mV
+    """Tension de chaque GPU NVIDIA en mV (module partagé avec l'adaptateur, voir nvapi_tension.py)."""
+    from .nvapi_tension import LecteurTensionNvapi
+    return LecteurTensionNvapi().lire_tout()
 
 
-def diagnostic_gpu_tuner(n: Any = None) -> dict:
+# Ce que chaque mode garde en plus des bornes (SPEC.md §7 ; vérifié par la garde et les stratégies).
+REGLES_MODE = {
+    "oc": "plus de performances : aucun plafond de fréquence (tension d'origine) ; limite de puissance relevée "
+          "au maximum du fabricant (si min = max, elle y est déjà)",
+    "oc-uv": "même chaleur : décalage avec plafond ; consommation en charge au plus l'origine + 3 % ; "
+             "limite de puissance d'origine",
+    "uv": "mêmes performances : décalage avec plafond ; perte de score au plus 2 % ; VRAM et limite de "
+          "puissance d'origine",
+}
+
+
+def diagnostic_gpu_tuner(n: Any = None, tension: Any = None) -> dict:
     """Test 6 : ce que l'adaptateur NVIDIA du logiciel voit de la carte (B1, lecture seule).
 
     Même code que celui qui réglera la carte en partie B : identification, famille de fonctions de décalage
@@ -181,12 +158,16 @@ def diagnostic_gpu_tuner(n: Any = None) -> dict:
     from ..config import Options
     from ..modeles import Mode
     from ..securite.bornes import calculer_bornes
+    from .nvapi_tension import lecteur_pour_carte_unique
     from .nvidia_nvml import PiloteNvml
 
     if n is None:
         import pynvml as n  # paquet nvidia-ml-py, inclus dans le .exe
+    if tension is None:
+        n.nvmlInit()
+        tension, _ = lecteur_pour_carte_unique(n.nvmlDeviceGetCount())  # None : raison donnée par l'adaptateur
 
-    pilote = PiloteNvml(n, 0)
+    pilote = PiloteNvml(n, 0, tension=tension or None)
     try:
         info = pilote.identifier()
         cap = pilote.capacites()
@@ -198,10 +179,11 @@ def diagnostic_gpu_tuner(n: Any = None) -> dict:
             return [p.min, p.max, p.pas, p.defaut]
 
         bornes = {}
+        desactives = {p for p, c in cap.parametres.items() if not c.disponible}  # comme le moteur
         for mode in Mode:
             b = calculer_bornes(info.marque, mode, plages, origine,
-                                autoriser_puissance_pct=Options(mode=mode).puissance_pct())
-            bornes[mode.value] = {k: plage(v) for k, v in b.plages.items()}
+                                autoriser_puissance_pct=Options(mode=mode).puissance_pct(), desactives=desactives)
+            bornes[mode.value] = {"regle": REGLES_MODE[mode.value], **{k: plage(v) for k, v in b.plages.items()}}
         return {
             "carte": {"nom": info.nom, "pci_id": info.pci_id, "generation": info.generation,
                       "pilote": info.pilote_version, "vram_mo": info.vram_mo, "sous_systeme": info.sous_systeme,
@@ -213,7 +195,8 @@ def diagnostic_gpu_tuner(n: Any = None) -> dict:
             "reglage_actuel": origine.en_dict(),
             "capteurs": {"temp_gpu_c": e.temp_gpu, "puissance_w": e.puissance_w, "freq_gpu_mhz": e.freq_gpu,
                          "freq_vram_mhz": e.freq_vram, "charge_pct": e.charge_pct,
-                         "bride_puissance": e.bride_puissance, "bride_thermique": e.bride_thermique},
+                         "bride_puissance": e.bride_puissance, "bride_thermique": e.bride_thermique,
+                         "tension_mv": e.tension_mv},
             "bornes_de_recherche [min, max, pas, defaut]": bornes,
         }
     finally:

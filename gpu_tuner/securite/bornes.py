@@ -56,28 +56,49 @@ class Bornes:
         return None
 
 
+# Nos propres bornes de décalage (SPEC.md §12, correction du 19 décembre 2026) : la RTX 5070 déclare −1000/+1000 MHz
+# (GPU) et −2000/+6000 (VRAM), bien au-delà de ce qu'une carte tient. La recherche monte par petits pas, mais ces
+# bornes limitent aussi tout réglage proposé (IA comprise). Elles restent dans la plage du pilote.
+BORNES_PROPRES_MAX = {"decalage_gpu_mhz": 500, "decalage_vram_mhz": 3000}
+
+
+def _figes_par_le_mode(marque: Marque, mode: Mode) -> set[str]:
+    """Paramètres que le mode interdit de changer (les mêmes règles sont revérifiées par `_regles_mode`)."""
+    if marque == Marque.NVIDIA:
+        return {"plafond_gpu_mhz"} if mode == Mode.OC else {"decalage_vram_mhz"} if mode == Mode.UV else set()
+    return {"tension_gpu"} if mode == Mode.OC else {"freq_max_vram"} if mode == Mode.UV else set()
+
+
 def calculer_bornes(marque: Marque, mode: Mode, plages_pilote: dict[str, Plage], origine: Reglage,
                     autoriser_puissance_pct: int = 0,
                     utilisateur: dict[str, tuple[int, int]] | None = None,
                     desactives: set[str] | None = None) -> Bornes:
     utilisateur = utilisateur or {}
     desactives = desactives or set()
+    figes = _figes_par_le_mode(marque, mode)
     eff: dict[str, Plage] = {}
     for cle, p in plages_pilote.items():
         o = origine[cle]
         mn, mx = p.min, p.max
-        if cle in desactives:
-            mn = mx = o  # option non disponible : figée à l'origine
+        if cle in desactives or cle in figes:
+            mn = mx = o  # option non disponible, ou interdite par le mode : figée à l'origine
         elif cle in ("tension_gpu",):
             mx = min(mx, o)  # jamais au-dessus de l'origine
         elif cle in ("limite_puissance_w",):
-            mx = min(mx, int(o * (1 + autoriser_puissance_pct / 100)))
+            # Jamais sous l'origine (aucun mode ne la baisse) ; au-dessus seulement en mode 1.
+            mn, mx = max(mn, o), min(mx, int(o * (1 + autoriser_puissance_pct / 100)))
         elif cle in ("limite_puissance_pct",):
-            mx = min(mx, o + autoriser_puissance_pct)
+            mn, mx = max(mn, o), min(mx, o + autoriser_puissance_pct)
         elif cle in ("decalage_gpu_mhz", "decalage_vram_mhz"):
             mn = max(mn, 0)  # pas de décalage négatif : inutile pour nos modes
+            mx = min(mx, BORNES_PROPRES_MAX[cle])  # nos bornes, plus prudentes que celles du pilote
         elif cle in ("freq_max_vram",):
             mn = max(mn, o)
+        elif cle == "freq_max_gpu" and mode == Mode.UV:
+            mx = min(mx, o)  # undervolting seul : fréquence max au plus celle d'origine
+        elif cle == "plafond_gpu_mhz" and "decalage_gpu_mhz" in plages_pilote:
+            # Le plafond au-delà de la fréquence max + notre borne de décalage ne peut pas être atteint.
+            mx = min(mx, mx - max(0, plages_pilote["decalage_gpu_mhz"].max - BORNES_PROPRES_MAX["decalage_gpu_mhz"]))
         if cle in utilisateur:
             umn, umx = utilisateur[cle]
             mn, mx = max(mn, umn), min(mx, umx)
