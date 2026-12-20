@@ -45,7 +45,8 @@ class StrategieNvidia(Strategie):
         pl_f = self.pl["plafond_gpu_mhz"]
         f_haut = min(max(arrondir_bas(self.ref.f_haute, PAS), pl_f.min), pl_f.max)
         d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax) or 0
-        if d < 45:  # il doit rester un décalage positif après la marge de 30 MHz
+        # Après la marge, il doit rester au moins 2 pas de décalage : de quoi reculer d'un pas sans perdre l'OC.
+        if d < config.MARGES[Marque.NVIDIA]["gpu_mhz"] + 2 * PAS:
             self.explication = (
                 f"Cette carte a trop peu de marge (décalage stable maximal {d} MHz) pour baisser la tension "
                 "en gagnant des performances à chaleur égale. Essayez le mode « undervolting seul », qui garde "
@@ -137,6 +138,12 @@ class StrategieNvidia(Strategie):
         if r["decalage_vram_mhz"] > 0 and r["decalage_gpu_mhz"] == 0:
             return r.avec(decalage_vram_mhz=max(0, r["decalage_vram_mhz"] - self._pas_vram()))
         if r["decalage_gpu_mhz"] >= PAS:
+            if self.s.options.mode == Mode.OC_UV and r["decalage_gpu_mhz"] - PAS < PAS:
+                # Mode 2 sans décalage = un simple plafond : moins de performances, pas le but du mode.
+                self.explication = (
+                    "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez "
+                    "de marge pour gagner des performances à chaleur égale. Essayez le mode « undervolting seul ».")
+                return None
             # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
         return None

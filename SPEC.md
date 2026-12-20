@@ -208,7 +208,7 @@ Notations : **Δ** = décalage de fréquence GPU (toute la courbe monte de Δ) ;
 
 **Mode 2 (overclocking + undervolting)** :
 1. Décalage maximal **Δmax** stable avec un plafond à Fref (montée par 60, dichotomie à 15). Décalages candidats : Δmax, Δmax − 30, Δmax − 60, en gardant ceux d'au moins 45 MHz (il reste un décalage positif après la marge). Le contrôle de performance (score ≥ référence − T) décide si un plafond un peu sous Fref est acceptable.
-2. Pour chaque Δ : plafond F le plus haut stable, au plus **Fref + Δ − 90 MHz**. Cette borne garantit qu'après la marge de 30 MHz la fréquence demandée reste au moins un point de courbe (≤ 60 MHz) sous Fref sur la courbe d'origine, donc à une tension plus basse : NVML ne donnant ni la courbe ni la tension, c'est la seule garantie par construction (correction du 18 décembre, trouvée par les tests sur GPU simulés : l'ancienne borne Fref + Δ − 45 laissait parfois la tension inchangée). Départ à min(Fref, borne), montée par **+60 MHz**, dichotomie à **15 MHz** ; si le départ est instable, descente par **−60 MHz**.
+2. Pour chaque Δ : plafond F le plus haut stable, au plus **Fref + Δ − 90 MHz**. Cette borne garantit qu'après la marge (30 MHz à l'origine, 15 MHz depuis le 20/12/2026 : la garantie n'en est que plus forte) la fréquence demandée reste au moins un point de courbe (≤ 60 MHz) sous Fref sur la courbe d'origine, donc à une tension plus basse : NVML ne donnant ni la courbe ni la tension, c'est la seule garantie par construction (correction du 18 décembre, trouvée par les tests sur GPU simulés : l'ancienne borne Fref + Δ − 45 laissait parfois la tension inchangée). Départ à min(Fref, borne), montée par **+60 MHz**, dichotomie à **15 MHz** ; si le départ est instable, descente par **−60 MHz**.
 3. Candidat retenu : score ≥ référence − T et **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score. VRAM facultative.
 
 **Mode 3 (undervolting seul)** :
@@ -234,9 +234,11 @@ Données lues : `GetGPUMaxFrequencyRange`, `GetGPUVoltageRange`, `GetMaxVRAMFreq
 
 | Paramètre | NVIDIA | AMD |
 |---|---|---|
-| Fréquence GPU (mode 1) | décalage Δ − 30 MHz (2 pas) | − 20 MHz |
-| VRAM | − 100 MHz | − 20 MHz |
-| Tension (modes 2 et 3) | décalage Δ − 30 MHz au même plafond (la carte reprend un peu de tension) | + 10 mV (vers l'origine) |
+| Fréquence GPU (mode 1) | décalage Δ − 15 MHz (1 pas) | − 20 MHz |
+| VRAM | − 50 MHz mesurés (− 100 en décalage NVML sur la RTX 5070, qui compte 2 pour 1) | − 20 MHz |
+| Tension (modes 2 et 3) | décalage Δ − 15 MHz au même plafond (la carte reprend un peu de tension) | + 10 mV (vers l'origine) |
+
+Marges NVIDIA **réduites le 20/12/2026** à la demande de l'utilisateur (avant : − 30 MHz et − 100 MHz mesurés) : sur la RTX 5070, le mode 1 aurait donné +315 MHz / +600 MHz au lieu de +300 / +500 (cœur stable à +330, instable à +345 ; mémoire stable à +700, instable à +800). La validation longue reste le filet : si le réglage avec marge échoue, recul d'un pas et nouvelle validation (ci-dessous).
 
 Durée de la validation longue : rapide **20 min**, normale **60 min**, approfondie **180 min**, répartis entre toutes les charges disponibles (§9.2). En cas d'échec : recul d'un pas fin supplémentaire et nouvelle validation, au plus 3 fois ; ensuite, retour au dernier réglage validé ou à l'origine, avec explication.
 

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from gpu_tuner import config
 from gpu_tuner.materiel.simulation.carte import CHARGES, CarteSimulee
-from gpu_tuner.modeles import Mode
+from gpu_tuner.modeles import Marque, Mode
 
 CHARGES_TESTEES = [c for c in CHARGES if c != "repos"]
 
@@ -31,14 +32,15 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
     if not stable_cache(carte, final):
         pb.append("réglage final au-delà de la limite cachée")
     if carte.marque == "nvidia":
-        # Marge GPU : le réglage reste stable avec 30 MHz de décalage en plus (même plafond).
-        plus = dict(final, decalage_gpu_mhz=final["decalage_gpu_mhz"] + 30)
+        # Marge GPU : le réglage reste stable avec la marge de décalage en plus (même plafond).
+        marge = config.MARGES[Marque.NVIDIA]
+        plus = dict(final, decalage_gpu_mhz=final["decalage_gpu_mhz"] + marge["gpu_mhz"])
         if final["decalage_gpu_mhz"] > 0 and not stable_cache(carte, plus, tardive=False):
-            pb.append("marge GPU de 30 MHz non respectée")
+            pb.append(f"marge GPU de {marge['gpu_mhz']} MHz non respectée")
         m = final["decalage_vram_mhz"]
         if m > p["vram_ecc"]:
             pb.append(f"VRAM {m} au-delà du début des corrections d'erreurs ({p['vram_ecc']:.0f})")
-        if m and m + 100 / p["facteur_unite_vram"] > p["vram_crash"]:
+        if m and m + marge["vram_mhz_mesures"] / p["facteur_unite_vram"] > p["vram_crash"]:
             pb.append("marge VRAM non respectée")
         v_origine = max(avec_reglage(carte, o, lambda c=c: carte.point(c)["v"]) for c in CHARGES_TESTEES)
         v_final_score = avec_reglage(carte, final, lambda: carte.point("score")["v"])
