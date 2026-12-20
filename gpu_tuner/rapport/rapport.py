@@ -79,6 +79,19 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     }
 
 
+def resume_console(res: ResultatRecherche) -> list[str]:
+    """Le tableau « Avant / après » du rapport, en texte : il figure ainsi dans la sortie copiée (partie 6)."""
+    mesures = construire(res)["mesures"]
+    if not mesures or res.final is None:
+        return []
+    lignes = ["Avant / après (origine → meilleur réglage validé) :"]
+    for m in mesures:
+        ecart = f"  ({m['ecart_pct']:+.1f} %)" if m.get("ecart_pct") is not None else ""
+        unite = f" {m['unite']}" if m["unite"] else ""
+        lignes.append(f"  {m['mesure']:<36} {_v(m['avant'])}{unite} → {_v(m['apres'])}{unite}{ecart}")
+    return lignes
+
+
 def _r(x: float | None) -> float | None:
     return None if x is None else round(x, 1)
 

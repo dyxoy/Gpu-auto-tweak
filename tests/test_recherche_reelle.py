@@ -99,6 +99,7 @@ def test_recherche_complete_sur_la_carte_imitee(tmp_path, capsys):
     assert "VRAIE carte" in sortie and "Préparation de Blender" in sortie
     copie = (dossier / reel.FICHIER_SORTIE).read_text(encoding="utf-8")  # à renvoyer (partie 6)
     assert "essai   1" in copie and "Résultat : valide" in copie
+    assert "Avant / après" in copie and "Score (moyenne)" in copie  # les gains, dans le texte à renvoyer
     executables = {Path(x["arguments"][0]).name for x in outils.lanceur.lancements}
     assert executables == {"furmark.exe", "benchmark-launcher-cli.exe", "memtest_vulkan-v0.5.0.exe"}
 

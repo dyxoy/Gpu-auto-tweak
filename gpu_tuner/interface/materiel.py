@@ -35,6 +35,7 @@ from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
+from ..rapport.rapport import resume_console
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..systeme import reprise_auto
 from ..systeme.base import Systeme
@@ -286,6 +287,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     if res.final is not None:
         print("Meilleur réglage validé : " + res.final.cle())
         print("(réglages d'origine remis ; le profil est enregistré dans profil.json)")
+    for ligne in resume_console(res):
+        print(ligne)
     print(f"Rapport : {h}")
     if res.statut == "restauration_echouee":
         return 5
