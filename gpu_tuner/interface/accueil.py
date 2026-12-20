@@ -35,12 +35,13 @@ from PySide6.QtWidgets import (
 
 from .. import resultats
 from ..config import Options
-from ..materiel.simulation import pilote_pour
 from ..modeles import Mode
-from .cli import carte_pour, dossier_defaut
-from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, Travailleur, _Fil
+from ..systeme import tache_demarrage
+from ..systeme.reprise_auto import Executer
+from .cartes import CarteDemo
+from .cli import dossier_defaut
+from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil
 
-SCENARIO_DEMO, GRAINE_DEMO = "nvidia-rtx50", 1
 RAPPEL = ("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
           "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
 ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
@@ -163,18 +164,21 @@ def _vider(lay: Any) -> None:
 class FenetreAccueil(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Callable[[str], bool] | None = None,
                  choisir: Choisir | None = None, informer: Informer | None = None,
-                 scenario: str = SCENARIO_DEMO, graine: int = GRAINE_DEMO) -> None:
+                 carte: Any = None, taches: Executer | None = None) -> None:
         super().__init__()
         self.setWindowTitle("gpu-tuner")
         self.dossier = dossier or dossier_defaut() / "demonstration"
         self.confirmer = confirmer or self._confirmer_dialogue
         self.choisir = choisir or self._choisir_dialogue
         self.informer = informer or self._informer_dialogue
-        self.scenario, self.graine = scenario, graine
+        self.carte = carte or CarteDemo(self.dossier)  # la vraie carte : CarteReelle (édition publiée)
+        # schtasks : seulement sur la vraie carte ; en simulation, l'accord est noté sans tâche Windows.
+        self.taches = taches
         self.fil: QThread | None = None
-        self.travailleur: Travailleur | None = None
+        self.travailleur: Any = None
         self.resultat: Any = None
         self.mode_en_cours: Mode | None = None
+        self.revalidation = False
         self.details: FenetrePrincipale | None = None
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -183,16 +187,9 @@ class FenetreAccueil(QMainWindow):
         self.choisir_mode(Mode.OC)
         self.afficher_accueil()
 
-    # ------------------------------------------------------------------ matériel (simulé ici)
-    def _carte(self) -> Any:
-        return carte_pour(self.dossier, self.scenario, self.graine)
-
+    # ------------------------------------------------------------------ la carte (simulée ou vraie)
     def _avec_pilote(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
-        carte = self._carte()
-        try:
-            return action(pilote_pour(carte))
-        finally:
-            carte.sauvegarder()
+        return self.carte.avec_pilote(action)
 
     def _identifier(self) -> Any:
         res: list[Any] = []
@@ -428,10 +425,15 @@ class FenetreAccueil(QMainWindow):
         return cadre
 
     # ------------------------------------------------------------------ actions
-    def lancer(self, mode: Mode, reprise: bool = False) -> None:
+    def lancer(self, mode: Mode, reprise: bool = False, revalider: resultats.ResultatMode | None = None) -> None:
         if self.fil is not None and self.fil.isRunning():
             return
-        duree = resultats.duree_estimee(mode, self.dossier)
+        manque = self.carte.outils_manquants()
+        if manque:
+            self.informer("Outils de test", manque)
+            return
+        duree = (resultats.duree_revalidation(revalider) if revalider is not None
+                 else resultats.duree_estimee(mode, self.dossier))
         if not self.confirmer(AVANT_DE_COMMENCER.format(duree=duree)):
             return
         if resultats.actif(self.dossier) is not None:  # la recherche part des réglages d'origine
@@ -440,7 +442,8 @@ class FenetreAccueil(QMainWindow):
                 self.informer("Impossible de commencer", motif)
                 return
         self.mode_en_cours, self.resultat = mode, None
-        self.titre_recherche.setText(resultats.TITRES[mode])
+        self.revalidation = revalider is not None
+        self.titre_recherche.setText(("Revalidation : " if revalider is not None else "") + resultats.TITRES[mode])
         self.titre_recherche.setProperty("mode", mode.value)
         self.titre_recherche.style().unpolish(self.titre_recherche)
         self.titre_recherche.style().polish(self.titre_recherche)
@@ -454,8 +457,9 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
-        self.travailleur = Travailleur(self.scenario, self.graine, Options(mode=mode), self.dossier,
-                                       accord_reprise=True, reprise=reprise)
+        options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
+                   if revalider is not None else Options(mode=mode))
+        self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)
         self.fil = _Fil(self.travailleur)
@@ -477,10 +481,14 @@ class FenetreAccueil(QMainWindow):
         self.b_voir.setEnabled(res.statut == "valide")
         if res.statut == "valide":
             r = resultats.lire(self.dossier).get(Mode(res.mode))
-            texte = "Terminé ! " + (r.gains() if r else "") + (
+            texte = "Revalidé avec ce pilote ! " if self.revalidation else "Terminé ! "
+            texte += (r.gains() if r else "") + (
                 ".\n\nRéglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
         elif res.statut == "pause":
-            texte = "Recherche en pause. Relancez le même mode pour la reprendre."
+            texte = ("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer »."
+                     if self.revalidation else "Recherche en pause. Relancez le même mode pour la reprendre.")
+        elif res.statut == "aucun" and self.revalidation:
+            texte = res.motif
         elif res.statut == "aucun":
             texte = "Aucun réglage meilleur que celui d'origine n'a été trouvé. " + res.motif
         else:
@@ -509,23 +517,44 @@ class FenetreAccueil(QMainWindow):
                 f"Ce réglage a été testé avec le pilote {r.pilote} ; vous avez maintenant le pilote "
                 f"{info.pilote_version}. Un nouveau pilote peut rendre le réglage instable (jeu qui plante, écran "
                 "noir).",
-                [f"Refaire la recherche (conseillé, {resultats.duree_estimee(r.mode, self.dossier)})",
+                [f"Revalider avec ce pilote (conseillé, {resultats.duree_revalidation(r)})",
                  "Réappliquer quand même"])
             if choix == REVALIDER:
-                self.lancer(r.mode)
+                self.lancer(r.mode, revalider=r)
                 return
             if choix != FORCER:
                 return
             forcer = True
         ok, motif = self._avec_pilote(lambda p: resultats.appliquer(p, self.dossier, r, forcer=forcer))
-        if ok:
-            motif += (" Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur "
-                      "« Réappliquer ».")
+        if ok and not resultats.au_demarrage(self.dossier):
+            choix = self.choisir(
+                "Au démarrage de Windows",
+                "Les réglages de la carte s'effacent quand le PC redémarre. gpu-tuner peut remettre ce réglage "
+                "à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote : il vous "
+                "demandera alors de le revalider).",
+                ["Oui, à chaque démarrage", "Non, seulement maintenant"])
+            if choix == 0:
+                motif += " " + self._activer_demarrage()
+            else:
+                motif += (" Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur "
+                          "« Réappliquer ».")
+        elif ok:
+            motif += " Il est remis à chaque démarrage de Windows."
         self.informer("Appliquer" if ok else "Non appliqué", motif)
         self.afficher_resultats()
 
+    def _activer_demarrage(self) -> str:
+        if self.taches is not None:
+            raison = tache_demarrage.creer_tache(self.dossier.parent, self.taches)
+            if raison:
+                return f"La remise au démarrage n'a pas pu être programmée ({raison})."
+        resultats.noter_demarrage(self.dossier, True)
+        return "Il sera remis à chaque démarrage de Windows."
+
     def revenir_origine(self) -> None:
         ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
+        if self.taches is not None:
+            tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
         self.informer("Réglages d'origine" if ok else "Attention", motif)
         if self.onglets.currentWidget() is self.page_resultats:
             self.afficher_resultats()
@@ -533,6 +562,13 @@ class FenetreAccueil(QMainWindow):
             self._maj_barre()
 
     def ouvrir_details(self) -> None:
+        if self.carte.reelle:  # la fenêtre technique est celle de la simulation : sur la vraie carte, le rapport
+            rapport = self.dossier / "rapport.html"
+            if rapport.exists():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(rapport)))
+            else:
+                self.informer("Détails", "Aucun rapport pour l'instant : il est écrit à la fin d'une recherche.")
+            return
         self.details = FenetrePrincipale(self.dossier)
         self.details.show()
 

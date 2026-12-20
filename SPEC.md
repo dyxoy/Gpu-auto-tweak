@@ -517,8 +517,10 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     à chaque démarrage de Windows (tâche de démarrage, §12). Un seul réglage actif à la fois.
   - **« Réappliquer »**, si le réglage a disparu (redémarrage sans la tâche, mise à jour du pilote) :
     - pilote inchangé → réappliqué directement ;
-    - pilote changé → **choix proposé, à confirmer par l'utilisateur** : « Revalider (environ 25 min,
-      recommandé) » (validation longue et mesure seules, §8.3, pas de nouvelle recherche) ou « Réappliquer
+    - pilote changé → **choix proposé, à confirmer par l'utilisateur** : « Revalider (conseillé) » :
+      validation longue et mesure seules, §8.3, pas de nouvelle recherche ni de nouvelle marge ; durée = la
+      validation longue du test d'origine + environ 15 min (rapide : environ 35 min, normale : environ
+      1 h 15, approfondie : environ 3 h 15) ou « Réappliquer
       quand même » (avec l'avertissement qu'un nouveau pilote peut rendre le réglage instable).
   - **« Voir les valeurs pour MSI Afterburner »** : pour qui préfère régler avec Afterburner plutôt que de
     laisser gpu-tuner le faire. Pas à pas, avec des captures : Core Clock, Memory Clock, Power Limit ; en
@@ -531,14 +533,24 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 **Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
 restent dans « Détails » et le rapport). Tout en français simple, sans jargon.
 
-**Avancement (phase 1, en démonstration)** : `gpu_tuner/interface/accueil.py` (écran d'accueil, « Mes
-résultats ») et `gpu_tuner/resultats.py` (un résultat par mode dans `resultats/<mode>.json` et son rapport,
-gains en mots simples, durée estimée corrigée par la durée mesurée du même mode, appliquer et revenir à
-l'origine par la garde). Après une mise à jour du pilote, le choix proposé est pour l'instant « Refaire la
-recherche (conseillé) » ou « Réappliquer quand même » ; reste à faire (phase 2) : la revalidation seule
-(environ 25 min), la vraie tâche de démarrage qui remet le réglage appliqué, le branchement sur la vraie
-carte et les valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées). À tester
-sur le PC.
+**Avancement** :
+- Phase 1 (démonstration) : `gpu_tuner/interface/accueil.py` (accueil à 3 cartes, onglets « Réglage
+  automatique », « Mes résultats », « Ma carte ») et `gpu_tuner/resultats.py` (un résultat par mode dans
+  `resultats/<mode>.json` et son rapport, gains en mots simples, durée estimée corrigée par la durée mesurée,
+  appliquer et revenir à l'origine par la garde).
+- Phase 2 :
+  - revalidation seule (`Options.revalider`, `Session.valider_final(…, marges=False)`) : le résultat porte
+    ensuite le nouveau pilote ; échec → « relancez une recherche complète » ;
+  - remise au démarrage (`systeme/tache_demarrage.py`, commande `demarrage`) : demandée après « Appliquer »,
+    tâche planifiée à l'ouverture de session, rien n'est remis après un arrêt anormal (Kernel-Power 41 depuis
+    le démarrage), une recherche interrompue ou un pilote changé (le résultat n'est alors plus « appliqué ») ;
+    supprimée par « Revenir aux réglages d'origine » et la désinstallation ;
+  - vraie carte (`interface/cartes.py`) : édition publiée, NVIDIA ; la recherche est celle de la commande
+    `rechercher` réelle (surveillant, reprise après un plantage en console) ; outils de test : chemins de la
+    dernière recherche de la partie 6 (`outils_chemins.json`) en attendant leur installation par gpu-tuner
+    (B5) ; « Détails » ouvre le rapport.
+- Reste : valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées), installation des
+  outils (B5). Tout ce qui touche la vraie carte et Windows : à tester sur le PC.
 
 ## 16. Cas limites
 

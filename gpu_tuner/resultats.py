@@ -162,6 +162,13 @@ def duree_estimee(mode: Mode, dossier: Path, duree: Duree = DUREE_ACCUEIL) -> st
     return f"environ {DUREES_TYPIQUES[duree]}"
 
 
+def duree_revalidation(r: ResultatMode) -> str:
+    """Validation longue de la durée du test d'origine, plus la référence et la mesure (environ 15 min)."""
+    from .config import DUREES
+
+    return f"environ {_heures(DUREES[r.duree]['validation'] + 15 * 60)}"
+
+
 def _heures(s: float) -> str:
     minutes = max(5, round(s / 60 / 5) * 5)
     h, m = divmod(minutes, 60)
@@ -218,11 +225,26 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
         return False, f"Réglage refusé par les sécurités ({ex}) : rien n'a été modifié."
     if not res.conforme:
         return False, f"Le réglage n'a pas pu être appliqué ({res.motif}) : réglages d'origine remis."
+    ancien = _profil(dossier) or {}
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": r.mode.value, "reglage": r.reglage.en_dict(), "origine": r.origine.en_dict(),
-              "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE}
+              "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE,
+              "au_demarrage": bool(ancien.get("au_demarrage"))}
     (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
     return True, "Réglage appliqué et vérifié."
+
+
+def au_demarrage(dossier: Path) -> bool:
+    p = _profil(dossier)
+    return bool(p and p.get("actif") and p.get("au_demarrage"))
+
+
+def noter_demarrage(dossier: Path, oui: bool) -> None:
+    """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows."""
+    p = _profil(dossier)
+    if p is not None:
+        p["au_demarrage"] = oui
+        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
@@ -237,8 +259,8 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
         else:
             origine, mode = Reglage({k: pl.defaut for k, pl in pilote.plages().items()}), Mode.OC_UV
     ok = _garde(pilote, mode, origine).restaurer("Mes résultats : retour aux réglages d'origine")
-    if p is not None and p.get("actif"):
-        p["actif"] = False
+    if p is not None and (p.get("actif") or p.get("au_demarrage")):
+        p["actif"] = p["au_demarrage"] = False
         (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
     if ok:
         return True, "Réglages d'origine remis et vérifiés."

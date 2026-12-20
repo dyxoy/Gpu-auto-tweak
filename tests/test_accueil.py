@@ -198,3 +198,118 @@ def test_pilote_change_annuler_ne_touche_a_rien(app, tmp_path):
     f2, messages2 = fenetre(tmp_path, choix=1)  # « Réappliquer quand même »
     f2.appliquer(resultats.lire(tmp_path)[Mode.OC])
     assert resultats.actif(tmp_path) == Mode.OC, messages2
+
+
+def test_revalidation_seule_apres_mise_a_jour_du_pilote(tmp_path):
+    """Le réglage enregistré repasse la validation longue et la mesure, sans nouvelle recherche."""
+    res = chercher(tmp_path, Mode.OC)
+    carte = carte_pour(tmp_path, None, None)
+    res2, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE,
+                                                                revalider=res.final.en_dict()))
+    carte.sauvegarder()
+    assert res2.statut == "valide", res2.motif
+    assert res2.final == res.final  # pas de nouvelle marge
+    assert {e.phase for e in res2.historique} <= {"validation", "mesure"}  # aucun essai de recherche
+    assert resultats.duree_revalidation(resultats.lire(tmp_path)[Mode.OC]) == "environ 35 min"
+
+
+def test_revalider_depuis_mes_resultats(app, tmp_path):
+    chercher(tmp_path, Mode.OC)
+    chemin = tmp_path / resultats.DOSSIER / "oc.json"
+    d = json.loads(chemin.read_text(encoding="utf-8"))
+    d["empreinte"] = d["empreinte"].replace(d["pilote"], "600.00")
+    d["pilote"] = "600.00"
+    chemin.write_text(json.dumps(d), encoding="utf-8")
+    f, _ = fenetre(tmp_path, choix=0)  # « Revalider avec ce pilote »
+    f.appliquer(resultats.lire(tmp_path)[Mode.OC])
+    attendre(app, f)
+    assert f.resultat.statut == "valide", f.resultat.motif
+    assert "Revalidé" in f.fin.text()
+    r = resultats.lire(tmp_path)[Mode.OC]
+    assert r.pilote != "600.00"  # le résultat porte maintenant le pilote actuel
+    assert resultats.etat(r, pilote_pour(carte_pour(tmp_path, None, None)).identifier()) == resultats.A_JOUR
+
+
+class Schtasks:
+    def __init__(self):
+        self.appels = []
+
+    def __call__(self, arguments):
+        self.appels.append(arguments)
+        return 0
+
+
+def test_remise_au_demarrage(app, tmp_path, capsys):
+    """Appliquer → accord « à chaque démarrage » → tâche créée ; la commande de démarrage remet le réglage ;
+    « Revenir aux réglages d'origine » supprime la tâche et l'accord."""
+    from gpu_tuner.interface.accueil import FenetreAccueil
+    from gpu_tuner.interface.materiel import demarrage_dans
+    from gpu_tuner.systeme import tache_demarrage
+
+    dossier = tmp_path / "materiel"
+    dossier.mkdir()
+    chercher(dossier, Mode.OC)
+    taches = Schtasks()
+    f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=lambda t, x, o: 0, informer=lambda t, x: None,
+                       taches=taches)
+    r = resultats.lire(dossier)[Mode.OC]
+    f.appliquer(r)
+    assert resultats.au_demarrage(dossier)
+    creation = taches.appels[-1]
+    assert creation[:4] == ["schtasks", "/Create", "/TN", tache_demarrage.NOM_TACHE] and "ONLOGON" in creation
+    assert creation[creation.index("/TR") + 1].endswith("demarrage") and str(tmp_path) in creation[5]
+
+    carte = carte_pour(dossier, None, None)  # redémarrage : les réglages NVIDIA sont effacés
+    p = pilote_pour(carte)
+    resultats.revenir_origine(p, dossier)  # carte remise à l'origine…
+    resultats.appliquer(p, dossier, r)  # …puis réappliquée, accord gardé
+    resultats.noter_demarrage(dossier, True)
+    resultats._garde(p, r.mode, r.origine).restaurer("redémarrage simulé")  # le redémarrage efface tout
+    assert demarrage_dans(dossier, p, arret_anormal=False) == 0
+    assert all(p.lire_reglage()[k] == v for k, v in r.reglage.items() if k != "plafond_gpu_mhz")
+
+    resultats._garde(p, r.mode, r.origine).restaurer("redémarrage simulé")
+    assert demarrage_dans(dossier, p, arret_anormal=True) == 3  # après un plantage : rien n'est remis
+    assert resultats.actif(dossier) is None
+    assert all(p.lire_reglage()[k] == v for k, v in r.origine.items() if k != "plafond_gpu_mhz")
+
+    f.appliquer(r)  # de nouveau appliqué
+    f.revenir_origine()
+    assert taches.appels[-1][:2] == ["schtasks", "/Delete"]
+    assert not resultats.au_demarrage(dossier)
+    assert demarrage_dans(dossier, p, arret_anormal=False) == 0  # plus rien à remettre
+    assert "Aucun réglage" in capsys.readouterr().out
+
+
+def test_vraie_carte_imitee_recherche_appliquer_revenir(app, tmp_path):
+    """Édition publiée : l'écran pour débutants sur la « vraie » carte (NVML imité, faux outils). Sans les
+    chemins des outils, rien ne part ; avec, la recherche réelle tourne, puis Appliquer et Revenir."""
+    from gpu_tuner.interface.accueil import FenetreAccueil
+    from gpu_tuner.interface.cartes import CarteReelle
+    from gpu_tuner.interface.materiel import noter_chemins_outils
+    from tests.test_recherche_reelle import preparer
+
+    carte, outils, m = preparer(tmp_path)
+    dossier = tmp_path / "donnees" / "materiel"
+    dossier.mkdir(parents=True)
+    messages: list[tuple[str, str]] = []
+    taches = Schtasks()
+    f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=lambda t, x, o: 1,
+                       informer=lambda t, x: messages.append((t, x)),
+                       carte=CarteReelle(dossier, materiel=m, sans_surveillant=True), taches=taches)
+    assert "RTX 5070" in f.nom_carte.text()
+    f.lancer(Mode.OC)
+    assert f.travailleur is None and messages[-1][0] == "Outils de test"  # chemins inconnus : rien ne part
+
+    noter_chemins_outils(dossier, {"furmark": str(outils.furmark), "blender": str(outils.blender),
+                                   "memtest": str(outils.memtest)})
+    f.lancer(Mode.OC)
+    attendre(app, f, delai=120)
+    assert f.resultat.statut == "valide", f.resultat.motif
+    assert carte.reglage == carte.origine  # origine remise à la fin de la recherche
+    r = resultats.lire(dossier)[Mode.OC]
+    f.appliquer(r)  # « Non, seulement maintenant » (choix 1) : pas de tâche de démarrage
+    assert resultats.actif(dossier) == Mode.OC and not taches.appels
+    assert carte.reglage != carte.origine
+    f.revenir_origine()
+    assert carte.reglage == carte.origine and resultats.actif(dossier) is None

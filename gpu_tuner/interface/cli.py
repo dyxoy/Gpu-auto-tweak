@@ -98,6 +98,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
         q.add_argument("--copie", type=Path, default=None,
                        help="vraie carte : copier tout ce qui est affiché dans ce fichier à la fin")
     sp.add_parser("restaurer", help="remettre les réglages d'origine")
+    sp.add_parser("demarrage", help="appelée par la tâche de démarrage de Windows : remet le réglage appliqué "
+                                    "(seulement s'il est toujours valable)")
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
     ra.add_argument("--anonyme", action="store_true", help="retirer toute information personnelle")
@@ -146,11 +148,13 @@ def mode_materiel(a: argparse.Namespace, dossier: Path, entree=input, materiel: 
 
     if a.commande == "restaurer":
         return reel.remettre_origine(dossier)
+    if a.commande == "demarrage":  # tâche de démarrage : aucune phrase, ne remet qu'un résultat appliqué
+        return reel.demarrage(dossier)
     if a.commande == "reprendre" and getattr(a, "automatique", False):
         return reel.reprendre_automatique(a, dossier, materiel)  # type: ignore[arg-type]
     if a.commande not in ("rechercher", "reprendre"):
-        print(f"« {a.commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre et "
-              "restaurer seulement). Rien n'a été modifié.")
+        print(f"« {a.commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre, "
+              "restaurer et demarrage seulement). Rien n'a été modifié.")
         return 2
     if not confirmer_materiel(entree):
         print("Confirmation non reçue : rien n'a été modifié.")
@@ -396,9 +400,23 @@ def cmd_restaurer(a: argparse.Namespace, dossier: Path) -> int:
     return 0
 
 
+def cmd_demarrage(a: argparse.Namespace, dossier: Path) -> int:
+    """Simulation : la tâche de démarrage sur la carte simulée du dossier."""
+    from .materiel import demarrage_dans
+
+    return demarrage_dans(dossier, None, arret_anormal=False)
+
+
 def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
     from ..securite.surveillant import restaurer
+    from ..systeme import tache_demarrage
+
+    tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
+    reel = dossier / "materiel" / "profil.json"
+    if reel.exists():
+        restaurer(dossier / "materiel", "désinstallation de gpu-tuner")
+        reel.replace(reel.with_name("profil.desactive.json"))
     ok = restaurer(dossier, "désinstallation de gpu-tuner")
     if ok is False:
         print("ÉCHEC de la remise des réglages d'origine : redémarrez le PC ; sur une carte AMD, remettez aussi "
@@ -540,7 +558,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     if not EDITION_PUBLIEE:
         print("[mode simulé — développement : aucune carte réelle n'est touchée]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,
-                 "restaurer": cmd_restaurer, "rapport": cmd_rapport, "desinstallation": cmd_desinstallation}
+                 "restaurer": cmd_restaurer, "rapport": cmd_rapport, "desinstallation": cmd_desinstallation,
+                 "demarrage": cmd_demarrage}
     return commandes[a.commande](a, dossier)
 
 

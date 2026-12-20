@@ -192,6 +192,14 @@ class SystemeWindows(Systeme):
             acces_a_distance=correspondants(noms, ACCES_DISTANCE),
         )
 
+    def arret_anormal_avant_demarrage(self) -> bool:
+        """Le dernier arrêt du PC était-il anormal ? Windows note « Kernel-Power 41 » au démarrage qui suit un
+        arrêt brutal : on le cherche depuis le démarrage (GetTickCount64). Pour la tâche de démarrage."""
+        self.k.GetTickCount64.restype = ctypes.c_ulonglong
+        depuis_demarrage_s = self.k.GetTickCount64() / 1000.0
+        evenements = self.evenements_depuis(self.maintenant() - depuis_demarrage_s - 60)
+        return ("Microsoft-Windows-Kernel-Power", 41) in evenements
+
     # ------------------------------------------------------------------ pendant les tests
     def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
