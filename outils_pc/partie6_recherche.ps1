@@ -49,7 +49,7 @@ Write-Host ""
 Write-Host "Partie 6 : premiere recherche AUTOMATIQUE sur ta vraie carte (mode $Mode, duree rapide : 2 a 3 heures)." -ForegroundColor Yellow
 Write-Host "gpu-tuner va MODIFIER les reglages de la carte, essai par essai, et remettre l'origine apres chacun." -ForegroundColor Yellow
 Write-Host "Enregistre ton travail et ferme tout (jeux, navigateur, Parsec...). N'utilise pas le PC pendant la recherche :" -ForegroundColor Yellow
-Write-Host "un mouvement de souris rend un test non concluant (il est refait)." -ForegroundColor Yellow
+Write-Host "ouvrir une autre application rend un test non concluant (il est refait) ; bouger la souris, non." -ForegroundColor Yellow
 Write-Host "Un plantage du pilote, voire un redemarrage, est possible : c'est ainsi que la limite est trouvee." -ForegroundColor Yellow
 Write-Host "Apres un plantage ou un redemarrage, gpu-tuner reprend TOUT SEUL une minute apres l'ouverture de la" -ForegroundColor Yellow
 Write-Host "session Windows (ne relance pas ce raccourci). Si Windows demande un mot de passe ou un code PIN au" -ForegroundColor Yellow

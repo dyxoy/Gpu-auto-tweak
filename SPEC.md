@@ -294,7 +294,7 @@ Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de
 
 ### 9.3 Utilisateur et PC pendant la recherche
 
-- Activité clavier ou souris (`GetLastInputInfo`) pendant un test → test non concluant, refait.
+- Autre application ouverte pendant un test (processus à fenêtre démarré depuis le début du test, hors outils de test et processus de Windows attendus) → test non concluant, refait. **Depuis le 20/12/2026** (partie 6, demande de l'utilisateur), un simple mouvement de souris ou une touche ne compte plus : en rallumant l'écran, des micro-mouvements avaient annulé trois validations de suite. La simulation garde l'ancienne règle (activité imitée).
 - Autre processus utilisant le GPU à plus de 5 % pendant plus de 5 s (compteurs Windows « GPU Engine » par processus) → non concluant.
 - **Bouton pause** : termine le test en cours proprement, remet l'origine, enregistre l'état ; `gpu-tuner reprendre` repart du dernier essai validé (référence conservée si le pilote, la carte et la version des outils sont identiques).
 

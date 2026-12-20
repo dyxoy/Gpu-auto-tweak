@@ -16,7 +16,8 @@ Sources :
 - logiciels ouverts : `tasklist /fo csv /nh` (nom de l'image en première colonne) ; mêmes noms que les
   scripts des parties 4 et 5, vérifiés sur le PC ;
 - journal Système : `Get-WinEvent` (même filtre que le test 4, qui a marché sur le PC), sortie JSON ;
-- activité clavier ou souris : `GetLastInputInfo` comparé à `GetTickCount` (compteurs 32 bits en ms).
+- autre application ouverte pendant un test : `Get-Process` (fenêtre, heure de démarrage), sortie JSON ;
+- clavier ou souris (information seulement) : `GetLastInputInfo` comparé à `GetTickCount` (32 bits, ms).
 
 Non vérifié pour l'instant : les autres applications qui utilisent la carte (compteurs « GPU Engine » par
 processus). Le diagnostic le dit ; la recherche demande de les fermer.
@@ -53,6 +54,15 @@ ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 ES_DISPLAY_REQUIRED = 0x00000002
 MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas exactement alignés
+# Processus à fenêtre qui ne sont PAS « une autre application » : les outils de test et leurs consoles,
+# gpu-tuner, et ce que Windows démarre seul (écran de verrouillage en rallumant l'écran, menu, recherche…).
+# Motifs de nom de processus (sans « .exe »), sans la casse.
+PROCESSUS_ATTENDUS = (
+    "furmark*", "benchmark-launcher-cli", "blender*", "memtest_vulkan*", "presentmon*", "gpu-tuner*",
+    "powershell", "pwsh", "conhost", "openconsole", "windowsterminal", "lockapp", "logonui",
+    "applicationframehost", "textinputhost", "shellexperiencehost", "startmenuexperiencehost",
+    "searchhost", "searchapp", "searchui", "systemsettings", "securityhealthsystray",
+)
 
 Executer = Callable[[list[str]], str]
 
@@ -110,6 +120,26 @@ def script_evenements(secondes: float) -> str:
             "ConvertTo-Json -InputObject $e -Compress")
 
 
+def script_applications(secondes: float) -> str:
+    """Noms des processus à fenêtre démarrés depuis `secondes` (l'heure de démarrage de certains processus
+    protégés est illisible : ignorés)."""
+    return ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+            f"$d = (Get-Date).AddSeconds(-{secondes:.0f}); "
+            "$p = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and "
+            "$(try { $_.StartTime -gt $d } catch { $false }) } | Select-Object -ExpandProperty ProcessName); "
+            "ConvertTo-Json -InputObject $p -Compress")
+
+
+def analyser_applications(sortie: str) -> list[str]:
+    try:
+        donnees = json.loads(sortie.strip() or "[]")
+    except json.JSONDecodeError:
+        return []
+    if isinstance(donnees, str):
+        donnees = [donnees]
+    return [n for n in donnees if isinstance(n, str)] if isinstance(donnees, list) else []
+
+
 def analyser_evenements(sortie: str) -> list[tuple[str, int]]:
     try:
         donnees = json.loads(sortie.strip() or "[]")
@@ -139,8 +169,10 @@ class SystemeWindows(Systeme):
         self.cle_existe = cle_existe or _cle_existe
         self.maintenant = maintenant
         self.veille_bloquee = False
-        # Les autres applications qui utilisent la carte ne sont pas encore vérifiées (voir l'en-tête).
+        # Autres applications : celles OUVERTES pendant le test (processus à fenêtre démarré depuis), pas
+        # encore celles qui étaient déjà ouvertes avant (compteurs « GPU Engine » : voir l'en-tête).
         self.autres_processus_verifies = False
+        self.applications_ouvertes: tuple[str, ...] = ()  # les dernières vues, pour le message
 
     # ------------------------------------------------------------------ poste
     def etat(self) -> EtatPoste:
@@ -167,6 +199,13 @@ class SystemeWindows(Systeme):
         return analyser_evenements(self.executer(commande))
 
     def activite_utilisateur_depuis(self, t: float) -> bool:
+        """Le clavier et la souris ne rendent plus un test non concluant (demande de l'utilisateur, partie 6 :
+        un petit mouvement en rallumant l'écran annulait 20 minutes de validation). C'est l'ouverture d'une
+        autre application qui compte (`autre_processus_gpu_depuis`)."""
+        return False
+
+    def entree_clavier_souris_depuis(self, t: float) -> bool:
+        """Une entrée clavier ou souris depuis `t` (pour information seulement)."""
         info = LASTINPUTINFO()
         info.cbSize = ctypes.sizeof(LASTINPUTINFO)
         if not self.u.GetLastInputInfo(ctypes.byref(info)):
@@ -175,7 +214,14 @@ class SystemeWindows(Systeme):
         return depuis_entree_s < self.maintenant() - t
 
     def autre_processus_gpu_depuis(self, t: float) -> bool:
-        return False  # pas encore vérifié (voir l'en-tête)
+        """Une autre application ouverte depuis `t` : processus avec une fenêtre, démarré pendant le test,
+        hors outils de test et processus de Windows attendus (`PROCESSUS_ATTENDUS`)."""
+        age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
+        commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_applications(age)]
+        noms = analyser_applications(self.executer(commande))
+        self.applications_ouvertes = tuple(
+            n for n in dict.fromkeys(noms) if not any(fnmatch.fnmatch(n.lower(), m) for m in PROCESSUS_ATTENDUS))
+        return bool(self.applications_ouvertes)
 
     def empecher_veille(self, actif: bool) -> None:
         etat = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED if actif else ES_CONTINUOUS
@@ -191,5 +237,6 @@ def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
     d: dict[str, Any] = asdict(s.etat())
     d.pop("dernier_arret_anormal", None)  # lu par la tâche de démarrage, pas ici
     d["evenements_24h"] = [f"{source} {id_}" for source, id_ in s.evenements_depuis(s.maintenant() - 86400)]
-    d["autres_applications_sur_la_carte"] = "non vérifié : fermez-les pendant la recherche"
+    d["autres_applications_sur_la_carte"] = ("ouverture pendant un test vérifiée ; celles déjà ouvertes : "
+                                             "non vérifié, fermez-les avant la recherche")
     return d
