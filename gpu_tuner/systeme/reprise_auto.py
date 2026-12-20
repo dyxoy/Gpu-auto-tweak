@@ -1,0 +1,93 @@
+"""Reprise automatique d'une recherche réelle après un plantage du PC (redémarrage).
+
+Pendant une recherche sur la vraie carte, une tâche planifiée Windows « à l'ouverture de session » relance
+gpu-tuner, une minute après l'ouverture, avec les droits administrateur (`/RL HIGHEST` : pas de demande
+d'autorisation à l'écran). Elle est créée au début de la recherche et SUPPRIMÉE à la fin, quelle que soit la
+fin (résultat, pause, arrêt, Ctrl+C) : elle ne reste que si le processus est mort avec le PC.
+
+Accord de l'utilisateur : la phrase tapée au début de la recherche vaut pour CETTE recherche seulement. Elle est
+notée dans `reprise_auto.json` (dossier de la recherche réelle), avec les chemins des outils. Au lancement
+automatique (`reprendre --automatique`), gpu-tuner reprend sans phrase seulement si ce fichier existe ET si la
+dernière session du journal est « interrompue » (jamais une recherche en pause ou terminée), et au plus
+`REPRISES_MAX` fois : au-delà, le PC plante sans doute même à l'origine, la recherche s'arrête.
+
+Les réglages NVIDIA s'effacent au redémarrage (vu sur le PC, B2) : la relance démarre toujours de l'origine.
+Il faut que la session Windows s'ouvre : si Windows demande un mot de passe ou un code, la reprise attend.
+
+Commandes `schtasks` : /Create /TN /TR /SC ONLOGON /DELAY /RL HIGHEST /F et /Delete /TN /F (documentées par
+Microsoft). Statut : testé avec une imitation de schtasks. À tester sur le PC.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from ..fichiers import ecrire_atomique
+
+NOM_TACHE = "gpu-tuner - reprise apres redemarrage"
+FICHIER = "reprise_auto.json"
+REPRISES_MAX = 5
+DELAI_OUVERTURE = "0001:00"  # mmmm:ss après l'ouverture de session : pilote et bureau prêts
+LONGUEUR_MAX_TR = 261  # limite de schtasks pour /TR
+
+Executer = Callable[[list[str]], int]
+
+
+def executer_reel(arguments: list[str]) -> int:
+    try:
+        return subprocess.run(arguments, capture_output=True, timeout=60, stdin=subprocess.DEVNULL,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return -1
+
+
+def commande_relance(base: Path) -> str:
+    """Commande lancée par la tâche (texte de /TR)."""
+    if getattr(sys, "frozen", False):  # version installée : gpu-tuner-cli.exe
+        debut = [sys.executable]
+    else:
+        debut = [sys.executable, "-m", "gpu_tuner"]
+    return subprocess.list2cmdline([*debut, "--dossier", str(base), "--hardware", "reprendre", "--automatique"])
+
+
+def creer_tache(base: Path, executer: Executer = executer_reel) -> str:
+    """Crée (ou remplace) la tâche. Renvoie « » si c'est fait, sinon la raison."""
+    tr = commande_relance(base)
+    if len(tr) > LONGUEUR_MAX_TR:
+        return f"commande trop longue pour une tâche planifiée ({len(tr)} caractères)"
+    code = executer(["schtasks", "/Create", "/TN", NOM_TACHE, "/TR", tr, "/SC", "ONLOGON",
+                     "/DELAY", DELAI_OUVERTURE, "/RL", "HIGHEST", "/F"])
+    return "" if code == 0 else f"schtasks a répondu {code}"
+
+
+def supprimer_tache(executer: Executer = executer_reel) -> None:
+    executer(["schtasks", "/Delete", "/TN", NOM_TACHE, "/F"])
+
+
+# ---------------------------------------------------------------- accord de l'utilisateur
+def noter_accord(dossier: Path, chemins: dict[str, str | None], copie: str | None) -> None:
+    ecrire_atomique(dossier / FICHIER, json.dumps({"chemins": chemins, "copie": copie, "reprises": 0},
+                                                  ensure_ascii=False))
+
+
+def lire_accord(dossier: Path) -> dict[str, Any] | None:
+    try:
+        d = json.loads((dossier / FICHIER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def compter_reprise(dossier: Path, accord: dict[str, Any]) -> int:
+    accord["reprises"] = int(accord.get("reprises", 0)) + 1
+    ecrire_atomique(dossier / FICHIER, json.dumps(accord, ensure_ascii=False))
+    return accord["reprises"]
+
+
+def retirer_accord(dossier: Path) -> None:
+    (dossier / FICHIER).unlink(missing_ok=True)

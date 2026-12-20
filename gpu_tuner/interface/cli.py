@@ -88,10 +88,15 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     rp.add_argument("--oui", action="store_true", help="confirmer sans terminal")
     rp.add_argument("--carte", type=int, default=None, help=argparse.SUPPRESS)
     rp.add_argument("--sans-surveillant", action="store_true", help=argparse.SUPPRESS)  # tests seulement
+    rp.add_argument("--automatique", action="store_true",
+                    help="vraie carte : lancée par la tâche planifiée après un plantage (sans phrase, seulement "
+                         "si la recherche en cours l'a autorisé)")
     for q in (r, rp):  # vraie carte seulement (--hardware) : outils trouvés par le script de la partie 6
         q.add_argument("--furmark", type=Path, default=None, help="vraie carte : chemin de FurMark 2")
         q.add_argument("--blender", type=Path, default=None, help="vraie carte : chemin de benchmark-launcher-cli")
         q.add_argument("--memtest", type=Path, default=None, help="vraie carte : chemin de memtest_vulkan")
+        q.add_argument("--copie", type=Path, default=None,
+                       help="vraie carte : copier tout ce qui est affiché dans ce fichier à la fin")
     sp.add_parser("restaurer", help="remettre les réglages d'origine")
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
@@ -134,11 +139,15 @@ def confirmer_materiel(entree=input) -> bool:
 
 def mode_materiel(a: argparse.Namespace, dossier: Path, entree=input, materiel: object = None) -> int:
     """Vraie carte NVIDIA (B6). `restaurer` remet l'origine sans phrase (retour arrière) ; `rechercher` et
-    `reprendre` exigent la phrase tapée. AMD : pas encore (B8)."""
+    `reprendre` exigent la phrase tapée, sauf `reprendre --automatique` (tâche planifiée après un plantage) :
+    elle ne reprend que la recherche pour laquelle la phrase a été tapée (accord noté), au plus 5 fois.
+    AMD : pas encore (B8)."""
     from . import materiel as reel
 
     if a.commande == "restaurer":
         return reel.remettre_origine(dossier)
+    if a.commande == "reprendre" and getattr(a, "automatique", False):
+        return reel.reprendre_automatique(a, dossier, materiel)  # type: ignore[arg-type]
     if a.commande not in ("rechercher", "reprendre"):
         print(f"« {a.commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre et "
               "restaurer seulement). Rien n'a été modifié.")

@@ -111,6 +111,9 @@ class FauxLanceur:
 
     def __call__(self, arguments, dossier, sortie, erreurs, nouvelle_console):
         self.lancements.append({"arguments": arguments, "dossier": dossier, "console": nouvelle_console})
+        for f in (sortie, erreurs):  # comme `lancer_reel` (« wb ») : fichiers vidés à chaque lancement
+            if f is not None:
+                f.write_bytes(b"")
         actions, fin, code = self.fabrique(arguments, sortie, erreurs)
         p = FauxProcessus(self.horloge, actions, fin, code)
         self.processus.append(p)

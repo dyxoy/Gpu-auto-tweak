@@ -62,7 +62,7 @@ def preparer(tmp_path, cartes=1, poste=None):
     outils = Outils(tmp_path / "outils", PiloteNom(carte).nom, carte=carte)
     m = reel.Materiel(nvml=NvmlSimule(liste), systeme=Windows(poste), lanceur=outils.lanceur,
                       temps=outils.horloge.temps(), commande=outils.commande, horloge=HorlogeOutils(outils),
-                      tension=lambda n: None)
+                      tension=lambda n: None, taches=lambda arguments: 0, ouvrir_fichier=lambda chemin: None)
     return carte, outils, m
 
 

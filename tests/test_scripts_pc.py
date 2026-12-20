@@ -152,10 +152,12 @@ def test_partie6_passe_par_gpu_tuner_et_sa_phrase():
     texte = PARTIE6.read_text(encoding="ascii")  # PowerShell 5.1 : ASCII seulement
     code = "\n".join(ligne for ligne in texte.lower().splitlines() if not ligne.lstrip().startswith("#"))
     for interdit in ["nvidia-smi", "pynvml", "nvml", "nvapi", "adlx", "essai_nvml", "set-itemproperty",
-                     "new-itemproperty", "restart-computer", "--submit", "--oui", "--usine", "j'ai compris"]:
+                     "new-itemproperty", "restart-computer", "--submit", "--oui", "--usine", "j'ai compris",
+                     "--automatique", "schtasks", "register-scheduledtask"]:
         assert interdit not in code, interdit  # la phrase est tapée par l'utilisateur, jamais par le script
     assert '"--hardware", "rechercher", "--mode", $mode, "--duree", "rapide"' in code
     assert 'param([string]$mode = "oc")' in code  # B6 : mode 1 d'abord
+    assert '"--copie", $fichier' in code  # gpu-tuner copie le résultat lui-même, même après une reprise auto
     assert "start-process $" not in code and "& $furmark" not in code and "& $blender" not in code
     assert "a tester sur le pc" in texte.lower()
     assert "gpu-tuner\\materiel\\sortie_recherche.txt" in code
