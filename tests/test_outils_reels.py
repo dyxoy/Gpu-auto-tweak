@@ -395,6 +395,89 @@ def test_memtest_arrete_tout_seul_avec_un_code(tmp_path):
     assert fin is not None and fin.code_sortie == 101
 
 
+def memtest_cartes(tmp_path, bon: str | None, existants: int = 4, ecrit: bool = True):
+    """Outil de VRAM sur un PC à plusieurs cartes : seul le numéro `bon` fait travailler la carte réglée ;
+    au-delà de `existants`, l'outil n'écrit rien (numéro sans carte)."""
+    h = Horloge()
+    exe = tmp_path / "memtest_vulkan" / "memtest_vulkan-v0.5.0.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    etat = {"charge": 0.0}
+
+    def fabrique(arguments, sortie, erreurs):
+        numero = arguments[1]
+        lignes = LIGNES_MEMTEST[:10] if int(numero) <= existants and ecrit else []
+        actions, fin, code = fabrique_memtest(lignes)(arguments, sortie, erreurs)
+        charge = 99.0 if numero == bon else 0.0
+        return [(0.5, lambda: etat.update(charge=charge)), *actions], fin, code
+    lanceur = FauxLanceur(h, fabrique)
+    outil = ControleVram(exe, lanceur=lanceur, temps=h.temps(), charge_carte=lambda: etat["charge"])
+    return outil, lanceur, h
+
+
+def test_memtest_bonne_carte_au_premier_numero(tmp_path):
+    outil, lanceur, h = memtest_cartes(tmp_path, "1")
+    tics, fin = derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    verifier_tics(tics)
+    assert [lancement["arguments"][1] for lancement in lanceur.lancements] == ["1"]
+    assert fin is not None and fin.erreurs_memoire == 0 and outil.verifie and outil.appareil == "1"
+    assert 90 <= h.t < 92
+
+
+def test_memtest_cherche_la_carte_reglee(tmp_path):
+    outil, lanceur, _ = memtest_cartes(tmp_path, "3")
+    tics, fin = derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    verifier_tics(tics)
+    assert [lancement["arguments"][1] for lancement in lanceur.lancements] == ["1", "2", "3"]
+    assert all(p.arrete for p in lanceur.processus)  # les mauvais numéros sont fermés
+    assert fin is not None and fin.erreurs_memoire == 0 and outil.appareil == "3"
+    # Numéro gardé : le passage suivant le lance directement.
+    derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    assert lanceur.lancements[-1]["arguments"][1] == "3" and len(lanceur.lancements) == 4
+
+
+def test_memtest_recherche_jamais_bloquee_pour_le_moteur(tmp_path):
+    """Le moteur juge « bloqué » un outil sans progrès pendant 60 s : la recherche doit avancer."""
+    outil, _, _ = memtest_cartes(tmp_path, "2", existants=2)
+    tics, _ = derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    ecoule, dernier_progres, progression, pire = 0.0, 0.0, 0.0, 0.0
+    for t in tics:
+        ecoule += t.dt
+        if t.progression > progression:
+            progression, dernier_progres = t.progression, ecoule
+        pire = max(pire, ecoule - dernier_progres)
+    assert pire < 60
+
+
+def test_memtest_aucun_numero_ne_fait_travailler_la_carte(tmp_path):
+    outil, lanceur, _ = memtest_cartes(tmp_path, None, existants=2)
+    with pytest.raises(OutilInutilisable, match=r"aucun des numéros essayés \(1, 2, 3\)"):
+        derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    assert all(p.code is not None for p in lanceur.processus) and not outil.verifie
+
+
+def test_memtest_erreurs_d_une_autre_carte_ignorees(tmp_path):
+    """Une erreur vue avant la vérification, sur une carte qui n'est pas la carte réglée, ne compte pas."""
+    outil, lanceur, _ = memtest_cartes(tmp_path, "2")
+    fabrique = lanceur.fabrique
+
+    def avec_erreur(arguments, sortie, erreurs):
+        actions, fin, code = fabrique(arguments, sortie, erreurs)
+        if arguments[1] == "1":
+            journal = Path(arguments[0]).parent / "memtest_vulkan.log"
+            actions.append((6.0, ajouter(journal, "Error found. Mode NEXT_RE_READ\n")))
+        return actions, fin, code
+    lanceur.fabrique = avec_erreur
+    _, fin = derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+    assert fin is not None and fin.erreurs_memoire == 0 and outil.appareil == "2"
+
+
+def test_memtest_rien_ecrit_au_premier_numero_inutilisable(tmp_path):
+    outil, _, _ = memtest_cartes(tmp_path, "1", ecrit=False)
+    with pytest.raises(OutilInutilisable, match="n'écrit rien"):
+        derouler(outil.executer(T.VRAM, 90, CONTEXTE))
+
+
 # ---------------------------------------------------------------- PresentMon
 def test_presentmon_images_par_seconde():
     stats = analyser_presentmon(lire("presentmon_debut.csv"), "FurMark.exe", ignorer_s=0)
