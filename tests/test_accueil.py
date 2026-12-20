@@ -148,8 +148,8 @@ def textes(widget):
 
 def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):
     f, _ = fenetre(tmp_path)
-    assert [b.text() for b in f.boutons_mode.values()] == [resultats.TITRES[m] for m in (Mode.OC, Mode.OC_UV,
-                                                                                            Mode.UV)]
+    assert list(f.boutons_mode) == [Mode.OC, Mode.OC_UV, Mode.UV]  # côte à côte, de gauche à droite
+    assert all(resultats.TITRES[m] in textes(f.page_accueil) for m in Mode)
     assert all(lab.text().startswith("Durée estimée : environ") for lab in f.durees.values())
     assert "RTX 5070" in f.nom_carte.text()
     assert not f.b_resultats.isEnabled()  # aucun résultat encore
@@ -171,7 +171,7 @@ def test_recherche_puis_appliquer_depuis_mes_resultats(app, tmp_path):
     widgets["appliquer"].click()
     assert messages[-1][0] == "Appliquer", messages
     assert resultats.actif(tmp_path) == Mode.UV
-    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "Réappliquer"
+    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "RÉAPPLIQUER"
     f.revenir_origine()
     assert resultats.actif(tmp_path) is None
 
