@@ -238,6 +238,8 @@ Données lues : `GetGPUMaxFrequencyRange`, `GetGPUVoltageRange`, `GetMaxVRAMFreq
 | VRAM | − 50 MHz mesurés (− 100 en décalage NVML sur la RTX 5070, qui compte 2 pour 1) | − 20 MHz |
 | Tension (modes 2 et 3) | décalage Δ − 15 MHz au même plafond (la carte reprend un peu de tension) | + 10 mV (vers l'origine) |
 
+**Mode 3, montée du décalage (20/12/2026, partie 6)** : le décalage ne monte que tant que la carte reste stable **et** garde son score (comparé au meilleur score déjà mesuré au même plafond, à la variation normale près). Sur la RTX 5070, +480 MHz étaient stables mais trop lents (score < −2 % même au plafond d'origine) : la carte, trop sous-alimentée, ralentit sans planter. La simulation peut imiter ce ralentissement (`etirement_mv`, absent par défaut).
+
 Marges NVIDIA **réduites le 20/12/2026** à la demande de l'utilisateur (avant : − 30 MHz et − 100 MHz mesurés) : sur la RTX 5070, le mode 1 aurait donné +315 MHz / +600 MHz au lieu de +300 / +500 (cœur stable à +330, instable à +345 ; mémoire stable à +700, instable à +800). La validation longue reste le filet : si le réglage avec marge échoue, recul d'un pas et nouvelle validation (ci-dessous).
 
 Durée de la validation longue : rapide **20 min**, normale **60 min**, approfondie **180 min**, répartis entre toutes les charges disponibles (§9.2). En cas d'échec : recul d'un pas fin supplémentaire et nouvelle validation, au plus 3 fois ; ensuite, retour au dernier réglage validé ou à l'origine, avec explication.

@@ -147,8 +147,8 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
         moyenne = statistics.fmean(scores)
         if moyenne < score_minimum:
             return Jugement(Verdict.INSTABLE, [
-                f"le score baisse ({moyenne:.0f} < {score_minimum:.0f}) : la VRAM corrige probablement des "
-                "erreurs sans planter"])
+                f"le score baisse ({moyenne:.0f} < {score_minimum:.0f}) : performances perdues sans plantage "
+                "(VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)"])
     temp = [c.median("temp_gpu") for c in charges if c.charge == TypeCharge.SCORE]
     temp = [x for x in temp if x is not None]
     if len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:

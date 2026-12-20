@@ -92,7 +92,22 @@ class StrategieNvidia(Strategie):
                 break
             f -= PAS
         self.plafond_uv = f
-        d = self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max)
+
+        # Le décalage monte tant que la carte est stable ET garde ses performances : trop sous-alimentée, une
+        # carte peut rester stable mais ralentir à fréquence affichée égale (vu sur la RTX 5070, partie 6).
+        # Comparaison au meilleur score déjà mesuré plus bas à ce plafond, à la variation normale près (comme
+        # pour la VRAM) : le bruit de mesure n'arrête pas la montée, une vraie baisse si.
+        e0 = self.s.essai(self._r(0, f))  # déjà mesuré (cache) : le plafond retenu, sans décalage
+        scores: dict[int, float] = {0: e0.score or self.ref.score}
+
+        def tient(x: int, phase: str) -> bool:
+            minimum = max(v for k, v in scores.items() if k < x) * (1 - self.ref.t)
+            ex = self.s.essai(self._r(x, f), phase, score_minimum=minimum)
+            if ex.stable and ex.score is not None:
+                scores[x] = ex.score
+            return ex.stable
+
+        d = self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max, test=tient)
         return self._r(d or 0, f)
 
     # ------------------------------------------------------------------ VRAM (après le GPU, puis ensemble)

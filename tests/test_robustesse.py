@@ -156,7 +156,7 @@ def test_vram_qui_perd_en_performance_sans_planter_est_instable(tmp_path):
     e = s.essai(s.origine.avec(decalage_gpu_mhz=15, decalage_vram_mhz=zone), "vram",
                 score_minimum=base.score * (1 - s.reference.t))
     assert e.verdict == Verdict.INSTABLE
-    assert any("corrige probablement des erreurs" in m for m in e.motifs)
+    assert any("VRAM qui corrige des erreurs" in m for m in e.motifs)
 
 
 def test_frequence_visee_non_atteinte_non_concluant(tmp_path, monkeypatch):

@@ -63,3 +63,16 @@ def test_pause_d_un_autre_mode_pas_proposee(tmp_path):
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE),
                                       confirmer_reprise=lambda: demandes.append(1) or True)
     assert demandes == [] and res.statut == "valide", (res.statut, res.motif)
+
+
+def test_essais_empeches_par_le_pc_refaits_a_la_reprise(tmp_path):
+    """Partie 6, mode 3 : la validation empêchée 3 fois par la souris comptait comme un échec à la reprise
+    (recul de 15 MHz). Elle est maintenant refaite, au même réglage."""
+    carte = creer_carte("nvidia", 3)
+    avant = en_pause(tmp_path, carte)
+    empeches = [e for e in avant.historique if e.verdict.value == "non concluant" and e.environnement]
+    assert empeches
+    dernier = max(e.numero for e in avant.historique)
+    res, _ = rechercher_en_simulation(carte, tmp_path, UV, confirmer_reprise=lambda: True)
+    refaits = {e.reglage.cle() for e in res.historique if e.numero > dernier}
+    assert empeches[-1].reglage.cle() in refaits
