@@ -51,9 +51,10 @@ TOLERANCE_PUISSANCE_MODE2 = 0.03
 # §7 mode 1 : limite de puissance relevée au maximum autorisé par le fabricant (borné par la plage du pilote)
 PUISSANCE_MAX_FABRICANT = 10_000
 
-# §8.3 marges
+# §8.3 marges (NVIDIA réduites le 20/12/2026 à la demande de l'utilisateur : 1 pas de 15 MHz sur le cœur,
+# 50 MHz mesurés sur la VRAM ; la validation longue qui suit recule d'elle-même si c'est trop juste)
 MARGES = {
-    Marque.NVIDIA: {"gpu_mhz": 30, "vram_mhz_mesures": 100},
+    Marque.NVIDIA: {"gpu_mhz": 15, "vram_mhz_mesures": 50},
     Marque.AMD: {"gpu_mhz": 20, "vram_mhz": 20, "tension_mv": 10},
 }
 
