@@ -377,6 +377,27 @@ class _Fil(QThread):
         self.travailleur.executer()
 
 
+def _vraie_carte(app: QApplication) -> int:
+    """Édition publiée : l'écran pour débutants sur la vraie carte NVIDIA. À tester sur le PC."""
+    from ..systeme.reprise_auto import executer_reel
+    from .accueil import FenetreAccueil
+    from .cartes import CarteReelle
+    from .materiel import dossier_materiel
+
+    dossier = dossier_materiel(dossier_defaut())
+    dossier.mkdir(parents=True, exist_ok=True)
+    carte = CarteReelle(dossier)
+    try:
+        carte.pilote()
+    except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
+        QMessageBox.warning(None, "gpu-tuner", f"Carte NVIDIA inaccessible ({e}). Rien n'a été modifié. Les "
+                            "cartes AMD arrivent plus tard.")
+        return 3
+    f = FenetreAccueil(dossier, carte=carte, taches=executer_reel)
+    f.show()
+    return app.exec()
+
+
 def main() -> int:
     app = QApplication(sys.argv)
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
@@ -388,8 +409,7 @@ def main() -> int:
         if choix == "quitter":
             return 0
         if choix == "reel":
-            QMessageBox.information(None, "gpu-tuner", "Les pilotes réels sont branchés en partie B.")
-            return 0
+            return _vraie_carte(app)
     from .accueil import (
         FenetreAccueil,  # l'écran pour débutants (SPEC.md §15 bis) ; « Détails » = cette fenêtre
     )

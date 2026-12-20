@@ -98,6 +98,9 @@ class Options:
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
     ia: bool = False
+    # Revalidation seule (après une mise à jour du pilote, SPEC.md §15 bis) : ce réglage déjà validé repasse
+    # la validation longue et la mesure, sans nouvelle recherche ni nouvelle marge.
+    revalider: dict[str, int] | None = None
 
     def puissance_pct(self) -> int:
         """Hausse permise de la limite de puissance pour ce mode (en %, bornée ensuite par le pilote)."""

@@ -295,7 +295,8 @@ class Session:
         # même mode et même durée → on propose de la reprendre au lieu de tout recommencer ; refus → nouvelle.
         pause_reprenable = (etat == "pause" and not self.reprise and origine_journal is not None
                             and chaine[-1][0].get("mode") == self.options.mode.value
-                            and chaine[-1][0].get("duree") == self.options.duree.value)
+                            and chaine[-1][0].get("duree") == self.options.duree.value
+                            and bool(chaine[-1][0].get("revalidation")) == (self.options.revalider is not None))
         reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise or pause_reprenable)
         if etat == "interrompue" and chaine and origine_journal is None:
             self.avertissements.append("Une recherche interrompue concernait une autre carte ou un autre pilote : "
@@ -320,7 +321,8 @@ class Session:
         self._preparer_garde()
         self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
                             duree=self.options.duree.value, empreinte=self.info.empreinte(),
-                            carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord))
+                            carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord),
+                            revalidation=self.options.revalider is not None)
         self._session_ouverte = True
         if actuel is not None and usine is not None:
             self._verifier_depart_usine(actuel, usine)
@@ -851,10 +853,12 @@ class Session:
         return facteur
 
     # ------------------------------------------------------------------ marges et validation (§8.3)
-    def valider_final(self, strat: Any, dernier: Reglage) -> tuple[Reglage | None, ResultatEssai | None]:
+    def valider_final(self, strat: Any, dernier: Reglage,
+                      marges: bool = True) -> tuple[Reglage | None, ResultatEssai | None]:
         """Marges, validation longue puis mesure finale. Un échec fait reculer d'un pas fin vers l'origine,
-        au plus 3 fois ; la mesure finale doit elle aussi être stable."""
-        final = strat.marges(dernier)
+        au plus 3 fois ; la mesure finale doit elle aussi être stable. Sans marges : revalidation d'un
+        réglage déjà validé (ses marges sont déjà prises)."""
+        final = strat.marges(dernier) if marges else dernier
         reculs = 0
         reculs_puissance = 0
         for _tour in range(4 * (config.RECULS_VALIDATION_MAX + config.RECULS_PUISSANCE_MAX + 1)):
@@ -901,15 +905,22 @@ class Session:
             res.reference = self.mesurer_reference()
             self.preparer_seuils()
             strat = strategie_pour(self)
-            self.observateur("etape", "Recherche à gros pas puis à pas fins")
-            dernier = strat.rechercher()
             final, mesure = None, None
-            if dernier is not None and dernier != self.origine:
-                self.observateur("etape", "Marges de sécurité, validation longue et mesure finale")
-                final, mesure = self.valider_final(strat, dernier)
+            if self.options.revalider is not None:
+                self.observateur("etape", "Revalidation du réglage enregistré")
+                final, mesure = self.valider_final(strat, Reglage(self.options.revalider), marges=False)
+            else:
+                self.observateur("etape", "Recherche à gros pas puis à pas fins")
+                dernier = strat.rechercher()
+                if dernier is not None and dernier != self.origine:
+                    self.observateur("etape", "Marges de sécurité, validation longue et mesure finale")
+                    final, mesure = self.valider_final(strat, dernier)
             if final is None:
                 res.statut = "aucun"
-                res.motif = strat.explication or "Aucun réglage meilleur que l'origine n'a pu être validé."
+                res.motif = strat.explication or (
+                    "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu "
+                    "moins poussé : relancez une recherche complète." if self.options.revalider is not None
+                    else "Aucun réglage meilleur que l'origine n'a pu être validé.")
             else:
                 res.final = final
                 res.statut = "valide"

@@ -56,6 +56,10 @@ class Materiel:
     tension: Callable[[int], Callable[[], float] | None] | None = None  # nb de cartes → lecture NVAPI
     taches: reprise_auto.Executer = reprise_auto.executer_reel  # schtasks (reprise après un plantage)
     ouvrir_fichier: Callable[[Path], None] | None = None  # Bloc-notes à la fin d'une reprise automatique
+    # Écran pour débutants : étapes affichées, session (pause, arrêt) et résultat de la recherche.
+    observateur: Callable[[str, Any], None] | None = None
+    sur_session: Callable[[Any], None] | None = None
+    resultat: Any = None
 
     def ouvrir(self) -> None:
         if self.nvml is None:
@@ -83,6 +87,28 @@ def _ouvrir_reel(chemin: Path) -> None:
 
 def dossier_materiel(base: Path) -> Path:
     return base / SOUS_DOSSIER
+
+
+FICHIER_CHEMINS = "outils_chemins.json"
+
+
+def noter_chemins_outils(dossier: Path, chemins: dict[str, str]) -> None:
+    """Retient où sont les outils de test (donnés par le script de la partie 6) pour l'écran pour débutants."""
+    import json
+
+    (dossier / FICHIER_CHEMINS).write_text(json.dumps(chemins, ensure_ascii=False), encoding="utf-8")
+
+
+def lire_chemins_outils(dossier: Path) -> dict[str, Path] | None:
+    """Chemins des trois outils, s'ils existent toujours ; sinon None."""
+    import json
+
+    try:
+        d = json.loads((dossier / FICHIER_CHEMINS).read_text(encoding="utf-8"))
+        chemins = {k: Path(d[k]) for k in ("furmark", "blender", "memtest")}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return chemins if all(c.is_file() for c in chemins.values()) else None
 
 
 def _afficher(texte: str) -> None:
@@ -133,21 +159,23 @@ class _Copie:
     def __init__(self, ecran: Any, fichier: Any) -> None:
         self.ecran, self.fichier = ecran, fichier
 
+    # Application fenêtrée (écran pour débutants, .exe sans console) : sys.stdout vaut None, seul le fichier reste.
     def write(self, texte: str) -> int:
         self.fichier.write(texte)
         self.fichier.flush()
-        return self.ecran.write(texte)
+        return self.ecran.write(texte) if self.ecran is not None else len(texte)
 
     def flush(self) -> None:
-        self.ecran.flush()
+        if self.ecran is not None:
+            self.ecran.flush()
         self.fichier.flush()
 
     def isatty(self) -> bool:
-        return bool(self.ecran.isatty())
+        return self.ecran is not None and bool(self.ecran.isatty())
 
     @property
     def encoding(self) -> str:
-        return str(self.ecran.encoding)
+        return str(self.ecran.encoding) if self.ecran is not None else "utf-8"
 
 
 def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: bool = False,
@@ -233,6 +261,9 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
 
         chemins = CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
                                 memtest=getattr(a, "memtest", None))
+        donnes = {"furmark": chemins.furmark, "blender": chemins.blender, "memtest": chemins.memtest}
+        if all(c is not None and Path(c).is_file() for c in donnes.values()):
+            noter_chemins_outils(dossier, {k: str(c) for k, c in donnes.items()})
         if chemins.blender is not None and Path(chemins.blender).is_file():
             print("\nPréparation de Blender Benchmark (téléchargements la première fois)…")
             prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
@@ -262,12 +293,20 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         mort = True  # une BaseException maison imite la mort du processus (tests) : la tâche reste alors
         try:
             assert m.systeme is not None
+            def observer(evenement: str, donnees: Any) -> None:
+                afficher(evenement, donnees)
+                if m.observateur is not None:
+                    m.observateur(evenement, donnees)
+
             session = Session(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), options,
-                              horloge=m.horloge, battement=battement, observateur=afficher,
+                              horloge=m.horloge, battement=battement, observateur=observer,
                               confirmer_reprise=_confirmer_reprise(a), dossier=dossier,
                               pas_echantillon_s=config.PAS_ECHANTILLON_S, reprise=reprise,
                               proposer_usine=_proposer_usine(a))
+            if m.sur_session is not None:
+                m.sur_session(session)
             res = session.rechercher()
+            m.resultat = res
             mort = False
         except (Exception, KeyboardInterrupt, SystemExit):
             mort = False
@@ -357,6 +396,43 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
         if not mort:
             _desarmer_reprise(dossier, m)
+
+
+def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None) -> int:
+    """Tâche de démarrage de Windows sur la vraie carte : remet le résultat appliqué, s'il est toujours valable."""
+    return demarrage_dans(dossier_materiel(base), pilote, arret_anormal)
+
+
+def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None) -> int:
+    import json
+
+    from ..securite.demarrage import executer_tache
+    from ..securite.surveillant import ouvrir_pilote
+
+    chemin = dossier / "profil.json"
+    try:
+        profil = json.loads(chemin.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        profil = None
+    if not isinstance(profil, dict) or not profil.get("actif") or not profil.get("au_demarrage"):
+        print("Aucun réglage à remettre au démarrage.")
+        return 0
+    if pilote is None:
+        pilote = ouvrir_pilote(dossier)
+        if pilote is None:
+            print("Carte introuvable : rien n'a été modifié.")
+            return 1
+    if arret_anormal is None:
+        from ..systeme.windows import SystemeWindows
+
+        arret_anormal = SystemeWindows().arret_anormal_avant_demarrage()
+    d = executer_tache(pilote, dossier, arret_anormal, accord=True)
+    print(d.motif)
+    if d.reappliquer:
+        return 0
+    profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
+    chemin.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    return 3
 
 
 def remettre_origine(base: Path) -> int:
