@@ -38,6 +38,12 @@ FRACTION_DUREE_MIN = 0.8
 # ====================================================================== FurMark 2
 FURMARK_DEMO = "furmark-vk"  # Vulkan : la démo lancée aux parties 3 et 4 (426 i/s, 2430–2490 MHz)
 FURMARK_TAILLES = {T.LOURDE: (1280, 720), T.CRENEAUX: (1280, 720), T.LEGERE: (640, 360)}  # SPEC §9.2
+# Partie 5 (20/12/2026) : en 640×360 sans limite, la RTX 5070 rendait 615 images/s à 250 W, sa limite de
+# puissance : charge encore bridée, donc pas « légère » (2640–2677 MHz, contre 2872–2887 MHz à 159 W sous
+# Blender). La synchronisation verticale (`--vsync 1`, option de la vraie aide) limite les images au
+# rafraîchissement de l'écran : la carte monte haut sans être bridée. À tester sur le PC (le panneau NVIDIA
+# peut forcer la synchronisation sur « désactivée »).
+FURMARK_OPTIONS = {T.LEGERE: ["--vsync", "1"]}
 CRENEAU_CHARGE_S = 15  # SPEC §9.2 : cycles de `--max-time 15`…
 CRENEAU_REPOS_S = 10  # … séparés de 10 s de repos
 FURMARK_CHAUFFE_S = 5.0  # images par seconde lues après les premières secondes (démarrage)
@@ -131,7 +137,7 @@ class ChargeFurmark(OutilDeTest):
         largeur, hauteur = FURMARK_TAILLES[charge]
         return [str(self.exe), "--demo", FURMARK_DEMO, "--width", str(largeur), "--height", str(hauteur),
                 "--max-time", str(max(1, math.ceil(duree_s))), "--log-gpu-data",
-                "--log-gpu-data-filename", str(journal)]
+                "--log-gpu-data-filename", str(journal), *FURMARK_OPTIONS.get(charge, [])]
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge not in FURMARK_TAILLES:

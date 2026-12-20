@@ -208,7 +208,11 @@ def test_furmark_charge_legere_petite_fenetre(tmp_path):
     _, fin = derouler(outil.executer(T.LEGERE, 20, CONTEXTE))
     arguments = lanceur.lancements[0]["arguments"]
     assert arguments[arguments.index("--width") + 1:arguments.index("--height") + 2] == ["640", "--height", "360"]
+    # Partie 5 : sans limite d'images, même en petite fenêtre, la RTX 5070 restait à 250 W (sa limite).
+    assert arguments[-2:] == ["--vsync", "1"]
     assert fin is not None and fin.code_sortie == 0
+    for charge in (T.LOURDE, T.CRENEAUX):  # les charges lourdes restent sans limite
+        assert "--vsync" not in outil.arguments(charge, 20, tmp_path / "j.csv")
 
 
 def test_furmark_journal_ecrit_seulement_a_la_fin(tmp_path):

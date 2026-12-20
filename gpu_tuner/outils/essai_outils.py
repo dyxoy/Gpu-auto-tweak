@@ -162,6 +162,10 @@ def decrire(nom: str, charge: TypeCharge, duree_s: float, m: Mesure) -> list[str
                   f"{_plage([e.temp_gpu for e in m.echantillons], '°C')} ; "
                   f"puissance médiane en charge "
                   f"{statistics.median([e.puissance_w for e in en_charge if e.puissance_w is not None] or [0]):.0f} W")
+    if m.echantillons:
+        bridees = sum(1 for e in m.echantillons if e.bride_puissance or e.bride_thermique) / len(m.echantillons)
+        # Le moteur juge une charge légère « non concluante » au-delà de 25 % (SPEC §10.3).
+        lignes.append(f"Bridée par la puissance ou la chaleur : {bridees:.0%} des relevés")
     return lignes
 
 
