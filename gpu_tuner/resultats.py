@@ -46,7 +46,7 @@ EXPLICATIONS = {
 EFFETS = {
     Mode.OC: ("Gain maximal", "En hausse", "En hausse, jusqu'au maximum du fabricant"),
     Mode.OC_UV: ("Gain modéré", "Identiques", "Identique"),
-    Mode.UV: ("Identiques", "En baisse", "En baisse"),
+    Mode.UV: ("Identiques (2\u00a0% de perte au plus)", "En baisse", "En baisse"),
 }
 
 
