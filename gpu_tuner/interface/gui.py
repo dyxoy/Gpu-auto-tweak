@@ -1,8 +1,8 @@
 """Interface graphique (PySide6) : 3 modes, progression en direct, arrêt d'urgence, transparence.
 
 - Mode développement : GPU simulé (« mode démonstration »), le vrai matériel n'est pas proposé.
-- Version publiée (EDITION_PUBLIEE) : écran de confirmation clair avant le vrai matériel ;
-  la simulation reste disponible comme mode démonstration.
+- Version publiée (EDITION_PUBLIEE, toutes les versions compilées) : écran de confirmation clair, puis
+  l'écran pour débutants sur la vraie carte ; pas de carte simulée.
 - Le tableau montre pour chaque réglage : valeur d'ORIGINE, valeur DEMANDÉE, valeur RÉELLEMENT APPLIQUÉE
   (relue dans le pilote). Chaque écriture est ajoutée au journal affiché.
 """
@@ -348,20 +348,17 @@ class FenetrePrincipale(QMainWindow):
 
 
 def ecran_materiel_reel(parent: QWidget | None = None) -> str:
-    """Version publiée : écran de confirmation clair avant le vrai matériel. Renvoie 'reel', 'demo' ou 'quitter'."""
+    """Version publiée : écran de confirmation clair avant le vrai matériel. Renvoie 'reel' ou 'quitter'."""
     boite = QMessageBox(parent)
     boite.setWindowTitle("gpu-tuner va régler votre carte graphique")
     boite.setText("gpu-tuner va modifier les réglages de votre carte graphique, dans les limites autorisées par "
                   "son pilote. Un réglage instable peut faire planter un jeu, le pilote ou le PC ; les réglages "
                   "d'origine sont alors rétablis. Enregistrez votre travail avant de commencer.")
     reel = boite.addButton("J'ai compris, utiliser ma carte", QMessageBox.ButtonRole.AcceptRole)
-    demo = boite.addButton("Mode démonstration (carte simulée)", QMessageBox.ButtonRole.ActionRole)
     boite.addButton("Quitter", QMessageBox.ButtonRole.RejectRole)
     boite.exec()
     if boite.clickedButton() is reel:
         return "reel"
-    if boite.clickedButton() is demo:
-        return "demo"
     return "quitter"
 
 
@@ -399,17 +396,15 @@ def _vraie_carte(app: QApplication) -> int:
 
 
 def main() -> int:
-    app = QApplication(sys.argv)
+    app = QApplication.instance() or QApplication(sys.argv)
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
         QMessageBox.information(None, "gpu-tuner", "L'écran d'installation des outils de test arrive en partie B. "
                                 "Rien n'a été installé.")
         return 0
     if EDITION_PUBLIEE:
-        choix = ecran_materiel_reel()
-        if choix == "quitter":
+        if ecran_materiel_reel() != "reel":
             return 0
-        if choix == "reel":
-            return _vraie_carte(app)
+        return _vraie_carte(app)
     from .accueil import (
         FenetreAccueil,  # l'écran pour débutants (SPEC.md §15 bis) ; « Détails » = cette fenêtre
     )
