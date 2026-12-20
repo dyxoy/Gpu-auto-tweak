@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import urllib.error
@@ -28,8 +29,8 @@ DELAI_S = 60
 AGENT = "gpu-tuner"  # nom générique, aucune information sur l'utilisateur
 
 
-def _ouvrir(url: str, accepte: str = "*/*") -> Any:
-    requete = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": accepte})
+def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = None) -> Any:
+    requete = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": accepte, **(entetes or {})})
     try:
         return urllib.request.urlopen(requete, timeout=DELAI_S)  # noqa: S310 - adresses du manifeste, en https
     except urllib.error.HTTPError as e:
@@ -52,9 +53,16 @@ class TelechargeurHttps:
 
 
 class GitHubApi:
+    """Sans jeton : 60 appels par heure et par adresse. À la publication (machines partagées de GitHub Actions),
+    le jeton de la publication est passé dans GITHUB_TOKEN ; il n'est envoyé qu'à api.github.com."""
+
+    def __init__(self, jeton: str | None = None) -> None:
+        self.jeton = jeton if jeton is not None else os.environ.get("GITHUB_TOKEN", "")
+
     def fichiers_version(self, compte: str, depot: str, tag: str) -> list[tuple[str, str]]:
         url = f"https://api.github.com/repos/{compte}/{depot}/releases/tags/{tag}"
-        with _ouvrir(url, "application/vnd.github+json") as reponse:
+        entetes = {"Authorization": f"Bearer {self.jeton}"} if self.jeton else {}
+        with _ouvrir(url, "application/vnd.github+json", entetes) as reponse:
             version = json.loads(reponse.read().decode("utf-8"))
         return [(a["name"], a["browser_download_url"]) for a in version.get("assets", [])]
 

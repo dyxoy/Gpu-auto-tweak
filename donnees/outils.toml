@@ -26,6 +26,7 @@ sha256 = "88C07E0C674676BB486D3D46D73605925983B3AFA8F292A2D9707AD919A3EA9B"
 # PC, 19/12/2026 : winget « Successfully verified installer hash » (cette empreinte), installé dans
 # C:\Program Files\Geeks3D\FurMark2_x64 (furmark.exe en ligne de commande, FurMark_GUI.exe) ; exécutables
 # NON signés : seule l'empreinte de l'installateur protège.
+# 20/12/2026 : url_editeur revérifiée sur le serveur de Geeks3D (même empreinte, 34 021 396 octets).
 signataire = ""
 taille_octets = 0
 options_silencieuses = ["/VERYSILENT", "/NORESTART"]
@@ -71,7 +72,8 @@ version = "3.3.0"
 source = "url:https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip"
 url_editeur = ""
 domaines_editeur = ["blender.org"]
-# Relevée sur le PC le 19/12/2026 (benchmark-launcher-cli-3.3.0-windows.zip).
+# Relevée sur le PC le 19/12/2026 (benchmark-launcher-cli-3.3.0-windows.zip). Revérifiée le 20/12/2026 sur le
+# serveur officiel (même empreinte) ; la 3.3.0 est encore le lanceur Windows le plus récent publié.
 sha256 = "3F00BB68915800F14DDAD6877083544AA25C56AAC252B77B161BF7962EE67DDE"
 signataire = ""
 taille_octets = 0

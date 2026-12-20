@@ -55,6 +55,8 @@ jobs:
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
       # memtest_vulkan (licence zlib) inclus dans l'installateur : pris chez l'éditeur, programme vérifié.
       - name: Outils inclus
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # API GitHub : évite la limite des appels sans jeton
         run: python scripts/outils_inclus.py dist/gpu-tuner/outils
       - name: Inno Setup présent ?
         shell: pwsh

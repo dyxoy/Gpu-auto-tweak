@@ -190,9 +190,12 @@ class Reponse(io.BytesIO):
 
 def test_reseau_github_et_telechargement(tmp_path, monkeypatch):
     demandes = []
+    jetons = []
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
 
     def urlopen(requete, timeout=None):
         demandes.append((requete.full_url, requete.get_header("User-agent")))
+        jetons.append(requete.get_header("Authorization"))
         if "api.github.com" in requete.full_url:
             return Reponse(json.dumps({"assets": [{"name": "a-win.zip", "browser_download_url": "https://x/a"}]})
                            .encode())
@@ -203,6 +206,10 @@ def test_reseau_github_et_telechargement(tmp_path, monkeypatch):
     monkeypatch.setattr(reseau.urllib.request, "urlopen", urlopen)
     assert reseau.GitHubApi().fichiers_version("C", "d", "v1") == [("a-win.zip", "https://x/a")]
     assert demandes[0] == ("https://api.github.com/repos/C/d/releases/tags/v1", "gpu-tuner")  # rien de personnel
+    assert jetons == [None]  # sur le PC : aucun jeton
+    monkeypatch.setenv("GITHUB_TOKEN", "jeton-de-publication")
+    reseau.GitHubApi().fichiers_version("C", "d", "v1")
+    assert jetons[-1] == "Bearer jeton-de-publication"  # publication : limite des appels sans jeton évitée
     reseau.TelechargeurHttps().telecharger("https://ed.example/f.exe", tmp_path / "f.exe")
     assert (tmp_path / "f.exe").read_bytes() == b"contenu"
     with pytest.raises(HorsLigne):
