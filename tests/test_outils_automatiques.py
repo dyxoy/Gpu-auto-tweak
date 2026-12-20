@@ -1,0 +1,240 @@
+"""Étape B5 : outils de test trouvés ou installés tout seuls (faux téléchargements, aucun outil réel)."""
+
+import hashlib
+import io
+import json
+import urllib.error
+import zipfile
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from gpu_tuner.installation import automatique, reseau
+from gpu_tuner.installation.automatique import IDS, OutilsIndisponibles, inclure, preparer, trouver
+from gpu_tuner.installation.gestionnaire import GestionnaireOutils, HorsLigne
+from gpu_tuner.installation.manifeste import charger
+from gpu_tuner.interface.materiel import lire_chemins_outils, noter_chemins_outils
+from tests.test_installation import FausseSignature, FauxDetecteur, FauxGitHub, FauxTelechargeur, FauxWinget
+
+RACINE = Path(__file__).resolve().parents[1]
+SETUP = b"installateur de FurMark (faux)"
+PROGRAMME = b"programme memtest_vulkan (faux)"
+
+
+def empreinte(contenu: bytes) -> str:
+    return hashlib.sha256(contenu).hexdigest().upper()
+
+
+def zip_de(fichiers: dict[str, bytes]) -> bytes:
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w") as z:
+        for nom, contenu in fichiers.items():
+            z.writestr(nom, contenu)
+    return tampon.getvalue()
+
+
+ZIP_BLENDER = zip_de({"benchmark-launcher-cli.exe": b"lanceur (faux)", "LICENSE": b"GPL"})
+ZIP_MEMTEST = zip_de({"memtest_vulkan-v0.5.0.exe": PROGRAMME, "LISEZMOI.txt": b"x"})
+
+
+def manifeste_faux():
+    """Le vrai manifeste, avec les empreintes des faux fichiers."""
+    o = {x.id: x for x in charger()}
+    return {
+        IDS["furmark"]: replace(o[IDS["furmark"]], sha256=empreinte(SETUP)),
+        IDS["blender"]: replace(o[IDS["blender"]], sha256=empreinte(ZIP_BLENDER)),
+        IDS["memtest"]: replace(o[IDS["memtest"]], sha256_programme=empreinte(PROGRAMME)),
+    }
+
+
+class Lanceur:
+    """L'installateur silencieux de FurMark : crée furmark.exe là où le vrai l'a mis sur le PC."""
+
+    def __init__(self, programmes: Path, code=0):
+        self.programmes, self.code, self.appels = programmes, code, []
+
+    def __call__(self, arguments, timeout=None):
+        self.appels.append(arguments)
+        if self.code == 0:
+            exe = self.programmes / "Geeks3D" / "FurMark2_x64" / "furmark.exe"
+            exe.parent.mkdir(parents=True, exist_ok=True)
+            exe.write_bytes(b"x")
+        return type("P", (), {"returncode": self.code})()
+
+
+def fabrique(tmp_path, hors_ligne=False, code=0):
+    faux = manifeste_faux()
+    o = faux[IDS["memtest"]]
+    url_gh = f"https://github.com/GpuZelenograd/memtest_vulkan/releases/download/{o.version}/memtest_vulkan-win.zip"
+    contenus = {faux[IDS["furmark"]].url_editeur: SETUP, faux[IDS["blender"]].valeur_source: ZIP_BLENDER,
+                url_gh: ZIP_MEMTEST}
+    lanceur = Lanceur(tmp_path / "pf", code)
+    telechargeur = FauxTelechargeur(contenus, hors_ligne=hors_ligne)
+
+    def creer(outils, dossier):
+        return GestionnaireOutils([faux[x.id] for x in outils], telechargeur, FauxWinget(present=False),
+                                  FausseSignature(), reseau.ExecuteurOutils(dossier, lancer=lanceur),
+                                  FauxDetecteur(), dossier, github=FauxGitHub([("memtest_vulkan-win.zip", url_gh)]))
+    return creer, lanceur, telechargeur
+
+
+def fichier(chemin: Path) -> Path:
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_bytes(b"x")
+    return chemin
+
+
+def test_trouver_inclus_installes_et_anciens(tmp_path):
+    pf, outils, prog, ancien = tmp_path / "pf", tmp_path / "outils_externes", tmp_path / "app", tmp_path / "Outils"
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": None, "blender": None, "memtest": None}
+    f = fichier(pf / "Geeks3D" / "FurMark2_x64" / "furmark.exe")
+    b_ancien = fichier(ancien / "blender-cli" / "benchmark-launcher-cli.exe")
+    m_ancien = fichier(ancien / "memtest_vulkan" / "memtest_vulkan-v0.5.0.exe")
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b_ancien, "memtest": m_ancien}
+    b = fichier(outils / "benchmark-launcher-cli-3.3.0-windows" / "benchmark-launcher-cli.exe")
+    m = fichier(prog / "outils" / "memtest_vulkan-v0.5.0" / "memtest_vulkan-v0.5.0.exe")  # inclus : d'abord
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b, "memtest": m}
+
+
+def test_preparer_installe_ce_qui_manque_sans_rien_demander(tmp_path):
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    dossier.mkdir(parents=True)
+    m = fichier(tmp_path / "app" / "outils" / "memtest_vulkan-v0.5.0" / "memtest_vulkan-v0.5.0.exe")
+    creer, lanceur, telechargeur = fabrique(tmp_path)
+    textes = []
+    chemins = preparer(dossier, textes.append, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert "FurMark 2, Blender Benchmark" in textes[0] and "memtest" not in textes[0]  # inclus : rien à faire
+    assert chemins["memtest"] == m
+    assert chemins["furmark"] == tmp_path / "pf" / "Geeks3D" / "FurMark2_x64" / "furmark.exe"
+    assert chemins["blender"].name == "benchmark-launcher-cli.exe"
+    assert chemins["blender"].is_relative_to(tmp_path / "gpu-tuner" / "outils_externes")
+    # Chez l'éditeur, sans winget ni clic : options silencieuses du manifeste winget officiel.
+    assert telechargeur.demandes == [manifeste_faux()[IDS["furmark"]].url_editeur,
+                                     manifeste_faux()[IDS["blender"]].valeur_source]
+    (appel,) = lanceur.appels
+    assert appel[1:] == ["/VERYSILENT", "/NORESTART"]
+    assert not list((tmp_path / "gpu-tuner" / "outils_externes").glob("tmp*"))  # téléchargements effacés
+    assert lire_chemins_outils(dossier) == chemins  # retenus pour la suite
+    assert preparer(dossier, textes.append, lambda o, d: pytest.fail("déjà prêts")) == chemins
+
+
+def test_preparer_hors_ligne_explique_sans_rien_modifier(tmp_path):
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    dossier.mkdir(parents=True)
+    creer, _, _ = fabrique(tmp_path, hors_ligne=True)
+    with pytest.raises(OutilsIndisponibles) as e:
+        preparer(dossier, lambda t: None, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert "connexion à Internet" in str(e.value) and "rien n'a été modifié" in str(e.value)
+    assert lire_chemins_outils(dossier) is None
+
+
+def test_preparer_echec_de_l_installateur(tmp_path):
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    dossier.mkdir(parents=True)
+    fichier(tmp_path / "app" / "outils" / "m" / "memtest_vulkan.exe")
+    creer, _, _ = fabrique(tmp_path, code=5)
+    with pytest.raises(OutilsIndisponibles) as e:
+        preparer(dossier, lambda t: None, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert "FurMark 2" in str(e.value) and "code 5" in str(e.value) and "Blender" not in str(e.value).split("(")[1]
+
+
+def test_chemins_retenus_par_la_partie_6_reutilises(tmp_path):
+    dossier = tmp_path / "materiel"
+    dossier.mkdir()
+    c = {k: str(fichier(tmp_path / f"{k}.exe")) for k in ("furmark", "blender", "memtest")}
+    noter_chemins_outils(dossier, c)
+    assert preparer(dossier, fabrique=lambda o, d: pytest.fail("rien à installer")) == {
+        k: Path(v) for k, v in c.items()}
+
+
+def test_inclure_memtest_pour_la_publication(tmp_path):
+    creer, _, telechargeur = fabrique(tmp_path)
+    destination = tmp_path / "dist" / "gpu-tuner" / "outils"
+    exe = inclure(destination, creer)
+    assert exe.read_bytes() == PROGRAMME and exe.is_relative_to(destination)
+    assert telechargeur.demandes[0].startswith("https://github.com/GpuZelenograd/")  # compte de l'éditeur
+    assert sorted(p.name for p in destination.iterdir()) == [exe.parent.name]  # ni temporaire ni registre
+    # Une fois installé ({app}\outils), c'est lui qui est trouvé.
+    assert trouver(tmp_path / "x", destination.parent, [tmp_path / "pf"], tmp_path / "Outils")["memtest"] == exe
+
+
+def test_inclure_refuse_un_programme_different(tmp_path):
+    creer, _, _ = fabrique(tmp_path)
+
+    def autre(outils, dossier):
+        g = creer(outils, dossier)
+        g.outils = [replace(g.outils[0], sha256_programme="0" * 64)]
+        return g
+
+    with pytest.raises(OutilsIndisponibles):
+        inclure(tmp_path / "outils", autre)
+
+
+def test_decompression_jamais_hors_du_dossier(tmp_path):
+    archive = tmp_path / "a.zip"
+    archive.write_bytes(zip_de({"../dehors.txt": b"x", "/absolu.txt": b"x", "C:/lecteur.txt": b"x",
+                                "dossier/bon.exe": b"ok"}))
+    reseau.decompresser(archive, tmp_path / "cible")
+    assert [p.relative_to(tmp_path).as_posix() for p in sorted(tmp_path.rglob("*")) if p.is_file()] == [
+        "a.zip", "cible/dossier/bon.exe"]
+
+
+class Reponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_reseau_github_et_telechargement(tmp_path, monkeypatch):
+    demandes = []
+
+    def urlopen(requete, timeout=None):
+        demandes.append((requete.full_url, requete.get_header("User-agent")))
+        if "api.github.com" in requete.full_url:
+            return Reponse(json.dumps({"assets": [{"name": "a-win.zip", "browser_download_url": "https://x/a"}]})
+                           .encode())
+        if "hors-ligne" in requete.full_url:
+            raise urllib.error.URLError("pas de réseau")
+        return Reponse(b"contenu")
+
+    monkeypatch.setattr(reseau.urllib.request, "urlopen", urlopen)
+    assert reseau.GitHubApi().fichiers_version("C", "d", "v1") == [("a-win.zip", "https://x/a")]
+    assert demandes[0] == ("https://api.github.com/repos/C/d/releases/tags/v1", "gpu-tuner")  # rien de personnel
+    reseau.TelechargeurHttps().telecharger("https://ed.example/f.exe", tmp_path / "f.exe")
+    assert (tmp_path / "f.exe").read_bytes() == b"contenu"
+    with pytest.raises(HorsLigne):
+        reseau.TelechargeurHttps().telecharger("https://hors-ligne.example/f", tmp_path / "g")
+    with pytest.raises(reseau.ErreurTelechargement):
+        reseau.TelechargeurHttps().telecharger("http://ed.example/f.exe", tmp_path / "h")
+    assert not reseau.SansWinget().disponible()
+
+
+def test_commande_installer_outils(tmp_path, monkeypatch, capsys):
+    from gpu_tuner.interface import cli
+
+    vus = []
+
+    def faux(dossier, afficher=print):
+        vus.append(dossier)
+        if len(vus) == 2:
+            raise OutilsIndisponibles("pas d'Internet")
+        return {"furmark": Path("f.exe")}
+
+    monkeypatch.setattr(automatique, "preparer", faux)
+    assert cli.main(["--dossier", str(tmp_path), "installer-outils"]) == 0
+    assert vus[0] == tmp_path / "materiel" and "f.exe" in capsys.readouterr().out
+    assert cli.main(["--dossier", str(tmp_path), "installer-outils"]) == 2
+
+
+def test_installateur_et_publication():
+    iss = (RACINE / "installateur" / "gpu-tuner.iss").read_text(encoding="utf-8-sig")
+    assert 'Parameters: "installer-outils"' in iss and "--ecran-outils" not in iss
+    assert "Tests partie" not in "".join(ligne for ligne in iss.splitlines()
+                                         if ligne.startswith('Name: "{group}\\') and "avancés" not in ligne)
+    spec = (RACINE / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
+    assert "uac_admin=True" in spec  # l'interface règle la carte : droits administrateur demandés au lancement
+    flux = (RACINE / ".github" / "workflows" / "publication.yml").read_text(encoding="utf-8")
+    assert flux.index("scripts/outils_inclus.py") < flux.index("ISCC.exe")

@@ -1,0 +1,21 @@
+gpu-tuner — outils de test externes
+
+gpu-tuner se sert de trois outils gratuits d'autres éditeurs pour tester la stabilité de la carte graphique.
+Ils restent la propriété de leurs éditeurs et soumis à leurs licences ; gpu-tuner ne les modifie pas.
+
+1. memtest_vulkan (GpuZelenograd) — licence zlib.
+   Inclus dans gpu-tuner (dossier « outils »), tel que publié par l'éditeur :
+   https://github.com/GpuZelenograd/memtest_vulkan
+
+2. FurMark 2 (Geeks3D) — logiciel gratuit, propriétaire. Non inclus : téléchargé directement chez Geeks3D
+   pendant l'installation, vérifié par son empreinte SHA-256, puis installé par son propre installateur.
+   Sa licence (fichier EULA dans son dossier d'installation) s'applique : lisez-la avant un usage
+   professionnel (Geeks3D vend une licence pour les entreprises).
+   https://geeks3d.com/furmark/
+
+3. Blender Benchmark (Blender Foundation) — logiciel libre (GPL). Non inclus : téléchargé directement chez
+   blender.org, vérifié par son empreinte SHA-256, décompressé. Il télécharge lui-même Blender et les scènes
+   de test au premier lancement.
+   https://opendata.blender.org/
+
+FurMark 2 apparaît ensuite dans les applications installées de Windows et se désinstalle de là.

@@ -103,6 +103,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
     ra.add_argument("--anonyme", action="store_true", help="retirer toute information personnelle")
+    sp.add_parser("installer-outils", help="trouve ou installe les outils de test (téléchargés chez leur "
+                                           "éditeur et vérifiés) ; ne touche pas à la carte")
     tp = sp.add_parser("tests-pc", help="tests du PC en LECTURE SEULE (TESTS_PC.md, tests 1 à 5) : lit la "
                                         "vraie carte, ne modifie rien, écrit un fichier à renvoyer")
     tp.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
@@ -439,6 +441,23 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     return 5 if ok is False else 0
 
 
+def cmd_installer_outils(dossier: Path) -> int:
+    """Outils de test prêts dès l'installation (sinon, l'interface réessaie au premier lancement)."""
+    from ..installation.automatique import OutilsIndisponibles, preparer
+    from .materiel import dossier_materiel
+
+    d = dossier_materiel(dossier)
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        chemins = preparer(d)
+    except OutilsIndisponibles as e:
+        print(e)
+        return 2
+    for nom, chemin in chemins.items():
+        print(f"{nom} : {chemin}")
+    return 0
+
+
 def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
     """Tests 1 à 5 de TESTS_PC.md en lecture seule (raccourci « Tester mon PC » de l'installateur)."""
     from ..materiel import lecture_pc
@@ -549,6 +568,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
         return cmd_diagnostic_reel(a)
     if a.hardware:
         return mode_materiel(a, dossier, entree)
+    if a.commande == "installer-outils":  # appelée par l'installateur : la carte n'est pas touchée
+        return cmd_installer_outils(dossier)
     if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation
         return cmd_tests_pc(a, dossier)
     if a.commande == "essai-reglages":  # vraie carte : réglages minimes, seulement avec --confirme

@@ -292,11 +292,12 @@ def test_remise_au_demarrage(app, tmp_path, capsys):
 
 
 def test_vraie_carte_imitee_recherche_appliquer_revenir(app, tmp_path):
-    """Édition publiée : l'écran pour débutants sur la « vraie » carte (NVML imité, faux outils). Sans les
-    chemins des outils, rien ne part ; avec, la recherche réelle tourne, puis Appliquer et Revenir."""
+    """Édition publiée : l'écran pour débutants sur la « vraie » carte (NVML imité, faux outils). Les outils
+    sont préparés tout seuls au lancement (étape B5) : s'ils ne peuvent pas l'être, rien ne part et la raison est
+    affichée ; sinon la recherche réelle tourne, puis Appliquer et Revenir."""
+    from gpu_tuner.installation.automatique import OutilsIndisponibles
     from gpu_tuner.interface.accueil import FenetreAccueil
     from gpu_tuner.interface.cartes import CarteReelle
-    from gpu_tuner.interface.materiel import noter_chemins_outils
     from tests.test_recherche_reelle import preparer
 
     carte, outils, m = preparer(tmp_path)
@@ -304,15 +305,30 @@ def test_vraie_carte_imitee_recherche_appliquer_revenir(app, tmp_path):
     dossier.mkdir(parents=True)
     messages: list[tuple[str, str]] = []
     taches = Schtasks()
+    etapes: list[str] = []
+    internet = [False]
+
+    def outils_prets(d, afficher):
+        assert d == dossier
+        afficher("Installation des outils de test…")
+        if not internet[0]:
+            raise OutilsIndisponibles("Vérifiez la connexion à Internet, puis relancez.")
+        return {"furmark": outils.furmark, "blender": outils.blender, "memtest": outils.memtest}
+
     f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=lambda t, x, o: 1,
                        informer=lambda t, x: messages.append((t, x)),
-                       carte=CarteReelle(dossier, materiel=m, sans_surveillant=True), taches=taches)
+                       carte=CarteReelle(dossier, materiel=m, sans_surveillant=True, outils=outils_prets),
+                       taches=taches)
+    f.etape.setText = lambda texte: etapes.append(texte)  # type: ignore[method-assign]
     assert "RTX 5070" in f.nom_carte.text()
-    f.lancer(Mode.OC)
-    assert f.travailleur is None and messages[-1][0] == "Outils de test"  # chemins inconnus : rien ne part
+    f.lancer(Mode.OC)  # pas d'Internet : rien ne part, la raison est affichée
+    attendre(app, f)
+    assert f.resultat.statut == "arret" and "connexion à Internet" in f.fin.text()
+    assert "Installation des outils de test…" in etapes and carte.reglage == carte.origine
+    assert not any("partie 6" in x for _, x in messages)  # plus jamais renvoyé vers le menu Démarrer
 
-    noter_chemins_outils(dossier, {"furmark": str(outils.furmark), "blender": str(outils.blender),
-                                   "memtest": str(outils.memtest)})
+    internet[0] = True
+    f.resultat = None
     f.lancer(Mode.OC)
     attendre(app, f, delai=120)
     assert f.resultat.statut == "valide", f.resultat.motif
