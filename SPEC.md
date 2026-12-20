@@ -391,7 +391,7 @@ Toutes les charges prévues pour l'essai sont passées, sans signe d'instabilit�
 
 ### 11.2 Fichier unique des versions testées : `donnees/outils.toml`
 
-Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `facultatif`, `requis_pour` (types de charge), `version`, `source` (`winget:<id>` ou `url:<https…>` ou `steam:<appid>` ou `page:<url>`), `sha256`, `signataire` (sujet Authenticode attendu, ou vide), `taille_octets`, `options_silencieuses`, `chemin_detection`. Une version plus récente n'est proposée qu'après mise à jour de ce fichier dans une nouvelle version de gpu-tuner.
+Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `facultatif`, `requis_pour` (types de charge), `version`, `source` (`winget:<id>` ou `url:<https…>` ou `github:<Compte/Depot@tag>` ou `steam:<appid>` ou `page:<url>`), `sha256`, pour `github:` `motif_fichier` (le seul fichier de la version publiée à prendre, lu dans la liste officielle de GitHub) et `sha256_programme` (empreinte du programme lui-même, après décompression d'une archive : relevée sur le PC, elle fixe la version testée sans connaître l'empreinte de l'archive ; ajouté le 20/12/2026 pour installer memtest_vulkan sans étape à la main), `signataire` (sujet Authenticode attendu, ou vide), `taille_octets`, `options_silencieuses`, `chemin_detection`. Une version plus récente n'est proposée qu'après mise à jour de ce fichier dans une nouvelle version de gpu-tuner.
 
 ### 11.3 Installateur
 
