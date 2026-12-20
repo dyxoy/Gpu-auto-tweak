@@ -277,6 +277,8 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 | **Transitions repos/charge** | **Manquant dans les outils.** Solution : « charge en créneaux » : 10 cycles de FurMark (`--max-time 15`) séparés de 10 s de repos, puis Blender (scène classroom, avec ses phases CPU naturelles) | Changements de fréquence brusques |
 | VRAM | memtest_vulkan, puis contrôle du score | Erreurs mémoire, correction d'erreurs silencieuse |
 
+**Bonne carte pour memtest_vulkan** : l'outil prend un numéro de carte en argument, et ce numéro dépend du PC (carte intégrée, plusieurs cartes, portable). Le format de sa liste de cartes n'étant pas connu, on ne la lit pas : après la première ligne « Passed », gpu-tuner vérifie que l'utilisation de la **carte réglée** (lue par son pilote) dépasse 50 % pendant 5 s (elle est à 90 % ou plus sur le PC de test). Sinon, il ferme l'outil et essaie le numéro suivant (1 à 4). Le numéro trouvé est gardé. Si aucun ne convient, l'outil est déclaré inutilisable : un réglage n'est jamais validé sur la VRAM d'une autre carte. Une erreur vue avant cette vérification, sur une autre carte, ne compte pas. Le rapport de la partie 5 recopie le début du journal de l'outil, pour relever le format de sa liste de cartes. Plusieurs cartes : à tester sur un PC qui en a.
+
 Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
 
 ### 9.3 Utilisateur et PC pendant la recherche

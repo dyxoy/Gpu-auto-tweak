@@ -26,7 +26,15 @@ from ..materiel.essai_reglages import Sortie
 from ..modeles import Echantillon, TypeCharge
 from .base import Contexte, Fin, OutilDeTest, OutilInutilisable, Tic
 from .processus import Lanceur, Temps, lancer_reel
-from .reels import ChargeFurmark, CheminsOutils, banc_reel, type_appareil, version_la_plus_recente
+from .reels import (
+    MEMTEST_DEBUT_LIGNES,
+    ChargeFurmark,
+    CheminsOutils,
+    ControleVram,
+    banc_reel,
+    type_appareil,
+    version_la_plus_recente,
+)
 
 FICHIER_RESULTATS = "resultats_partie5.txt"
 TEMP_ARRET_C = 85.0  # aux réglages d'origine : 74 °C au plus sous FurMark (partie 3)
@@ -192,6 +200,8 @@ def essai(pilote: PiloteGPU, chemins: CheminsOutils, dossier: Path, *, lanceur: 
         prepare = preparer_blender(chemins.blender, commande, sortie)
         if prepare is not None:
             chemins.blender_version, chemins.blender_appareil = prepare
+    if chemins.charge_carte is None:  # choix du numéro de carte de memtest_vulkan : la carte réglée travaille-t-elle ?
+        chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
     banc = banc_reel(chemins, dossier / "partie5_outils", info.nom, lanceur=lanceur, temps=temps)
     for outil, pourquoi in banc.manquants():
         sortie(f"Absent : {outil.description.nom} — {pourquoi}")
@@ -209,6 +219,12 @@ def essai(pilote: PiloteGPU, chemins: CheminsOutils, dossier: Path, *, lanceur: 
         if isinstance(outil, ChargeFurmark) and outil.journal_vivant is not None:
             sortie(f"Journal de FurMark écrit pendant le test : {'oui' if outil.journal_vivant else 'NON'} "
                    f"({outil.journal_lignes} lignes de la carte)")
+        if isinstance(outil, ControleVram):
+            sortie(f"Numéro de carte : {outil.appareil if outil.verifie else 'aucun vérifié'} (essayés : "
+                   f"{', '.join(outil.numeros_essayes) or 'aucun'} ; vérifié par l'utilisation de la carte réglée)")
+            sortie("Début du journal de memtest_vulkan (liste des cartes, à relever) :")
+            for ligne in outil.debut_journal.splitlines()[:MEMTEST_DEBUT_LIGNES]:
+                sortie(f"  | {ligne}")
         ok = (not m.arret and m.fin is not None and m.fin.code_sortie == 0 and not m.fin.plantage
               and not m.fin.erreurs_memoire and m.dt_max <= contexte.pas_echantillon_s)
         tout_ok = tout_ok and ok

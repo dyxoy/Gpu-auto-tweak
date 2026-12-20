@@ -21,7 +21,7 @@ import json
 import math
 import re
 import statistics
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -332,21 +332,41 @@ MEMTEST_PREMIERE_LIGNE_S = 45.0  # première ligne au bout de 5 s (partie 3) ; s
 MEMTEST_INTERVALLE_S = 30.0  # une ligne toutes les 30 s ensuite
 
 
+MEMTEST_NUMEROS = ("1", "2", "3", "4")  # numéros de carte essayés tour à tour (« 1 » = la RTX sur le PC)
+MEMTEST_VERIF_S = 5.0  # après la 1re ligne « Passed » : la carte réglée doit travailler pendant ces secondes
+MEMTEST_CHARGE_MIN_PCT = 50.0  # sur le PC, la carte testée est à 90 % ou plus pendant memtest_vulkan (partie 5)
+MEMTEST_DEBUT_LIGNES = 30  # début du journal gardé pour le rapport (liste des cartes, format à relever sur le PC)
+
+
+class _AutreCarte(Exception):
+    """Le numéro essayé fait travailler une autre carte que celle réglée."""
+
+
 class ControleVram(OutilDeTest):
-    """Erreurs de VRAM : `memtest_vulkan <appareil>` lancé dans son dossier, sans clavier (argument « 1 »
-    confirmé sur le PC : la RTX, ~586 Go/s, sans question). Journal `memtest_vulkan.log` dans ce dossier,
+    """Erreurs de VRAM : `memtest_vulkan <numéro de carte>` lancé dans son dossier, sans clavier (argument
+    « 1 » confirmé sur le PC : la RTX, ~586 Go/s, sans question). Journal `memtest_vulkan.log` dans ce dossier,
     une ligne « N iteration. Passed » toutes les 30 s ; « Standard 5-minute test PASSed » au bout de 5 min.
 
+    Bonne carte : le format de la liste des cartes de l'outil n'est pas connu, on ne la lit donc pas. Avec
+    `charge_carte` (utilisation de la carte réglée, lue par son pilote), on vérifie après la première ligne
+    « Passed » que c'est bien ELLE qui travaille ; sinon on ferme l'outil et on essaie le numéro suivant
+    (1 à 4). Le numéro trouvé est gardé pour les passages suivants. Aucun numéro ne convient → outil
+    inutilisable : un réglage ne doit jamais être validé sur la VRAM d'une autre carte.
+
     Arrêt : erreur vue, test standard réussi, ou durée demandée atteinte sans erreur. À tester sur le PC :
-    le texte exact d'une erreur (on cherche « Error found », SPEC §9.2) et le numéro de carte sur un autre PC.
+    le texte exact d'une erreur (on cherche « Error found », SPEC §9.2) et un PC à plusieurs cartes.
     """
 
     def __init__(self, exe: Path, appareil: str = "1", *, lanceur: Lanceur = lancer_reel,
-                 temps: Temps | None = None) -> None:
+                 temps: Temps | None = None, charge_carte: Callable[[], float | None] | None = None) -> None:
         self.exe = Path(exe)
         self.appareil = appareil
         self.lanceur = lanceur
         self.temps = temps or Temps()
+        self.charge_carte = charge_carte
+        self.verifie = charge_carte is None  # sans lecture de la carte : numéro pris tel quel
+        self.debut_journal = ""  # dernier passage (rapport de la partie 5)
+        self.numeros_essayes: list[str] = []
         self.description = DescriptionOutil("memtest_vulkan", "memtest_vulkan", (T.VRAM,))
 
     def disponible(self) -> tuple[bool, str]:
@@ -357,29 +377,72 @@ class ControleVram(OutilDeTest):
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge != T.VRAM:
             raise OutilInutilisable(f"memtest_vulkan ne sert que pour la VRAM, pas pour « {charge.value} ».")
+        if self.verifie:
+            self.numeros_essayes = [self.appareil]
+            yield from self._lancer(self.appareil, duree_s, contexte, 0.0)
+            return
+        numeros = [self.appareil] + [n for n in MEMTEST_NUMEROS if n != self.appareil]
+        self.numeros_essayes = []
+        for rang, numero in enumerate(numeros):
+            self.numeros_essayes.append(numero)
+            try:
+                # Pendant la recherche, l'avancement monte un peu à chaque numéro (le moteur juge « bloqué »
+                # un outil sans progrès pendant 60 s ; un numéro dure ~10 s, 45 s au plus).
+                yield from self._lancer(numero, duree_s, contexte, 0.01 * rang)
+                return
+            except _AutreCarte:
+                continue
+            except OutilInutilisable:
+                if rang == 0:
+                    raise
+                break  # numéro sans carte (rien écrit) : les suivants n'existent pas non plus
+        raise OutilInutilisable(
+            f"memtest_vulkan ne fait travailler la carte réglée avec aucun des numéros essayés "
+            f"({', '.join(self.numeros_essayes)}) : la VRAM testée serait celle d'une autre carte.")
+
+    def _lancer(self, numero: str, duree_s: float, contexte: Contexte, plancher: float) -> Iterator[Tic | Fin]:
         journal = self.exe.parent / MEMTEST_JOURNAL
         position = taille(journal)  # l'outil peut ajouter à un ancien journal : on ne lit que la suite
         lu = ""
         attendues = 1 + duree_s / MEMTEST_INTERVALLE_S
+        t_premiere: float | None = None
+        charges: list[float] = []
+        verifie = self.verifie
 
         def lire() -> None:
             nonlocal lu, position
             texte, position = lire_depuis(journal, position)
             lu += texte
+            self.debut_journal = "".join(lu.splitlines(keepends=True)[:MEMTEST_DEBUT_LIGNES])
 
         def avancement(ecoule: float) -> float:
+            nonlocal t_premiere, verifie
             lire()
             n = len(MEMTEST_PASSE.findall(lu))
             if n == 0 and ecoule > MEMTEST_PREMIERE_LIGNE_S:
                 raise OutilInutilisable(f"memtest_vulkan n'écrit rien dans {journal} : erreurs de VRAM "
                                         "impossibles à voir.")
-            return n / attendues
+            if not verifie and n > 0:
+                t_premiere = ecoule if t_premiere is None else t_premiere
+                c = self.charge_carte() if self.charge_carte is not None else None
+                if c is not None:
+                    charges.append(c)
+                if ecoule - t_premiere >= MEMTEST_VERIF_S:
+                    if charges and statistics.median(charges) < MEMTEST_CHARGE_MIN_PCT:
+                        raise _AutreCarte(numero)
+                    verifie = True  # charge illisible : on ne peut pas mieux faire, numéro gardé
+                    self.verifie, self.appareil = True, numero
+            if not verifie:
+                return plancher
+            return max(plancher, n / attendues)
 
         def fini(ecoule: float) -> bool:
-            return bool(MEMTEST_ERREUR.search(lu)) or MEMTEST_REUSSI in lu or ecoule >= duree_s
+            if MEMTEST_ERREUR.search(lu):
+                return True
+            return verifie and (MEMTEST_REUSSI in lu or ecoule >= duree_s)
 
         t0 = self.temps.maintenant()
-        p = self.lanceur([str(self.exe), self.appareil], self.exe.parent, None, None, True)
+        p = self.lanceur([str(self.exe), numero], self.exe.parent, None, None, True)
         try:
             yield from suivre(p, contexte, self.temps, avancement, fini)
             code = p.poll()  # None : il tournait encore, c'est nous qui l'arrêtons (normal)
@@ -387,6 +450,11 @@ class ControleVram(OutilDeTest):
             fermer(p)
         lire()
         erreurs = len(MEMTEST_ERREUR.findall(lu))
+        if not verifie:
+            if charges and statistics.median(charges) < MEMTEST_CHARGE_MIN_PCT:
+                raise _AutreCarte(numero)  # erreurs éventuelles : celles d'une autre carte
+            if plancher > 0 and not erreurs:  # numéro suivant arrêté tout seul : pas de carte à ce numéro
+                raise OutilInutilisable(f"memtest_vulkan s'est arrêté avec le numéro {numero}")
         if erreurs:
             yield Fin(erreurs_memoire=erreurs, message="Error found")
             return
@@ -442,6 +510,7 @@ class CheminsOutils:
     blender_appareil: str = ""
     memtest: Path | None = None
     memtest_appareil: str = "1"
+    charge_carte: Callable[[], float | None] | None = None  # utilisation de la carte réglée (choix du numéro)
 
 
 def banc_reel(chemins: CheminsOutils, dossier: Path, carte: str | None, *, lanceur: Lanceur = lancer_reel,
@@ -454,5 +523,6 @@ def banc_reel(chemins: CheminsOutils, dossier: Path, carte: str | None, *, lance
         outils.append(ScoreBlender(chemins.blender, chemins.blender_version, chemins.blender_appareil,
                                    dossier / "blender", carte, lanceur=lanceur, temps=temps))
     if chemins.memtest is not None:
-        outils.append(ControleVram(chemins.memtest, chemins.memtest_appareil, lanceur=lanceur, temps=temps))
+        outils.append(ControleVram(chemins.memtest, chemins.memtest_appareil, lanceur=lanceur, temps=temps,
+                                     charge_carte=chemins.charge_carte))
     return Banc(outils)

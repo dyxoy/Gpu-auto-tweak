@@ -40,7 +40,8 @@ def exe(tmp_path: Path, chemin: str) -> Path:
 class Outils:
     """Faux PC : un faux processus par outil, choisi d'après l'exécutable lancé."""
 
-    def __init__(self, tmp_path: Path, nom_carte: str, blender_json: str | None = None) -> None:
+    def __init__(self, tmp_path: Path, nom_carte: str, blender_json: str | None = None, carte=None,
+                 bon_numero: str = "1") -> None:
         self.horloge = Horloge()
         self.furmark = exe(tmp_path, "FurMark2_x64/furmark.exe")
         self.blender = exe(tmp_path, "blender-cli/benchmark-launcher-cli.exe")
@@ -49,11 +50,23 @@ class Outils:
             self.furmark: fabrique_furmark(60, carte=nom_carte),
             self.blender: fabrique_blender(lire("blender_benchmark.json").replace("NVIDIA GeForce RTX 5070", nom_carte)
                                            if blender_json is None else blender_json),
-            self.memtest: fabrique_memtest(LIGNES_MEMTEST[:10]),
+            self.memtest: self._vram(LIGNES_MEMTEST[:10], carte, bon_numero),
         }
         self.nom_carte = nom_carte
         self.lanceur = FauxLanceur(self.horloge, lambda a, s, e: fabriques[Path(a[0])](a, s, e))
         self.commandes: list[list[str]] = []
+
+    @staticmethod
+    def _vram(lignes, carte, bon_numero):
+        """Le contrôle de VRAM ne fait travailler la carte simulée qu'avec le bon numéro de carte."""
+        base = fabrique_memtest(lignes)
+
+        def fabrique(arguments, sortie, erreurs):
+            actions, fin, code = base(arguments, sortie, erreurs)
+            if carte is not None and arguments[1] == bon_numero:
+                actions = [(1.0, lambda: setattr(carte, "charge", "vram")), *actions]
+            return actions, fin, code
+        return fabrique
 
     def commande(self, arguments, dossier, delai):
         self.commandes.append(arguments[1:])
@@ -75,9 +88,10 @@ def lancer(tmp_path, outils: Outils, pilote) -> tuple[bool, str]:
 
 def test_partie5_complete_sans_rien_ecrire(tmp_path):
     carte, pilote = rtx50()
-    outils = Outils(tmp_path, pilote.identifier().nom)
+    outils = Outils(tmp_path, pilote.identifier().nom, carte=carte)
     ok, texte = lancer(tmp_path, outils, pilote)
     assert ok, texte
+    assert "Numéro de carte : 1 (essayés : 1 ;" in texte
     assert carte.appels_ecriture == []  # la carte est seulement lue
     assert "Réglages de la carte à la fin : inchangés" in texte
     # Blender préparé comme à la partie 3 : version la plus récente, téléchargements, appareil.
@@ -107,13 +121,23 @@ def test_partie5_outils_absents(tmp_path):
 
 def test_partie5_outil_inutilisable_signale_et_suite(tmp_path):
     carte, pilote = rtx50()
-    outils = Outils(tmp_path, pilote.identifier().nom, blender_json=lire("blender_benchmark.json").replace(
+    outils = Outils(tmp_path, pilote.identifier().nom, carte=carte, blender_json=lire("blender_benchmark.json").replace(
         "NVIDIA GeForce RTX 5070", "AMD Radeon(TM) Graphics"))
     ok, texte = lancer(tmp_path, outils, pilote)
     assert not ok
     assert texte.count("outil inutilisable : Blender a calculé sur AMD Radeon(TM) Graphics") == 2
     assert "0 erreur(s) de VRAM" in texte  # la suite a continué
     assert carte.appels_ecriture == []
+
+
+def test_partie5_carte_reglee_au_numero_2(tmp_path):
+    """PC où le numéro 1 de l'outil de VRAM est une autre carte : il trouve le 2 tout seul."""
+    carte, pilote = rtx50()
+    outils = Outils(tmp_path, pilote.identifier().nom, carte=carte, bon_numero="2")
+    ok, texte = lancer(tmp_path, outils, pilote)
+    assert ok, texte
+    assert "Numéro de carte : 2 (essayés : 1, 2 ;" in texte and "0 erreur(s) de VRAM" in texte
+    assert "  | " in texte  # début du journal recopié dans le rapport
 
 
 def test_partie5_arret_au_dela_de_85_degres(tmp_path):
