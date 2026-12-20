@@ -5,8 +5,8 @@ bouton de lancement). « Mes résultats » : un tableau, une ligne par mode (app
 mise à jour du pilote, rapport). « Revenir aux réglages d'origine » et « Détails » (la fenêtre technique)
 restent visibles. Pas de jargon ici : « décalage », « plafond », « NVML » restent dans « Détails » et le rapport.
 
-Style : fond sombre, une carte et une couleur par mode : rouge (1), orange (2), violet (3) ; police Barlow
-embarquée. Sur le vrai matériel : à tester sur le PC (étape B8 bis).
+Style : fond sombre, une carte et une couleur par mode : rouge (1), orange (2), violet (3) ; polices
+embarquées Chakra Petch (titres) et Titillium Web (texte). Sur le vrai matériel : à tester sur le PC (étape B8 bis).
 """
 
 from __future__ import annotations
@@ -54,30 +54,43 @@ NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
 SOUS_TITRES = {Mode.OC: "MODE 1 · OVERCLOCKING", Mode.OC_UV: "MODE 2 · OC + UNDERVOLTING",
                Mode.UV: "MODE 3 · UNDERVOLTING"}
-LIGNES_EFFETS = ("Performances", "Chaleur et bruit", "Consommation")
+LIGNES_EFFETS = ("Performances", "Chaleur", "Bruit", "Consommation")
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
-POLICE = "Barlow"
+POLICE_TEXTE, POLICE_TITRES = "Titillium Web", "Chakra Petch"
+# Tailles de mémoire vidéo vendues (Go) : le pilote annonce un peu moins (mémoire réservée), on affiche la
+# donnée du fabricant, comme sur la boîte (une RTX 5070 : « 12 Go », pas 11,9).
+TAILLES_VRAM_GO = (1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 20, 24, 32, 48, 64, 96, 128)
+
+
+def vram_fabricant(mo: int) -> str:
+    """La mémoire vidéo du fabricant : la plus petite taille vendue qui contient celle lue dans le pilote."""
+    go = next((t for t in TAILLES_VRAM_GO if mo <= t * 1024), None)
+    return f"{go} Go" if go else f"{round(mo / 1024)} Go"
 
 Choisir = Callable[[str, str, list[str]], int | None]
 Informer = Callable[[str, str], None]
 
 
-def charger_polices() -> str:
-    """Barlow (licence OFL, donnees/polices) ; à défaut, la police du système."""
+def charger_polices() -> tuple[str, str]:
+    """(texte, titres) : Titillium Web et Chakra Petch (licence OFL, donnees/polices) ; à défaut, celle du système."""
     familles: list[str] = []
     for f in sorted(POLICES.glob("*.ttf")):
         i = QFontDatabase.addApplicationFont(str(f))
         if i >= 0:
             familles += QFontDatabase.applicationFontFamilies(i)
-    return POLICE if POLICE in familles else "Segoe UI"
+    texte = POLICE_TEXTE if POLICE_TEXTE in familles else "Segoe UI"
+    return texte, POLICE_TITRES if POLICE_TITRES in familles else texte
 
 
-def theme(police: str) -> str:
+def theme(polices: tuple[str, str]) -> str:
+    police, titres = polices
     t = f"""
     QMainWindow, QWidget#fond {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
         stop:0 #0d0816, stop:0.55 #160c26, stop:1 #200b1c); }}
     QWidget {{ color: #ece6ff; font-family: "{police}"; font-size: 15px; }}
     QStackedWidget, QTabWidget > QWidget, QWidget#page {{ background: transparent; }}
+    QLabel#carte_gpu, QLabel#question, QLabel#titre, QLabel#sous_titre, QLabel#titre_mode, QLabel#gains,
+    QPushButton#lancer, QTabBar::tab {{ font-family: "{titres}"; }}
     QLabel#carte_gpu {{ font-size: 26px; font-weight: 700; color: #ffffff; }}
     QLabel#info {{ color: #9a8fb8; }}
     QLabel#question, QLabel#titre {{ font-size: 21px; font-weight: 700; color: #c07bff; }}
@@ -344,7 +357,7 @@ class FenetreAccueil(QMainWindow):
         info = self._identifier()
         actif = resultats.actif(self.dossier)
         lignes = [("Carte graphique", info.nom.replace(" (simulée)", "")), ("Fabricant de la puce", str(info.marque).upper()),
-                  ("Génération", info.generation), ("Mémoire vidéo", f"{info.vram_mo // 1024} Go"),
+                  ("Génération", info.generation), ("Mémoire vidéo (fabricant)", vram_fabricant(info.vram_mo)),
                   ("Pilote", info.pilote_version),
                   ("Réglage en cours", f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
                    else "Réglages d'origine")]

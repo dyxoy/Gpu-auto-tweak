@@ -34,6 +34,7 @@ def test_un_resultat_par_mode_garde_les_autres(tmp_path):
     assert resultats.rapport(tmp_path, Mode.UV) is not None
     oc = connus[Mode.OC]
     assert "de performances" in oc.gains() or "mêmes performances" in oc.gains()
+    assert len(resultats.EFFETS[Mode.OC]) == 4  # performances, chaleur, bruit, consommation
     assert oc.duree_s and oc.duree_s > 0  # temps virtuel de la simulation
 
 
@@ -43,9 +44,18 @@ def test_gains_en_mots_simples():
                                    {"mesure": "Score (moyenne)", "avant": 100, "apres": 99.6, "ecart_pct": -0.4},
                                    {"mesure": "Puissance en charge de score", "avant": 250, "apres": 215},
                                    {"mesure": "Température GPU max", "avant": 72, "apres": 66}])
-    assert r.gains() == "mêmes performances, −35\u00a0W, −6\u00a0°C"
-    r.mesures[0]["ecart_pct"] = 6.2
-    assert r.gains().startswith("+6,2\u00a0% de performances")
+    # Pessimiste : performances vers le bas, consommation (par 5 W) et température vers le haut.
+    assert r.gains() == ("environ −1\u00a0% de performances, environ −35\u00a0W, environ −6\u00a0°C, "
+                         "peut-être un peu plus silencieuse")
+    r.mesures[0]["ecart_pct"] = 6.8
+    r.mesures[1]["apres"] = 262
+    r.mesures[2]["apres"] = 74.2
+    assert r.gains() == ("environ +6\u00a0% de performances, environ +15\u00a0W, environ +3\u00a0°C, "
+                         "ventilateurs sans doute plus audibles")
+    r.mesures[0]["ecart_pct"] = 0.7
+    r.mesures[1]["apres"] = 247
+    assert r.gains().startswith("à peu près les mêmes performances, à peu près la même consommation")
+    assert r.gains().endswith("bruit à peu près le même")
     assert r.date_lisible() == "20/12/2026"
     for mot in ("décalage", "plafond", "NVML"):
         assert mot not in r.gains() and all(mot not in t for t in resultats.TITRES.values())
@@ -342,3 +352,17 @@ def test_edition_publiee_ouvre_la_vraie_carte_ou_quitte(monkeypatch):
     assert gui.main() == 0 and not appels
     monkeypatch.setattr(gui, "ecran_materiel_reel", lambda: "reel")
     assert gui.main() == 7 and appels == ["reel"]
+
+
+def test_memoire_video_du_fabricant():
+    """Le pilote d'une RTX 5070 annonce ~11,9 Gio : on affiche les 12 Go du fabricant."""
+    from gpu_tuner.interface.accueil import vram_fabricant
+
+    assert vram_fabricant(12227) == "12 Go" and vram_fabricant(12288) == "12 Go"
+    assert vram_fabricant(8188) == "8 Go" and vram_fabricant(11264) == "11 Go" and vram_fabricant(16303) == "16 Go"
+
+
+def test_polices_embarquees(app):
+    from gpu_tuner.interface.accueil import charger_polices
+
+    assert charger_polices() == ("Titillium Web", "Chakra Petch")
