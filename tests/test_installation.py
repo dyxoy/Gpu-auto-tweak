@@ -1,6 +1,8 @@
 """Installateur testé avec de faux téléchargements (aucun outil réel n'est téléchargé ni installé)."""
 
 import hashlib
+import io
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -223,6 +225,101 @@ def test_manifeste_du_depot_valide():
     outils = charger()
     assert {o.id for o in outils} >= {"furmark2", "presentmon", "blender_benchmark", "memtest_vulkan"}
     assert not any("afterburner" in o.id for o in outils)  # Afterburner n'est ni nécessaire ni installé
+
+
+# ---------------------------------------------------------------- source « github: » (version publiée officielle)
+PROGRAMME = b"programme portable de test"
+EMPREINTE_PROGRAMME = hashlib.sha256(PROGRAMME).hexdigest().upper()
+BASE_GH = "https://github.com/Editeur/outil/releases/download/v1.0/"
+
+
+def archive_zip(membres: dict[str, bytes]) -> bytes:
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w") as z:
+        for nom, contenu in membres.items():
+            z.writestr(nom, contenu)
+    return tampon.getvalue()
+
+
+class FauxGitHub:
+    def __init__(self, fichiers):
+        self.fichiers = fichiers
+        self.demandes = []
+
+    def fichiers_version(self, compte, depot, tag):
+        self.demandes.append((compte, depot, tag))
+        return self.fichiers
+
+
+def outil_github(**kw) -> OutilExterne:
+    return outil(source="github:Editeur/outil@v1.0", domaines_editeur=["github.com/Editeur"], sha256="",
+                 motif_fichier=r"(?i)win.*\.(zip|exe)$", sha256_programme=EMPREINTE_PROGRAMME, **kw)
+
+
+def gestionnaire_gh(tmp_path, fichiers_version, contenus):
+    ex = FauxExecuteur()
+    g = GestionnaireOutils([outil_github()], FauxTelechargeur(contenus), FauxWinget(), FausseSignature(), ex,
+                           FauxDetecteur(), tmp_path, github=FauxGitHub(fichiers_version))
+    return g, ex
+
+
+@pytest.mark.parametrize("nom,contenu", [
+    ("outil-v1.0-windows.zip", archive_zip({"outil/LISEZMOI.txt": b"x", "outil/outil-v1.0.exe": PROGRAMME})),
+    ("outil-v1.0-win.exe", PROGRAMME),
+])
+def test_github_sans_clic_programme_verifie(tmp_path, nom, contenu):
+    liste = [("outil-v1.0-linux.tar.gz", BASE_GH + "outil-v1.0-linux.tar.gz"), (nom, BASE_GH + nom)]
+    g, ex = gestionnaire_gh(tmp_path, liste, {BASE_GH + nom: contenu})
+    ligne = g.installer({"outil"}, accord=True).par_id("outil")
+    assert ligne.etat == Etat.INSTALLE, ligne.message
+    (installe, _), = ex.installes
+    assert installe.endswith(".exe") and g.gh.demandes == [("Editeur", "outil", "v1.0")]
+    assert g.t.demandes == [BASE_GH + nom]  # un seul fichier, celui de Windows, chez l'éditeur
+
+
+def test_github_programme_modifie_refuse(tmp_path):
+    nom = "outil-v1.0-windows.zip"
+    g, ex = gestionnaire_gh(tmp_path, [(nom, BASE_GH + nom)],
+                            {BASE_GH + nom: archive_zip({"outil.exe": b"programme modifie"})})
+    ligne = g.installer({"outil"}, accord=True).par_id("outil")
+    assert ligne.etat == Etat.REFUSE and "empreinte" in ligne.message and ex.installes == []
+
+
+def test_github_archive_piegee_n_ecrit_rien_dehors(tmp_path):
+    nom = "outil-v1.0-windows.zip"
+    piege = archive_zip({"../../dehors.exe": PROGRAMME, "/absolu.exe": PROGRAMME})
+    g, ex = gestionnaire_gh(tmp_path / "g", [(nom, BASE_GH + nom)], {BASE_GH + nom: piege})
+    assert g.installer({"outil"}, accord=True).par_id("outil").etat == Etat.REFUSE
+    assert not (tmp_path / "dehors.exe").exists() and not list(tmp_path.rglob("absolu.exe"))
+
+
+@pytest.mark.parametrize("liste", [
+    [],  # rien pour Windows
+    [("a-win.zip", BASE_GH + "a-win.zip"), ("b-win.exe", BASE_GH + "b-win.exe")],  # deux candidats
+    [("outil-win.zip", "https://github.com/Imposteur/outil/releases/download/v1.0/outil-win.zip")],  # autre compte
+])
+def test_github_cas_douteux_lien_officiel(tmp_path, liste):
+    g, ex = gestionnaire_gh(tmp_path, liste, {})
+    ligne = g.installer({"outil"}, accord=True).par_id("outil")
+    assert ligne.etat == Etat.MANUEL and "github.com/Editeur/outil/releases/tag/v1.0" in ligne.message
+    assert ex.installes == []
+
+
+def test_github_manifeste_compte_de_l_editeur_obligatoire():
+    with pytest.raises(ManifesteInvalide, match="compte GitHub"):
+        verifier(replace(outil_github(), domaines_editeur=["github.com/Autre"]))
+    with pytest.raises(ManifesteInvalide, match="mal écrite"):
+        verifier(replace(outil_github(), source="github:Editeur/outil"))
+    with pytest.raises(ManifesteInvalide, match="motif"):
+        verifier(replace(outil_github(), motif_fichier=""))
+
+
+def test_memtest_vulkan_sans_etape_a_la_main():
+    o = next(x for x in charger() if x.id == "memtest_vulkan")
+    assert o.type_source == "github" and o.valeur_source == "GpuZelenograd/memtest_vulkan@v0.5.0"
+    # Empreinte du programme relevée sur le PC (partie 2, 19/12/2026).
+    assert o.sha256_programme == "09E67704210762AE8D8AD70FE6D71275EEFBE815CC2C0658CD5AFC8E231D0DF6"
+    assert o.coche_par_defaut and not o.facultatif
 
 
 def test_empreinte_non_relevee_pas_d_installation_automatique(tmp_path):

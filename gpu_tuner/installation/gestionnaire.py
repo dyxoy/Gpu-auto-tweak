@@ -18,13 +18,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tempfile
+import zipfile
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from .manifeste import OutilExterne, domaine_autorise
+from .manifeste import OutilExterne, domaine_autorise, github
+
+TAILLE_MAX_PROGRAMME = 512 * 1024 * 1024  # un fichier d'archive plus gros n'est pas décompressé
 
 
 class HorsLigne(Exception):
@@ -46,6 +50,11 @@ class Winget(Protocol):
         """Adresse de l'installateur indiquée par le manifeste winget (dépôt communautaire)."""
 
     def telecharger(self, identifiant: str, version: str, dossier: Path) -> Path: ...
+
+
+class GitHub(Protocol):
+    def fichiers_version(self, compte: str, depot: str, tag: str) -> list[tuple[str, str]]:
+        """(nom, adresse de téléchargement) des fichiers d'une version publiée (API officielle de GitHub)."""
 
 
 class Signatures(Protocol):
@@ -118,8 +127,10 @@ def sha256(fichier: Path) -> str:
 
 class GestionnaireOutils:
     def __init__(self, outils: list[OutilExterne], telechargeur: Telechargeur, winget: Winget,
-                 signatures: Signatures, executeur: Executeur, detecteur: Detecteur, dossier: Path) -> None:
+                 signatures: Signatures, executeur: Executeur, detecteur: Detecteur, dossier: Path,
+                 github: GitHub | None = None) -> None:
         self.outils = outils
+        self.gh = github
         self.t, self.w, self.sig, self.ex, self.det = telechargeur, winget, signatures, executeur, detecteur
         self.dossier = dossier
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -161,7 +172,7 @@ class GestionnaireOutils:
                          "télécharge et vérifie les fichiers. gpu-tuner ne demande jamais vos identifiants Steam.")
         if o.type_source == "page":
             return Ligne(o, Etat.MANUEL, self._message_manuel(o, "téléchargement depuis la page officielle"))
-        if not o.sha256:
+        if not (o.sha256 or o.sha256_programme):
             return Ligne(o, Etat.MANUEL, self._message_manuel(
                 o, "l'empreinte de la version testée n'a pas encore été relevée"))
         try:
@@ -185,15 +196,68 @@ class GestionnaireOutils:
                 raise ErreurTelechargement("winget est absent ou télécharge ailleurs que chez l'éditeur, et aucune "
                                            "adresse de l'éditeur n'est connue")
             url = o.url_editeur  # même fichier, directement chez l'éditeur
+        elif o.type_source == "github":
+            url = self._fichier_github(o)
         else:
             url = o.valeur_source
         destination = tmp / Path(url.split("?")[0]).name
         self.t.telecharger(url, destination)
         return destination
 
+    def _fichier_github(self, o: OutilExterne) -> str:
+        """Le fichier de la version publiée, lu dans la liste officielle de GitHub (pas de nom supposé)."""
+        if self.gh is None:
+            raise ErreurTelechargement("liste des fichiers GitHub indisponible")
+        compte, depot, tag = github(o.valeur_source)
+        candidats = [(n, u) for n, u in self.gh.fichiers_version(compte, depot, tag)
+                     if re.search(o.motif_fichier, n)]
+        if len(candidats) != 1:
+            raise ErreurTelechargement(f"{len(candidats)} fichier(s) correspondent dans la version {tag} "
+                                       "(un seul attendu)")
+        nom, url = candidats[0]
+        if not domaine_autorise(url, o.domaines_editeur):
+            raise ErreurTelechargement(f"adresse de {nom} hors du compte de l'éditeur ({url})")
+        return url
+
+    def _programme(self, o: OutilExterne, fichier: Path) -> Path | None:
+        """Le programme dont l'empreinte est celle de la version testée : le fichier lui-même, ou un fichier
+        de l'archive ZIP (décompressée dans un dossier temporaire, chemins contrôlés)."""
+        attendue = o.sha256_programme.upper()
+        if sha256(fichier) == attendue:
+            return fichier
+        if not zipfile.is_zipfile(fichier):
+            return None
+        dossier = Path(tempfile.mkdtemp(dir=self.dossier))
+        with zipfile.ZipFile(fichier) as z:
+            for membre in z.infolist():
+                nom = Path(membre.filename)
+                if membre.is_dir() or nom.is_absolute() or ".." in nom.parts or membre.file_size > TAILLE_MAX_PROGRAMME:
+                    continue  # jamais d'écriture hors du dossier temporaire, ni de fichier démesuré
+                cible = dossier / nom.name
+                with z.open(membre) as source, open(cible, "wb") as destination:
+                    destination.write(source.read())
+                if sha256(cible) == attendue:
+                    return cible
+                cible.unlink()
+        return None
+
     def _verifier_et_installer(self, o: OutilExterne, fichier: Path) -> Ligne:
-        obtenue = sha256(fichier)
-        if obtenue != o.sha256.upper():
+        if o.sha256_programme:
+            if o.sha256 and sha256(fichier) != o.sha256.upper():
+                fichier.unlink(missing_ok=True)
+                return Ligne(o, Etat.REFUSE, f"L'empreinte du fichier de {o.nom} ne correspond pas à la version "
+                             "testée. Le fichier a été supprimé et rien n'a été installé.")
+            programme = self._programme(o, fichier)
+            if programme is None:
+                fichier.unlink(missing_ok=True)
+                return Ligne(o, Etat.REFUSE, f"Aucun programme du fichier de {o.nom} n'a l'empreinte de la version "
+                             f"testée (attendue {o.sha256_programme[:12]}…). Le fichier a été supprimé et rien "
+                             "n'a été installé.")
+            fichier = programme
+            obtenue = attendue = o.sha256_programme.upper()
+        else:
+            obtenue, attendue = sha256(fichier), o.sha256.upper()
+        if obtenue != attendue:
             fichier.unlink(missing_ok=True)
             return Ligne(o, Etat.REFUSE, f"L'empreinte du fichier de {o.nom} ne correspond pas à la version testée "
                          f"(attendue {o.sha256[:12]}…, obtenue {obtenue[:12]}…). Le fichier a été supprimé et "
@@ -213,7 +277,7 @@ class GestionnaireOutils:
     def installer_fichier_local(self, outil_id: str, fichier: Path) -> Ligne:
         """Sans Internet : l'utilisateur choisit un fichier déjà téléchargé, vérifié de la même façon."""
         o = next(x for x in self.outils if x.id == outil_id)
-        if not o.sha256:
+        if not (o.sha256 or o.sha256_programme):
             return Ligne(o, Etat.MANUEL, self._message_manuel(o, "empreinte de référence pas encore relevée"))
         copie = Path(tempfile.mkdtemp(dir=self.dossier)) / fichier.name
         copie.write_bytes(fichier.read_bytes())

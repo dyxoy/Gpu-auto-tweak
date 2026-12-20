@@ -9,7 +9,7 @@ Les versions exactes, les adresses et les empreintes testées sont dans `donnees
 | NVIDIA NVML (bibliothèque) | NVIDIA | Réglages et capteurs NVIDIA | Fournie avec le pilote NVIDIA ; liaison Python officielle `nvidia-ml-py` (PyPI) | Pilote : licence NVIDIA ; liaison : BSD | Rien à installer |
 | FurMark 2 | Geeks3D | Charge lourde, chaleur, puissance, artefacts | winget `Geeks3D.FurMark.2` (geeks3d.com) | Propriétaire, gratuit | Oui |
 | Blender Benchmark (CLI) | Blender Foundation | Score GPU principal, ray tracing | download.blender.org | GPL (Blender) ; scènes : à confirmer | Oui |
-| memtest_vulkan | GpuZelenograd | Erreurs de mémoire vidéo | GitHub GpuZelenograd/memtest_vulkan | zlib | Oui |
+| memtest_vulkan | GpuZelenograd | Erreurs de mémoire vidéo | Version officielle v0.5.0 sur GitHub (compte GpuZelenograd), téléchargée automatiquement ; programme vérifié par son empreinte | zlib | Oui |
 | PresentMon (console) | Intel | Images par seconde et régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT | Oui |
 | AMD ADLX (bibliothèque) | AMD | Réglages et capteurs AMD | Fourni avec le pilote AMD ; liaison Python `amd-adlx` (PyPI) | MIT | Rien à installer |
 | Black Myth: Wukong Benchmark Tool | Game Science | Charge de jeu avec ray tracing | Steam (app 3132990), compte Steam requis | Accord Steam + EULA | Proposé, décochable |

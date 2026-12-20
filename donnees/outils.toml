@@ -87,12 +87,16 @@ url_licence = "https://github.com/GpuZelenograd/memtest_vulkan/blob/main/LICENSE
 facultatif = false
 requis_pour = ["vram"]
 version = "0.5.0"
-source = "page:https://github.com/GpuZelenograd/memtest_vulkan/releases"
+# Téléchargement automatique depuis la version officielle v0.5.0 du compte de l'éditeur sur GitHub : le
+# fichier Windows est choisi dans la liste officielle des fichiers de la version (même méthode que la
+# partie 2 de TESTS_PC.md), puis le PROGRAMME est vérifié par son empreinte, relevée sur le PC le
+# 19/12/2026 (memtest_vulkan-v0.5.0.exe, non signé) : directement, ou après décompression si c'est une
+# archive. L'empreinte du fichier téléchargé lui-même n'est pas nécessaire. À tester sur le PC.
+source = "github:GpuZelenograd/memtest_vulkan@v0.5.0"
+motif_fichier = "(?i)win.*\\.(zip|exe)$"
+sha256_programme = "09E67704210762AE8D8AD70FE6D71275EEFBE815CC2C0658CD5AFC8E231D0DF6"
 url_editeur = ""
 domaines_editeur = ["github.com/GpuZelenograd"]
-# PC, 19/12/2026 : memtest_vulkan-v0.5.0.exe (non signé), SHA-256
-# 09E67704210762AE8D8AD70FE6D71275EEFBE815CC2C0658CD5AFC8E231D0DF6. Empreinte du fichier TÉLÉCHARGÉ
-# (archive ou .exe) pas encore relevée : la source reste la page officielle.
 sha256 = ""
 signataire = ""
 taille_octets = 0

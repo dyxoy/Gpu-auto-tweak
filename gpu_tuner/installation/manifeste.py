@@ -26,7 +26,7 @@ class OutilExterne:
     facultatif: bool
     requis_pour: list[str]
     version: str
-    source: str  # winget:ID | url:https://… | steam:APPID | page:https://…
+    source: str  # winget:ID | url:https://… | github:Compte/Depot@tag | steam:APPID | page:https://…
     domaines_editeur: list[str]  # « editeur.com » ou, sur un hébergeur partagé, « github.com/Compte »
     url_editeur: str = ""
     sha256: str = ""
@@ -36,6 +36,11 @@ class OutilExterne:
     # Case cochée d'office sur l'écran des outils. Faux seulement pour un outil facultatif qui demande une étape
     # à la main (licence affichée par l'outil lui-même) : par défaut, l'installation ne demande alors qu'un clic.
     coche_par_defaut: bool = True
+    # Source « github: » : le fichier de la version publiée est choisi par ce motif (un seul doit correspondre).
+    motif_fichier: str = ""
+    # Empreinte du PROGRAMME lui-même (après décompression d'une archive), relevée sur le PC : suffit à
+    # fixer la version testée quand l'empreinte du fichier téléchargé n'est pas connue.
+    sha256_programme: str = ""
 
     @property
     def type_source(self) -> str:
@@ -51,6 +56,9 @@ class OutilExterne:
             return self.valeur_source
         if self.type_source == "steam":
             return f"https://store.steampowered.com/app/{self.valeur_source}"
+        if self.type_source == "github":
+            compte, depot, tag = github(self.valeur_source)
+            return f"https://github.com/{compte}/{depot}/releases/tag/{tag}"
         return self.url_editeur or self.url_licence
 
 
@@ -59,6 +67,14 @@ class OutilExterne:
 HEBERGEURS_PARTAGES = {"github.com", "gitlab.com", "bitbucket.org", "sourceforge.net", "codeberg.org",
                        "raw.githubusercontent.com", "objects.githubusercontent.com",
                        "release-assets.githubusercontent.com"}
+
+
+def github(valeur: str) -> tuple[str, str, str]:
+    """« Compte/Depot@tag » → (compte, dépôt, tag)."""
+    m = re.fullmatch(r"([\w.-]+)/([\w.-]+)@([\w.+-]+)", valeur)
+    if m is None:
+        raise ManifesteInvalide(f"source GitHub mal écrite : {valeur} (attendu Compte/Depot@tag)")
+    return m.group(1), m.group(2), m.group(3)
 
 
 def domaine_autorise(url: str, domaines: list[str]) -> bool:
@@ -80,7 +96,7 @@ def domaine_autorise(url: str, domaines: list[str]) -> bool:
 
 
 def verifier(o: OutilExterne) -> None:
-    if o.type_source not in ("winget", "url", "steam", "page"):
+    if o.type_source not in ("winget", "url", "github", "steam", "page"):
         raise ManifesteInvalide(f"{o.id} : type de source inconnu ({o.source})")
     for d in o.domaines_editeur:
         if d.lower().strip("/") in HEBERGEURS_PARTAGES:
@@ -90,6 +106,15 @@ def verifier(o: OutilExterne) -> None:
         if url and not domaine_autorise(url, o.domaines_editeur):
             raise ManifesteInvalide(f"{o.id} : {url} n'est pas sur un domaine de l'éditeur "
                                     f"({', '.join(o.domaines_editeur)}) — jamais de site miroir")
+    if o.type_source == "github":
+        compte, _, _ = github(o.valeur_source)
+        if f"github.com/{compte}".lower() not in [d.lower().strip("/") for d in o.domaines_editeur]:
+            raise ManifesteInvalide(f"{o.id} : le compte GitHub {compte} n'est pas celui de l'éditeur "
+                                    f"({', '.join(o.domaines_editeur)})")
+        if not o.motif_fichier:
+            raise ManifesteInvalide(f"{o.id} : source GitHub sans motif_fichier")
+    if o.sha256_programme and not re.fullmatch(r"[0-9A-Fa-f]{64}", o.sha256_programme):
+        raise ManifesteInvalide(f"{o.id} : empreinte SHA-256 du programme mal formée")
     if not o.facultatif and not o.coche_par_defaut:
         raise ManifesteInvalide(f"{o.id} : un outil nécessaire ne peut pas être décoché par défaut")
     if o.sha256 and not re.fullmatch(r"[0-9A-Fa-f]{64}", o.sha256):
