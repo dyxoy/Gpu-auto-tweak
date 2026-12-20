@@ -48,6 +48,8 @@ Name: "{group}\Tests partie 4 - 1 premiers réglages (3 min + redémarrage)"; Fi
 Name: "{group}\Tests partie 4 - 2 après le redémarrage"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"" -Etape 2"
 Name: "{group}\Tests partie 5 - outils pilotés par gpu-tuner (10 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie5_outils.ps1"""
 Name: "{group}\Tests partie 6 - première recherche automatique (2 à 3 h)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"""
+Name: "{group}\Tests partie 6 - mode 2 overclocking + undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode oc-uv"
+Name: "{group}\Tests partie 6 - mode 3 undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode uv"
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]

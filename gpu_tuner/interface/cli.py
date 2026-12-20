@@ -30,7 +30,7 @@ from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
 from ..outils.simules import banc_simule
 from ..rapport.rapport import ecrire as ecrire_rapport
-from ..rapport.rapport import exporter_anonyme
+from ..rapport.rapport import exporter_anonyme, resume_console
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
@@ -363,6 +363,8 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
     if res.final is not None:
         print("Meilleur réglage validé : " + res.final.cle())
         print("(réglages d'origine remis ; le profil est enregistré dans profil.json)")
+    for ligne in resume_console(res):
+        print(ligne)
     print(f"Rapport : {h}")
     if res.statut == "restauration_echouee":
         return 5

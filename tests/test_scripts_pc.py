@@ -169,6 +169,10 @@ def test_partie6_dans_l_installateur():
     assert re.search(r'(?m)^Name: "\{group\}\\Tests partie 6 [^"]*"; Filename: "powershell\.exe"; '
                      r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
                      r'partie6_recherche\.ps1"""$', texte)
+    for n, mode in ((2, "oc-uv"), (3, "uv")):  # modes 2 et 3 : même script, -Mode transmis à l'élévation
+        assert re.search(rf'(?m)^Name: "\{{group\}}\\Tests partie 6 - mode {n} [^"]*"; Filename: "powershell\.exe"; '
+                         rf'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{{app\}}\\outils_pc\\'
+                         rf'partie6_recherche\.ps1"" -Mode {mode}"$', texte), mode
 
 
 def test_partie4_etape2_sans_essai_renvoie_vers_l_etape1():
