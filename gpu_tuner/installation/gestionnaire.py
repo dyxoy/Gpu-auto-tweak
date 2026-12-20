@@ -23,7 +23,7 @@ import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol
 
 from .manifeste import OutilExterne, domaine_autorise, github
@@ -230,8 +230,10 @@ class GestionnaireOutils:
         dossier = Path(tempfile.mkdtemp(dir=self.dossier))
         with zipfile.ZipFile(fichier) as z:
             for membre in z.infolist():
-                nom = Path(membre.filename)
-                if membre.is_dir() or nom.is_absolute() or ".." in nom.parts or membre.file_size > TAILLE_MAX_PROGRAMME:
+                brut = membre.filename.replace("\\", "/")
+                nom = PurePosixPath(brut)  # noms d'archive ZIP : toujours « / », quel que soit le système
+                if (membre.is_dir() or brut.startswith("/") or ":" in brut or ".." in nom.parts
+                        or membre.file_size > TAILLE_MAX_PROGRAMME):
                     continue  # jamais d'écriture hors du dossier temporaire, ni de fichier démesuré
                 cible = dossier / nom.name
                 with z.open(membre) as source, open(cible, "wb") as destination:
