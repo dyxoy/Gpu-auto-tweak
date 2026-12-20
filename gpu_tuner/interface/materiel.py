@@ -16,6 +16,8 @@ AMD : pas encore (B8). Statut : testé avec une carte simulée derrière l'imita
 from __future__ import annotations
 
 import argparse
+import os
+import shutil
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -34,6 +36,7 @@ from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
+from ..systeme import reprise_auto
 from ..systeme.base import Systeme
 
 SOUS_DOSSIER = "materiel"
@@ -50,6 +53,8 @@ class Materiel:
     commande: Commande = commande_reelle
     horloge: Horloge = field(default_factory=HorlogeReelle)
     tension: Callable[[int], Callable[[], float] | None] | None = None  # nb de cartes → lecture NVAPI
+    taches: reprise_auto.Executer = reprise_auto.executer_reel  # schtasks (reprise après un plantage)
+    ouvrir_fichier: Callable[[Path], None] | None = None  # Bloc-notes à la fin d'une reprise automatique
 
     def ouvrir(self) -> None:
         if self.nvml is None:
@@ -64,6 +69,15 @@ class Materiel:
             from ..materiel.nvapi_tension import lecteur_pour_carte_unique
 
             self.tension = lambda n: lecteur_pour_carte_unique(n)[0]
+
+
+def _ouvrir_reel(chemin: Path) -> None:
+    demarrer = getattr(os, "startfile", None)  # Windows seulement
+    if demarrer is not None:
+        try:
+            demarrer(str(chemin))
+        except OSError:
+            pass
 
 
 def dossier_materiel(base: Path) -> Path:
@@ -146,6 +160,43 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
             return _rechercher(a, dossier, options, reprise, materiel)
         finally:
             sys.stdout = ecran
+            _copier_sortie(a, dossier)
+
+
+def _copier_sortie(a: argparse.Namespace, dossier: Path) -> None:
+    copie = getattr(a, "copie", None)
+    if copie is None:
+        return
+    try:
+        Path(copie).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(dossier / FICHIER_SORTIE, copie)
+    except OSError as e:
+        print(f"Copie du résultat impossible vers {copie} ({e}).")
+
+
+def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils, m: Materiel) -> None:
+    """Tâche planifiée : relance après un plantage. L'accord (phrase tapée) vaut pour cette recherche."""
+    if not getattr(a, "automatique", False):
+        copie = getattr(a, "copie", None)
+        reprise_auto.noter_accord(dossier, {"furmark": _texte(chemins.furmark), "blender": _texte(chemins.blender),
+                                            "memtest": _texte(chemins.memtest)},
+                                  None if copie is None else str(copie))
+    raison = reprise_auto.creer_tache(dossier.parent, m.taches)
+    if raison:
+        print(f"Reprise automatique après un plantage indisponible ({raison}) : après un redémarrage, "
+              "relancez le raccourci.")
+    else:
+        print("Reprise automatique : si le PC plante ou redémarre, gpu-tuner reprendra seul une minute après "
+              "l'ouverture de la session Windows (au plus 5 fois).")
+
+
+def _desarmer_reprise(dossier: Path, m: Materiel) -> None:
+    reprise_auto.supprimer_tache(m.taches)
+    reprise_auto.retirer_accord(dossier)
+
+
+def _texte(chemin: object) -> str | None:
+    return None if chemin is None else str(chemin)
 
 
 def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool,
@@ -202,6 +253,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                 lien.battement()
 
         res = None
+        _armer_reprise(a, dossier, chemins, m)
+        mort = True  # une BaseException maison imite la mort du processus (tests) : la tâche reste alors
         try:
             assert m.systeme is not None
             session = Session(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), options,
@@ -210,7 +263,15 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                               pas_echantillon_s=config.PAS_ECHANTILLON_S, reprise=reprise,
                               proposer_usine=_proposer_usine(a))
             res = session.rechercher()
+            mort = False
+        except (Exception, KeyboardInterrupt, SystemExit):
+            mort = False
+            raise
         finally:
+            # Fin du processus (résultat, pause, Ctrl+C, erreur) : plus de relance. Seule la mort du processus
+            # avec le PC (plantage, redémarrage) laisse la tâche en place.
+            if not mort:
+                _desarmer_reprise(dossier, m)
             if lien is not None:
                 lien.terminer(res is not None and res.origine_remise)
     finally:
@@ -239,6 +300,56 @@ def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = Non
     d = contenu.chaine_de_reprise()[-1][0]
     return rechercher(a, base, Options(mode=Mode(d["mode"]), duree=Duree(d["duree"])), reprise=True,
                       materiel=materiel)
+
+
+def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel | None = None) -> int:
+    """Lancée par la tâche planifiée à l'ouverture de session. Sans phrase : seulement la recherche qui l'a
+    autorisée, seulement si elle a été INTERROMPUE (jamais une pause), au plus `REPRISES_MAX` fois."""
+    m = materiel or Materiel()
+    dossier = dossier_materiel(base)
+    print("gpu-tuner : relance automatique après un redémarrage du PC")
+    mort = False  # vrai seulement pendant la recherche reprise (BaseException maison = mort du processus)
+    try:
+        accord = reprise_auto.lire_accord(dossier)
+        if accord is None:
+            print("Aucune recherche n'a autorisé la reprise automatique : rien n'est fait.")
+            return 1
+        etat = lire_journal(dossier / "essais.jsonl").etat_derniere_session()
+        if etat != "interrompue":
+            print(f"Pas de recherche interrompue par un plantage (dernière session : {etat}) : rien n'est fait.")
+            return 1
+        n = reprise_auto.compter_reprise(dossier, accord)
+        if n > reprise_auto.REPRISES_MAX:
+            print(f"Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. "
+                  "Les réglages NVIDIA reviennent à l'origine au redémarrage. Pour continuer quand même : "
+                  "relancez le raccourci.")
+            return 4
+        print(f"Reprise automatique n° {n} (au plus {reprise_auto.REPRISES_MAX}).")
+        chemins = accord.get("chemins") or {}
+
+        def depuis_accord(donne: Path | None, valeur: object) -> Path | None:
+            return donne if donne is not None or not valeur else Path(str(valeur))
+
+        a.furmark = depuis_accord(getattr(a, "furmark", None), chemins.get("furmark"))
+        a.blender = depuis_accord(getattr(a, "blender", None), chemins.get("blender"))
+        a.memtest = depuis_accord(getattr(a, "memtest", None), chemins.get("memtest"))
+        a.copie = depuis_accord(getattr(a, "copie", None), accord.get("copie"))
+        a.oui = True  # l'accord vaut confirmation de la reprise
+        mort = True
+        code = reprendre(a, base, m)
+        mort = False
+        copie = getattr(a, "copie", None)
+        if copie is not None and Path(copie).is_file():
+            (m.ouvrir_fichier or _ouvrir_reel)(Path(copie))
+        return code
+    except (Exception, KeyboardInterrupt, SystemExit):
+        mort = False
+        raise
+    finally:
+        # Le processus se termine normalement : la tâche ne sert plus (elle n'est recréée que par une recherche
+        # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
+        if not mort:
+            _desarmer_reprise(dossier, m)
 
 
 def remettre_origine(base: Path) -> int:

@@ -10,8 +10,10 @@
 #   gpu-tuner-cli.exe --hardware rechercher --mode <mode> --duree rapide --furmark ... --blender ... --memtest ...
 # gpu-tuner demande alors de taper la phrase de confirmation (J'AI COMPRIS) : rien n'est modifie sans elle.
 # Un surveillant separe remet l'origine si gpu-tuner se fige ou disparait. Les reglages NVIDIA s'effacent au
-# redemarrage : apres un plantage, relance ce raccourci, gpu-tuner propose de reprendre (l'essai coupe compte
-# comme instable).
+# redemarrage. Reprise automatique : pendant la recherche, une tache planifiee Windows relance gpu-tuner une
+# minute apres l'ouverture de la session (sans phrase, au plus 5 fois, seulement pour CETTE recherche) ; elle
+# est supprimee a la fin. L'essai coupe compte comme instable. Le resultat est copie dans le fichier ci-dessous
+# par gpu-tuner lui-meme (--copie), puis ouvert dans le Bloc-notes, meme apres une reprise automatique.
 # Duree : 2 a 3 heures en mode rapide. Ne pas utiliser le PC pendant la recherche.
 #
 # Usage : raccourci "Tests partie 6 - premiere recherche automatique" du menu Demarrer (gpu-tuner installe).
@@ -49,7 +51,9 @@ Write-Host "gpu-tuner va MODIFIER les reglages de la carte, essai par essai, et 
 Write-Host "Enregistre ton travail et ferme tout (jeux, navigateur, Parsec...). N'utilise pas le PC pendant la recherche :" -ForegroundColor Yellow
 Write-Host "un mouvement de souris rend un test non concluant (il est refait)." -ForegroundColor Yellow
 Write-Host "Un plantage du pilote, voire un redemarrage, est possible : c'est ainsi que la limite est trouvee." -ForegroundColor Yellow
-Write-Host "Apres un redemarrage, relance ce raccourci : gpu-tuner propose de reprendre." -ForegroundColor Yellow
+Write-Host "Apres un plantage ou un redemarrage, gpu-tuner reprend TOUT SEUL une minute apres l'ouverture de la" -ForegroundColor Yellow
+Write-Host "session Windows (ne relance pas ce raccourci). Si Windows demande un mot de passe ou un code PIN au" -ForegroundColor Yellow
+Write-Host "demarrage, la reprise attend que tu ouvres la session." -ForegroundColor Yellow
 
 $reglage = @(Get-Process MSIAfterburner, PrecisionX*, GPUTweak* -ErrorAction SilentlyContinue)
 $distance = @(Get-Process parsec* -ErrorAction SilentlyContinue)
@@ -73,7 +77,7 @@ $blender = Join-Path $dossierOutils "blender-cli\benchmark-launcher-cli.exe"
 $memtest = @(Get-ChildItem (Join-Path $dossierOutils "memtest_vulkan") -Recurse -Filter "memtest_vulkan*.exe" -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty FullName) | Select-Object -First 1
 
-$argumentsCli = @("--hardware", "rechercher", "--mode", $Mode, "--duree", "rapide")
+$argumentsCli = @("--hardware", "rechercher", "--mode", $Mode, "--duree", "rapide", "--copie", $fichier)
 if ($furmark) { $argumentsCli += @("--furmark", $furmark) } else { Write-Host "FurMark introuvable : charges lourde, legere et creneaux impossibles." -ForegroundColor Red }
 if (Test-Path $blender) { $argumentsCli += @("--blender", $blender) } else { Write-Host "Blender Benchmark introuvable : aucun score, la recherche sera refusee." -ForegroundColor Red }
 if ($memtest) { $argumentsCli += @("--memtest", $memtest) } else { Write-Host "memtest_vulkan introuvable : VRAM non controlee." -ForegroundColor Yellow }
