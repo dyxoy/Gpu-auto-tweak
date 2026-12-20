@@ -8,9 +8,14 @@ import os
 RACINE = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 - SPECPATH fourni par PyInstaller
 DONNEES = [(os.path.join(RACINE, "donnees"), "donnees")]
 
-a = Analysis([os.path.join(SPECPATH, "lanceur_gui.py")], pathex=[RACINE], datas=DONNEES, hiddenimports=[])  # noqa: F821
+# pynvml : l'interface règle la vraie carte (édition publiée), comme la ligne de commande.
+a = Analysis([os.path.join(SPECPATH, "lanceur_gui.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821
+             hiddenimports=["pynvml"])
 pyz = PYZ(a.pure)  # noqa: F821
-gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=False)  # noqa: F821
+# uac_admin : l'interface règle la carte et crée la tâche de démarrage (droits administrateur), comme les
+# raccourcis de test qui se relançaient en administrateur. Windows demande l'autorisation à l'ouverture.
+gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=False,  # noqa: F821
+          uac_admin=True)
 
 # pynvml : importé à la demande par `tests-pc` (gpu_tuner/materiel/lecture_pc.py), Python inclus dans le .exe.
 b = Analysis([os.path.join(SPECPATH, "lanceur_cli.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821

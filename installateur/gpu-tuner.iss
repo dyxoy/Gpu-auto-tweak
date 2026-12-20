@@ -1,7 +1,9 @@
-﻿; Installateur unique de gpu-tuner (Inno Setup 6). À TESTER SUR LE PC : écrit en partie A, jamais compilé.
-; Il installe gpu-tuner, puis ouvre l'écran des outils externes (rôle, éditeur, source, taille, licence,
-; un bouton « Tout accepter »). Aucun outil externe n'est inclus ici : ils sont téléchargés chez leur éditeur
-; et vérifiés (SHA-256 + signature) par gpu-tuner.
+﻿; Installateur unique de gpu-tuner (Inno Setup 6). À TESTER SUR LE PC.
+; 100 % automatique (étape B5) : memtest_vulkan (licence zlib) est inclus dans {app}\outils (placé par
+; scripts/outils_inclus.py à la publication) ; FurMark 2 et Blender Benchmark, qu'on ne peut pas redistribuer
+; ou qui doivent rester à jour, sont téléchargés chez leur éditeur et vérifiés (SHA-256) pendant l'installation,
+; sans question. Hors ligne, l'interface réessaie au premier lancement. Les raccourcis de test sont rangés dans
+; « Tests avancés » : l'utilisateur n'a besoin que de « gpu-tuner ».
 
 #ifndef Version
   #define Version "0.0.0"
@@ -35,27 +37,30 @@ Source: "..\outils_pc\partie3_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ig
 Source: "..\outils_pc\partie4_reglages.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie5_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie6_recherche.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
+Source: "..\donnees\LICENCES_OUTILS.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
 ; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans C:\gpu-tuner-tests.
-Name: "{group}\Tester mon PC (lecture seule)"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
+Name: "{group}\Tests avancés\Tester mon PC (lecture seule)"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
 ; Aucun réglage modifié ; les scripts se relancent en administrateur et écrivent dans C:\gpu-tuner-tests.
-Name: "{group}\Tests partie 2 - installer les outils de test"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie2_installation.ps1"""
-Name: "{group}\Tests partie 3 - outils aux réglages d'origine (20 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie3_outils.ps1"""
+Name: "{group}\Tests avancés\Tests partie 2 - installer les outils de test"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie2_installation.ps1"""
+Name: "{group}\Tests avancés\Tests partie 3 - outils aux réglages d'origine (20 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie3_outils.ps1"""
 ; Partie 4 : modifie la carte (minime, remis à l'origine) et redémarre le PC ; la suite se relance seule.
-Name: "{group}\Tests partie 4 - 1 premiers réglages (3 min + redémarrage)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"""
-Name: "{group}\Tests partie 4 - 2 après le redémarrage"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"" -Etape 2"
-Name: "{group}\Tests partie 5 - outils pilotés par gpu-tuner (10 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie5_outils.ps1"""
-Name: "{group}\Tests partie 6 - première recherche automatique (2 à 3 h)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"""
-Name: "{group}\Tests partie 6 - mode 2 overclocking + undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode oc-uv"
-Name: "{group}\Tests partie 6 - mode 3 undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode uv"
+Name: "{group}\Tests avancés\Tests partie 4 - 1 premiers réglages (3 min + redémarrage)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"""
+Name: "{group}\Tests avancés\Tests partie 4 - 2 après le redémarrage"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"" -Etape 2"
+Name: "{group}\Tests avancés\Tests partie 5 - outils pilotés par gpu-tuner (10 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie5_outils.ps1"""
+Name: "{group}\Tests avancés\Tests partie 6 - première recherche automatique (2 à 3 h)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"""
+Name: "{group}\Tests avancés\Tests partie 6 - mode 2 overclocking + undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode oc-uv"
+Name: "{group}\Tests avancés\Tests partie 6 - mode 3 undervolting"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"" -Mode uv"
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"; Description: "Tester mon PC maintenant (lecture seule, aucun réglage modifié)"; Flags: postinstall nowait runasoriginaluser
-; Écran des outils externes (partie B : l'option --ecran-outils sera ajoutée à l'interface).
-Filename: "{app}\gpu-tuner.exe"; Parameters: "--ecran-outils"; Description: "Installer les outils de test"; Flags: postinstall nowait unchecked
+; Outils de test téléchargés chez leur éditeur et vérifiés, sans question (la carte n'est pas touchée).
+; Code de retour ignoré : hors ligne, l'interface réessaie au premier lancement.
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: "Installation des outils de test (FurMark 2, Blender Benchmark)…"; Flags: runhidden waituntilterminated
+Filename: "{app}\gpu-tuner.exe"; Description: "Lancer gpu-tuner"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"; Description: "Tester mon PC maintenant (lecture seule, aucun réglage modifié)"; Flags: postinstall nowait runasoriginaluser unchecked
 
 [UninstallRun]
 ; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par gpu-tuner sont proposés).

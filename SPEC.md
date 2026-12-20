@@ -412,6 +412,29 @@ Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `f
 
 ### 11.3 Installateur
 
+**Depuis le 20/12/2026 (étape B5, demande de l'utilisateur : 100 % automatique, rien à accepter, rien à
+télécharger soi-même)** — remplace l'écran des outils ci-dessous pour les trois outils de la recherche
+(`gpu_tuner/installation/automatique.py`, `installation/reseau.py`) :
+
+- un outil est **inclus** dans l'installateur quand sa licence le permet : **memtest_vulkan** (zlib), placé dans
+  `{app}\outils` par `scripts/outils_inclus.py` à la publication (fichier pris dans la version officielle du
+  compte GitHub de l'éditeur, programme gardé seulement si son empreinte est celle de la version testée) ;
+- sinon il est **téléchargé chez l'éditeur sans question** et vérifié par son empreinte : **FurMark 2**
+  (propriétaire, aucun droit de redistribution connu ; installateur lancé avec les options silencieuses du
+  manifeste winget officiel) et **Blender Benchmark** (GPL ; le serveur de Blender refuse les lanceurs
+  anciens : décompressé dans `…\gpu-tuner\outils_externes`) ; winget n'est plus utilisé (conditions de ses
+  sources à accepter) ;
+- quand : pendant l'installation (commande `installer-outils`, cachée, code de retour ignoré), et sinon au
+  lancement d'une recherche depuis l'interface (étape « Installation des outils de test… ») ; hors ligne :
+  message clair, rien n'est modifié sur la carte ;
+- ordre de recherche : chemins retenus (`outils_chemins.json`), outil inclus, outils installés par gpu-tuner,
+  puis ceux des tests sur PC (`C:\Outils`, `Program Files\Geeks3D`) ;
+- les licences sont résumées dans `LICENCES_OUTILS.txt` (installé avec gpu-tuner) ; aucune case à cocher ;
+- `gpu-tuner.exe` demande les droits administrateur à l'ouverture (`uac_admin`) : l'interface règle la carte ;
+- menu Démarrer : « gpu-tuner » et « Désinstaller » ; les raccourcis de test sont rangés dans « Tests avancés ».
+
+Téléchargements et installations réels : à tester sur le PC.
+
 - **Un seul fichier** `gpu-tuner-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
 - **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**. Par défaut, rien ne demande d'étape à la main : un outil facultatif dont la licence s'accepte dans l'outil lui-même est **décoché** (`coche_par_defaut = false` dans `outils.toml`). Aujourd'hui, aucun outil n'est dans ce cas : Cinebench 2026, le seul, a été retiré le 20/12/2026, car l'utilisateur veut une installation entièrement automatique. Un outil nécessaire ne peut pas être décoché par défaut (manifeste refusé).
 - **Téléchargement** : winget seulement si l'URL du manifeste est chez l'éditeur (`winget download` vers un dossier temporaire, puis vérification par gpu-tuner, puis installation silencieuse du fichier vérifié) ; sinon, téléchargement HTTPS direct depuis l'URL officielle de `outils.toml`.
@@ -553,11 +576,10 @@ restent dans « Détails » et le rapport). Tout en français simple, sans jargo
     le démarrage), une recherche interrompue ou un pilote changé (le résultat n'est alors plus « appliqué ») ;
     supprimée par « Revenir aux réglages d'origine » et la désinstallation ;
   - vraie carte (`interface/cartes.py`) : édition publiée, NVIDIA ; la recherche est celle de la commande
-    `rechercher` réelle (surveillant, reprise après un plantage en console) ; outils de test : chemins de la
-    dernière recherche de la partie 6 (`outils_chemins.json`) en attendant leur installation par gpu-tuner
-    (B5) ; « Détails » ouvre le rapport.
-- Reste : valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées), installation des
-  outils (B5). Tout ce qui touche la vraie carte et Windows : à tester sur le PC.
+    `rechercher` réelle (surveillant, reprise après un plantage en console) ; « Détails » ouvre le rapport.
+- Outils de test installés tout seuls (B5, §11.3) : plus besoin des raccourcis de test du menu Démarrer.
+- Reste : valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées). Tout ce qui
+  touche la vraie carte et Windows : à tester sur le PC.
 
 ## 16. Cas limites
 
@@ -639,7 +661,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 | B2 | Écriture NVIDIA par NVML, points du §9.4 — **✅ confirmée sur la RTX 5070 (tests 14–16, 20/12/2026, §9.5)** : commande `gpu-tuner-cli essai-reglages --etape 1/2 --confirme` (module `materiel/essai_reglages.py`, toujours par la garde), lancée par le raccourci « Tests partie 4 » : plafond 2000 MHz sous FurMark 30 s, +15 MHz relu puis remis à 0, +15 MHz laissé, redémarrage, suite automatique (clé RunOnce) qui vérifie la disparition et remet l'origine | Tests 14–16 ✅ | Raccourci « Tests partie 4 » → `resultats_partie4.txt` ; puis `gpu-tuner restaurer --verifier` |
 | B3 | Adaptateurs réels FurMark, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures — **✅ confirmés sur la RTX 5070 (partie 5, 20/12/2026, §9.5) ; charge légère corrigée (`--vsync 1`), à revoir** : `outils/reels.py` (lancement par `outils/processus.py` : un relevé des capteurs toutes les 0,5 s, outil toujours fermé, avancement par le journal de l'outil quand il s'écrit pendant le test), testés sur les vraies sorties du PC avec de faux processus (`tests/test_outils_reels.py`). Un problème de l'outil (absent, lanceur périmé, autre carte chargée, journal muet) lève `OutilInutilisable` : arrêt, origine remise, **jamais compté comme instable**. Un outil fermé trop tôt sans code d'erreur = « arrêté sans résultat » (§10.2). PresentMon : analyse du CSV seulement (servira aux jeux, B7). Artefacts de FurMark (`--artifact-scanner`) : format de sortie pas encore relevé, non utilisé | Tests 6–11 ✅, test 17 ✅ | Raccourci « Tests partie 5 » → `resultats_partie5.txt` (commande `gpu-tuner-cli essai-outils --confirme`) |
 | B4 | Journal d'événements, activité, veille, tâche de récupération — **écrit (20/12/2026), à tester sur le PC** : `systeme/windows.py` (droits `IsUserAnAdmin`, secteur `GetSystemPowerStatus`, bureau à distance `GetSystemMetrics`, redémarrage en attente par le registre, logiciels de réglage et Parsec par `tasklist`, journal Système par `Get-WinEvent` en JSON, activité `GetLastInputInfo`, veille `SetThreadExecutionState`), affiché par le diagnostic réel. **Pas encore** : autres applications sur la carte (compteurs « GPU Engine ») ; tâche de récupération (inutile sur NVIDIA : les réglages s'effacent au redémarrage, B2) | Tests 4, 16 | `gpu-tuner-cli --hardware diagnostic` (ligne « Windows ») |
-| B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
+| B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions — **20/12/2026 : outils de la recherche inclus (memtest_vulkan) ou téléchargés chez l'éditeur sans question (FurMark 2, Blender Benchmark), §11.3 ; à tester sur le PC** | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 — **mode 1 ✅ sur la RTX 5070 (partie 6, 20/12/2026 : « valide » en 15 essais, +300 MHz cœur, +500 MHz mémoire, 250 W, erreurs `nvlddmkm` détectées et origine remise sans redémarrage) ; mode 3 lancé, mis en pause à la dernière validation par de l'activité clavier/souris ; une nouvelle recherche du même mode propose maintenant de reprendre une recherche en pause ; modes 2 et 3 à tester sur le PC** : `interface/materiel.py` (NVML par la garde, outils réels de B3, Windows de B4, temps réel, relevés chaque seconde, surveillant sur la vraie carte par `materiel.json`, dossier `…\gpu-tuner\materiel` séparé des simulations, sortie copiée dans `sortie_recherche.txt`) ; raccourci « Tests partie 6 » (`outils_pc/partie6_recherche.ps1`). Reprise automatique après un plantage (`systeme/reprise_auto.py`) : tâche planifiée « à l'ouverture de session » (`schtasks /SC ONLOGON /DELAY 0001:00 /RL HIGHEST`) créée au début, supprimée à toute fin normale ; `reprendre --automatique` sans phrase seulement si `reprise_auto.json` (accord de la phrase tapée pour cette recherche) existe et que la dernière session est interrompue (jamais une pause), au plus 5 fois (`tests/test_reprise_auto.py`). Chemin complet testé avec une carte simulée derrière l'imitation de NVML (`tests/test_recherche_reelle.py`) | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
 | B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 12–13 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
 | B8 | AMD ADLX réel (reste « expérimental » sans testeur) | Tests AMD (annexe de TESTS_PC.md) | `gpu-tuner diagnostic --json` sur une Radeon |
