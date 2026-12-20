@@ -17,7 +17,8 @@ Jamais d'autre valeur que 2000 MHz de plafond et +15 MHz de décalage ; ni tensi
 Un arrêt brutal pendant l'étape 1 laisse au pire un plafond plus bas ou +15 MHz : sans danger, et effacé par
 un redémarrage (c'est ce que vérifie le test 16).
 
-Statut : simulé seulement (tests/test_essai_reglages.py). À tester sur le PC.
+Statut : passé en entier sur le PC le 20/12/2026 (RTX 5070, SPEC.md §9.5) ; simulé dans
+tests/test_essai_reglages.py.
 """
 
 from __future__ import annotations

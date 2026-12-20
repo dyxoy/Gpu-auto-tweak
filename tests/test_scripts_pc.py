@@ -122,6 +122,29 @@ def test_partie4_dans_l_installateur():
     assert sorted(noms)[0][1] == "" and sorted(noms)[1][1] == " -Etape 2"
 
 
+PARTIE5 = RACINE / "outils_pc" / "partie5_outils.ps1"
+
+
+def test_partie5_ne_regle_rien_et_passe_par_gpu_tuner():
+    texte = PARTIE5.read_text(encoding="ascii")
+    code = "\n".join(ligne for ligne in texte.lower().splitlines() if not ligne.lstrip().startswith("#"))
+    for interdit in ["nvidia-smi", "pynvml", "nvml", "nvapi", "adlx", "essai_nvml", "essai-reglages",
+                     "set-itemproperty", "new-itemproperty", "restart-computer", "--submit"]:
+        assert interdit not in code, interdit
+    assert '"essai-outils", "--confirme"' in code
+    # Les outils sont lancés par gpu-tuner (adaptateurs), jamais directement par le script.
+    assert "start-process $" not in code and "& $furmark" not in code and "& $blender" not in code
+    assert "aucun reglage" in texte.lower() and "a tester sur le pc" in texte.lower()
+
+
+def test_partie5_dans_l_installateur():
+    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    assert 'Source: "..\\outils_pc\\partie5_outils.ps1"; DestDir: "{app}\\outils_pc"' in texte
+    assert re.search(r'(?m)^Name: "\{group\}\\Tests partie 5 [^"]*"; Filename: "powershell\.exe"; '
+                     r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
+                     r'partie5_outils\.ps1"""$', texte)
+
+
 def test_partie4_etape2_sans_essai_renvoie_vers_l_etape1():
     texte = PARTIE4.read_text(encoding="ascii")
     etape2 = texte[texte.index("if ($Etape -eq 2)"):texte.index("# ---------- Etape 1")]

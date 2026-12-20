@@ -45,7 +45,7 @@ from .journal import (
 )
 from .materiel.base import CapteursMuets, PiloteGPU
 from .modeles import Capacites, InfoGPU, Marque, Mode, Reglage, TypeCharge, Verdict
-from .outils.base import Banc, Contexte, Fin, Tic
+from .outils.base import Banc, Contexte, Fin, OutilInutilisable, Tic
 from .securite.bornes import Bornes, calculer_bornes
 from .securite.garde import Garde
 from .systeme.base import Systeme, motif_evenement
@@ -503,6 +503,11 @@ class Session:
                     break
                 if self.arret_urgence:
                     raise ArretSecurite("Arrêt d'urgence demandé : réglages d'origine remis.")
+        except OutilInutilisable as e:
+            # Problème de l'outil (fichier absent, lanceur périmé, autre carte chargée…), pas du réglage :
+            # jamais compté comme instable.
+            raise ArretRecherche(f"{outil.description.nom} inutilisable : {e} Réglages d'origine remis ; "
+                                 "rien n'est compté contre le réglage en cours.") from e
         finally:
             gen.close()
         if not fin_recue and not res.bloque and not res.surchauffe:

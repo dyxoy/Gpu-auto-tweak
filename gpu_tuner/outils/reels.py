@@ -1,0 +1,452 @@
+"""Adaptateurs des vrais outils de test (étape B3 de SPEC.md) : FurMark 2, Blender Benchmark, memtest_vulkan,
+et l'analyse des fichiers de PresentMon.
+
+Écrits d'après les vraies sorties relevées sur le PC de l'utilisateur (RTX 5070, parties 2 et 3 de
+TESTS_PC.md, `tests/fixtures/pc_rtx5070`) : options tirées de la vraie aide, formats des vrais fichiers.
+Ce qui n'a pas encore été vu sur le PC est dit « à tester sur le PC » ; rien n'est inventé.
+
+Règles communes :
+- un tic au moins toutes les demi-secondes tant que l'outil tourne (capteurs relevés par le moteur) ;
+- l'outil est toujours fermé à la sortie, même si le moteur arrête le test (surchauffe, Ctrl+C…) ;
+- un problème de l'outil lui-même (fichier absent, lanceur périmé, autre carte chargée) lève
+  `OutilInutilisable` : la recherche s'arrête, l'origine est remise, rien n'est compté contre le réglage ;
+- un outil qui s'arrête trop tôt sans code d'erreur ne donne pas de `Fin` : le moteur le compte « arrêté
+  sans résultat » (SPEC §10.2), comme un plantage silencieux.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+import re
+import statistics
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..modeles import TypeCharge
+from .base import Banc, Contexte, DescriptionOutil, Fin, OutilDeTest, OutilInutilisable, Tic
+from .processus import Lanceur, Temps, fermer, lancer_reel, lire_depuis, pause, suivre, taille
+
+T = TypeCharge
+
+# Un outil qui s'arrête avant 80 % de la durée demandée, sans code d'erreur, n'a pas fini son test.
+FRACTION_DUREE_MIN = 0.8
+
+
+# ====================================================================== FurMark 2
+FURMARK_DEMO = "furmark-vk"  # Vulkan : la démo lancée aux parties 3 et 4 (426 i/s, 2430–2490 MHz)
+FURMARK_TAILLES = {T.LOURDE: (1280, 720), T.CRENEAUX: (1280, 720), T.LEGERE: (640, 360)}  # SPEC §9.2
+CRENEAU_CHARGE_S = 15  # SPEC §9.2 : cycles de `--max-time 15`…
+CRENEAU_REPOS_S = 10  # … séparés de 10 s de repos
+FURMARK_CHAUFFE_S = 5.0  # images par seconde lues après les premières secondes (démarrage)
+CHARGE_MIN_PCT = 90  # dans le journal de FurMark, la carte chargée est à 99 % (partie 3)
+
+
+@dataclass
+class JournalFurmark:
+    """Journal des capteurs écrit par FurMark (`--log-gpu-data-filename`), lu au fur et à mesure.
+
+    Format relevé sur le PC : « gpu_name, frame, time, dt, fps, gpu_temp, … » ; une ligne par seconde et
+    par carte (toutes les cartes du PC sont mélangées : filtre sur `gpu_name`).
+    """
+
+    fichier: Path
+    position: int = 0
+    entete: list[str] | None = None
+    lignes: list[dict[str, str]] = field(default_factory=list)
+
+    def lire(self) -> int:
+        texte, self.position = lire_depuis(self.fichier, self.position)
+        if not texte:
+            return 0
+        rangs = list(csv.reader(texte.splitlines(), skipinitialspace=True))
+        if self.entete is None and rangs:
+            self.entete, rangs = rangs[0], rangs[1:]
+        n = 0
+        for rang in rangs:
+            if self.entete and len(rang) == len(self.entete):
+                self.lignes.append(dict(zip(self.entete, rang, strict=True)))
+                n += 1
+        return n
+
+    def de(self, carte: str | None) -> list[dict[str, str]]:
+        return [ligne for ligne in self.lignes if carte is None or ligne.get("gpu_name") == carte]
+
+    def temps(self, carte: str | None) -> float | None:
+        t = [_nombre(ligne.get("time")) for ligne in self.de(carte)]
+        t = [x for x in t if x is not None]
+        return max(t) if t else None
+
+    def images_par_seconde(self, carte: str | None) -> float | None:
+        fps = [_nombre(ligne.get("fps")) for ligne in self.de(carte)
+               if (_nombre(ligne.get("time")) or 0) >= FURMARK_CHAUFFE_S]
+        fps = [x for x in fps if x is not None and x > 0]
+        return statistics.median(fps) if fps else None
+
+    def cartes_chargees(self) -> set[str]:
+        return {ligne.get("gpu_name", "") for ligne in self.lignes
+                if (_nombre(ligne.get("gpu_usage")) or 0) >= CHARGE_MIN_PCT}
+
+
+def _nombre(texte: str | None) -> float | None:
+    try:
+        return float(texte) if texte not in (None, "", "NA") else None
+    except ValueError:
+        return None
+
+
+class ChargeFurmark(OutilDeTest):
+    """Charges lourde, légère (petite fenêtre) et en créneaux (SPEC §9.2).
+
+    Lancement : `furmark --demo furmark-vk --width W --height H --max-time S --log-gpu-data
+    --log-gpu-data-filename <notre dossier>` (options de la vraie aide ; journal dans notre dossier confirmé
+    sur le PC à la partie 3 relancée). Fermeture seule au bout de `--max-time`, code 0 (partie 3).
+
+    À tester sur le PC : que le journal s'écrive PENDANT le test (sinon l'avancement suit le temps écoulé,
+    sans détection d'un FurMark figé par le journal), la petite fenêtre 640×360 et les créneaux.
+    """
+
+    def __init__(self, exe: Path, dossier: Path, carte: str | None = None, *, lanceur: Lanceur = lancer_reel,
+                 temps: Temps | None = None) -> None:
+        self.exe = Path(exe)
+        self.dossier = Path(dossier)
+        self.carte = carte  # nom de la carte réglée, tel que FurMark l'écrit (« NVIDIA GeForce RTX 5070 »)
+        self.lanceur = lanceur
+        self.temps = temps or Temps()
+        self.description = DescriptionOutil("furmark2", "FurMark 2", (T.LOURDE, T.LEGERE, T.CRENEAUX),
+                                            infos={"demo": FURMARK_DEMO})
+        self._n = 0
+        # Dernier passage (rapport de la partie 5) : journal écrit pendant le test ? lignes de la carte lues.
+        self.journal_vivant: bool | None = None
+        self.journal_lignes = 0
+
+    def disponible(self) -> tuple[bool, str]:
+        if self.exe.is_file():
+            return True, ""
+        return False, f"FurMark 2 introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+
+    def arguments(self, charge: TypeCharge, duree_s: float, journal: Path) -> list[str]:
+        largeur, hauteur = FURMARK_TAILLES[charge]
+        return [str(self.exe), "--demo", FURMARK_DEMO, "--width", str(largeur), "--height", str(hauteur),
+                "--max-time", str(max(1, math.ceil(duree_s))), "--log-gpu-data",
+                "--log-gpu-data-filename", str(journal)]
+
+    def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
+        if charge not in FURMARK_TAILLES:
+            raise OutilInutilisable(f"FurMark ne sert pas pour la charge « {charge.value} ».")
+        self.dossier.mkdir(parents=True, exist_ok=True)
+        if charge != T.CRENEAUX:
+            fin = yield from self._passage(charge, duree_s, contexte, 0.0, duree_s)
+            if fin is not None:
+                yield fin
+            return
+        # Créneaux : 15 s de FurMark, 10 s de repos, jusqu'à la durée demandée (au moins un cycle).
+        fait = 0.0
+        while True:
+            fin = yield from self._passage(charge, CRENEAU_CHARGE_S, contexte, fait, duree_s)
+            if fin is None or fin.code_sortie != 0 or fin.plantage:
+                if fin is not None:
+                    yield fin
+                return
+            fait += CRENEAU_CHARGE_S
+            if fait + CRENEAU_REPOS_S >= duree_s:
+                break
+            base = fait
+            yield from pause(CRENEAU_REPOS_S, contexte, self.temps, lambda e, b=base: (b + e) / duree_s)
+            fait += CRENEAU_REPOS_S
+        yield Fin()
+
+    def _passage(self, charge: TypeCharge, duree_s: float, contexte: Contexte, deja: float,
+                 total: float) -> Iterator[Tic]:
+        """Un lancement de FurMark. Renvoie (par `return`) la `Fin`, ou None s'il s'est arrêté trop tôt."""
+        self._n += 1
+        journal = JournalFurmark(self.dossier / f"furmark_{charge.value}_{self._n}.csv")
+        journal.fichier.unlink(missing_ok=True)
+        t0 = self.temps.maintenant()
+        p = self.lanceur(self.arguments(charge, duree_s, journal.fichier), self.exe.parent, None, None, False)
+        vivant = False  # le journal s'écrit pendant le test : l'avancement le suit (FurMark figé = détecté)
+        meilleur = deja / max(total, 1e-9)
+
+        def avancement(ecoule: float) -> float:
+            nonlocal vivant, meilleur
+            if journal.lire():
+                vivant = True
+            t = journal.temps(self.carte) if vivant else None
+            # Jamais en arrière (passage du temps écoulé au temps du journal) ; figé si le journal l'est.
+            meilleur = max(meilleur, (deja + min(t if t is not None else ecoule, duree_s)) / max(total, 1e-9))
+            return meilleur
+
+        try:
+            yield from suivre(p, contexte, self.temps, avancement)
+            code = p.poll()
+        finally:
+            fermer(p)
+        ecoule = self.temps.maintenant() - t0
+        self.journal_vivant = vivant
+        journal.lire()
+        self.journal_lignes = len(journal.de(self.carte))
+        self._verifier_carte(journal)
+        if code not in (0, None):
+            return Fin(code_sortie=code, message=f"FurMark s'est arrêté avec le code {code}")
+        if ecoule < FRACTION_DUREE_MIN * duree_s:
+            return None  # fermé trop tôt sans erreur : « arrêté sans résultat » pour le moteur
+        return Fin(images_par_seconde=journal.images_par_seconde(self.carte))
+
+    def _verifier_carte(self, journal: JournalFurmark) -> None:
+        """Sur un PC à plusieurs cartes (GPU intégré, écran virtuel de Parsec…), la charge doit tomber sur la
+        carte réglée : sinon le réglage serait « validé » sans avoir été testé."""
+        if self.carte is None or not journal.lignes:
+            return  # journal absent : rien à vérifier ici (le moteur voit la charge par les capteurs)
+        chargees = journal.cartes_chargees()
+        if chargees and self.carte not in chargees:
+            raise OutilInutilisable(
+                f"FurMark a fait travailler une autre carte ({', '.join(sorted(chargees))}) que celle réglée "
+                f"({self.carte}).")
+
+
+# ====================================================================== Blender Benchmark
+BLENDER_SCENE = "classroom"  # la seule téléchargée (partie 3 relancée)
+BLENDER_ATTENDU_S = 120.0  # classroom : 34 s de rendu sur la RTX 5070 (limite du benchmark : 30 s de rendu)
+LANCEUR_PERIME = "no longer supported"  # message du serveur pour un lanceur trop ancien (partie 3)
+TYPES_APPAREIL = ("OPTIX", "CUDA", "HIP")  # par ordre de préférence (OPTIX : RTX ; CUDA : GTX 16 ; HIP : AMD)
+
+
+def version_la_plus_recente(liste: str) -> str | None:
+    """Sortie de `blender list` (« version<tab>taille », relevée sur le PC) → la version la plus récente."""
+    versions = re.findall(r"(?m)^\s*(\d+\.\d+\.\d+)\b", liste)
+    return max(versions, key=lambda v: tuple(map(int, v.split(".")))) if versions else None
+
+
+def type_appareil(sortie_devices: str) -> str | None:
+    """Sortie de `devices -b VERSION` → OPTIX, sinon CUDA, sinon HIP (même choix que la partie 3 ; format
+    exact de la sortie pas encore relevé : on cherche le mot, à tester sur le PC pour HIP)."""
+    for t in TYPES_APPAREIL:
+        if re.search(rf"\b{t}\b", sortie_devices):
+            return t
+    return None
+
+
+def score_blender(texte_json: str) -> tuple[float, list[str]] | None:
+    """JSON de `benchmark … --json` (relevé sur le PC) → (échantillons par minute, cartes utilisées)."""
+    try:
+        donnees = json.loads(texte_json)
+    except ValueError:
+        return None
+    resultats = donnees if isinstance(donnees, list) else [donnees]
+    for r in resultats:
+        if not isinstance(r, dict):
+            continue
+        spm = (r.get("stats") or {}).get("samples_per_minute")
+        if isinstance(spm, int | float) and spm > 0:
+            cartes = [a.get("name", "") for a in (r.get("device_info") or {}).get("compute_devices") or []
+                      if isinstance(a, dict)]
+            return float(spm), cartes
+    return None
+
+
+class ScoreBlender(OutilDeTest):
+    """Score principal : `benchmark-launcher-cli benchmark classroom -b VERSION --device-type TYPE --json`
+    (commande de la partie 3, jamais `--submit`). Score = `stats.samples_per_minute` du JSON.
+
+    Blender et la scène doivent déjà être téléchargés (installation des outils). À tester sur le PC :
+    l'adaptateur lui-même (même commande que la partie 3, mais lancée par gpu-tuner).
+    """
+
+    def __init__(self, exe: Path, version: str, appareil: str, dossier: Path, carte: str | None = None, *,
+                 lanceur: Lanceur = lancer_reel, temps: Temps | None = None) -> None:
+        self.exe = Path(exe)
+        self.version = version
+        self.appareil = appareil
+        self.dossier = Path(dossier)
+        self.carte = carte
+        self.lanceur = lanceur
+        self.temps = temps or Temps()
+        self.description = DescriptionOutil("blender_benchmark", f"Blender Benchmark ({BLENDER_SCENE})", (T.SCORE,),
+                                            infos={"blender": version, "appareil": appareil})
+        self._n = 0
+
+    def disponible(self) -> tuple[bool, str]:
+        if not self.exe.is_file():
+            return False, f"Blender Benchmark introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+        if not self.version or self.appareil not in TYPES_APPAREIL:
+            return False, "Blender Benchmark : version de Blender ou type d'appareil inconnu (installation à refaire)."
+        return True, ""
+
+    def arguments(self) -> list[str]:
+        return [str(self.exe), "benchmark", BLENDER_SCENE, "-b", self.version, "--device-type", self.appareil,
+                "--json"]
+
+    def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
+        if charge != T.SCORE:
+            raise OutilInutilisable(f"Blender ne sert que pour le score, pas pour « {charge.value} ».")
+        self.dossier.mkdir(parents=True, exist_ok=True)
+        self._n += 1
+        sortie = self.dossier / f"blender_{self._n}.json"
+        erreurs = self.dossier / f"blender_{self._n}_progression.txt"
+        p = self.lanceur(self.arguments(), self.exe.parent, sortie, erreurs, False)
+        try:
+            yield from suivre(p, contexte, self.temps, lambda e: min(0.99, e / BLENDER_ATTENDU_S))
+            code = p.poll()
+        finally:
+            fermer(p)
+        texte = _lire(sortie)
+        messages = _lire(erreurs)
+        if LANCEUR_PERIME in texte or LANCEUR_PERIME in messages:
+            raise OutilInutilisable("le serveur de Blender refuse ce lanceur (« no longer supported ») : une mise "
+                                    "à jour de gpu-tuner est nécessaire.")
+        if code not in (0, None):
+            derniere = next((ligne for ligne in reversed(messages.splitlines()) if ligne.strip()), "")
+            yield Fin(code_sortie=code, message=f"Blender s'est arrêté avec le code {code} {derniere[-200:]}".strip())
+            return
+        lu = score_blender(texte)
+        if lu is None:
+            yield Fin(message="aucun score dans la sortie de Blender")  # « non concluant » pour le moteur
+            return
+        score, cartes = lu
+        if self.carte is not None and cartes and self.carte not in cartes:
+            raise OutilInutilisable(f"Blender a calculé sur {', '.join(cartes)}, pas sur la carte réglée ({self.carte}).")
+        yield Fin(score=score)
+
+
+def _lire(fichier: Path) -> str:
+    try:
+        return fichier.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+# ====================================================================== memtest_vulkan
+MEMTEST_JOURNAL = "memtest_vulkan.log"  # même nom quel que soit le nom de l'exécutable (partie 3)
+MEMTEST_REUSSI = "Standard 5-minute test PASSed"
+MEMTEST_ERREUR = re.compile(r"error found", re.IGNORECASE)
+MEMTEST_PASSE = re.compile(r"(?m)^\s*\d+ iteration\. Passed")
+MEMTEST_PREMIERE_LIGNE_S = 45.0  # première ligne au bout de 5 s (partie 3) ; sans rien à 45 s : journal non lu
+MEMTEST_INTERVALLE_S = 30.0  # une ligne toutes les 30 s ensuite
+
+
+class ControleVram(OutilDeTest):
+    """Erreurs de VRAM : `memtest_vulkan <appareil>` lancé dans son dossier, sans clavier (argument « 1 »
+    confirmé sur le PC : la RTX, ~586 Go/s, sans question). Journal `memtest_vulkan.log` dans ce dossier,
+    une ligne « N iteration. Passed » toutes les 30 s ; « Standard 5-minute test PASSed » au bout de 5 min.
+
+    Arrêt : erreur vue, test standard réussi, ou durée demandée atteinte sans erreur. À tester sur le PC :
+    le texte exact d'une erreur (on cherche « Error found », SPEC §9.2) et le numéro de carte sur un autre PC.
+    """
+
+    def __init__(self, exe: Path, appareil: str = "1", *, lanceur: Lanceur = lancer_reel,
+                 temps: Temps | None = None) -> None:
+        self.exe = Path(exe)
+        self.appareil = appareil
+        self.lanceur = lanceur
+        self.temps = temps or Temps()
+        self.description = DescriptionOutil("memtest_vulkan", "memtest_vulkan", (T.VRAM,))
+
+    def disponible(self) -> tuple[bool, str]:
+        if self.exe.is_file():
+            return True, ""
+        return False, f"memtest_vulkan introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+
+    def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
+        if charge != T.VRAM:
+            raise OutilInutilisable(f"memtest_vulkan ne sert que pour la VRAM, pas pour « {charge.value} ».")
+        journal = self.exe.parent / MEMTEST_JOURNAL
+        position = taille(journal)  # l'outil peut ajouter à un ancien journal : on ne lit que la suite
+        lu = ""
+        attendues = 1 + duree_s / MEMTEST_INTERVALLE_S
+
+        def lire() -> None:
+            nonlocal lu, position
+            texte, position = lire_depuis(journal, position)
+            lu += texte
+
+        def avancement(ecoule: float) -> float:
+            lire()
+            n = len(MEMTEST_PASSE.findall(lu))
+            if n == 0 and ecoule > MEMTEST_PREMIERE_LIGNE_S:
+                raise OutilInutilisable(f"memtest_vulkan n'écrit rien dans {journal} : erreurs de VRAM "
+                                        "impossibles à voir.")
+            return n / attendues
+
+        def fini(ecoule: float) -> bool:
+            return bool(MEMTEST_ERREUR.search(lu)) or MEMTEST_REUSSI in lu or ecoule >= duree_s
+
+        t0 = self.temps.maintenant()
+        p = self.lanceur([str(self.exe), self.appareil], self.exe.parent, None, None, True)
+        try:
+            yield from suivre(p, contexte, self.temps, avancement, fini)
+            code = p.poll()  # None : il tournait encore, c'est nous qui l'arrêtons (normal)
+        finally:
+            fermer(p)
+        lire()
+        erreurs = len(MEMTEST_ERREUR.findall(lu))
+        if erreurs:
+            yield Fin(erreurs_memoire=erreurs, message="Error found")
+            return
+        if code is not None:  # arrêté tout seul : il ne s'arrête jamais de lui-même normalement
+            if code != 0:
+                yield Fin(code_sortie=code, message=f"memtest_vulkan s'est arrêté avec le code {code}")
+            elif MEMTEST_REUSSI in lu or self.temps.maintenant() - t0 >= FRACTION_DUREE_MIN * duree_s:
+                yield Fin()
+            return  # sinon : arrêté trop tôt sans résultat
+        yield Fin()
+
+
+# ====================================================================== PresentMon
+@dataclass
+class ImagesParSeconde:
+    images: int
+    moyenne: float  # images par seconde
+    un_pourcent_bas: float  # « 1 % low » : images par seconde du 99e centile des durées d'image
+
+
+def arguments_presentmon(exe: Path, processus: str, fichier: Path, duree_s: int) -> list[str]:
+    """Options de PresentMon 2.6.1 utilisées et validées à la partie 3."""
+    return [str(exe), "--process_name", processus, "--output_file", str(fichier), "--timed", str(duree_s),
+            "--terminate_after_timed", "--stop_existing_session"]
+
+
+def analyser_presentmon(texte: str, application: str | None = None, ignorer_s: float = 5.0) -> ImagesParSeconde | None:
+    """CSV de PresentMon (colonnes relevées sur le PC) → images par seconde, en ignorant les premières
+    secondes (chargement, partie 3). Valeurs manquantes écrites « NA »."""
+    lignes = list(csv.DictReader(texte.splitlines()))
+    if application is not None:
+        lignes = [ligne for ligne in lignes if (ligne.get("Application") or "").lower() == application.lower()]
+    temps = [_nombre(ligne.get("TimeInMs")) for ligne in lignes]
+    debut = min((t for t in temps if t is not None), default=None)
+    if debut is None:
+        return None
+    durees = [d for ligne, t in zip(lignes, temps, strict=True)
+              if t is not None and t - debut >= ignorer_s * 1000
+              and (d := _nombre(ligne.get("MsBetweenPresents"))) is not None and d > 0]
+    if not durees:
+        return None
+    durees.sort()
+    p99 = durees[min(len(durees) - 1, math.ceil(0.99 * len(durees)) - 1)]
+    return ImagesParSeconde(len(durees), 1000.0 / statistics.fmean(durees), 1000.0 / p99)
+
+
+# ====================================================================== banc réel
+@dataclass
+class CheminsOutils:
+    furmark: Path | None = None
+    blender: Path | None = None
+    blender_version: str = ""
+    blender_appareil: str = ""
+    memtest: Path | None = None
+    memtest_appareil: str = "1"
+
+
+def banc_reel(chemins: CheminsOutils, dossier: Path, carte: str | None, *, lanceur: Lanceur = lancer_reel,
+              temps: Temps | None = None) -> Banc:
+    """Banc des vrais outils (les absents restent listés : le moteur affiche les tests impossibles)."""
+    outils: list[OutilDeTest] = []
+    if chemins.furmark is not None:
+        outils.append(ChargeFurmark(chemins.furmark, dossier / "furmark", carte, lanceur=lanceur, temps=temps))
+    if chemins.blender is not None:
+        outils.append(ScoreBlender(chemins.blender, chemins.blender_version, chemins.blender_appareil,
+                                   dossier / "blender", carte, lanceur=lanceur, temps=temps))
+    if chemins.memtest is not None:
+        outils.append(ControleVram(chemins.memtest, chemins.memtest_appareil, lanceur=lanceur, temps=temps))
+    return Banc(outils)

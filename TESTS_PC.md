@@ -251,6 +251,18 @@ Résultat obtenu : ____________________
 
 ---
 
+## Partie 5 — Les outils lancés par gpu-tuner lui-même (aucun réglage modifié)
+
+Aux parties 2 et 3, c'est un script qui lançait les outils. Ici, ce sont les **adaptateurs de gpu-tuner** (étape B3 de SPEC.md), ceux que la recherche automatique utilisera : ils lancent l'outil, relèvent les capteurs de la carte au moins chaque seconde, suivent son avancement, le ferment et lisent son résultat. La carte est seulement **lue** : tout tourne aux réglages d'origine, comme à la partie 3.
+
+> **Raccourci** : menu Démarrer → gpu-tuner → **« Tests partie 5 - outils pilotés par gpu-tuner (10 min) »**, puis Oui à la demande administrateur. Il vérifie qu'aucun logiciel de réglage ni Parsec n'est ouvert, retrouve les outils de la partie 2, puis enchaîne : FurMark en charge lourde (60 s), en petite fenêtre 640×360 (30 s) et en créneaux (15 s de charge, 10 s de repos, pendant 60 s) ; Blender (préparé comme à la partie 3, puis 2 scores classroom) ; memtest_vulkan (90 s). Arrêt si la carte dépasse 85 °C. Résultat : `C:\gpu-tuner-tests\resultats_partie5.txt`, ouvert dans le Bloc-notes à la fin. Pas encore passé sur le PC : à tester sur le PC.
+
+### 17. Outils pilotés par gpu-tuner
+Résultat attendu, pour chaque essai : « fin normale » ; « écart maximal » des relevés au plus 1 s ; avancement final proche de 100 % pour FurMark ; images par seconde de FurMark proches de la partie 3 (environ 420 à 1280×720) ; score Blender proche de 1833 ; « 0 erreur(s) de VRAM ». Pour FurMark, la ligne « Journal de FurMark écrit pendant le test » dit si gpu-tuner peut voir un FurMark figé par son journal (oui) ou seulement par le temps écoulé (NON). À la fin : « Réglages de la carte à la fin : inchangés ».
+Résultat obtenu : ____________________
+
+---
+
 ## Ce qu'il faut me renvoyer
 
 Le dossier `C:\gpu-tuner-tests` (compressé) et ce fichier rempli. **Avant de l'envoyer**, ouvre `05_lecture.json` et vérifie qu'il ne contient rien de personnel (il ne devrait pas).
