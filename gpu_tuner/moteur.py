@@ -290,7 +290,12 @@ class Session:
         # Reprise : l'origine est celle du journal, PAS l'état actuel de la carte (après un redémarrage,
         # AMD/Adrenalin réapplique le dernier réglage essayé).
         origine_journal = self._origine_de_la_chaine(chaine)
-        reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise)
+        # Recherche en pause relancée par une nouvelle recherche (ex. le raccourci de la partie 6) : même carte,
+        # même mode et même durée → on propose de la reprendre au lieu de tout recommencer ; refus → nouvelle.
+        pause_reprenable = (etat == "pause" and not self.reprise and origine_journal is not None
+                            and chaine[-1][0].get("mode") == self.options.mode.value
+                            and chaine[-1][0].get("duree") == self.options.duree.value)
+        reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise or pause_reprenable)
         if etat == "interrompue" and chaine and origine_journal is None:
             self.avertissements.append("Une recherche interrompue concernait une autre carte ou un autre pilote : "
                                        "elle n'est pas reprise.")
@@ -299,7 +304,9 @@ class Session:
                                  "pilote : lancez une nouvelle recherche.")
         accord = self.confirmer_reprise() if reprendre else False
         if reprendre and not accord and etat != "interrompue":
-            raise ArretRecherche("Reprise annulée : la recherche reste en pause.")
+            if self.reprise:
+                raise ArretRecherche("Reprise annulée : la recherche reste en pause.")
+            reprendre = False  # pause non reprise : nouvelle recherche, depuis l'état actuel (l'origine)
 
         actuel = usine = None
         if reprendre:

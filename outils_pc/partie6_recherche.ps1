@@ -54,6 +54,7 @@ Write-Host "Un plantage du pilote, voire un redemarrage, est possible : c'est ai
 Write-Host "Apres un plantage ou un redemarrage, gpu-tuner reprend TOUT SEUL une minute apres l'ouverture de la" -ForegroundColor Yellow
 Write-Host "session Windows (ne relance pas ce raccourci). Si Windows demande un mot de passe ou un code PIN au" -ForegroundColor Yellow
 Write-Host "demarrage, la reprise attend que tu ouvres la session." -ForegroundColor Yellow
+Write-Host "Si une recherche du meme mode s'est mise en pause, gpu-tuner propose de la reprendre : reponds o." -ForegroundColor Yellow
 
 $reglage = @(Get-Process MSIAfterburner, PrecisionX*, GPUTweak* -ErrorAction SilentlyContinue)
 $distance = @(Get-Process parsec* -ErrorAction SilentlyContinue)
