@@ -390,7 +390,11 @@ def main() -> int:
         if choix == "reel":
             QMessageBox.information(None, "gpu-tuner", "Les pilotes réels sont branchés en partie B.")
             return 0
-    f = FenetrePrincipale()
+    from .accueil import (
+        FenetreAccueil,  # l'écran pour débutants (SPEC.md §15 bis) ; « Détails » = cette fenêtre
+    )
+
+    f = FenetrePrincipale() if "--details" in sys.argv[1:] else FenetreAccueil()
     f.show()
     return app.exec()
 

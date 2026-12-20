@@ -531,6 +531,15 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 **Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
 restent dans « Détails » et le rapport). Tout en français simple, sans jargon.
 
+**Avancement (phase 1, en démonstration)** : `gpu_tuner/interface/accueil.py` (écran d'accueil, « Mes
+résultats ») et `gpu_tuner/resultats.py` (un résultat par mode dans `resultats/<mode>.json` et son rapport,
+gains en mots simples, durée estimée corrigée par la durée mesurée du même mode, appliquer et revenir à
+l'origine par la garde). Après une mise à jour du pilote, le choix proposé est pour l'instant « Refaire la
+recherche (conseillé) » ou « Réappliquer quand même » ; reste à faire (phase 2) : la revalidation seule
+(environ 25 min), la vraie tâche de démarrage qui remet le réglage appliqué, le branchement sur la vraie
+carte et les valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées). À tester
+sur le PC.
+
 ## 16. Cas limites
 
 1. Plusieurs cartes dédiées : choix demandé ; les autres ne sont jamais modifiées.
