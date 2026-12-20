@@ -501,8 +501,11 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 - Le nom de la carte, en une ligne (« NVIDIA GeForce RTX 5070 »).
 - **Trois grands boutons**, chacun avec une phrase d'explication et une **durée estimée** dessous :
   - « Plus de performances » (mode 1) : la carte va plus vite, chauffe et consomme un peu plus.
-  - « Plus de performances, même chaleur » (mode 2).
-  - « Moins de chaleur et de bruit, mêmes performances » (mode 3).
+  - « Un peu plus de performances, sans chauffer plus » (mode 2).
+  - « Un peu moins de chaleur et de bruit » (mode 3).
+  - Sous chaque bouton, ce qui change (performances, chaleur, bruit, consommation) : **volontairement prudent
+    et approximatif** (demande de l'utilisateur, 20/12/2026), par exemple « Un peu plus, souvent +3 à +6 %
+    environ » ; mieux vaut une bonne surprise qu'une promesse.
   - Durée estimée : calculée avant le départ (§8.4), puis corrigée d'après les vraies durées mesurées sur le
     PC de l'utilisateur ; affichée « environ 2 h ». Rappel sous les boutons : ne pas utiliser le PC pendant la
     recherche, il peut redémarrer, la recherche reprend seule.
@@ -510,8 +513,12 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 
 **Écran « Mes résultats »**
 
-- Un résultat par mode déjà cherché, en mots simples : « +6 % de performances, +12 W », « −35 W, −6 °C,
-  mêmes performances », avec la date et la version du pilote du test ; le rapport complet en lien.
+- Un résultat par mode déjà cherché, en mots simples et **pessimistes** : performances arrondies vers le bas,
+  consommation (par 5 W) et température vers le haut, bruit (non mesuré) déduit de la consommation :
+  « environ +6 % de performances, environ +15 W, environ +3 °C, ventilateurs sans doute plus audibles », avec
+  la date et la version du pilote du test ; les valeurs exactes dans le rapport complet, en lien.
+- « Ma carte » : les données du fabricant, pas celles du pilote : la mémoire vidéo est la taille vendue (une
+  RTX 5070 : 12 Go, alors que le pilote annonce environ 11,9 Gio, une partie étant réservée).
 - Pour chaque résultat, trois actions :
   - **« Appliquer »** : applique le réglage validé, par la garde (bornes, relecture), et propose de le remettre
     à chaque démarrage de Windows (tâche de démarrage, §12). Un seul réglage actif à la fois.

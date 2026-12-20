@@ -10,6 +10,7 @@ Toute écriture de réglage passe par la garde (``gpu_tuner/securite/garde.py``)
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -30,23 +31,29 @@ DUREE_ACCUEIL = Options().duree  # la durée par défaut : l'écran d'accueil ne
 # Les mots de l'écran d'accueil (SPEC.md §15 bis) : pas de jargon.
 TITRES = {
     Mode.OC: "Plus de performances",
-    Mode.OC_UV: "Plus de performances, même chaleur",
-    Mode.UV: "Moins de chaleur et de bruit, mêmes performances",
+    Mode.OC_UV: "Un peu plus de performances, sans chauffer plus",
+    Mode.UV: "Un peu moins de chaleur et de bruit",
 }
 NOMS_TECHNIQUES = {Mode.OC: "Overclocking", Mode.OC_UV: "Overclocking + undervolting", Mode.UV: "Undervolting"}
 EXPLICATIONS = {
-    Mode.OC: "Pousse la carte le plus loin possible. La tension n'est pas baissée et la limite de puissance passe "
-             "au maximum autorisé par le fabricant : rien ne freine la montée en fréquence, c'est le mode qui "
-             "gagne le plus de performances. En échange, la carte chauffe, fait plus de bruit et consomme plus.",
-    Mode.OC_UV: "La tension est baissée, ce qui libère de la marge pour monter la fréquence sans consommer ni "
-                "chauffer davantage qu'aujourd'hui. Le gain est plus petit qu'en mode 1, mais gratuit.",
-    Mode.UV: "La carte chauffe moins, fait moins de bruit et consomme moins, à performances égales.",
+    Mode.OC: "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance "
+             "passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. "
+             "En échange, la carte chauffe, fait plus de bruit et consomme plus.",
+    Mode.OC_UV: "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni "
+                "chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.",
+    Mode.UV: "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les "
+             "performances restent à peu près les mêmes. L'écart dépend de la carte.",
 }
-# Ce qui change, en trois lignes (performances, chaleur et bruit, consommation).
+# Ce qui change, en quatre lignes (performances, chaleur, bruit, consommation).
+# Volontairement prudent et approximatif (demande de l'utilisateur, 20/12/2026) : mieux vaut une bonne surprise
+# qu'une promesse. Les chiffres réels dépendent de la carte : seule la recherche les mesure.
 EFFETS = {
-    Mode.OC: ("Gain maximal", "En hausse", "En hausse, jusqu'au maximum du fabricant"),
-    Mode.OC_UV: ("Gain modéré", "Identiques", "Identique"),
-    Mode.UV: ("Identiques (2\u00a0% de perte au plus)", "En baisse", "En baisse"),
+    Mode.OC: ("Un peu plus, souvent +3 à +6\u00a0% environ", "Plus chaude, de plusieurs degrés",
+              "Ventilateurs plus audibles", "Nettement plus, jusqu'au maximum du fabricant"),
+    Mode.OC_UV: ("Un peu plus, souvent +1 à +4\u00a0% environ", "À peu près la même, parfois un peu plus",
+                 "À peu près le même", "À peu près la même"),
+    Mode.UV: ("À peu près les mêmes, parfois jusqu'à 2\u00a0% de moins", "Un peu plus fraîche, quelques degrés",
+              "Parfois un peu plus silencieuse", "Un peu moins"),
 }
 
 
@@ -85,20 +92,35 @@ class ResultatMode:
         return next((m for m in self.mesures if m["mesure"].startswith(debut)), None)
 
     def gains(self) -> str:
-        """En mots simples : « +6 % de performances, +12 W, +3 °C »."""
+        """En mots simples et volontairement pessimistes : les performances arrondies vers le bas, la
+        consommation (par 5 W) et la température arrondies vers le haut ; le bruit, non mesuré, déduit de la
+        consommation. Exemple : « environ +6 % de performances, environ +15 W, environ +3 °C, ventilateurs
+        sans doute plus audibles »."""
         morceaux = []
         score = self._mesure("Score")
         if score and score.get("ecart_pct") is not None:
-            p = score["ecart_pct"]
-            morceaux.append("mêmes performances" if abs(p) < 0.5
-                            else f"{_signe(round(p, 1)).replace('.', ',')}\u00a0% de performances")
-        for debut, unite, seuil, pareil in (("Puissance", "W", 2, "même consommation"),
-                                            ("Température", "°C", 1, "même température")):
-            m = self._mesure(debut)
-            if m and m.get("avant") is not None and m.get("apres") is not None:
-                d = round(m["apres"] - m["avant"])
-                morceaux.append(pareil if abs(d) < seuil else f"{_signe(d)}\u00a0{unite}")
+            p = math.floor(score["ecart_pct"])
+            morceaux.append("à peu près les mêmes performances" if p == 0
+                            else f"environ {_signe(p)}\u00a0% de performances")
+        puissance = self._ecart("Puissance")
+        if puissance is not None:
+            w = 5 * math.ceil(puissance / 5)
+            morceaux.append("à peu près la même consommation" if w == 0 else f"environ {_signe(w)}\u00a0W")
+        temperature = self._ecart("Température")
+        if temperature is not None:
+            c = math.ceil(temperature)
+            morceaux.append("à peu près la même température" if c == 0 else f"environ {_signe(c)}\u00a0°C")
+        if puissance is not None:
+            morceaux.append("ventilateurs sans doute plus audibles" if puissance >= 5
+                            else "peut-être un peu plus silencieuse" if puissance <= -15
+                            else "bruit à peu près le même")
         return ", ".join(morceaux) if morceaux else "gains non mesurés"
+
+    def _ecart(self, debut: str) -> float | None:
+        m = self._mesure(debut)
+        if m and m.get("avant") is not None and m.get("apres") is not None:
+            return float(m["apres"] - m["avant"])
+        return None
 
     def date_lisible(self) -> str:
         try:
