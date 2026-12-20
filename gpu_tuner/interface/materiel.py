@@ -155,7 +155,11 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
     dossier = dossier_materiel(base)
     dossier.mkdir(parents=True, exist_ok=True)
     ecran = sys.stdout
-    with (dossier / FICHIER_SORTIE).open("a" if reprise else "w", encoding="utf-8") as f:
+    # Une recherche en pause ou interrompue peut être reprise : on garde alors ce qui a déjà été affiché.
+    suite = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
+    with (dossier / FICHIER_SORTIE).open("a" if suite else "w", encoding="utf-8") as f:
+        if suite and f.tell() > 0:
+            f.write("\n" + "=" * 70 + "\n")
         sys.stdout = _Copie(ecran, f)  # type: ignore[assignment]
         try:
             return _rechercher(a, dossier, options, reprise, materiel)
