@@ -1,8 +1,8 @@
 """Interface en ligne de commande (français).
 
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
-(lancé par l'utilisateur uniquement). En partie A, les pilotes réels ne sont pas encore branchés :
---hardware l'explique et ne modifie rien.
+(lancé par l'utilisateur uniquement) : recherche sur la vraie carte NVIDIA (B6, interface/materiel.py),
+reprise, et remise de l'origine (sans phrase). AMD : pas encore (B8).
 Exceptions :
 - `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier ;
 - `essai-reglages --confirme` (TESTS_PC.md, partie 4, lancé par l'utilisateur depuis son raccourci) écrit deux
@@ -86,6 +86,12 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
 
     rp = sp.add_parser("reprendre", help="reprendre une recherche interrompue ou en pause (confirmation demandée)")
     rp.add_argument("--oui", action="store_true", help="confirmer sans terminal")
+    rp.add_argument("--carte", type=int, default=None, help=argparse.SUPPRESS)
+    rp.add_argument("--sans-surveillant", action="store_true", help=argparse.SUPPRESS)  # tests seulement
+    for q in (r, rp):  # vraie carte seulement (--hardware) : outils trouvés par le script de la partie 6
+        q.add_argument("--furmark", type=Path, default=None, help="vraie carte : chemin de FurMark 2")
+        q.add_argument("--blender", type=Path, default=None, help="vraie carte : chemin de benchmark-launcher-cli")
+        q.add_argument("--memtest", type=Path, default=None, help="vraie carte : chemin de memtest_vulkan")
     sp.add_parser("restaurer", help="remettre les réglages d'origine")
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
@@ -126,13 +132,23 @@ def confirmer_materiel(entree=input) -> bool:
         return False
 
 
-def mode_materiel(a: argparse.Namespace, entree=input) -> int:
+def mode_materiel(a: argparse.Namespace, dossier: Path, entree=input, materiel: object = None) -> int:
+    """Vraie carte NVIDIA (B6). `restaurer` remet l'origine sans phrase (retour arrière) ; `rechercher` et
+    `reprendre` exigent la phrase tapée. AMD : pas encore (B8)."""
+    from . import materiel as reel
+
+    if a.commande == "restaurer":
+        return reel.remettre_origine(dossier)
+    if a.commande not in ("rechercher", "reprendre"):
+        print(f"« {a.commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre et "
+              "restaurer seulement). Rien n'a été modifié.")
+        return 2
     if not confirmer_materiel(entree):
         print("Confirmation non reçue : rien n'a été modifié.")
         return 1
-    print("Les pilotes réels (NVML pour NVIDIA, ADLX pour AMD) et les vrais outils de test sont branchés en "
-          "partie B, après les tests de TESTS_PC.md. Dans cette version, rien n'a été modifié.")
-    return 2
+    if a.commande == "reprendre":
+        return reel.reprendre(a, dossier, materiel)  # type: ignore[arg-type]
+    return reel.rechercher(a, dossier, options_depuis(a), materiel=materiel)  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------- simulation persistante
@@ -219,6 +235,11 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
         d["tension_nvapi_mV"] = lecture_pc.lire_tension_nvapi()
     except Exception as e:  # noqa: BLE001
         d["tension_nvapi_mV"] = f"non disponible ({type(e).__name__}: {e})"
+    try:  # B4 : ce que gpu-tuner voit de Windows (lecture seule)
+        from ..systeme.windows import diagnostic_systeme
+        d["windows"] = diagnostic_systeme()
+    except Exception as e:  # noqa: BLE001 - pas Windows, fonction absente…
+        d["windows"] = f"non disponible ({type(e).__name__}: {e})"
     if a.json:
         print(json.dumps(d, ensure_ascii=False, indent=2))
     else:
@@ -230,6 +251,11 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
         for cle, etat in d["capacites"].items():
             print(f"  {cle} : {etat}")
         print(f"Tension (NVAPI) : {d['tension_nvapi_mV']}")
+        w = d["windows"]
+        if isinstance(w, dict):
+            print("Windows : " + " ; ".join(f"{k} = {v}" for k, v in w.items()))
+        else:
+            print(f"Windows : {w}")
         print("Rien n'a été modifié.")
     return 0 if d["prise_en_charge"] else 3
 
@@ -493,7 +519,7 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation
         return cmd_diagnostic_reel(a)
     if a.hardware:
-        return mode_materiel(a, entree)
+        return mode_materiel(a, dossier, entree)
     if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation
         return cmd_tests_pc(a, dossier)
     if a.commande == "essai-reglages":  # vraie carte : réglages minimes, seulement avec --confirme

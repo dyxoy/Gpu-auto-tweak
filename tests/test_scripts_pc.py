@@ -145,6 +145,30 @@ def test_partie5_dans_l_installateur():
                      r'partie5_outils\.ps1"""$', texte)
 
 
+PARTIE6 = RACINE / "outils_pc" / "partie6_recherche.ps1"
+
+
+def test_partie6_passe_par_gpu_tuner_et_sa_phrase():
+    texte = PARTIE6.read_text(encoding="ascii")  # PowerShell 5.1 : ASCII seulement
+    code = "\n".join(ligne for ligne in texte.lower().splitlines() if not ligne.lstrip().startswith("#"))
+    for interdit in ["nvidia-smi", "pynvml", "nvml", "nvapi", "adlx", "essai_nvml", "set-itemproperty",
+                     "new-itemproperty", "restart-computer", "--submit", "--oui", "--usine", "j'ai compris"]:
+        assert interdit not in code, interdit  # la phrase est tapée par l'utilisateur, jamais par le script
+    assert '"--hardware", "rechercher", "--mode", $mode, "--duree", "rapide"' in code
+    assert 'param([string]$mode = "oc")' in code  # B6 : mode 1 d'abord
+    assert "start-process $" not in code and "& $furmark" not in code and "& $blender" not in code
+    assert "a tester sur le pc" in texte.lower()
+    assert "gpu-tuner\\materiel\\sortie_recherche.txt" in code
+
+
+def test_partie6_dans_l_installateur():
+    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    assert 'Source: "..\\outils_pc\\partie6_recherche.ps1"; DestDir: "{app}\\outils_pc"' in texte
+    assert re.search(r'(?m)^Name: "\{group\}\\Tests partie 6 [^"]*"; Filename: "powershell\.exe"; '
+                     r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
+                     r'partie6_recherche\.ps1"""$', texte)
+
+
 def test_partie4_etape2_sans_essai_renvoie_vers_l_etape1():
     texte = PARTIE4.read_text(encoding="ascii")
     etape2 = texte[texte.index("if ($Etape -eq 2)"):texte.index("# ---------- Etape 1")]

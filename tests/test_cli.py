@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from gpu_tuner.interface.cli import PHRASE_CONFIRMATION, main
+from gpu_tuner.interface.cli import main
 from gpu_tuner.journal import lire_journal
 from gpu_tuner.materiel.simulation.carte import CarteSimulee
 
@@ -46,13 +46,17 @@ def test_sans_outil_de_score_la_recherche_est_refusee(tmp_path, capsys):
 
 @pytest.mark.parametrize("reponse", ["", "oui", "j'ai compris", "non"])
 def test_materiel_reel_exige_la_phrase_exacte(tmp_path, capsys, reponse):
-    code = main(["--dossier", str(tmp_path), "--hardware", "restaurer"], entree=lambda _: reponse)
+    code = main(["--dossier", str(tmp_path), "--hardware", "rechercher", "--mode", "oc"], entree=lambda _: reponse)
     assert code == 1 and "rien n'a été modifié" in capsys.readouterr().out
+    assert not (tmp_path / "materiel").exists()  # rien d'ouvert, rien d'écrit
 
 
-def test_materiel_reel_partie_a_ne_modifie_rien(tmp_path, capsys):
-    code = main(["--dossier", str(tmp_path), "--hardware", "restaurer"], entree=lambda _: PHRASE_CONFIRMATION)
-    assert code == 2 and "partie B" in capsys.readouterr().out
+def test_materiel_reel_restaurer_sans_phrase_ni_recherche(tmp_path, capsys):
+    """Remettre l'origine est un retour arrière : pas de phrase. Sans recherche réelle : rien à faire."""
+    def jamais(_):
+        raise AssertionError("aucune phrase ne doit être demandée")
+    code = main(["--dossier", str(tmp_path), "--hardware", "restaurer"], entree=jamais)
+    assert code == 1 and "Rien à restaurer" in capsys.readouterr().out
 
 
 def test_diagnostic_reel_lecture_seule_sans_phrase(tmp_path, capsys, monkeypatch):

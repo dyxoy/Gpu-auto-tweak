@@ -18,7 +18,9 @@ b = Analysis([os.path.join(SPECPATH, "lanceur_cli.py")], pathex=[RACINE], datas=
 pyz_b = PYZ(b.pure)  # noqa: F821
 cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)  # noqa: F821
 
-c = Analysis([os.path.join(SPECPATH, "lanceur_surveillant.py")], pathex=[RACINE])  # noqa: F821
+# pynvml : le surveillant ouvre sa propre connexion NVML pendant une recherche sur la vraie carte.
+c = Analysis([os.path.join(SPECPATH, "lanceur_surveillant.py")], pathex=[RACINE],  # noqa: F821
+             hiddenimports=["pynvml"])
 pyz_c = PYZ(c.pure)  # noqa: F821
 surveillant = EXE(pyz_c, c.scripts, [], exclude_binaries=True, name="gpu-tuner-surveillant",  # noqa: F821
                   console=False)

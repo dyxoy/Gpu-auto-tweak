@@ -34,6 +34,7 @@ Source: "..\outils_pc\partie3_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ig
 ; Partie 4 : premiers VRAIS réglages, minimes (plafond 2000 MHz, +15 MHz), par la garde de gpu-tuner.
 Source: "..\outils_pc\partie4_reglages.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie5_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
+Source: "..\outils_pc\partie6_recherche.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
@@ -46,6 +47,7 @@ Name: "{group}\Tests partie 3 - outils aux réglages d'origine (20 min)"; Filena
 Name: "{group}\Tests partie 4 - 1 premiers réglages (3 min + redémarrage)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"""
 Name: "{group}\Tests partie 4 - 2 après le redémarrage"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"" -Etape 2"
 Name: "{group}\Tests partie 5 - outils pilotés par gpu-tuner (10 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie5_outils.ps1"""
+Name: "{group}\Tests partie 6 - première recherche automatique (2 à 3 h)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie6_recherche.ps1"""
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]

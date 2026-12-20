@@ -261,6 +261,16 @@ Aux parties 2 et 3, c'est un script qui lançait les outils. Ici, ce sont les **
 Résultat attendu, pour chaque essai : « fin normale » ; « écart maximal » des relevés au plus 1 s ; avancement final proche de 100 % pour FurMark ; images par seconde de FurMark proches de la partie 3 (environ 420 à 1280×720) ; score Blender proche de 1833 ; « 0 erreur(s) de VRAM ». Pour FurMark, la ligne « Journal de FurMark écrit pendant le test » dit si gpu-tuner peut voir un FurMark figé par son journal (oui) ou seulement par le temps écoulé (NON). À la fin : « Réglages de la carte à la fin : inchangés ».
 Résultat obtenu : ____________________
 
+## Partie 6 — Première recherche automatique (B6 : réglages MODIFIÉS, 2 à 3 heures)
+
+C'est le logiciel complet sur ta vraie carte : il cherche tout seul le meilleur réglage stable, essai par essai, avec les outils de la partie 5. Chaque essai est écrit dans le journal **avant** d'être appliqué ; l'origine est remise et relue **après** chaque essai ; un surveillant séparé la remet si gpu-tuner se fige ou disparaît. Le réglage trouvé est enregistré dans le rapport, **pas appliqué** : à la fin, la carte est aux réglages d'origine. On commence par le mode 1 (overclocking seul), comme prévu dans SPEC.md.
+
+> **Raccourci** : menu Démarrer → gpu-tuner → **« Tests partie 6 - première recherche automatique (2 à 3 h) »**, puis Oui à la demande administrateur. Ferme tout (jeux, navigateur, Parsec) et enregistre ton travail. gpu-tuner demande de taper **J'AI COMPRIS** : sans cette phrase, rien n'est modifié. Ensuite, **ne touche plus au PC** (un mouvement de souris rend le test en cours non concluant ; il est refait, et au bout de 3 fois la recherche se met en pause). Un plantage du pilote ou un redémarrage est possible : c'est ainsi que la limite est trouvée. **Après un redémarrage, relance le raccourci** : gpu-tuner propose de reprendre (l'essai coupé compte comme instable). Résultat : `C:\gpu-tuner-tests\resultats_partie6.txt` (tout ce qui a été affiché), ouvert dans le Bloc-notes à la fin. Pour remettre l'origine à la main à tout moment : `gpu-tuner-cli.exe --hardware restaurer` (sans phrase). À tester sur le PC.
+
+### 18. Première recherche, mode overclocking, durée rapide
+Résultat attendu : « Mesure de référence », puis des essais « stable » / « instable » ; « Résultat : valide » avec un « Meilleur réglage validé », ou « aucun » avec une explication. Si gpu-tuner s'arrête tout de suite avec « refroidissement insuffisant » : la carte atteint déjà 81 °C sous la charge lourde aux réglages d'origine (82 °C vu à la partie 5), seuil standard 83 °C : c'est le comportement prévu, dis-le-moi.
+Résultat obtenu : ____________________
+
 ---
 
 ## Ce qu'il faut me renvoyer

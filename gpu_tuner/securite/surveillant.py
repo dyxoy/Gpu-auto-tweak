@@ -13,8 +13,10 @@ Le logiciel principal ne lance aucune recherche tant que le surveillant n'a pas 
 prêt (`LienSurveillant`). À la fin, il ne dépose « fin normale » que si l'origine a été remise et
 relue ; sinon le surveillant tente encore la restauration quand le logiciel principal se ferme.
 
-En partie A il pilote le GPU simulé dont l'état est enregistré dans un fichier (comme un vrai
-pilote). Le branchement sur le vrai pilote est fait en partie B (« à tester sur le PC »).
+En simulation, il pilote le GPU simulé dont l'état est enregistré dans un fichier (comme un vrai
+pilote). Pendant une recherche sur la vraie carte, le logiciel principal dépose `materiel.json` (marque et
+numéro de la carte) : le surveillant ouvre alors SA PROPRE connexion NVML (plusieurs processus peuvent
+l'utiliser en même temps), une seule fois, et remet l'origine par la même garde (partie B, à tester sur le PC).
 
 Utilisation : python -m gpu_tuner.securite.surveillant --dossier DOSSIER --pid PID [--delai 10]
 """
@@ -40,6 +42,7 @@ FICHIER_SIGNAL = "signal_de_vie"
 FICHIER_PRET = "surveillant_pret"  # écrit par le surveillant quand il surveille (contient son pid)
 FICHIER_ALERTE = "arret_surveillant"  # écrit par le surveillant quand il a remis l'origine de lui-même
 FICHIER_FIN = "fin_normale"  # écrit par le logiciel principal : recherche finie, origine relue
+FICHIER_MATERIEL = "materiel.json"  # écrit par le logiciel principal : recherche sur la vraie carte
 STILL_ACTIVE = 259  # GetExitCodeProcess : processus toujours actif
 
 
@@ -89,20 +92,58 @@ def _vivant_windows(pid: int, kernel32: Any = None, derniere_erreur: Callable[[]
         kernel32.CloseHandle(h)
 
 
+# ---------------------------------------------------------------- pilote de la carte
+def _importer_nvml() -> Any:
+    import pynvml  # paquet nvidia-ml-py, inclus dans les .exe (installateur/gpu-tuner.spec)
+
+    return pynvml
+
+
+ouvrir_nvml: Callable[[], Any] = _importer_nvml  # remplacé par une imitation dans les tests
+_pilote_reel: Any = None
+
+
+def ecrire_materiel(dossier: Path, marque: str, index: int) -> None:
+    """Côté logiciel principal, avant le lancement du surveillant : la recherche porte sur la vraie carte."""
+    _ecrire_atomique(dossier / FICHIER_MATERIEL, json.dumps({"marque": marque, "index": index}))
+
+
+def ouvrir_pilote(dossier: Path) -> Any:
+    """Pilote de la carte surveillée : la vraie carte (ouverte une seule fois) ou la carte simulée (relue à
+    chaque fois : son état est dans un fichier). None : rien à piloter."""
+    global _pilote_reel
+    materiel = dossier / FICHIER_MATERIEL
+    if materiel.exists():
+        if _pilote_reel is None:
+            d = json.loads(materiel.read_text(encoding="utf-8"))
+            if d.get("marque") != "nvidia":
+                raise ValueError(f"marque non prise en charge par le surveillant : {d.get('marque')}")
+            from ..materiel.nvidia_nvml import PiloteNvml
+
+            _pilote_reel = PiloteNvml(ouvrir_nvml(), int(d.get("index", 0)))
+        return _pilote_reel
+    etat = dossier / "etat_carte.json"
+    if not etat.exists():
+        return None
+    from ..materiel.simulation import charger_pilote
+
+    return charger_pilote(etat)[1]
+
+
 # ---------------------------------------------------------------- actions
 def restaurer(dossier: Path, motif: str) -> bool | None:
     """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue."""
-    from ..materiel.simulation import charger_pilote
     from ..modeles import Mode
     from .bornes import calculer_bornes
     from .garde import Garde
 
-    etat = dossier / "etat_carte.json"
     origine_f = dossier / "origine.json"
-    if not etat.exists() or not origine_f.exists():
+    if not origine_f.exists():
         return None
     try:
-        carte, pilote = charger_pilote(etat)
+        pilote = ouvrir_pilote(dossier)
+        if pilote is None:
+            return None
         origine = Reglage(json.loads(origine_f.read_text(encoding="utf-8")))
         bornes = calculer_bornes(pilote.marque, Mode.OC_UV, pilote.plages(), origine)
         nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
@@ -114,16 +155,10 @@ def restaurer(dossier: Path, motif: str) -> bool | None:
 
 def lire_temperature(dossier: Path) -> float | None:
     """Température du GPU lue par le surveillant lui-même (lecture seule)."""
-    from ..materiel.base import CapteursMuets
-    from ..materiel.simulation import charger_pilote
-
-    etat = dossier / "etat_carte.json"
-    if not etat.exists():
-        return None
     try:
-        _, pilote = charger_pilote(etat)
-        return pilote.capteurs(0.0).temp_gpu
-    except (CapteursMuets, OSError, ValueError, KeyError):
+        pilote = ouvrir_pilote(dossier)
+        return None if pilote is None else pilote.capteurs(0.0).temp_gpu
+    except Exception:  # noqa: BLE001 - capteurs muets, bibliothèque absente… : le surveillant continue
         return None
 
 
