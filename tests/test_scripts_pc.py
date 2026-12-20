@@ -115,3 +115,15 @@ def test_partie4_dans_l_installateur():
     assert 'Source: "..\\outils_pc\\partie4_reglages.ps1"; DestDir: "{app}\\outils_pc"' in texte
     assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"""\n') == 1
     assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"" -Etape 2"\n') == 1
+    # Le menu Démarrer trie par ordre alphabétique : l'étape 1 doit s'afficher avant l'étape 2
+    # (premier passage sur le PC raté pour cette raison, 20/12/2026).
+    noms = re.findall(r'(?m)^Name: "\{group\}\\(Tests partie 4[^"]*)";.*partie4_reglages\.ps1""( -Etape 2)?"$', texte)
+    assert len(noms) == 2
+    assert sorted(noms)[0][1] == "" and sorted(noms)[1][1] == " -Etape 2"
+
+
+def test_partie4_etape2_sans_essai_renvoie_vers_l_etape1():
+    texte = PARTIE4.read_text(encoding="ascii")
+    etape2 = texte[texte.index("if ($Etape -eq 2)"):texte.index("# ---------- Etape 1")]
+    assert etape2.index("partie4_attente_redemarrage.json") < etape2.index("& $cli")
+    assert "Tests partie 4 - 1 premiers reglages" in etape2
