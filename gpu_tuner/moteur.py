@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config
-from .analyse.criteres import Jugement, ResultatCharge, juger, variation_normale
+from .analyse.criteres import CHARGES_HAUTES, Jugement, ResultatCharge, juger, variation_normale
 from .config import Options
 from .fichiers import ecrire_atomique
 from .horloge import Horloge, HorlogeVirtuelle
@@ -142,6 +142,19 @@ class Reference:
     temp_max_memoire: float | None
     temp_max_point_chaud: float | None
     tension_mv: float | None
+    # Fréquence médiane NON BRIDÉE par type de charge haute fréquence (clé : valeur de TypeCharge), seulement
+    # pour les charges bridées moins de 25 % du temps. Absente des anciens journaux.
+    f_hautes: dict[str, float] = field(default_factory=dict)
+
+    def frequences_hautes(self) -> dict[TypeCharge, float]:
+        if self.f_hautes:
+            return {TypeCharge(k): v for k, v in self.f_hautes.items()}
+        return {TypeCharge.LEGERE: self.f_legere} if self.f_legere else {}
+
+    @property
+    def f_haute(self) -> float:
+        """Fréquence la plus haute atteinte à l'origine sans bridage (haut de la courbe utilisé)."""
+        return max([self.f_legere, *self.f_hautes.values()])
 
 
 @dataclass
@@ -526,18 +539,44 @@ class Session:
 
     # ------------------------------------------------------------------ plans de charges
     def plan(self, phase: str) -> list[tuple[TypeCharge, float]]:
+        """Charges d'un essai, selon la phase et le MODE (SPEC.md §9.2).
+
+        Un undervolt (modes 2 et 3) échoue quand la carte tourne au plus haut de sa courbe avec moins de
+        tension : charge légère, score, transitions. La charge lourde la bride (puissance) loin de ce point :
+        elle ne sert qu'à chauffer la carte avant les scores et à voir chaleur et watts, en court. Le mode
+        overclocking seul garde la charge lourde entière (puissance relevée : c'est là qu'il chauffe).
+        """
         d = config.DUREES[self.options.duree]
         n = d["repetitions"]
+        uv = self.options.mode != Mode.OC
         if phase in ("gros", "fin"):
             u = d[phase] / 3
-            return ([(TypeCharge.LOURDE, u)] + [(TypeCharge.SCORE, 0)] * n
-                    + [(TypeCharge.LEGERE, u), (TypeCharge.CRENEAUX, u)])
+            if not uv:
+                return ([(TypeCharge.LOURDE, u)] + [(TypeCharge.SCORE, 0)] * n
+                        + [(TypeCharge.LEGERE, u), (TypeCharge.CRENEAUX, u)])
+            lourde = min(u, config.LOURDE_UV_S)
+            reste = (u - lourde) / 2  # le temps gagné sur la charge lourde va aux charges haute fréquence
+            return ([(TypeCharge.LOURDE, lourde)] + [(TypeCharge.SCORE, 0)] * n
+                    + [(TypeCharge.LEGERE, u + reste), (TypeCharge.CRENEAUX, u + reste)])
         if phase == "vram":
             u = d["fin"] / 2
             return [(TypeCharge.VRAM, u), (TypeCharge.LOURDE, u / 2)] + [(TypeCharge.SCORE, 0)] * n
         if phase == "mesure":
             return [(TypeCharge.LOURDE, 120)] + [(TypeCharge.SCORE, 0)] * n + [(TypeCharge.LEGERE, 60)]
         if phase == "validation":
+            if uv:
+                # Contrôle de VRAM compris même sans réglage de la VRAM : à pleine fréquence et jamais bridé
+                # (partie 5), il éprouve aussi le point du GPU. Charge lourde : un passage court par cycle.
+                cycle = [TypeCharge.LEGERE, TypeCharge.SCORE, TypeCharge.CRENEAUX, TypeCharge.JEU,
+                         TypeCharge.VRAM, TypeCharge.LOURDE]
+                plan_uv: list[tuple[TypeCharge, float]] = []
+                total_uv = 0.0
+                while total_uv < d["validation"]:
+                    for c in cycle:
+                        duree = config.LOURDE_UV_S if c == TypeCharge.LOURDE else 300.0
+                        plan_uv.append((c, duree))
+                        total_uv += duree
+                return plan_uv
             cycle = [TypeCharge.LOURDE, TypeCharge.LEGERE, TypeCharge.CRENEAUX, TypeCharge.JEU, TypeCharge.SCORE]
             if self.options.vram_active():
                 cycle.append(TypeCharge.VRAM)
@@ -582,6 +621,13 @@ class Session:
         sc = [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
         tout = list(charges)
+        f_hautes: dict[str, float] = {}
+        for type_ in CHARGES_HAUTES:
+            libres = [c.median_non_bridee("freq_gpu") for c in charges
+                      if c.charge == type_ and c.fraction_bridee() <= config.FRACTION_BRIDEE_MAX]
+            f = _moy(libres)
+            if f:
+                f_hautes[type_.value] = f
         ref = Reference(
             scores=scores, score=statistics.fmean(scores), t=variation_normale(scores),
             puissance_w=_moy([c.moyenne("puissance_w") for c in sc]),
@@ -592,6 +638,7 @@ class Session:
             temp_max_memoire=_max([c.maximum("temp_memoire") for c in tout]),
             temp_max_point_chaud=_max([c.maximum("temp_point_chaud") for c in tout]),
             tension_mv=_moy([c.median("tension_mv") for c in sc]),
+            f_hautes=f_hautes,
         )
         self.reference = ref
         self.journal.ecrire(REFERENCE, reference=asdict(ref))
@@ -727,18 +774,22 @@ class Session:
         return juger(self.marque, charges, score_attendu=ref.score, t=ref.t,
                      frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond)
 
-    def frequence_visee(self, r: Reglage) -> float | None:
+    def frequence_visee(self, r: Reglage) -> dict[TypeCharge, float] | None:
+        """Fréquence que chaque charge haute fréquence doit atteindre avec ce réglage : sa fréquence non
+        bridée à l'origine, décalée du réglage (et plafonnée). Il suffit qu'une charge non bridée l'atteigne."""
         ref = self.reference
         assert ref is not None and self.origine is not None
+        bases = ref.frequences_hautes()
         if self.marque == Marque.NVIDIA:
+            d = r["decalage_gpu_mhz"]
             if r["plafond_gpu_mhz"]:
-                return float(min(r["plafond_gpu_mhz"], ref.f_legere + r["decalage_gpu_mhz"]))
-            return ref.f_legere + r["decalage_gpu_mhz"]
+                return {c: float(min(r["plafond_gpu_mhz"], f + d)) for c, f in bases.items()}
+            return {c: f + d for c, f in bases.items()}
         o = self.origine
         if r["freq_max_gpu"] == o["freq_max_gpu"]:
             return None  # fréquence d'origine : rien de particulier à atteindre
         # Même calcul en valeur absolue (RDNA2/3) ou en décalage (RDNA4) : écart à l'origine.
-        return ref.f_legere + (r["freq_max_gpu"] - o["freq_max_gpu"])
+        return {c: f + (r["freq_max_gpu"] - o["freq_max_gpu"]) for c, f in bases.items()}
 
     # ------------------------------------------------------------------ calibration de l'unité VRAM (§2.2)
     def calibrer_vram(self, parametre: str) -> float | None:

@@ -277,6 +277,15 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 | **Transitions repos/charge** | **Manquant dans les outils.** Solution : « charge en créneaux » : 10 cycles de FurMark (`--max-time 15`) séparés de 10 s de repos, puis Blender (scène classroom, avec ses phases CPU naturelles) | Changements de fréquence brusques |
 | VRAM | memtest_vulkan, puis contrôle du score | Erreurs mémoire, correction d'erreurs silencieuse |
 
+**Charges selon le mode (20 décembre 2026, après la partie 5).** Sur le PC de test, la charge lourde (FurMark) est bridée par la puissance 94 % du temps et reste 250 à 450 MHz sous la fréquence maximale ; Blender (2 à 4 % bridé, 2872–2887 MHz) et memtest_vulkan (0 %, 2752–2887 MHz) tournent au plus haut de la courbe. Or un undervolt échoue justement là, avec moins de tension. D'où :
+
+| Mode | Essai (gros pas, pas fins) | Validation longue |
+|---|---|---|
+| 1. Overclocking seul | Inchangé : charge lourde (1/3 du temps), scores, légère (1/3), créneaux (1/3) : la puissance est relevée, c'est en charge lourde qu'il chauffe | Cycles de 5 min : lourde, légère, créneaux, jeu, score (+ VRAM si réglée) |
+| 2 et 3. Avec undervolt | Charge lourde **60 s** seulement (préchauffage avant les scores, chaleur, watts), puis scores, puis légère et créneaux, qui récupèrent le temps gagné. Même durée totale | Cycles : légère, score, créneaux, jeu, **contrôle de VRAM même sans réglage de la VRAM** (pleine fréquence, jamais bridé) de 5 min chacun, et charge lourde 60 s |
+
+Fréquence de référence **par charge** : à l'origine, on garde la fréquence médiane non bridée de la charge légère et du score (charges bridées plus de 25 % du temps exclues). Le haut de la courbe utilisé par les stratégies (plafond du mode 2, limite du mode 3) est la plus haute des deux : la charge légère synchronisée peut tourner sous la fréquence maximale. À relever sur le PC : fréquence de la charge légère (rapport de la partie 5) et premier essai réel (B6).
+
 **Bonne carte pour memtest_vulkan** : l'outil prend un numéro de carte en argument, et ce numéro dépend du PC (carte intégrée, plusieurs cartes, portable). Le format de sa liste de cartes n'étant pas connu, on ne la lit pas : après la première ligne « Passed », gpu-tuner vérifie que l'utilisation de la **carte réglée** (lue par son pilote) dépasse 50 % pendant 5 s (elle est à 90 % ou plus sur le PC de test). Sinon, il ferme l'outil et essaie le numéro suivant (1 à 4). Le numéro trouvé est gardé. Si aucun ne convient, l'outil est déclaré inutilisable : un réglage n'est jamais validé sur la VRAM d'une autre carte. Une erreur vue avant cette vérification, sur une autre carte, ne compte pas. Le rapport de la partie 5 recopie le début du journal de l'outil, pour relever le format de sa liste de cartes. Plusieurs cartes : à tester sur un PC qui en a.
 
 Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
@@ -359,9 +368,9 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 | Cas | Seuil |
 |---|---|
-| Point visé non atteint (NVIDIA) | En charge légère (non bridée par la puissance) : fréquence médiane < fréquence visée − 15 MHz (fréquence visée = plafond F, ou fréquence maximale d'origine + Δ sans plafond) |
-| Point visé non atteint (AMD) | Fréquence effective ≥ 95 % de la fréquence max demandée pendant moins de 20 % du temps des charges légères et moyennes |
-| Limite de puissance ou de température | Plus de 25 % des mesures bridées en charge de score → mesure non concluante pour le point. FurMark sert alors seulement à la chaleur, à la puissance et aux artefacts. |
+| Point visé non atteint (NVIDIA) | Aucune charge haute fréquence (charge légère, score) non bridée n'atteint sa fréquence visée : fréquence médiane des mesures non bridées < fréquence visée − 15 MHz. Fréquence visée **par charge** = sa fréquence non bridée à l'origine + Δ, au plus le plafond F. Il suffit qu'une charge l'atteigne |
+| Point visé non atteint (AMD) | Même règle par charge : fréquence effective ≥ 95 % de la fréquence visée pendant moins de 20 % du temps, pour toutes les charges haute fréquence non bridées |
+| Limite de puissance ou de température | Plus de 25 % des mesures bridées : la charge ne prouve rien pour le point (ni pour, ni contre). Si **toutes** les charges haute fréquence sont dans ce cas → non concluant. La charge lourde n'entre jamais dans cette preuve : elle sert à la chaleur, à la puissance et aux artefacts. |
 | Température hors fenêtre | > ± 3 °C de la référence |
 | Capteurs | Plus de 10 % de mesures manquantes ; aucune mesure pendant 5 s = arrêt de sécurité |
 | Activité ou autre application | §9.3 |
@@ -535,7 +544,7 @@ GPU simulés, module de sécurité, journal des essais, moteur de recherche, int
 - Un réglage autre que l'origine n'est actif **que pendant un essai ouvert dans le journal** (ESSAI_PREVU écrit, VERDICT pas encore) ; l'origine est remise et relue **avant** d'écrire le verdict, même stable. La mesure de l'unité VRAM (AMD) est un essai journalisé comme les autres (phase `calibration_vram`).
 - Ctrl+C, fermeture de la fenêtre, restauration ratée : l'origine est remise (deux tentatives) ; si elle ne peut pas être relue, statut `restauration_echouee`, aucun profil, le surveillant reste actif et la marche à suivre est affichée.
 - Le surveillant doit être **prêt avant la première écriture** (sinon aucune recherche) ; il continue après une alerte, surveille aussi la température (max + 5 °C), et ne s'arrête sur « fin normale » que si l'origine a été remise. Sous Windows, le processus principal est testé par OpenProcess / GetExitCodeProcess (à tester sur le PC).
-- §10.2 : code de sortie anormal sans message de plantage, ou outil qui ne finit pas → **instable**. §10.3 : la règle des 25 % de mesures bridées s'applique à la vérification du point visé (charge légère) ; une fréquence au-dessus du plafond demandé (NVML ne le relit pas) → non concluant puis arrêt de sécurité. Une dérive de température n'est pas un problème d'environnement et ne provoque pas de pause ; trois non concluants dus à l'environnement → pause.
+- §10.2 : code de sortie anormal sans message de plantage, ou outil qui ne finit pas → **instable**. §10.3 : la règle des 25 % de mesures bridées s'applique à la vérification du point visé, par charge haute fréquence (charge légère et score depuis le 20/12/2026 : une seule charge non bridée qui atteint sa fréquence visée suffit) ; une fréquence au-dessus du plafond demandé (NVML ne le relit pas) → non concluant puis arrêt de sécurité. Une dérive de température n'est pas un problème d'environnement et ne provoque pas de pause ; trois non concluants dus à l'environnement → pause.
 - Reprise : toujours confirmée (sans terminal : refusée sauf `--oui`) ; un refus clôt l'essai coupé comme instable et remet l'origine. L'origine d'une reprise vient du journal.
 - Empreinte de carte : marque, identifiant PCI, sous-système, BIOS, pilote et identifiant unique haché : un profil n'est jamais réappliqué sur une autre carte du même modèle.
 - Réglages déjà modifiés au départ : sauvegarde dans `sauvegardes/`, avertissement, et proposition de partir des valeurs d'usine.
