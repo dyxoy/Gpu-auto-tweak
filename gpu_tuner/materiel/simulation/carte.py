@@ -193,7 +193,20 @@ class CarteSimulee:
     def score_vrai(self, charge: str = "score") -> float:
         """Score sans bruit (sert aux tests pour vérifier la perte de performance)."""
         pt = self.point(charge)
-        return self.params["score_base"] * (pt["f"] / self.params["f_score_origine"]) ** 0.92 * self.facteur_vram()
+        return (self.params["score_base"] * (pt["f"] / self.params["f_score_origine"]) ** 0.92 * self.facteur_vram()
+                * self.facteur_etirement(pt))
+
+    def facteur_etirement(self, pt: dict[str, float]) -> float:
+        """« Clock stretching » (NVIDIA) : sous-alimentée au-delà d'une certaine profondeur, la carte reste stable
+        et affiche la même fréquence, mais travaille moins vite. Vu sur la RTX 5070 (partie 6, mode 3) : +450 à
+        +480 MHz de décalage stables, score trop bas même au plafond d'origine. Absent par défaut."""
+        p = self.params
+        seuil = p.get("etirement_mv")
+        if self.marque != "nvidia" or seuil is None:
+            return 1.0
+        v_origine = p["v_min"] + (pt["f"] - p["f_vmin"]) / p["pente"]  # tension d'origine à cette fréquence
+        profondeur = v_origine - pt["v"]
+        return max(0.5, 1.0 - p.get("etirement_k", 0.1) * max(0.0, profondeur - seuil) / 100.0)
 
     def score_mesure(self, rng: random.Random) -> float:
         return self.score_vrai() * (1 + rng.gauss(0, self.params["bruit"]))
@@ -277,6 +290,9 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # répond « Not Supported » : vu sur une RTX 5070, pilote 621.47) ou « les_deux ».
         "api_decalages": "ancienne",
         "tension_nvapi": False,  # tension lisible par NVAPI (lecture seule), comme sur la RTX 5070
+        # « Clock stretching » (voir facteur_etirement) : absent par défaut.
+        "etirement_mv": None,
+        "etirement_k": 0.1,
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])
     # Générateurs séparés : ajouter ces tirages ne change pas les autres paramètres de la carte.

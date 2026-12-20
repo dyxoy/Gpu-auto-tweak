@@ -426,6 +426,8 @@ class Session:
                             self.instables_reprise[ancien.reglage.cle()] = ancien
                         continue
                     cle = self._cle(ancien.reglage, ancien.phase)
+                    if ancien.verdict == Verdict.NON_CONCLUANT and ancien.environnement:
+                        continue  # empêché par le PC (activité, autre application…) : refait, jamais un échec
                     if ancien.verdict != Verdict.NON_CONCLUANT or cle not in self.cache:
                         self.cache[cle] = ancien
                 elif t == RECUPERATION:
