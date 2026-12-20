@@ -206,11 +206,19 @@ Résultat obtenu (et phrase de l'EULA) : ____________________
 ## Partie 4 — Premiers réglages (minimes, réversibles)
 
 Avant chaque test : autres programmes fermés, Afterburner et autres logiciels de réglage fermés.
-Ces tests demandent **Python** (python.org, voir le README) et le dossier du projet (ZIP de GitHub) : remplace `C:\gpu-tuner\gpu-tuner` par `C:\gpu-tuner\Gpu-auto-tweak-main`. `essai_nvml.py` lit et écrit d'abord par les fonctions R555+ (les anciennes répondent « Not Supported » sur la RTX 5070, SPEC §9.5) ; il n'écrit jamais autre chose que 0 ou +15 MHz.
+
+> **Raccourci pour la partie 4 (tests 14 à 16)** : après la partie 3, clique sur **« Tests partie 4 - premiers réglages (3 min + redémarrage) »** dans le menu Démarrer et réponds Oui à la demande administrateur. Rien à installer : c'est gpu-tuner lui-même (`gpu-tuner-cli.exe essai-reglages`) qui écrit, toujours par sa garde de sécurité, qui relit chaque valeur et remet l'origine même en cas d'erreur ou de Ctrl+C. Le script vérifie d'abord qu'aucun logiciel de réglage ni Parsec n'est ouvert, puis :
+> - **test 14** : plafond de fréquence à **2000 MHz** pendant 30 s de FurMark (la carte tourne vers 2430–2490 MHz sous FurMark au test 8 : un plafond « max − 105 » ne se verrait pas, 2000 se voit tout de suite et reste plus BAS que l'origine, donc sans risque) ; il relève la fréquence chaque seconde et arrête tout au-dessus de 85 °C ;
+> - **test 15** : +15 MHz, relu, attente 10 s, retour à 0, relu ;
+> - **test 16** : remet +15 MHz, programme la suite au prochain démarrage (clé RunOnce de Windows, effacée par Windows dès qu'elle a servi) et te demande d'appuyer sur Entrée pour redémarrer (N pour plus tard). Après le redémarrage et ta connexion, la suite se lance seule (Oui à la demande administrateur) : elle vérifie que les +15 MHz ont disparu et remet l'origine dans tous les cas.
+>
+> Si la suite ne se lance pas toute seule, clique sur **« Tests partie 4 - après le redémarrage »**. Résultat : `C:\gpu-tuner-tests\resultats_partie4.txt`, ouvert dans le Bloc-notes à la fin. NVIDIA seulement pour l'instant. Pas encore passé sur le PC : à tester sur le PC.
+
+Les commandes manuelles ci-dessous restent en secours. Ces tests demandent **Python** (python.org, voir le README) et le dossier du projet (ZIP de GitHub) : remplace `C:\gpu-tuner\gpu-tuner` par `C:\gpu-tuner\Gpu-auto-tweak-main`. `essai_nvml.py` lit et écrit d'abord par les fonctions R555+ (les anciennes répondent « Not Supported » sur la RTX 5070, SPEC §9.5) ; il n'écrit jamais autre chose que 0 ou +15 MHz.
 **Retour à l'origine dans tous les cas :** `nvidia-smi -rgc` puis `py outils_pc\essai_nvml.py --zero`, puis redémarrer le PC. 
 
 ### 14. Premier réglage : plafond de fréquence légèrement plus BAS (le plus sûr possible)
-Prends « Max Clocks Graphics » noté au test 2 et retire 105 (par exemple 2850 → 2745). Remplace `PLAFOND` :
+Remplace `PLAFOND` par **2000** (sous FurMark, la carte tourne vers 2430–2490 MHz au test 8 : un plafond « Max Clocks Graphics − 105 » ne se verrait pas, 2000 se voit tout de suite) :
 ```powershell
 nvidia-smi -lgc 0,PLAFOND
 & "CHEMIN_FURMARK" --demo furmark-vk --width 1280 --height 720 --max-time 30

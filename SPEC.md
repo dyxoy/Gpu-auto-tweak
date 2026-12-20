@@ -548,7 +548,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|
 | B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **✅ confirmée sur la RTX 5070 (test 6, §9.5) : NVML, et tension NVAPI dans l'adaptateur (`v0.1.0-demo4`)** | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
-| B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
+| B2 | Écriture NVIDIA par NVML, points du §9.4 — **préparée (20/12/2026)** : commande `gpu-tuner-cli essai-reglages --etape 1/2 --confirme` (module `materiel/essai_reglages.py`, toujours par la garde), lancée par le raccourci « Tests partie 4 » : plafond 2000 MHz sous FurMark 30 s, +15 MHz relu puis remis à 0, +15 MHz laissé, redémarrage, suite automatique (clé RunOnce) qui vérifie la disparition et remet l'origine ; à tester sur le PC | Tests 14–16 | Raccourci « Tests partie 4 » → `resultats_partie4.txt` ; puis `gpu-tuner restaurer --verifier` |
 | B3 | Adaptateurs réels FurMark, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
 | B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |
 | B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
