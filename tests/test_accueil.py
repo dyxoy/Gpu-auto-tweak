@@ -149,11 +149,9 @@ def textes(widget):
 def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):
     f, _ = fenetre(tmp_path)
     assert list(f.boutons_mode) == [Mode.OC, Mode.OC_UV, Mode.UV]  # côte à côte, de gauche à droite
-    assert all(resultats.NOMS_TECHNIQUES[m] in textes(f.page_accueil) for m in Mode)  # un seul panneau
+    assert all(resultats.TITRES[m] in textes(f.page_accueil) for m in Mode)
     assert "démonstration" not in textes(f).lower() and "simulée" not in textes(f)
-    f.choisir_mode(Mode.UV)
-    assert f.details_modes.currentIndex() == 2 and f.boutons_mode[Mode.UV].isChecked()
-    assert f.mode_choisi() == Mode.UV and "undervolting" in f.b_lancer.text()
+    assert all(b.text() == "LANCER" for b in f.boutons_mode.values())
     assert "le plus de performances" in resultats.EXPLICATIONS[Mode.OC]  # le mode 1 va le plus loin
     assert all(lab.text().startswith("Durée estimée : environ") for lab in f.durees.values())
     assert "RTX 5070" in f.nom_carte.text()
@@ -180,7 +178,7 @@ def test_recherche_puis_appliquer_depuis_mes_resultats(app, tmp_path):
     widgets["appliquer"].click()
     assert messages[-1][0] == "Appliquer", messages
     assert resultats.actif(tmp_path) == Mode.UV
-    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "Réappliquer"
+    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "RÉAPPLIQUER"
     f.revenir_origine()
     assert resultats.actif(tmp_path) is None
 
