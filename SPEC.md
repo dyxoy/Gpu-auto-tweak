@@ -25,11 +25,11 @@ Le détail, les sources et les extraits de code sont dans `docs/recherche/FAISAB
 | AMD : ADLX contre Afterburner | ✅ | **ADLX retenu** (interface officielle d'AMD, celle qu'utilise le logiciel Adrenalin) : interface officielle, plages, `ResetToFactory`, capteurs, paquet Python officiel `amd-adlx` (MIT). Afterburner ne prend en charge les RX 9000 que de façon « non officielle ». |
 | Afterburner : `-Profile1..5`, mémoire partagée (MACM) | 🟡 | Existent, mais sans réglage de courbe trouvé dans MACM. Sans objet depuis l'abandon d'Afterburner. |
 | FurMark 2 en ligne de commande | 🟡 | `--demo furmark-gl|furmark-vk`, `--max-time`, `--benchmark`, `--log-gpu-data` ; sélection du GPU et détecteur d'artefacts 🧪 |
-| Cinebench 2026 en ligne de commande | 🟡 | `g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1`, score lu dans la console (`CB 1234.56 (…)`). EULA à accepter une fois à la main. **8 Go de VRAM minimum.** |
+| Cinebench 2026 en ligne de commande | — | **Retiré le 20/12/2026** (choix de l'utilisateur) : son EULA s'accepte à la main dans l'outil, ce qui empêche une installation entièrement automatique, et il fait presque doublon avec Blender. Il marchait (§9.5). |
 | Blender Benchmark CLI | 🟡 | `benchmark … --device-type OPTIX|CUDA|HIP --json` ; envoi en ligne seulement avec `--submit`, jamais utilisé. |
 | memtest_vulkan | ✅ (code lu) | Pas d'option de durée ; `memtest_vulkan.exe <index>` = non interactif ; journal `memtest_vulkan.log` ; bits d'erreur dans le code de sortie. Arrêt par Ctrl+Break, sinon fin forcée. |
 | PresentMon console | ✅ (README lu) | `--process_name`, `--output_file`, `--timed`, `--terminate_after_timed`, `--stop_existing_session`. |
-| Identifiants winget | ✅ / ❌ | FurMark 2, PresentMon, Steam : conformes. Afterburner : le paquet winget pointe vers un miroir (ftp.nluug.nl) — sans objet, Afterburner n'est plus installé. Pas de paquet pour Cinebench 2026, Blender Benchmark CLI ni memtest_vulkan → téléchargement direct chez l'éditeur. |
+| Identifiants winget | ✅ / ❌ | FurMark 2, PresentMon, Steam : conformes. Afterburner : le paquet winget pointe vers un miroir (ftp.nluug.nl) — sans objet, Afterburner n'est plus installé. Pas de paquet pour Blender Benchmark CLI ni memtest_vulkan → téléchargement direct chez l'éditeur. |
 | ADLX depuis Python | ✅ | `pip install amd-adlx` (wheels Windows, Python 3.10 à 3.14). |
 | FFXIV sans clic | ✅ (code lu) | Lancement direct de `game\ffxiv_dx11.exe SYS.…=…`, score dans `ffxivbenchmarklauncher.ini` `[SCORE]`. **Evercold** (7 déc. 2026, Windows 11) et **Dawntrail** pris en charge. |
 | Wukong sans clic | ❌ | Impossible : démarrage par le menu → navigation automatisée en dernier recours, si les conditions d'utilisation ne l'interdisent pas (🧪). |
@@ -105,8 +105,8 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 
 | Marque | Prises en charge | Raisons | Refusées (explication affichée, rien n'est modifié) |
 |---|---|---|---|
-| NVIDIA | **Turing et plus récent** : GTX 16, RTX 20, RTX 30, RTX 40, RTX 50 | Toujours couvertes par les pilotes actuels ; décalages et verrouillage de fréquence par NVML ; OptiX dans Blender (RTX) ou CUDA (GTX 16) ; Cinebench exige une compute capability ≥ 5.0. | Pascal et plus ancien (pilotes plus mis à jour, pas de courbe moderne), GPU de portable dont les plages de décalage lues valent 0, cartes professionnelles. |
-| AMD | **RDNA2 et plus récent** : RX 6000, RX 7000, RX 9000 | Réglage par `IADLXManualGraphicsTuning2` (fréquence min/max et tension ; décalages sur RDNA4), HIP dans Blender et Cinebench. | RDNA1, Vega et plus ancien (ancienne interface par états, peu de tests possibles), portables si `IsSupportedManualGFXTuning` renvoie faux. |
+| NVIDIA | **Turing et plus récent** : GTX 16, RTX 20, RTX 30, RTX 40, RTX 50 | Toujours couvertes par les pilotes actuels ; décalages et verrouillage de fréquence par NVML ; OptiX dans Blender (RTX) ou CUDA (GTX 16). | Pascal et plus ancien (pilotes plus mis à jour, pas de courbe moderne), GPU de portable dont les plages de décalage lues valent 0, cartes professionnelles. |
+| AMD | **RDNA2 et plus récent** : RX 6000, RX 7000, RX 9000 | Réglage par `IADLXManualGraphicsTuning2` (fréquence min/max et tension ; décalages sur RDNA4), HIP dans Blender. | RDNA1, Vega et plus ancien (ancienne interface par états, peu de tests possibles), portables si `IsSupportedManualGFXTuning` renvoie faux. |
 
 La détection se fait **toujours par ce que le pilote déclare** (identifiant PCI, interfaces et plages disponibles). Aucun modèle de carte n'est codé en dur. Le tableau des générations sert seulement au message affiché.
 
@@ -270,14 +270,14 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 | Type de charge | Outils | Rôle |
 |---|---|---|
-| Score de performance | Blender Benchmark (OptiX/CUDA/HIP), benchmarks de jeu installés ; Cinebench 2026 GPU s'il a été coché (facultatif, §11.3) | Gain, régression, score anormalement bas |
+| Score de performance | Blender Benchmark (OptiX/CUDA/HIP), benchmarks de jeu installés | Gain, régression, score anormalement bas |
 | Lourde et constante | FurMark 2 OpenGL et Vulkan (avec PresentMon) | Chaleur, puissance, artefacts |
 | Proche d'un jeu | Wukong (ray tracing), FFXIV Evercold ou Dawntrail | Stabilité en charge de jeu, images par seconde |
 | Légère, fréquence haute | FFXIV ; FurMark dans une petite fenêtre (640 × 360) | Point faible des undervolts |
 | **Transitions repos/charge** | **Manquant dans les outils.** Solution : « charge en créneaux » : 10 cycles de FurMark (`--max-time 15`) séparés de 10 s de repos, puis Blender (scène classroom, avec ses phases CPU naturelles) | Changements de fréquence brusques |
 | VRAM | memtest_vulkan, puis contrôle du score | Erreurs mémoire, correction d'erreurs silencieuse |
 
-Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Sans Cinebench (facultatif et décoché par défaut, ou carte de moins de 8 Go), le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
+Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
 
 ### 9.3 Utilisateur et PC pendant la recherche
 
@@ -324,6 +324,7 @@ Tests 1 à 5 en lecture seule, lancés par l'utilisateur avec l'installateur `v0
 | Partie 3 relancée : Cinebench | 3 scores lus : 77110,60 / 77634,04 / 77000,27 (coefficient de variation 0,44 % ; 77803,40 un autre jour, à 0,7 % de leur moyenne) | **Le plancher de 1 % du §10.1 est réaliste** sur cette carte : T = max(1 %, 0,88 %) = 1 % |
 | Partie 3 relancée : Blender | Lanceur 3.3.0 : `blender list` donne « version, tabulation, taille » (de 3.6.0 à 5.3.0) ; Blender 5.3.0 et les scènes téléchargés (~1,3 Go, une scène bloquée plusieurs minutes) ; `devices` : OPTIX pour la RTX ; classroom : **1833,09 échantillons/min**, 34 s ; JSON = liste d'un objet, score dans `stats.samples_per_minute` | Format fixé (fixture). Script : **seule la scène classroom** est téléchargée (les deux autres ne servaient pas) et les barres de progression vont dans un fichier à part (PowerShell les affichait comme des erreurs). À revoir au prochain passage |
 | Partie 3 relancée : memtest_vulkan | « Standard 5-minute test PASSed », aucune erreur, ~586 Go/s en lecture | Identique au premier passage |
+| Retrait de Cinebench (20/12/2026) | Choix de l'utilisateur : tout doit être automatique, or la licence de Cinebench s'accepte à la main dans l'outil lui-même | Retiré de `outils.toml`, des scripts des parties 2 et 3 (test 9 retiré, numérotation conservée) et de la documentation. Le score repose sur Blender et les jeux. La variation normale mesurée avec lui reste valable (FurMark : 0,5 % entre deux passages) |
 | Raisons de bridage au bureau | NVML `0x400`, que `nvidia-smi` affiche « Reliability : Active » (seule raison active) | Bit non documenté dans notre liaison : **pas compté comme bridage** de puissance ou de chaleur (l'adaptateur ne lit que `0x4`, `0x8`, `0x20`) ; c'est la limite normale de tension/fiabilité du boost |
 | Journal d'événements | 3 erreurs `nvlddmkm` 153 en 30 jours (7, 11, 15 décembre), **toutes pendant une utilisation de Parsec** (réponse de l'utilisateur) | Cause probable : Parsec (encodage vidéo + écran virtuel), pas un réglage ; pas certain. `EtatPoste.acces_a_distance` : Parsec ouvert → **avertissement** « fermez-le pendant la recherche » (pas de refus : ce n'est pas une session de bureau à distance Windows, la carte de rendu est la bonne). Le script de la partie 3 le signale aussi. B4 : détecter Parsec par ses processus. La référence (§9.1) doit rester stable, sinon la recherche s'arrête |
 
@@ -380,8 +381,7 @@ Toutes les charges prévues pour l'essai sont passées, sans signe d'instabilit�
 |---|---|---|---|---|
 | NVML (NVIDIA) et ADLX (AMD) | Lecture et écriture des réglages, capteurs | **Fournis avec le pilote** de la carte ; liaisons Python officielles `nvidia-ml-py` (BSD) et `amd-adlx` (MIT), incluses dans gpu-tuner | Éditeurs de la carte | Rien à installer en plus ✅ |
 | FurMark 2 (2.10.2) | Charge lourde, chaleur, puissance, artefacts, CSV | winget `Geeks3D.FurMark.2` (geeks3d.com / gpumagick.com) | Propriétaire, gratuit (Geeks3D) | Inno Setup silencieux ✅ (winget) ; EULA 🧪 |
-| Cinebench 2026 | Score Redshift | `mx-app-blob-prod.maxon.net/.../Cinebench2026_win_x86_64.zip` (lien utilisé par LTT Labs) | EULA Maxon, gratuit | Décompression ; **EULA acceptée par l'utilisateur au premier lancement**, jamais contournée 🧪 |
-| Blender Benchmark CLI 3.1.0 | 2e score, ray tracing (OptiX/HIP) | `download.blender.org/.../benchmark-launcher-cli-3.1.0-windows.zip` | Blender : GPL ; scènes 🧪 | Décompression ; Blender et scènes téléchargés à l'installation ; jamais `--submit` |
+| Blender Benchmark CLI 3.3.0 | Score principal, ray tracing (OptiX/CUDA/HIP) | `download.blender.org/.../benchmark-launcher-cli-3.3.0-windows.zip` (la 3.1.0 est refusée par le serveur depuis décembre 2026, §9.5) | Blender : GPL ; scènes 🧪 | Décompression ; Blender et scènes téléchargés à l'installation ; jamais `--submit` |
 | memtest_vulkan (v0.5.0 stable) | Erreurs de VRAM | GitHub Releases GpuZelenograd | zlib ✅ | Exécutable seul ✅ |
 | PresentMon Console 2.6.1 | Images par seconde, régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT ✅ | Portable ✅ |
 | Black Myth: Wukong Benchmark Tool | Charge de jeu avec ray tracing | Steam : `steam://install/3132990` (Steam télécharge et vérifie) | Accord Steam + EULA du jeu 🧪 | Pas d'identifiants demandés ; navigation du menu seulement si autorisée 🧪 |
@@ -395,7 +395,7 @@ Pour chaque outil : `id`, `nom`, `role`, `editeur`, `licence`, `url_licence`, `f
 ### 11.3 Installateur
 
 - **Un seul fichier** `gpu-tuner-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
-- **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**. Par défaut, rien ne demande d'étape à la main : un outil facultatif dont la licence s'accepte dans l'outil lui-même est **décoché** (`coche_par_defaut = false` dans `outils.toml` ; aujourd'hui Cinebench 2026, choix de l'utilisateur du 19/12/2026). Un outil nécessaire ne peut pas être décoché par défaut (manifeste refusé).
+- **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**. Par défaut, rien ne demande d'étape à la main : un outil facultatif dont la licence s'accepte dans l'outil lui-même est **décoché** (`coche_par_defaut = false` dans `outils.toml`). Aujourd'hui, aucun outil n'est dans ce cas : Cinebench 2026, le seul, a été retiré le 20/12/2026, car l'utilisateur veut une installation entièrement automatique. Un outil nécessaire ne peut pas être décoché par défaut (manifeste refusé).
 - **Téléchargement** : winget seulement si l'URL du manifeste est chez l'éditeur (`winget download` vers un dossier temporaire, puis vérification par gpu-tuner, puis installation silencieuse du fichier vérifié) ; sinon, téléchargement HTTPS direct depuis l'URL officielle de `outils.toml`.
 - **Vérification avant exécution** : SHA-256 identique à `outils.toml` ET signature Authenticode valide au nom de l'éditeur quand `signataire` est renseigné. En cas d'écart : fichier supprimé, installation de cet outil arrêtée, message clair (« L'empreinte du fichier ne correspond pas à la version testée. Rien n'a été installé. »).
 - **Steam** : ouverture de `steam://install/3132990` ; aucun identifiant demandé.
@@ -432,7 +432,7 @@ gpu_tuner/
   materiel/       interface PiloteGPU ; nvidia_nvml.py et amd_adlx.py (adaptateurs écrits pour une API au format du
                   fabricant : la vraie bibliothèque en partie B, une imitation en partie A) ; simulation/ (cartes
                   simulées, imitations de NVML et ADLX avec les mêmes noms de fonctions)
-  outils/         interface OutilDeTest ; furmark.py, cinebench.py, blender.py, memtest_vulkan.py,
+  outils/         interface OutilDeTest ; furmark.py, blender.py, memtest_vulkan.py,
                   presentmon.py, wukong.py, ffxiv.py, creneaux.py, guide.py, simules.py
   analyse/        criteres.py (§10), statistiques.py, lecteurs de sorties (console, JSON, CSV, journal)
   systeme/        journal d'événements Windows, activité, veille, secteur, processus en conflit
@@ -480,7 +480,7 @@ gpu-tuner rapport [--anonyme] [--sortie fichier.html]
 5. Version d'un outil différente de la référence → nouvelle référence pour cet outil.
 6. Carte déjà bridée thermiquement à l'origine → avertissement ; seul le mode 3 est permis.
 7. Carte toujours limitée par la puissance → la hausse de fréquence n'apporte rien : arrêt rapide du mode 1 avec explication, mode 2 conseillé.
-8. Moins de 8 Go de VRAM → pas de Cinebench.
+8. (Sans objet depuis le 20/12/2026 : concernait Cinebench, retiré. Numérotation conservée.)
 9. Windows 10 → FFXIV Dawntrail à la place d'Evercold.
 10. Images par seconde plafonnées (synchronisation verticale, limiteur du pilote) → détection d'un plateau, avertissement, tests de jeu non concluants.
 11. Autre logiciel d'overclocking actif ou réglage automatique du constructeur actif → refus de démarrer tant qu'il n'est pas fermé ou désactivé.
@@ -539,7 +539,7 @@ GPU simulés, module de sécurité, journal des essais, moteur de recherche, int
 - `scripts/verifier_ecritures.py` voit aussi les appels par nom (`getattr`, concaténations de textes) et analyse `outils_pc/`, avec des exceptions motivées.
 - **Préalable à la partie B (NVAPI)** : les fonctions privées restent désactivées sans accord explicite de l'utilisateur, et toute écriture NVAPI passera par la garde avec relecture.
 
-**Volontairement absent de la partie A** (sinon il aurait fallu inventer des formats) : les adaptateurs des vrais outils (FurMark 2, Cinebench 2026, Blender Benchmark, memtest_vulkan, PresentMon, benchmarks de jeu) et leurs analyseurs de résultats, le branchement sur les vraies bibliothèques NVML/ADLX, la lecture du journal d'événements Windows, la tâche planifiée Windows et l'exécution réelle des installateurs. Les vrais fichiers de sortie nécessaires sont listés à la fin de TESTS_PC.md.
+**Volontairement absent de la partie A** (sinon il aurait fallu inventer des formats) : les adaptateurs des vrais outils (FurMark 2, Blender Benchmark, memtest_vulkan, PresentMon, benchmarks de jeu) et leurs analyseurs de résultats, le branchement sur les vraies bibliothèques NVML/ADLX, la lecture du journal d'événements Windows, la tâche planifiée Windows et l'exécution réelle des installateurs. Les vrais fichiers de sortie nécessaires sont listés à la fin de TESTS_PC.md.
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
 
@@ -549,7 +549,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 |---|---|---|---|
 | B1 | Lecture NVIDIA réelle (NVML + NVAPI) — **✅ confirmée sur la RTX 5070 (test 6, §9.5) : NVML, et tension NVAPI dans l'adaptateur (`v0.1.0-demo4`)** | Tests 1–5 ✅ (§9.5) | `gpu-tuner-cli --hardware diagnostic --json` (lecture seule, sans phrase de confirmation), ou test 6 de « Tester mon PC » : carte, pilote, fonctions de décalage, plages, capteurs, tension corrects |
 | B2 | Écriture NVIDIA par NVML, points du §9.4 | Tests 14–16 | `gpu-tuner restaurer --verifier` après un essai minime ; `python -m pytest tests/materiel -m pc_nvidia` |
-| B3 | Adaptateurs réels FurMark, Cinebench, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
+| B3 | Adaptateurs réels FurMark, Blender, memtest_vulkan, PresentMon, avec les vraies sorties en fixtures | Tests 6–11 | `python -m pytest tests/outils -m pc` |
 | B4 | Journal d'événements, activité, veille, tâche de récupération | Tests 4, 16 | `gpu-tuner diagnostic --systeme` |
 | B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |

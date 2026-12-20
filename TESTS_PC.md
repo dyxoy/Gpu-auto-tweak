@@ -90,7 +90,7 @@ Résultat obtenu : ____________________
 
 Pour chaque fichier téléchargé, on relève son **empreinte SHA-256** et sa **signature**. Ce sont ces valeurs qui iront dans `donnees/outils.toml`.
 
-> **Raccourci pour la partie 2 (tests 6 et 7)** : double-clique sur **`LANCER_PARTIE2.bat`** (dossier du ZIP), ou, si tu as installé gpu-tuner, sur le raccourci **« Tests partie 2 - installer les outils de test »** du menu Démarrer. Ne le lance **pas** en administrateur : winget refuse alors d'installer PresentMon (vu sur le PC le 19/12/2026) ; l'installateur de FurMark demande lui-même l'autorisation (réponds Oui). Le script fait les commandes ci-dessous (avec, en plus, les empreintes et signatures de FurMark et PresentMon), télécharge memtest_vulkan tout seul depuis la liste officielle des fichiers de la v0.5.0 (sinon il ouvre la page et attend), et ne s'arrête qu'une fois : Cinebench s'ouvre pour que tu acceptes sa licence, puis tu le fermes. Lancer le script vaut acceptation des conditions de FurMark et de PresentMon (options `--accept-…` de winget). Un seul fichier à renvoyer : `C:\gpu-tuner-tests\resultats_partie2.txt`. Pas encore essayé sur un vrai PC : à tester sur le PC.
+> **Raccourci pour la partie 2 (tests 6 et 7)** : double-clique sur **`LANCER_PARTIE2.bat`** (dossier du ZIP), ou, si tu as installé gpu-tuner, sur le raccourci **« Tests partie 2 - installer les outils de test »** du menu Démarrer. Ne le lance **pas** en administrateur : winget refuse alors d'installer PresentMon (vu sur le PC le 19/12/2026) ; l'installateur de FurMark demande lui-même l'autorisation (réponds Oui). Le script fait les commandes ci-dessous (avec, en plus, les empreintes et signatures de FurMark et PresentMon), télécharge memtest_vulkan tout seul depuis la liste officielle des fichiers de la v0.5.0 (sinon il ouvre la page et attend), puis Blender Benchmark ; rien d'autre à faire. Lancer le script vaut acceptation des conditions de FurMark et de PresentMon (options `--accept-…` de winget). Un seul fichier à renvoyer : `C:\gpu-tuner-tests\resultats_partie2.txt`. Passé sur le PC le 19/12/2026 ; depuis le 20/12/2026, Cinebench n'est plus installé (sa licence devait être acceptée à la main) : à tester sur le PC.
 
 ### 6. FurMark 2, PresentMon, memtest_vulkan
 ```powershell
@@ -107,25 +107,21 @@ Get-AuthenticodeSignature C:\Outils\memtest_vulkan\*.exe | Format-List Status, S
 Résultat attendu : FurMark et PresentMon s'installent sans question ; tu obtiens les chemins de `FurMark…exe` et `PresentMon…exe` ; une empreinte pour memtest_vulkan (signature probablement « NotSigned »).
 Résultat obtenu : ____________________
 
-### 7. Cinebench 2026 et Blender Benchmark (ligne de commande)
+### 7. Blender Benchmark (ligne de commande)
 ```powershell
 mkdir C:\Outils -Force
-Invoke-WebRequest "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip" -OutFile C:\Outils\Cinebench2026.zip
 Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip" -OutFile C:\Outils\blender-cli.zip
-Get-FileHash C:\Outils\Cinebench2026.zip, C:\Outils\blender-cli.zip
-Expand-Archive C:\Outils\Cinebench2026.zip C:\Outils\Cinebench2026
+Get-FileHash C:\Outils\blender-cli.zip
 Expand-Archive C:\Outils\blender-cli.zip C:\Outils\blender-cli
-Get-AuthenticodeSignature C:\Outils\Cinebench2026\Cinebench.exe | Format-List Status, SignerCertificate
 ```
-Puis **lance Cinebench une fois à la main** (`C:\Outils\Cinebench2026\Cinebench.exe`), lis et accepte la licence, et ferme-le.
-Résultat attendu : deux empreintes ; Cinebench signé par Maxon ; la licence s'affiche au premier lancement.
-Résultat obtenu (et si l'un des liens ne marche plus, note-le) : ____________________
+Résultat attendu : une empreinte (celle de `donnees/outils.toml`). (Cinebench 2026 était aussi téléchargé ici jusqu'au 20/12/2026 ; retiré, car sa licence devait être acceptée à la main.)
+Résultat obtenu (et si le lien ne marche plus, note-le) : ____________________
 
 ## Partie 3 — Les outils aux réglages d'origine (charge, mais aucun réglage modifié)
 
 Ferme tes autres programmes pendant ces tests.
 
-> **Raccourci pour la partie 3 (tests 8 à 11)** : après la partie 2, double-clique sur **`LANCER_PARTIE3.bat`**, ou sur le raccourci **« Tests partie 3 - outils aux réglages d'origine (30 min) »** du menu Démarrer. Réponds Oui à la demande administrateur, puis n'utilise pas le PC pendant environ 30 minutes. Le script vérifie d'abord qu'aucun logiciel de réglage (Afterburner…) n'est ouvert, puis enchaîne les commandes ci-dessous : FurMark 60 s avec PresentMon, Cinebench 3 fois, Blender (il te propose la version la plus récente : appuie sur Entrée ; il prend OPTIX s'il le voit, sinon CUDA), memtest_vulkan 400 s. S'il trouve plusieurs fichiers FurMark ou PresentMon, il te demande lequel utiliser. Résultat : `C:\gpu-tuner-tests\resultats_partie3.txt` (avec les fichiers bruts `13_*`, `14_*`, `15_*` à côté : envoie-les aussi). Les tests 12 et 13 (jeux) restent à la main. Pas encore essayé sur un vrai PC : à tester sur le PC.
+> **Raccourci pour la partie 3 (tests 8 à 11)** : après la partie 2, double-clique sur **`LANCER_PARTIE3.bat`**, ou sur le raccourci **« Tests partie 3 - outils aux réglages d'origine (20 min) »** du menu Démarrer. Réponds Oui à la demande administrateur, puis n'utilise pas le PC pendant environ 20 minutes. Le script vérifie d'abord qu'aucun logiciel de réglage (Afterburner…) ni Parsec n'est ouvert, puis enchaîne les commandes ci-dessous : FurMark 60 s avec PresentMon, Blender (version la plus récente, choisie tout seul ; OPTIX s'il le voit, sinon CUDA), memtest_vulkan 400 s. S'il trouve plusieurs fichiers FurMark ou PresentMon, il te demande lequel utiliser. Résultat : `C:\gpu-tuner-tests\resultats_partie3.txt` (avec les fichiers bruts `13_*` et `15_*` à côté). Les tests 12 et 13 (jeux) restent à la main. Passé en entier sur le PC le 19/12/2026 ; depuis, le test 9 est retiré et Blender ne télécharge plus que la scène classroom : à tester sur le PC.
 
 ### 8. FurMark 2 : options, durée, journal, et PresentMon
 Remplace `CHEMIN_FURMARK` par le chemin trouvé au test 6.
@@ -145,13 +141,8 @@ Et dans le premier :
 Résultat attendu : l'aide liste les options (cherche : choix du GPU, `--benchmark`, détecteur d'artefacts, fichier de score) ; FurMark tourne 60 s et se ferme seul ; un CSV apparaît dans un dossier `exports` de FurMark ; `13_presentmon.csv` contient des lignes. Si le CSV de PresentMon est vide, regarde dans le Gestionnaire des tâches le vrai nom du processus FurMark et note-le.
 Résultat obtenu : ____________________
 
-### 9. Cinebench 2026 en ligne de commande (test GPU)
-```powershell
-cd C:\Outils\Cinebench2026
-.\Cinebench.exe g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1 | Tee-Object C:\gpu-tuner-tests\14_cinebench.txt
-```
-Résultat attendu : le test GPU démarre, se ferme seul, et la console affiche une ligne du type `CB 12345.67 (0.00)`. Recommence 2 fois et note les 3 scores (ils servent à mesurer la variation normale).
-Résultat obtenu (3 scores) : ____________________
+### 9. (Retiré le 20/12/2026)
+Ce test lançait Cinebench 2026, retiré de gpu-tuner : sa licence devait être acceptée à la main. Il a été fait le 19/12/2026 (3 scores à 0,44 % les uns des autres, voir SPEC.md §9.5). La numérotation des tests suivants ne change pas.
 
 ### 10. Blender Benchmark en ligne de commande
 ```powershell
@@ -264,7 +255,6 @@ Les analyseurs de résultats ne sont écrits que sur de **vrais** fichiers : auc
 |---|---|---|
 | `13_furmark_help.txt` + le CSV du dossier `exports` de FurMark | 8 | options de FurMark 2, mesures, détecteur d'artefacts |
 | `13_presentmon.csv` | 8 | images par seconde et régularité |
-| `14_cinebench.txt` (3 passages) | 9 | lecture du score de Cinebench 2026 |
 | `15_blender_help.txt` + `15_blender.json` | 10 | commandes et score de Blender Benchmark |
 | `memtest_vulkan.log` (dossier `C:\Outils\memtest_vulkan`) | 11 | réussite / erreurs de VRAM |
 | `ffxivbenchmarklauncher.ini` (dossier du benchmark) | 12 | score de Final Fantasy XIV |

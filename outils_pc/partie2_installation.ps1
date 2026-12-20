@@ -2,8 +2,9 @@
 # AUCUN reglage de la carte n'est modifie. Les commandes sont celles de TESTS_PC.md, rien d'autre.
 # (Fichier volontairement sans accents : Windows PowerShell 5.1 lit mal l'UTF-8 sans BOM.)
 #
-# Statut : premiere version lancee sur le PC le 19/12/2026 (FurMark, memtest_vulkan, Cinebench et Blender OK ;
-# PresentMon refuse en administrateur). Cette version corrigee : a tester sur le PC.
+# Statut : lancee sur le PC le 19/12/2026 (premiere version : PresentMon refuse en administrateur ; seconde,
+# sans administrateur : tout OK). Depuis le 20/12/2026, le second outil de rendu 3D (licence a accepter a la
+# main) n'est plus installe : cette version est a tester sur le PC.
 #
 # Usage : double-clic sur LANCER_PARTIE2.bat, ou dans PowerShell depuis le dossier du projet :
 #     powershell -ExecutionPolicy Bypass -File outils_pc\partie2_installation.ps1
@@ -11,7 +12,7 @@
 # administrateur ("not permitted from an administrator context", vu sur le PC). L'installateur de FurMark
 # demande lui-meme l'autorisation administrateur (fenetre de Windows : Oui).
 # Resultat : C:\gpu-tuner-tests\resultats_partie2.txt (chemins, empreintes SHA-256, signatures).
-# Une seule etape a la main : la licence de Cinebench, que Cinebench affiche lui-meme au premier lancement.
+# Aucune etape a la main (seul memtest_vulkan peut demander un telechargement a la main si GitHub ne repond pas).
 # En lancant ce script, tu acceptes les conditions de FurMark et de PresentMon (installes par winget).
 
 $ErrorActionPreference = "Continue"
@@ -53,9 +54,8 @@ $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 $enAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
 Write-Host ""
-Write-Host "Partie 2 : installation de FurMark 2, PresentMon, memtest_vulkan, Cinebench 2026 et Blender Benchmark." -ForegroundColor Yellow
-Write-Host "Aucun reglage de la carte n'est modifie. Rien a faire, sauf repondre Oui a Windows pour FurMark" -ForegroundColor Yellow
-Write-Host "et accepter la licence de Cinebench a la fin." -ForegroundColor Yellow
+Write-Host "Partie 2 : installation de FurMark 2, PresentMon, memtest_vulkan et Blender Benchmark." -ForegroundColor Yellow
+Write-Host "Aucun reglage de la carte n'est modifie. Rien a faire, sauf repondre Oui a Windows pour FurMark." -ForegroundColor Yellow
 Add-Content -Path $fichier -Value "Fenetre administrateur : $(if ($enAdmin) { 'oui (PresentMon risque d etre refuse)' } else { 'non' })" -Encoding UTF8
 
 # ---------- Test 6 : FurMark 2 et PresentMon (winget) ----------
@@ -117,45 +117,18 @@ Noter "Test 6d : empreinte et signature de memtest_vulkan" {
     Empreinte_et_signature $exes
 }
 
-# ---------- Test 7 : Cinebench 2026 et Blender Benchmark ----------
-$zipCinebench = Join-Path $dossierOutils "Cinebench2026.zip"
-$script:cinebenchNouveau = $false
+# ---------- Test 7 : Blender Benchmark ----------
 # 3.3.0 : le lanceur 3.1.0 repond "no longer supported" et donne cette adresse (vu sur le PC le 19/12/2026).
 # Nom de fichier avec la version, pour ne pas reprendre l'ancien ZIP deja telecharge.
 $zipBlender = Join-Path $dossierOutils "blender-cli-3.3.0.zip"
 
-Noter "Test 7a : telechargement de Cinebench 2026 et de Blender Benchmark (ligne de commande)" {
+Noter "Test 7 : telechargement et decompression de Blender Benchmark (ligne de commande)" {
     $ProgressPreference = "SilentlyContinue"   # sinon Invoke-WebRequest est tres lent sous PowerShell 5.1
-    if (-not (Test-Path $zipCinebench)) {
-        $script:cinebenchNouveau = $true
-        Invoke-WebRequest "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip" -OutFile $zipCinebench
-    } else { "deja telecharge : $zipCinebench" }
     if (-not (Test-Path $zipBlender)) {
         Invoke-WebRequest "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-windows.zip" -OutFile $zipBlender
     } else { "deja telecharge : $zipBlender" }
-    Get-FileHash $zipCinebench, $zipBlender -ErrorAction SilentlyContinue | Format-List Path, Algorithm, Hash
-}
-
-$cinebench = Join-Path $dossierOutils "Cinebench2026\Cinebench.exe"
-Noter "Test 7b : decompression et signature de Cinebench" {
-    if (Test-Path $zipCinebench) { Expand-Archive $zipCinebench (Join-Path $dossierOutils "Cinebench2026") -Force }
+    Get-FileHash $zipBlender -ErrorAction SilentlyContinue | Format-List Path, Algorithm, Hash
     if (Test-Path $zipBlender) { Expand-Archive $zipBlender (Join-Path $dossierOutils "blender-cli") -Force }
-    if (Test-Path $cinebench) {
-        Get-AuthenticodeSignature $cinebench | Format-List Status, SignerCertificate
-    } else {
-        "Cinebench.exe introuvable a l'endroit attendu ($cinebench). Contenu du dossier :"
-        Get-ChildItem (Join-Path $dossierOutils "Cinebench2026") -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue |
-            Select-Object -ExpandProperty FullName
-    }
-}
-
-# Seulement au premier telechargement : en relancant la partie 2, la licence est deja acceptee.
-if ($script:cinebenchNouveau -and (Test-Path $cinebench)) {
-    Write-Host ""
-    Write-Host "Cinebench s'ouvre une fois : si sa licence s'affiche, LIS-la et ACCEPTE-la, puis ferme Cinebench." -ForegroundColor Yellow
-    Write-Host "(Deja acceptee lors d'un lancement precedent : ferme-le simplement. Le script attend.)" -ForegroundColor Yellow
-    Start-Process $cinebench -Wait
-    Add-Content -Path $fichier -Value "`r`nCinebench ouvert une fois a la main pour la licence." -Encoding UTF8
 }
 
 Write-Host ""

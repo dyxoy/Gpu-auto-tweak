@@ -8,7 +8,7 @@ vérifie la progression), puis un `Fin`. Un outil bloqué cesse de faire avancer
 progression ; le moteur l'arrête (fermeture du générateur).
 
 Partie A : seule la version simulée existe (`outils/simules.py`). Les adaptateurs des
-vrais outils (FurMark 2, Cinebench 2026, Blender Benchmark, memtest_vulkan, PresentMon,
+vrais outils (FurMark 2, Blender Benchmark, memtest_vulkan, PresentMon,
 benchmarks de jeu) sont écrits en partie B, d'après de vrais fichiers de sortie.
 """
 

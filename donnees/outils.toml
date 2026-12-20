@@ -56,31 +56,6 @@ taille_octets = 0
 options_silencieuses = []
 
 [[outil]]
-id = "cinebench2026"
-nom = "Cinebench 2026"
-role = "Deuxième score de rendu 3D sur la carte (test GPU seulement, moteur Redshift), en plus de Blender"
-editeur = "Maxon"
-licence = "EULA Maxon, gratuit (licence acceptée par l'utilisateur au premier lancement)"
-url_licence = "https://www.maxon.net/legal/eula/"
-# Facultatif et décoché par défaut (choix de l'utilisateur, 19/12/2026) : il fait presque doublon avec Blender
-# et sa licence s'accepte à la main au premier lancement. Sans lui, l'installation ne demande qu'un clic.
-facultatif = true
-coche_par_defaut = false
-requis_pour = ["score"]
-version = "2026"
-source = "url:https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/cinebench/Cinebench2026_win_x86_64.zip"
-url_editeur = ""
-domaines_editeur = ["maxon.net"]
-# Relevée sur le PC le 19/12/2026 (Cinebench2026_win_x86_64.zip). Si Maxon remplace le fichier à la même
-# adresse, l'empreinte change : l'installation automatique est refusée et le lien officiel proposé.
-sha256 = "8E5A0D7E15076246CE1699AED9B85D7A87F410727DEF83E2CC6BE15CE4D27BD5"
-# Le fichier téléchargé est un ZIP, qui ne porte pas de signature : la vérifier le ferait toujours refuser.
-# L'empreinte suffit. Cinebench.exe, dans le ZIP, est signé « Maxon Computer GmbH » (valide, vu sur le PC).
-signataire = ""
-taille_octets = 0
-options_silencieuses = []
-
-[[outil]]
 id = "blender_benchmark"
 nom = "Blender Benchmark (ligne de commande)"
 role = "Score GPU principal, ray tracing (OptiX, CUDA, HIP)"

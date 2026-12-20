@@ -1,7 +1,0 @@
-CB 77803.40 (0.00)
-
-CINEBENCH R2026 Result
-
-
-
-Rendering (GPU) : 77803.40 pts

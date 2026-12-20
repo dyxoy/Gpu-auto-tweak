@@ -6,7 +6,6 @@ Ces contrôles fixent les formats réels avant l'écriture des adaptateurs (éta
 import csv
 import json
 import re
-import statistics
 from pathlib import Path
 
 from gpu_tuner.installation.manifeste import charger
@@ -88,22 +87,6 @@ def test_furmark_resume_console():
     texte = lire("furmark_stats.txt")
     assert re.search(r"FPS \(min/avg/max\)\s*:\s*416 / 426 / 435", texte)
     assert re.search(r"\.max temperature: 73\D", texte)
-
-
-def test_cinebench_score_lu_par_la_regex_prevue():
-    # Regex de docs/recherche/FAISABILITE.md (code de LTT Labs), confirmée sur la vraie sortie.
-    scores = re.findall(r"(?m)^CB (\d+\.\d+) \(.+\)$", lire("cinebench_gpu.txt"))
-    assert scores == ["77803.40"]
-    assert "Rendering (GPU)" in lire("cinebench_gpu.txt")
-
-
-def test_cinebench_variation_normale_sur_3_essais():
-    scores = [float(s) for s in re.findall(r"(?m)^CB (\d+\.\d+) \(.+\)$", lire("cinebench_3_essais.txt"))]
-    assert scores == [77110.60, 77634.04, 77000.27]
-    coefficient = statistics.stdev(scores) / statistics.mean(scores)
-    assert 0.004 < coefficient < 0.005
-    # T = max(1 %, 2 × coefficient de variation) (SPEC §10.1) : ici le plancher de 1 % s'applique.
-    assert max(0.01, 2 * coefficient) == 0.01
 
 
 def test_blender_liste_des_versions_et_choix_automatique():
