@@ -186,6 +186,7 @@ class ResultatRecherche:
     mode: Mode | None = None
     avertissements: list[str] = field(default_factory=list)
     origine_remise: bool = True  # la relecture a confirmé le retour à l'origine à la fin
+    duree_s: float | None = None  # durée de cette exécution (temps virtuel en simulation)
 
 
 # ====================================================================== session
@@ -893,6 +894,7 @@ class Session:
 
         res = ResultatRecherche(statut="aucun", mode=self.options.mode)
         type_fin = FIN_SESSION
+        t_debut = self._maintenant()
         try:
             self.demarrer()
             res.info, res.origine = self.info, self.origine
@@ -938,10 +940,13 @@ class Session:
             res.statut = "restauration_echouee"
             res.motif = ("ÉCHEC de la remise des réglages d'origine : la carte garde peut-être un réglage d'essai. "
                          + conseil_restauration(self.marque) + " (" + res.motif + ")")
-        elif res.statut == "valide" and res.final is not None:
-            self._enregistrer_profil(res.final)
         res.historique = list(self.historique)
         res.avertissements = list(self.avertissements)
+        res.duree_s = self._maintenant() - t_debut
+        if res.origine_remise and res.statut == "valide" and res.final is not None:
+            self._enregistrer_profil(res.final)
+            from . import resultats  # un résultat par mode, pour « Mes résultats » (SPEC.md §15 bis)
+            resultats.enregistrer(self.dossier, res, self.options.duree)
         return res
 
     def _terminer(self, motif: str, type_: str) -> bool:

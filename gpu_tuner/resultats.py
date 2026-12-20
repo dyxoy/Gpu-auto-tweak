@@ -1,0 +1,235 @@
+"""Résultats par mode, pour l'interface débutants (SPEC.md §15 bis).
+
+À la fin d'une recherche validée, le moteur range le résultat du mode dans ``resultats/<mode>.json`` (et son
+rapport dans ``resultats/<mode>.html``) : un résultat par mode, gardé quand on cherche un autre mode.
+Ce module ne dépend pas de Qt : l'écran « Mes résultats » l'appelle, les tests aussi.
+
+Toute écriture de réglage passe par la garde (``gpu_tuner/securite/garde.py``), comme la tâche de démarrage.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .config import Options
+from .journal import lire_journal
+from .materiel.base import PiloteGPU
+from .modeles import Duree, InfoGPU, Mode, Reglage
+
+DOSSIER = "resultats"
+A_JOUR, PILOTE_CHANGE, AUTRE_CARTE = "a_jour", "pilote_change", "autre_carte"
+
+# SPEC.md §8.4 : durée totale typique, avant toute mesure sur le PC de l'utilisateur.
+DUREES_TYPIQUES = {Duree.RAPIDE: "1 h 30 à 2 h 30", Duree.NORMALE: "3 à 5 h", Duree.APPROFONDIE: "7 à 12 h"}
+DUREE_ACCUEIL = Options().duree  # la durée par défaut : l'écran d'accueil ne propose pas de choix
+
+# Les mots de l'écran d'accueil (SPEC.md §15 bis) : pas de jargon.
+TITRES = {
+    Mode.OC: "Plus de performances",
+    Mode.OC_UV: "Plus de performances, même chaleur",
+    Mode.UV: "Moins de chaleur et de bruit, mêmes performances",
+}
+EXPLICATIONS = {
+    Mode.OC: "La carte va plus vite. Elle chauffe et consomme un peu plus.",
+    Mode.OC_UV: "La carte va plus vite sans chauffer davantage : elle consomme autant qu'avant.",
+    Mode.UV: "La carte chauffe moins, fait moins de bruit et consomme moins, à performances égales.",
+}
+
+
+def carte_id(info: InfoGPU) -> str:
+    """L'empreinte sans la version du pilote : la même carte, quel que soit le pilote."""
+    return "|".join((str(info.marque), info.pci_id, info.sous_systeme, info.bios, info.identifiant_unique))
+
+
+@dataclass
+class ResultatMode:
+    mode: Mode
+    date: str
+    carte: str
+    pilote: str
+    empreinte: str
+    carte_id: str
+    origine: Reglage
+    reglage: Reglage
+    duree: Duree
+    duree_s: float | None = None
+    mesures: list[dict[str, Any]] = field(default_factory=list)
+
+    def en_dict(self) -> dict[str, Any]:
+        return {"mode": self.mode.value, "date": self.date, "carte": self.carte, "pilote": self.pilote,
+                "empreinte": self.empreinte, "carte_id": self.carte_id, "origine": self.origine.en_dict(),
+                "reglage": self.reglage.en_dict(), "duree": self.duree.value, "duree_s": self.duree_s,
+                "mesures": self.mesures}
+
+    @staticmethod
+    def depuis_dict(d: dict[str, Any]) -> ResultatMode:
+        return ResultatMode(Mode(d["mode"]), d["date"], d["carte"], d["pilote"], d["empreinte"], d["carte_id"],
+                            Reglage(d["origine"]), Reglage(d["reglage"]), Duree(d["duree"]), d.get("duree_s"),
+                            list(d.get("mesures") or []))
+
+    def _mesure(self, debut: str) -> dict[str, Any] | None:
+        return next((m for m in self.mesures if m["mesure"].startswith(debut)), None)
+
+    def gains(self) -> str:
+        """En mots simples : « +6 % de performances, +12 W, +3 °C »."""
+        morceaux = []
+        score = self._mesure("Score")
+        if score and score.get("ecart_pct") is not None:
+            p = score["ecart_pct"]
+            morceaux.append("mêmes performances" if abs(p) < 0.5
+                            else f"{_signe(round(p, 1)).replace('.', ',')} % de performances")
+        for debut, unite, seuil, pareil in (("Puissance", "W", 2, "même consommation"),
+                                            ("Température", "°C", 1, "même température")):
+            m = self._mesure(debut)
+            if m and m.get("avant") is not None and m.get("apres") is not None:
+                d = round(m["apres"] - m["avant"])
+                morceaux.append(pareil if abs(d) < seuil else f"{_signe(d)} {unite}")
+        return ", ".join(morceaux) if morceaux else "gains non mesurés"
+
+    def date_lisible(self) -> str:
+        try:
+            return datetime.fromisoformat(self.date).strftime("%d/%m/%Y")
+        except ValueError:
+            return self.date
+
+
+def _signe(x: float) -> str:
+    return f"+{x:g}" if x > 0 else f"−{abs(x):g}"  # vrai signe moins, plus lisible
+
+
+def _chemin(dossier: Path, mode: Mode) -> Path:
+    return dossier / DOSSIER / f"{mode.value}.json"
+
+
+def enregistrer(dossier: Path, res: Any, duree: Duree) -> Path:
+    """Appelé par le moteur à la fin d'une recherche validée (origine remise et relue)."""
+    from .rapport.rapport import construire, en_html
+
+    assert res.info is not None and res.final is not None and res.mode is not None
+    d = construire(res)
+    r = ResultatMode(Mode(res.mode), datetime.now().isoformat(timespec="minutes"), res.info.nom,
+                     res.info.pilote_version, res.info.empreinte(), carte_id(res.info),
+                     res.origine or Reglage(), res.final, duree, res.duree_s, d["mesures"])
+    chemin = _chemin(dossier, r.mode)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(json.dumps(r.en_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    chemin.with_suffix(".html").write_text(en_html(d), encoding="utf-8")
+    return chemin
+
+
+def lire(dossier: Path) -> dict[Mode, ResultatMode]:
+    out = {}
+    for m in Mode:
+        c = _chemin(dossier, m)
+        if c.exists():
+            try:
+                out[m] = ResultatMode.depuis_dict(json.loads(c.read_text(encoding="utf-8")))
+            except (ValueError, KeyError, TypeError):
+                continue  # fichier abîmé : le résultat est simplement absent
+    return out
+
+
+def rapport(dossier: Path, mode: Mode) -> Path | None:
+    h = _chemin(dossier, mode).with_suffix(".html")
+    return h if h.exists() else None
+
+
+def etat(r: ResultatMode, info: InfoGPU) -> str:
+    if carte_id(info) != r.carte_id:
+        return AUTRE_CARTE
+    return A_JOUR if info.empreinte() == r.empreinte else PILOTE_CHANGE
+
+
+def duree_estimee(mode: Mode, dossier: Path, duree: Duree = DUREE_ACCUEIL) -> str:
+    """SPEC.md §8.4, corrigée par la durée mesurée sur ce PC quand ce mode y a déjà été cherché."""
+    r = lire(dossier).get(mode)
+    if r is not None and r.duree == duree and r.duree_s:
+        return f"environ {_heures(r.duree_s)} (mesuré sur ce PC)"
+    return f"environ {DUREES_TYPIQUES[duree]}"
+
+
+def _heures(s: float) -> str:
+    minutes = max(5, round(s / 60 / 5) * 5)
+    h, m = divmod(minutes, 60)
+    if h == 0:
+        return f"{m} min"
+    return f"{h} h" if m == 0 else f"{h} h {m:02d}"
+
+
+# ---------------------------------------------------------------- appliquer / revenir à l'origine
+def _profil(dossier: Path) -> dict[str, Any] | None:
+    c = dossier / "profil.json"
+    if not c.exists():
+        return None
+    try:
+        p = json.loads(c.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    return p if isinstance(p, dict) else None
+
+
+def actif(dossier: Path) -> Mode | None:
+    """Le mode dont le réglage a été appliqué par « Mes résultats » (un seul à la fois)."""
+    p = _profil(dossier)
+    return Mode(p["mode"]) if p and p.get("actif") and p.get("mode") else None
+
+
+def _garde(pilote: PiloteGPU, mode: Mode, origine: Reglage) -> Any:
+    from .securite.bornes import calculer_bornes
+    from .securite.garde import Garde
+
+    info = pilote.identifier()
+    bornes = calculer_bornes(info.marque, mode, pilote.plages(), origine)
+    nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
+    return Garde(pilote, bornes, None, non_relisibles=nr)
+
+
+def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = False) -> tuple[bool, str]:
+    """Applique un résultat validé, par la garde. Après une mise à jour du pilote, seulement si ``forcer``."""
+    j = lire_journal(dossier / "essais.jsonl")
+    if j.recherche_en_cours() and j.etat_derniere_session() != "pause":  # en pause, la carte est à l'origine
+        return False, ("Une recherche a été interrompue : reprenez-la (même bouton) avant d'appliquer un "
+                       "résultat.")
+    info = pilote.identifier()
+    e = etat(r, info)
+    if e == AUTRE_CARTE:
+        return False, "Ce résultat a été trouvé sur une autre carte graphique : il n'est pas appliqué."
+    if e == PILOTE_CHANGE and not forcer:
+        return False, "Le pilote a changé depuis le test : une confirmation est demandée."
+    from .securite.garde import RefusReglage
+
+    try:
+        res = _garde(pilote, r.mode, r.origine).appliquer(r.reglage)
+    except RefusReglage as ex:
+        return False, f"Réglage refusé par les sécurités ({ex}) : rien n'a été modifié."
+    if not res.conforme:
+        return False, f"Le réglage n'a pas pu être appliqué ({res.motif}) : réglages d'origine remis."
+    profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
+              "mode": r.mode.value, "reglage": r.reglage.en_dict(), "origine": r.origine.en_dict(),
+              "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE}
+    (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    return True, "Réglage appliqué et vérifié."
+
+
+def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
+    """Remet les réglages d'origine (relus) et désactive le résultat appliqué."""
+    p = _profil(dossier)
+    if p and p.get("origine"):
+        origine, mode = Reglage(p["origine"]), Mode(p.get("mode") or Mode.OC_UV)
+    else:
+        connus = list(lire(dossier).values())
+        if connus:
+            origine, mode = connus[0].origine, connus[0].mode
+        else:
+            origine, mode = Reglage({k: pl.defaut for k, pl in pilote.plages().items()}), Mode.OC_UV
+    ok = _garde(pilote, mode, origine).restaurer("Mes résultats : retour aux réglages d'origine")
+    if p is not None and p.get("actif"):
+        p["actif"] = False
+        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+    if ok:
+        return True, "Réglages d'origine remis et vérifiés."
+    return False, "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
