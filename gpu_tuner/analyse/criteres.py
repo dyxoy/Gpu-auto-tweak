@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from .. import config
 from ..modeles import Echantillon, Marque, TypeCharge, Verdict
 
+# Charges où la carte monte au plus haut de sa courbe quand rien ne la bride : elles éprouvent le point visé.
+CHARGES_HAUTES = (TypeCharge.LEGERE, TypeCharge.SCORE)
+
 
 def variation_normale(scores: list[float]) -> float:
     """§10.1 : T = max(1 %, 2 × coefficient de variation)."""
@@ -49,6 +52,11 @@ class ResultatCharge:
         v = [getattr(e, attr) for e in self.echantillons if getattr(e, attr) is not None]
         return statistics.median(v) if v else None
 
+    def median_non_bridee(self, attr: str) -> float | None:
+        v = [getattr(e, attr) for e in self.echantillons
+             if getattr(e, attr) is not None and not (e.bride_puissance or e.bride_thermique)]
+        return statistics.median(v) if v else None
+
     def moyenne(self, attr: str) -> float | None:
         v = [getattr(e, attr) for e in self.echantillons if getattr(e, attr) is not None]
         return statistics.fmean(v) if v else None
@@ -71,10 +79,12 @@ class Jugement:
 
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
-          frequence_visee: float | None, score_minimum: float | None = None,
+          frequence_visee: float | dict[TypeCharge, float] | None, score_minimum: float | None = None,
           plafond: float | None = None) -> Jugement:
     """Applique les critères de §10.2 (instable) puis §10.3 (non concluant).
 
+    `frequence_visee` : par type de charge (chaque charge a sa fréquence de référence), ou un seul nombre
+    pour la charge légère.
     `plafond` : plafond de fréquence demandé (NVIDIA). NVML ne sait pas le relire : il est vérifié ici
     par la fréquence mesurée (SPEC.md §2.2).
     """
@@ -146,12 +156,14 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
         # Après 3 essais, le réglage reste « non concluant » et n'est pas retenu (prudence).
         non_concluant.append(f"température instable pendant la série de mesures ({min(temp):.0f}–{max(temp):.0f} °C)")
 
-    legeres = [c for c in charges if c.charge == TypeCharge.LEGERE and c.echantillons]
-    # Plafond (NVIDIA) : en charge légère la carte monte au plus haut ; au-dessus du plafond demandé, il
-    # n'est pas appliqué (fonction sans effet) et l'undervolt n'existe pas.
+    # Charges « haute fréquence » : celles où la carte monte au plus haut de sa courbe si rien ne la bride
+    # (charge légère, score). Ce sont elles qui éprouvent le point visé d'un undervolt (SPEC.md §9.2).
+    hautes = [c for c in charges if c.charge in CHARGES_HAUTES and c.echantillons]
+    # Plafond (NVIDIA) : au-dessus du plafond demandé, il n'est pas appliqué (fonction sans effet) et
+    # l'undervolt n'existe pas.
     plafond_ko = False
     if plafond:
-        for c in legeres:
+        for c in hautes:
             freqs = [e.freq_gpu for e in c.echantillons if e.freq_gpu is not None]
             if freqs and statistics.median(freqs) > plafond + config.TOLERANCE_POINT_MHZ:
                 plafond_ko = True
@@ -159,35 +171,53 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                     f"{nom_charge(c)} : {statistics.median(freqs):.0f} MHz mesurés pour un plafond de "
                     f"{plafond:.0f} MHz : le plafond n'est pas appliqué par le pilote")
 
-    # Point visé (charge légère, non bridée par la puissance)
+    # Point visé : prouvé si AU MOINS UNE charge haute fréquence, non bridée, l'a atteint. Une charge bridée
+    # par la puissance ou la chaleur (plus de 25 % des mesures, §10.3) ne prouve rien pour ce point : sous
+    # FurMark, la carte reste bridée et loin de sa fréquence maximale, là où un undervolt échoue (partie 5).
     point_ko = False
-    if frequence_visee:
-        for c in legeres:
+    visees = _visees(frequence_visee)
+    candidates = [c for c in hautes if c.charge in visees]
+    if candidates:
+        raisons: list[str] = []
+        prouve = False
+        for c in candidates:
+            visee = visees[c.charge]
             if c.fraction_bridee() > config.FRACTION_BRIDEE_MAX:
-                # §10.3 : plus de 25 % des mesures bridées → la charge ne prouve rien pour ce point.
-                point_ko = True
-                non_concluant.append(
+                raisons.append(
                     f"{nom_charge(c)} : {100 * c.fraction_bridee():.0f} % des mesures bridées par la puissance "
-                    "ou la température : fréquence visée non atteinte, le test ne prouve rien pour ce point")
+                    "ou la température")
                 continue
             freqs = [e.freq_gpu for e in c.echantillons
                      if e.freq_gpu is not None and not (e.bride_puissance or e.bride_thermique)]
             if not freqs:
                 continue
             if marque == Marque.NVIDIA:
-                ok = statistics.median(freqs) >= frequence_visee - config.TOLERANCE_POINT_MHZ
+                ok = statistics.median(freqs) >= visee - config.TOLERANCE_POINT_MHZ
             else:
-                atteint = sum(f >= config.AMD_FRACTION_FREQ * frequence_visee for f in freqs) / len(freqs)
+                atteint = sum(f >= config.AMD_FRACTION_FREQ * visee for f in freqs) / len(freqs)
                 ok = atteint >= config.AMD_FRACTION_TEMPS
-            if not ok:
-                point_ko = True
-                non_concluant.append(
-                    f"fréquence visée non atteinte ({statistics.median(freqs):.0f} MHz mesurés pour "
-                    f"{frequence_visee:.0f} MHz visés) : le test ne prouve rien pour ce point")
+            if ok:
+                prouve = True
+            else:
+                raisons.append(f"{nom_charge(c)} : {statistics.median(freqs):.0f} MHz mesurés pour "
+                               f"{visee:.0f} MHz visés")
+        if not prouve and raisons:
+            point_ko = True
+            non_concluant.append("fréquence visée non atteinte par une charge non bridée (" + " ; ".join(raisons)
+                                 + ") : le test ne prouve rien pour ce point")
     if non_concluant:
         return Jugement(Verdict.NON_CONCLUANT, non_concluant, point_non_atteint=point_ko,
                         environnement=environnement, revenu=revenu, plafond_depasse=plafond_ko)
     return Jugement(Verdict.STABLE)
+
+
+def _visees(frequence_visee: float | dict[TypeCharge, float] | None) -> dict[TypeCharge, float]:
+    """Fréquence visée par charge. Un seul nombre : la charge légère seulement (usage historique)."""
+    if not frequence_visee:
+        return {}
+    if isinstance(frequence_visee, dict):
+        return {c: f for c, f in frequence_visee.items() if f}
+    return {TypeCharge.LEGERE: float(frequence_visee)}
 
 
 def nom_charge(c: ResultatCharge) -> str:

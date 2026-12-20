@@ -19,6 +19,9 @@ AMD_FRACTION_FREQ = 0.95
 AMD_FRACTION_TEMPS = 0.20
 # §10.3 bridage : > 25 % des mesures bridées = mesure de score non concluante
 FRACTION_BRIDEE_MAX = 0.25
+# Modes 2 et 3 : charge lourde courte (préchauffage, chaleur, watts) ; elle bride la carte loin du point
+# éprouvé par un undervolt (94 % de mesures bridées sous FurMark sur le PC de test, partie 5).
+LOURDE_UV_S = 60.0
 # §10.3 capteurs : > 10 % de mesures manquantes = non concluant ; 5 s muets = arrêt
 FRACTION_MUETTE_MAX = 0.10
 CAPTEURS_MUETS_S = 5.0

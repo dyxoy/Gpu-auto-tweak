@@ -99,7 +99,7 @@ class StrategieAmd(Strategie):
         o = self.o
         # Plafond près de la fréquence effective d'origine (sinon l'undervolt se transforme en hausse de
         # fréquence et de consommation). Exprimé en écart à l'origine : valable en absolu et en décalage.
-        plafond = o[F] - max(0, arrondir_bas(self.ref.f_legere - self.ref.f_score - 10, 10))
+        plafond = o[F] - max(0, arrondir_bas(self.ref.f_haute - self.ref.f_score - 10, 10))
         plafond = max(plafond, self.pl[F].min)
         perte = self.s.options.perte_max
         seuil = self.ref.score * (1 - perte + min(self.ref.t, perte) / 2)  # demi-marge contre le bruit

@@ -43,7 +43,7 @@ class StrategieNvidia(Strategie):
         """
         dmax = self.pl["decalage_gpu_mhz"].max
         pl_f = self.pl["plafond_gpu_mhz"]
-        f_haut = min(max(arrondir_bas(self.ref.f_legere, PAS), pl_f.min), pl_f.max)
+        f_haut = min(max(arrondir_bas(self.ref.f_haute, PAS), pl_f.min), pl_f.max)
         d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax) or 0
         if d < 45:  # il doit rester un décalage positif après la marge de 30 MHz
             self.explication = (
@@ -77,7 +77,7 @@ class StrategieNvidia(Strategie):
         perte = self.s.options.perte_max
         seuil = self.ref.score * (1 - perte + min(self.ref.t, perte) / 2)  # demi-marge contre le bruit
         f = arrondir_bas(self.ref.f_score, PAS)
-        f_haut = arrondir_bas(self.ref.f_legere, PAS)
+        f_haut = arrondir_bas(self.ref.f_haute, PAS)
         # Plafond : le plus bas qui garde les performances (marge T pour le bruit de mesure).
         e = self.s.essai(self._r(0, f))
         while (not e.stable or (e.score or 0) < seuil) and f + PAS <= f_haut:
@@ -157,6 +157,6 @@ class StrategieNvidia(Strategie):
         if e.score is not None and e.score >= self.ref.score * (1 - self.s.options.perte_max):
             return r
         f = r["plafond_gpu_mhz"] + PAS
-        if f > arrondir_bas(self.ref.f_legere, PAS):
+        if f > arrondir_bas(self.ref.f_haute, PAS):
             return None
         return r.avec(plafond_gpu_mhz=f)
