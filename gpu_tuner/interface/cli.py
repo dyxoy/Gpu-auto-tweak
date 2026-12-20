@@ -6,7 +6,9 @@ Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation
 Exceptions :
 - `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier ;
 - `essai-reglages --confirme` (TESTS_PC.md, partie 4, lancé par l'utilisateur depuis son raccourci) écrit deux
-  réglages minimes par la garde : plafond 2000 MHz et +15 MHz, origine remise (materiel/essai_reglages.py).
+  réglages minimes par la garde : plafond 2000 MHz et +15 MHz, origine remise (materiel/essai_reglages.py) ;
+- `essai-outils --confirme` (TESTS_PC.md, partie 5) lance les vrais outils de test par leurs adaptateurs, aux
+  réglages d'origine : la carte est seulement LUE (outils/essai_outils.py).
 """
 
 from __future__ import annotations
@@ -100,6 +102,14 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     er.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
     er.add_argument("--confirme", action="store_true",
                     help="obligatoire : sans lui, rien n'est écrit (passé par le script de la partie 4)")
+    eo = sp.add_parser("essai-outils", help="TESTS_PC.md partie 5 : les vrais outils de test lancés par gpu-tuner "
+                                            "(aucun réglage modifié, environ 10 minutes)")
+    eo.add_argument("--furmark", type=Path, default=None, help="chemin de FurMark 2 (furmark.exe)")
+    eo.add_argument("--blender", type=Path, default=None, help="chemin de benchmark-launcher-cli.exe")
+    eo.add_argument("--memtest", type=Path, default=None, help="chemin de l'exécutable de memtest_vulkan")
+    eo.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    eo.add_argument("--confirme", action="store_true",
+                    help="obligatoire : sans lui, aucun outil n'est lancé (passé par le script de la partie 5)")
     return p.parse_args(argv)
 
 
@@ -422,6 +432,35 @@ def cmd_essai_reglages(a: argparse.Namespace, nvml: object = None) -> int:
     return 0 if ok else 1
 
 
+def cmd_essai_outils(a: argparse.Namespace, nvml: object = None, **options: object) -> int:
+    """Partie 5 de TESTS_PC.md : les adaptateurs des vrais outils, carte LUE seulement (rien n'est écrit)."""
+    from ..materiel import lecture_pc
+    from ..materiel.nvidia_nvml import PiloteNvml
+    from ..outils import essai_outils
+    from ..outils.reels import CheminsOutils
+
+    if not a.confirme:
+        print("Partie 5 de TESTS_PC.md : lance FurMark, Blender et memtest_vulkan par gpu-tuner, environ 10 minutes "
+              "de charge aux réglages d'origine (aucun réglage modifié). Rien n'a été lancé : utilisez le raccourci "
+              "« Tests partie 5 », ou ajoutez --confirme.")
+        return 2
+    dossier = a.sortie or lecture_pc.dossier_resultats_defaut()
+    chemins = CheminsOutils(furmark=a.furmark, blender=a.blender, memtest=a.memtest)
+    n = nvml
+    if n is None:
+        import pynvml as n  # paquet nvidia-ml-py, inclus dans le .exe
+    n.nvmlInit()  # type: ignore[attr-defined]
+    try:
+        ok = essai_outils.essai(PiloteNvml(n, 0), chemins, dossier, **options)  # type: ignore[arg-type]
+    finally:
+        try:
+            n.nvmlShutdown()  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - les essais sont faits, la fermeture est accessoire
+            pass
+    print(f"\nRésultat : {dossier / essai_outils.FICHIER_RESULTATS}")
+    return 0 if ok else 1
+
+
 def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     if not (dossier / "rapport.json").exists():
         print("Aucun rapport : lancez d'abord une recherche.")
@@ -459,6 +498,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
         return cmd_tests_pc(a, dossier)
     if a.commande == "essai-reglages":  # vraie carte : réglages minimes, seulement avec --confirme
         return cmd_essai_reglages(a)
+    if a.commande == "essai-outils":  # vraie carte LUE, vrais outils aux réglages d'origine, avec --confirme
+        return cmd_essai_outils(a)
     if not EDITION_PUBLIEE:
         print("[mode simulé — développement : aucune carte réelle n'est touchée]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,

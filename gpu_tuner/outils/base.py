@@ -7,9 +7,9 @@ Pendant `executer`, l'outil émet des `Tic` (le moteur relève alors les capteur
 vérifie la progression), puis un `Fin`. Un outil bloqué cesse de faire avancer la
 progression ; le moteur l'arrête (fermeture du générateur).
 
-Partie A : seule la version simulée existe (`outils/simules.py`). Les adaptateurs des
-vrais outils (FurMark 2, Blender Benchmark, memtest_vulkan, PresentMon,
-benchmarks de jeu) sont écrits en partie B, d'après de vrais fichiers de sortie.
+Versions simulées : `outils/simules.py`. Vrais outils (FurMark 2, Blender Benchmark,
+memtest_vulkan, analyse de PresentMon) : `outils/reels.py` (étape B3), écrits d'après les vrais
+fichiers de sortie du PC ; les benchmarks de jeu viendront à l'étape B7.
 """
 
 from __future__ import annotations
@@ -19,6 +19,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from ..modeles import TypeCharge
+
+
+class OutilInutilisable(Exception):
+    """L'outil ne peut pas servir (fichier absent, lanceur périmé, mauvaise carte chargée…).
+
+    Ce n'est PAS un signe d'instabilité du réglage : le moteur arrête la recherche, remet l'origine, et
+    affiche le motif (jamais compté comme un échec de stabilité).
+    """
 
 
 @dataclass
