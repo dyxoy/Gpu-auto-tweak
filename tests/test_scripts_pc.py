@@ -64,7 +64,6 @@ def test_parties_2_3_options_toutes_dans_tests_pc(script):
     texte = script.read_text(encoding="ascii")
     code = "\n".join(ligne for ligne in texte.splitlines() if not ligne.lstrip().startswith("#"))
     options = set(re.findall(r"(?<![\w-])--[a-z][\w-]*", code))
-    options |= set(re.findall(r"\bg_Cinebench\w+=\w+", code))
     assert options
     absentes = sorted(o for o in options if o not in TESTS_PC)
     assert not absentes, f"options absentes de TESTS_PC.md : {absentes}"

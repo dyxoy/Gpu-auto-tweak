@@ -21,8 +21,7 @@ exit /b 1
 :script_present
 echo.
 echo Partie 2 : installation des outils de test (aucun reglage de la carte modifie).
-echo Rien a faire : reponds juste Oui si Windows le demande pour FurMark,
-echo puis accepte la licence de Cinebench quand il s'ouvre, et ferme-le.
+echo Rien a faire : reponds juste Oui si Windows le demande pour FurMark.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0outils_pc\partie2_installation.ps1"
 echo.

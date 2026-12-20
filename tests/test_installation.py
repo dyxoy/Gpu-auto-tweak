@@ -198,8 +198,8 @@ def test_outil_necessaire_jamais_decoche():
 def test_installation_par_defaut_sans_etape_a_la_main():
     """Choix de l'utilisateur : par défaut, rien qui demande d'accepter une licence dans l'outil lui-même."""
     outils = {o.id: o for o in charger()}
-    defaut = outils["cinebench2026"]
-    assert defaut.facultatif and not defaut.coche_par_defaut
+    # Le second outil de rendu 3D (licence à accepter dans l'outil) a été retiré le 20/12/2026.
+    assert not any("cinebench" in o.id for o in outils.values())
     assert outils["blender_benchmark"].coche_par_defaut and not outils["blender_benchmark"].facultatif
     a_la_main = [o.id for o in outils.values() if o.coche_par_defaut and "premier lancement" in o.licence]
     assert a_la_main == []
@@ -221,7 +221,7 @@ def test_manifeste_refuse_un_miroir():
 
 def test_manifeste_du_depot_valide():
     outils = charger()
-    assert {o.id for o in outils} >= {"furmark2", "presentmon", "cinebench2026", "blender_benchmark", "memtest_vulkan"}
+    assert {o.id for o in outils} >= {"furmark2", "presentmon", "blender_benchmark", "memtest_vulkan"}
     assert not any("afterburner" in o.id for o in outils)  # Afterburner n'est ni nécessaire ni installé
 
 

@@ -5,14 +5,14 @@
 #
 # Statut : passe en entier sur le PC de l'utilisateur le 19/12/2026 (RTX 5070, deuxieme passage). Depuis :
 # Blender ne telecharge plus que la scene classroom et ses barres de progression vont dans un fichier a part
-# : ces deux changements sont a tester sur le PC.
+# ; le test 9 (second outil de rendu 3D) est retire : ces changements sont a tester sur le PC.
 #
 # A faire avant : la partie 2 (LANCER_PARTIE2.bat), qui installe les outils.
 # Usage : double-clic sur LANCER_PARTIE3.bat, ou dans PowerShell depuis le dossier du projet :
 #     powershell -ExecutionPolicy Bypass -File outils_pc\partie3_outils.ps1
 # Le script se relance tout seul en administrateur (PresentMon en a besoin).
-# Resultat : C:\gpu-tuner-tests\resultats_partie3.txt, plus les fichiers bruts 13_*, 14_*, 15_* a cote.
-# Duree : environ 30 minutes, telechargements de Blender compris. Ne pas utiliser le PC pendant ce temps.
+# Resultat : C:\gpu-tuner-tests\resultats_partie3.txt, plus les fichiers bruts 13_* et 15_* a cote.
+# Duree : environ 20 minutes, telechargements de Blender compris. Ne pas utiliser le PC pendant ce temps.
 
 $ErrorActionPreference = "Continue"
 
@@ -62,8 +62,8 @@ function Choisir([string]$quoi, [string[]]$chemins, [string]$nomPrefere) {
 }
 
 Write-Host ""
-Write-Host "Partie 3 : FurMark 2 + PresentMon, Cinebench 2026 (3 fois), Blender Benchmark, memtest_vulkan." -ForegroundColor Yellow
-Write-Host "La carte va travailler fort pendant environ 30 minutes, a ses reglages d'origine." -ForegroundColor Yellow
+Write-Host "Partie 3 : FurMark 2 + PresentMon, Blender Benchmark, memtest_vulkan." -ForegroundColor Yellow
+Write-Host "La carte va travailler fort pendant environ 20 minutes, a ses reglages d'origine." -ForegroundColor Yellow
 Write-Host "Ferme tes autres programmes (jeux, navigateur...) et n'utilise pas le PC pendant les tests." -ForegroundColor Yellow
 
 $reglage = @(Get-Process MSIAfterburner, PrecisionX*, GPUTweak* -ErrorAction SilentlyContinue)
@@ -165,30 +165,7 @@ Noter "Test 8b : FurMark 60 s (1280x720) avec PresentMon 30 s" {
     }
 }
 
-# ---------- Test 9 : Cinebench 2026, test GPU, 3 fois ----------
-Noter "Test 9 : Cinebench 2026 en ligne de commande (test GPU, 3 fois)" {
-    $dossierCinebench = Join-Path $dossierOutils "Cinebench2026"
-    if (-not (Test-Path (Join-Path $dossierCinebench "Cinebench.exe"))) { "Cinebench introuvable : fais d'abord la partie 2."; return }
-    $sortie = Join-Path $dossierResultats "14_cinebench.txt"
-    Set-Content -Path $sortie -Value "" -Encoding UTF8
-    Push-Location $dossierCinebench
-    try {
-        for ($essai = 1; $essai -le 3; $essai++) {
-            Write-Host "Cinebench, essai $essai sur 3..." -ForegroundColor Yellow
-            Add-Content -Path $sortie -Value "----- essai $essai -----" -Encoding UTF8
-            # Le 19/12/2026, Tee-Object -Append (UTF-16 sous PowerShell 5.1) dans un fichier UTF-8 a donne
-            # "C B   7 7 8 0 3 . 4 0" : on garde la sortie en memoire, on retire les caracteres nuls, puis on
-            # l'ajoute en UTF-8.
-            $texte = (.\Cinebench.exe g_CinebenchGpuTest=true g_CinebenchMinimumTestDuration=1 2>&1 | Out-String) -replace "`0", ""
-            Add-Content -Path $sortie -Value $texte -Encoding UTF8
-        }
-    } finally {
-        Pop-Location
-    }
-    "Lignes de score (attendu : CB 12345.67 (0.00), une par essai) :"
-    $scores = @(Select-String -Path $sortie -Pattern "^\s*CB\s+\d")
-    if ($scores.Count) { $scores | ForEach-Object { $_.Line.Trim() } } else { "(aucune) Fin de la sortie :"; Get-Content $sortie -Tail 15 }
-}
+# Test 9 retire le 20/12/2026 : le second outil de rendu 3D demandait d'accepter sa licence a la main.
 
 # ---------- Test 10 : Blender Benchmark ----------
 Noter "Test 10 : Blender Benchmark en ligne de commande" {

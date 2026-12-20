@@ -39,7 +39,7 @@ class Verdict(StrEnum):
 
 
 class TypeCharge(StrEnum):
-    SCORE = "score"  # benchmark de score (Cinebench, Blender, jeu)
+    SCORE = "score"  # benchmark de score (Blender, jeu)
     LOURDE = "lourde"  # charge lourde et constante (FurMark)
     LEGERE = "legere"  # charge légère, fréquence haute
     CRENEAUX = "creneaux"  # transitions repos/charge

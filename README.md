@@ -2,7 +2,7 @@
 
 **Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
 
-gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, PresentMon, des benchmarks de jeu gratuits, et Cinebench si vous le cochez), lit leurs résultats, décide si c'est stable, ajuste et recommence.
+gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, PresentMon, des benchmarks de jeu gratuits), lit leurs résultats, décide si c'est stable, ajuste et recommence.
 
 > **Statut : partie A terminée (développement sur cartes graphiques simulées).** Le logiciel complet fonctionne en simulation : 3 modes pour NVIDIA et AMD, sécurité, reprise après plantage, interface, rapport, installateur (testé avec de faux téléchargements). **Il ne pilote pas encore de vraie carte** : c'est la partie B, après les tests de [TESTS_PC.md](TESTS_PC.md). Voir [SPEC.md](SPEC.md).
 >
@@ -55,7 +55,7 @@ Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est saut
 - *« Python n'est pas installé »* alors que vous venez de l'installer : fermez la fenêtre noire et relancez `LANCER_TESTS.bat`. Si le message revient, réinstallez Python depuis python.org.
 - *Une erreur rouge s'affiche* : copiez-la aussi et envoyez-la. C'est une information utile.
 
-Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md). Les parties 2 et 3 (installer les outils de test, puis les lancer aux réglages d'origine, sans rien modifier) se lancent aussi en un clic : `LANCER_PARTIE2.bat` puis `LANCER_PARTIE3.bat`, ou les raccourcis « Tests partie 2 » et « Tests partie 3 » du menu Démarrer. La partie 3 demande l'autorisation administrateur et fait travailler la carte environ 30 minutes.
+Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md). Les parties 2 et 3 (installer les outils de test, puis les lancer aux réglages d'origine, sans rien modifier) se lancent aussi en un clic : `LANCER_PARTIE2.bat` puis `LANCER_PARTIE3.bat`, ou les raccourcis « Tests partie 2 » et « Tests partie 3 » du menu Démarrer. La partie 3 demande l'autorisation administrateur et fait travailler la carte environ 20 minutes.
 
 ## Trois modes
 

@@ -8,7 +8,6 @@ Les versions exactes, les adresses et les empreintes testées sont dans `donnees
 |---|---|---|---|---|---|
 | NVIDIA NVML (bibliothèque) | NVIDIA | Réglages et capteurs NVIDIA | Fournie avec le pilote NVIDIA ; liaison Python officielle `nvidia-ml-py` (PyPI) | Pilote : licence NVIDIA ; liaison : BSD | Rien à installer |
 | FurMark 2 | Geeks3D | Charge lourde, chaleur, puissance, artefacts | winget `Geeks3D.FurMark.2` (geeks3d.com) | Propriétaire, gratuit | Oui |
-| Cinebench 2026 | Maxon | 2e score de rendu 3D sur la carte (test GPU seulement, Redshift) | maxon.net | EULA Maxon, gratuit, acceptée dans Cinebench au premier lancement | **Non** : facultatif, case décochée (fait presque doublon avec Blender) |
 | Blender Benchmark (CLI) | Blender Foundation | Score GPU principal, ray tracing | download.blender.org | GPL (Blender) ; scènes : à confirmer | Oui |
 | memtest_vulkan | GpuZelenograd | Erreurs de mémoire vidéo | GitHub GpuZelenograd/memtest_vulkan | zlib | Oui |
 | PresentMon (console) | Intel | Images par seconde et régularité | winget `Intel.PresentMon.Console` (GitHub Intel) | MIT | Oui |
@@ -17,5 +16,7 @@ Les versions exactes, les adresses et les empreintes testées sont dans `donnees
 | Final Fantasy XIV Evercold / Dawntrail Benchmark | Square Enix | Charge de jeu modérée | Site officiel Final Fantasy XIV uniquement | Accord de licence Square Enix | Proposé, décochable |
 | MSI Afterburner et autres logiciels de réglage | divers | **Non utilisés.** S'ils sont installés, ils doivent être fermés pendant la recherche | — | — | Non |
 | 3DMark, OCCT, Unigine Superposition | UL, OCBase, UNIGINE | Validation finale guidée (lancés par vous) | Jamais installés par gpu-tuner | Propriétaires ; automatisation réservée aux éditions payantes | Non (détectés s'ils sont présents) |
+
+Cinebench 2026 (Maxon) a été retiré le 20/12/2026 : il faisait presque doublon avec Blender et sa licence devait être acceptée à la main dans le logiciel lui-même, ce qui empêchait une installation entièrement automatique.
 
 Vérifications de licence (installation automatisée et usage personnel) : voir SPEC.md §11.1. Les points marqués « à tester » y sont vérifiés sur un vrai PC avant la première version.

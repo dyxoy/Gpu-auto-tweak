@@ -21,7 +21,7 @@ exit /b 1
 
 :script_present
 echo.
-echo Partie 3 : la carte va travailler fort pendant environ 30 minutes,
+echo Partie 3 : la carte va travailler fort pendant environ 20 minutes,
 echo a ses reglages d'origine (aucun reglage modifie).
 echo Ferme tes autres programmes et n'utilise pas le PC pendant ce temps.
 echo Windows va demander l'autorisation administrateur : reponds Oui.
