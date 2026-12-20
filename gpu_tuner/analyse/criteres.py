@@ -123,7 +123,7 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             non_concluant.append(f"{nom} : activité au clavier ou à la souris pendant le test")
             environnement = True
         if c.autre_processus:
-            non_concluant.append(f"{nom} : une autre application utilisait le GPU")
+            non_concluant.append(f"{nom} : une autre application a été ouverte pendant le test")
             environnement = True
         total = len(c.echantillons) + c.lectures_muettes
         if total and c.lectures_muettes / total > config.FRACTION_MUETTE_MAX:

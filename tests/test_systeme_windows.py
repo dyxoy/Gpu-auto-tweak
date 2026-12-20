@@ -131,15 +131,16 @@ def test_evenements_formes_de_sortie():
 def test_activite_clavier_souris():
     # Dernière entrée il y a 30 s (tick 100 000 ms, entrée à 70 000 ms).
     s, _ = systeme(kernel32=Kernel32(tick=100_000), user32=User32(derniere_entree=70_000), maintenant=1000.0)
-    assert s.activite_utilisateur_depuis(900.0)  # test commencé il y a 100 s
-    assert not s.activite_utilisateur_depuis(980.0)  # commencé il y a 20 s : entrée avant le test
+    assert s.entree_clavier_souris_depuis(900.0)  # test commencé il y a 100 s
+    assert not s.entree_clavier_souris_depuis(980.0)  # commencé il y a 20 s : entrée avant le test
+    assert not s.activite_utilisateur_depuis(900.0)  # un mouvement de souris n'annule plus le test
 
 
 def test_activite_compteur_qui_repasse_a_zero():
     # GetTickCount repasse à 0 tous les 49,7 jours : différence calculée sur 32 bits.
     s, _ = systeme(kernel32=Kernel32(tick=5_000), user32=User32(derniere_entree=0xFFFFFFFF - 4_999),
                    maintenant=1000.0)
-    assert s.activite_utilisateur_depuis(980.0)  # entrée il y a 10 s
+    assert s.entree_clavier_souris_depuis(980.0)  # entrée il y a 10 s
 
 
 def test_veille_bloquee_puis_rendue():
@@ -151,9 +152,23 @@ def test_veille_bloquee_puis_rendue():
     assert not s.veille_bloquee
 
 
-def test_autres_applications_pas_encore_verifiees():
-    s, _ = systeme()
-    assert not s.autre_processus_gpu_depuis(0.0) and not s.autres_processus_verifies
+def test_application_ouverte_pendant_le_test():
+    sorties = iter(['["furmark","Discord","conhost","LockApp","WindowsTerminal","Discord"]', '["FurMark"]',
+                    '"chrome"', "", "erreur"])
+    commandes = []
+
+    def executer(c):
+        commandes.append(c)
+        return next(sorties)
+    s, _ = systeme(maintenant=1000.0)
+    s.executer = executer
+    assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("Discord",)
+    assert "AddSeconds(-102)" in commandes[0][-1] and "MainWindowHandle" in commandes[0][-1]
+    assert not s.autre_processus_gpu_depuis(900.0)  # seulement l'outil de test lui-même
+    assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("chrome",)  # un seul : texte
+    assert not s.autre_processus_gpu_depuis(900.0)  # rien
+    assert not s.autre_processus_gpu_depuis(900.0)  # sortie illisible : rien
+    assert not s.autres_processus_verifies  # celles déjà ouvertes avant le test : pas encore vérifiées
 
 
 def test_structures_windows():
