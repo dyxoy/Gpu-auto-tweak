@@ -157,11 +157,17 @@ def decrire(nom: str, charge: TypeCharge, duree_s: float, m: Mesure) -> list[str
     lignes.append(f"Durée {m.duree_s:.0f} s ; {m.tics} relevés des capteurs, écart maximal {m.dt_max:.2f} s "
                   f"(au plus 1 s) ; avancement final {m.progression:.0%}")
     en_charge = [e for e in m.echantillons if (e.charge_pct or 0) >= 90]
-    lignes.append(f"Carte : {len(en_charge)} relevés en charge sur {len(m.echantillons)} ; "
-                  f"{_plage([e.freq_gpu for e in en_charge], 'MHz')} ; "
-                  f"{_plage([e.temp_gpu for e in m.echantillons], '°C')} ; "
-                  f"puissance médiane en charge "
-                  f"{statistics.median([e.puissance_w for e in en_charge if e.puissance_w is not None] or [0]):.0f} W")
+    # Charge légère (synchronisation verticale) : la carte n'est jamais à 90 % ; on décrit alors les relevés
+    # où elle travaille (au moins 10 %), sans quoi fréquence et puissance resteraient inconnues (partie 5 relancée).
+    actifs = en_charge or [e for e in m.echantillons if (e.charge_pct or 0) >= 10]
+    quoi = "en charge" if en_charge else "actifs (charge partielle)"
+    usages = [e.charge_pct for e in actifs if e.charge_pct is not None]
+    lignes.append(f"Carte : {len(actifs)} relevés {quoi} sur {len(m.echantillons)} ; "
+                  f"{_plage([e.freq_gpu for e in actifs], 'MHz')} (médiane "
+                  f"{statistics.median([e.freq_gpu for e in actifs if e.freq_gpu is not None] or [0]):.0f}) ; "
+                  f"{_plage([e.temp_gpu for e in m.echantillons], '°C')} ; puissance médiane "
+                  f"{statistics.median([e.puissance_w for e in actifs if e.puissance_w is not None] or [0]):.0f} W ; "
+                  f"utilisation médiane {statistics.median(usages or [0]):.0f} %")
     if m.echantillons:
         bridees = sum(1 for e in m.echantillons if e.bride_puissance or e.bride_thermique) / len(m.echantillons)
         # Le moteur juge une charge légère « non concluante » au-delà de 25 % (SPEC §10.3).
