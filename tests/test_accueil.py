@@ -33,7 +33,7 @@ def test_un_resultat_par_mode_garde_les_autres(tmp_path):
     assert set(connus) == {Mode.OC, Mode.UV}
     assert resultats.rapport(tmp_path, Mode.UV) is not None
     oc = connus[Mode.OC]
-    assert "% de performances" in oc.gains() or "mêmes performances" in oc.gains()
+    assert "de performances" in oc.gains() or "mêmes performances" in oc.gains()
     assert oc.duree_s and oc.duree_s > 0  # temps virtuel de la simulation
 
 
@@ -43,9 +43,9 @@ def test_gains_en_mots_simples():
                                    {"mesure": "Score (moyenne)", "avant": 100, "apres": 99.6, "ecart_pct": -0.4},
                                    {"mesure": "Puissance en charge de score", "avant": 250, "apres": 215},
                                    {"mesure": "Température GPU max", "avant": 72, "apres": 66}])
-    assert r.gains() == "mêmes performances, −35 W, −6 °C"
+    assert r.gains() == "mêmes performances, −35\u00a0W, −6\u00a0°C"
     r.mesures[0]["ecart_pct"] = 6.2
-    assert r.gains().startswith("+6,2 % de performances")
+    assert r.gains().startswith("+6,2\u00a0% de performances")
     assert r.date_lisible() == "20/12/2026"
     for mot in ("décalage", "plafond", "NVML"):
         assert mot not in r.gains() and all(mot not in t for t in resultats.TITRES.values())
@@ -150,6 +150,10 @@ def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):
     f, _ = fenetre(tmp_path)
     assert list(f.boutons_mode) == [Mode.OC, Mode.OC_UV, Mode.UV]  # côte à côte, de gauche à droite
     assert all(resultats.TITRES[m] in textes(f.page_accueil) for m in Mode)
+    assert "démonstration" not in textes(f).lower() and "simulée" not in textes(f)
+    f.choisir_mode(Mode.UV)
+    assert f.details_modes.currentIndex() == 2 and f.boutons_mode[Mode.UV].isChecked()
+    assert "le plus de performances" in resultats.EXPLICATIONS[Mode.OC]  # le mode 1 va le plus loin
     assert all(lab.text().startswith("Durée estimée : environ") for lab in f.durees.values())
     assert "RTX 5070" in f.nom_carte.text()
     assert not f.b_resultats.isEnabled()  # aucun résultat encore
@@ -171,7 +175,7 @@ def test_recherche_puis_appliquer_depuis_mes_resultats(app, tmp_path):
     widgets["appliquer"].click()
     assert messages[-1][0] == "Appliquer", messages
     assert resultats.actif(tmp_path) == Mode.UV
-    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "RÉAPPLIQUER"
+    assert f.cartes_resultat[Mode.UV]["appliquer"].text() == "Réappliquer"
     f.revenir_origine()
     assert resultats.actif(tmp_path) is None
 

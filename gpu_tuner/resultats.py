@@ -33,10 +33,20 @@ TITRES = {
     Mode.OC_UV: "Plus de performances, même chaleur",
     Mode.UV: "Moins de chaleur et de bruit, mêmes performances",
 }
+NOMS_TECHNIQUES = {Mode.OC: "Overclocking", Mode.OC_UV: "Overclocking + undervolting", Mode.UV: "Undervolting"}
 EXPLICATIONS = {
-    Mode.OC: "La carte va plus vite. Elle chauffe et consomme un peu plus.",
-    Mode.OC_UV: "La carte va plus vite sans chauffer davantage : elle consomme autant qu'avant.",
+    Mode.OC: "Pousse la carte le plus loin possible. La tension n'est pas baissée et la limite de puissance passe "
+             "au maximum autorisé par le fabricant : rien ne freine la montée en fréquence, c'est le mode qui "
+             "gagne le plus de performances. En échange, la carte chauffe, fait plus de bruit et consomme plus.",
+    Mode.OC_UV: "La tension est baissée, ce qui libère de la marge pour monter la fréquence sans consommer ni "
+                "chauffer davantage qu'aujourd'hui. Le gain est plus petit qu'en mode 1, mais gratuit.",
     Mode.UV: "La carte chauffe moins, fait moins de bruit et consomme moins, à performances égales.",
+}
+# Ce qui change, en trois lignes (performances, chaleur et bruit, consommation).
+EFFETS = {
+    Mode.OC: ("Gain maximal", "En hausse", "En hausse, jusqu'au maximum du fabricant"),
+    Mode.OC_UV: ("Gain modéré", "Identiques", "Identique"),
+    Mode.UV: ("Identiques", "En baisse", "En baisse"),
 }
 
 
@@ -81,13 +91,13 @@ class ResultatMode:
         if score and score.get("ecart_pct") is not None:
             p = score["ecart_pct"]
             morceaux.append("mêmes performances" if abs(p) < 0.5
-                            else f"{_signe(round(p, 1)).replace('.', ',')} % de performances")
+                            else f"{_signe(round(p, 1)).replace('.', ',')}\u00a0% de performances")
         for debut, unite, seuil, pareil in (("Puissance", "W", 2, "même consommation"),
                                             ("Température", "°C", 1, "même température")):
             m = self._mesure(debut)
             if m and m.get("avant") is not None and m.get("apres") is not None:
                 d = round(m["apres"] - m["avant"])
-                morceaux.append(pareil if abs(d) < seuil else f"{_signe(d)} {unite}")
+                morceaux.append(pareil if abs(d) < seuil else f"{_signe(d)}\u00a0{unite}")
         return ", ".join(morceaux) if morceaux else "gains non mesurés"
 
     def date_lisible(self) -> str:
