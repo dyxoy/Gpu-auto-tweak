@@ -1,10 +1,12 @@
 """Écran d'accueil pour débutants (SPEC.md §15 bis).
 
-Trois grands boutons (un par mode) avec une phrase et une durée estimée, « Mes résultats » (appliquer,
-réappliquer après une mise à jour du pilote, revenir à l'origine) et un lien « Détails » vers la fenêtre
-technique. Pas de jargon ici : « décalage », « plafond », « NVML » restent dans « Détails » et le rapport.
+À gauche, les trois objectifs ; à droite, le détail de celui qui est choisi (ce qui change, durée estimée,
+bouton de lancement). « Mes résultats » : un tableau, une ligne par mode (appliquer, réappliquer après une
+mise à jour du pilote, rapport). « Revenir aux réglages d'origine » et « Détails » (la fenêtre technique)
+restent visibles. Pas de jargon ici : « décalage », « plafond », « NVML » restent dans « Détails » et le rapport.
 
-Version de démonstration : carte simulée. Sur le vrai matériel : à tester sur le PC (étape B8 bis).
+Style : sobre, comme un utilitaire matériel (police Barlow embarquée, aplats, coins presque droits) ; une
+couleur par mode : rouge (1), orange (2), violet (3). Sur le vrai matériel : à tester sur le PC (étape B8 bis).
 """
 
 from __future__ import annotations
@@ -15,9 +17,11 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, QThread, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -29,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import EDITION_PUBLIEE, resultats
+from .. import resultats
 from ..config import Options
 from ..materiel.simulation import pilote_pour
 from ..modeles import Mode
@@ -44,48 +48,65 @@ ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
     "Marges de sécurité, validation longue et mesure finale": "Vérification longue du réglage trouvé…",
 }
 REVALIDER, FORCER = 0, 1
+MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
+NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
+COULEURS = {Mode.OC: "#e03a3a", Mode.OC_UV: "#ee8a1d", Mode.UV: "#9a63db"}
+LIGNES_EFFETS = ("Performances", "Chaleur et bruit", "Consommation")
+POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
+POLICE = "Barlow"
 
-# Thème sombre « gamer » : rouge (mode 1), orange (mode 2), violet (mode 3).
-COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
-SOUS_TITRES = {Mode.OC: "MODE 1 · OVERCLOCKING", Mode.OC_UV: "MODE 2 · OC + UNDERVOLTING",
-               Mode.UV: "MODE 3 · UNDERVOLTING"}
+Choisir = Callable[[str, str, list[str]], int | None]
+Informer = Callable[[str, str], None]
 
 
-def theme() -> str:
-    t = """
-    QMainWindow, QWidget#fond { background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #0d0816, stop:0.55 #160c26, stop:1 #200b1c); }
-    QWidget { color: #ece6ff; font-size: 13px; }
-    QLabel#bandeau { background: rgba(255, 138, 31, 0.12); color: #ffb347; border: 1px solid #ff8a1f;
-        border-radius: 8px; padding: 6px 10px; }
-    QLabel#carte_gpu { font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 1px; }
-    QLabel#question, QLabel#titre_page { font-size: 18px; font-weight: 700; color: #c07bff; }
-    QLabel#discret { color: #9a8fb8; }
-    QLabel#alerte { color: #ffb347; }
-    QFrame#carte { background: rgba(255, 255, 255, 0.04); border: 2px solid #2c2140; border-radius: 16px; }
-    QFrame#barre_bas { background: rgba(0, 0, 0, 0.25); border-top: 1px solid #2c2140; }
-    QPushButton { background: #1f1630; border: 1px solid #3a2c55; border-radius: 10px; padding: 8px 16px;
-        color: #ece6ff; font-weight: 600; }
-    QPushButton:hover { border-color: #c07bff; background: #2a1d42; }
-    QPushButton:disabled { color: #5e5478; border-color: #2a2238; background: #16101f; }
-    QPushButton#principal { font-size: 15px; font-weight: 800; padding: 12px; border: none;
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }
-    QPushButton#principal:disabled { background: #2a2238; color: #5e5478; }
-    QPushButton#arret { background: #ff2e4d; border: none; font-weight: 800; color: white; }
-    QPushButton#lien { background: transparent; border: none; color: #c07bff; text-decoration: underline; }
-    QProgressBar { background: #1f1630; border: none; border-radius: 6px; height: 12px; }
-    QProgressBar::chunk { border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }
-    QToolTip { background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }
+def charger_polices() -> str:
+    """Barlow (licence OFL, donnees/polices) ; à défaut, la police du système."""
+    familles: list[str] = []
+    for f in sorted(POLICES.glob("*.ttf")):
+        i = QFontDatabase.addApplicationFont(str(f))
+        if i >= 0:
+            familles += QFontDatabase.applicationFontFamilies(i)
+    return POLICE if POLICE in familles else "Segoe UI"
+
+
+def theme(police: str) -> str:
+    t = f"""
+    QMainWindow, QWidget#fond {{ background: #111113; }}
+    QWidget {{ color: #e6e6e8; font-family: "{police}"; font-size: 15px; }}
+    QFrame#barre {{ background: #17171a; border-bottom: 1px solid #26262b; }}
+    QFrame#barre_bas {{ background: #17171a; border-top: 1px solid #26262b; }}
+    QFrame#panneau {{ background: #17171a; border: 1px solid #26262b; border-radius: 3px; }}
+    QLabel#carte_gpu {{ font-size: 22px; font-weight: 700; color: #ffffff; }}
+    QLabel#info {{ color: #8d8d96; font-size: 14px; }}
+    QLabel#section {{ color: #8d8d96; font-size: 13px; font-weight: 600; }}
+    QLabel#titre {{ font-size: 28px; font-weight: 700; }}
+    QLabel#technique {{ color: #8d8d96; font-size: 14px; }}
+    QLabel#effet_nom {{ color: #8d8d96; }}
+    QLabel#effet {{ font-weight: 600; color: #ffffff; }}
+    QLabel#discret {{ color: #8d8d96; font-size: 14px; }}
+    QLabel#alerte {{ color: #ee8a1d; font-size: 14px; }}
+    QLabel#entete {{ color: #8d8d96; font-size: 13px; font-weight: 600; padding-bottom: 4px;
+        border-bottom: 1px solid #26262b; }}
+    QPushButton {{ background: #202024; border: 1px solid #303036; border-radius: 3px; padding: 8px 14px;
+        color: #e6e6e8; font-weight: 600; }}
+    QPushButton:hover {{ background: #2a2a30; }}
+    QPushButton:disabled {{ color: #55555c; background: #18181b; border-color: #232327; }}
+    QPushButton#choix {{ text-align: left; padding: 14px 16px; font-size: 17px; font-weight: 600;
+        background: transparent; border: 1px solid transparent; color: #b9b9c0; }}
+    QPushButton#choix:hover {{ background: #1c1c20; }}
+    QPushButton#choix:checked {{ background: #222227; border-color: #303036; color: #ffffff; }}
+    QPushButton#lien {{ background: transparent; border: none; color: #b9b9c0; text-decoration: underline; }}
+    QPushButton#arret {{ background: #e03a3a; border: none; color: #ffffff; }}
+    QProgressBar {{ background: #202024; border: none; border-radius: 2px; max-height: 6px; }}
+    QProgressBar::chunk {{ background: #e03a3a; }}
     """
-    for m, (c1, c2) in COULEURS.items():
+    for m, c in COULEURS.items():
         t += f"""
-    QFrame#carte[mode="{m.value}"] {{ border-color: {c1}; }}
-    QLabel#sous_titre[mode="{m.value}"] {{ color: {c2}; font-size: 11px; font-weight: 800; letter-spacing: 2px; }}
-    QLabel#titre_mode[mode="{m.value}"] {{ color: {c1}; font-size: 19px; font-weight: 800; }}
-    QPushButton#lancer[mode="{m.value}"] {{ border: none; color: white; font-size: 15px; font-weight: 800;
-        padding: 12px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {c1}, stop:1 {c2}); }}
-    QPushButton#lancer[mode="{m.value}"]:hover {{ background: {c2}; }}
+    QLabel#titre[mode="{m.value}"] {{ color: {c}; }}
+    QLabel#numero[mode="{m.value}"] {{ color: {c}; font-size: 17px; font-weight: 700; }}
+    QPushButton#lancer[mode="{m.value}"] {{ background: {c}; border: none; color: #ffffff; font-size: 16px;
+        font-weight: 700; padding: 12px 28px; }}
+    QPushButton#lancer[mode="{m.value}"]:hover {{ background: {c}; border: 1px solid #ffffff; }}
     """
     return t
 
@@ -100,19 +121,14 @@ def _label(texte: str, nom: str = "", mode: Mode | None = None, retour: bool = T
     return lab
 
 
-def _carte_mode(mode: Mode) -> tuple[QFrame, QVBoxLayout]:
-    cadre = QFrame()
-    cadre.setObjectName("carte")
-    cadre.setProperty("mode", mode.value)
-    v = QVBoxLayout(cadre)
-    v.setContentsMargins(20, 18, 20, 18)
-    v.setSpacing(10)
-    v.addWidget(_label(SOUS_TITRES[mode], "sous_titre", mode))
-    v.addWidget(_label(resultats.TITRES[mode], "titre_mode", mode))
-    return cadre, v
-
-Choisir = Callable[[str, str, list[str]], int | None]
-Informer = Callable[[str, str], None]
+def _bouton(texte: str, nom: str = "", mode: Mode | None = None) -> QPushButton:
+    b = QPushButton(texte)
+    if nom:
+        b.setObjectName(nom)
+    if mode is not None:
+        b.setProperty("mode", mode.value)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    return b
 
 
 def _vider(lay: Any) -> None:
@@ -140,8 +156,11 @@ class FenetreAccueil(QMainWindow):
         self.resultat: Any = None
         self.mode_en_cours: Mode | None = None
         self.details: FenetrePrincipale | None = None
+        self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
+        self.setStyleSheet(theme(charger_polices()))
         self._construire()
+        self.choisir_mode(Mode.OC)
         self.afficher_accueil()
 
     # ------------------------------------------------------------------ matériel (simulé ici)
@@ -155,201 +174,240 @@ class FenetreAccueil(QMainWindow):
         finally:
             carte.sauvegarder()
 
-    # ------------------------------------------------------------------ construction
-    def _construire(self) -> None:
-        self.setStyleSheet(theme())
-        central = QWidget()
-        central.setObjectName("fond")
-        v = QVBoxLayout(central)
-        v.setContentsMargins(28, 18, 28, 0)
-        v.setSpacing(14)
-        haut = QHBoxLayout()
-        self.nom_carte = _label("", "carte_gpu", retour=False)
-        haut.addWidget(self.nom_carte)
-        haut.addStretch(1)
-        if not EDITION_PUBLIEE:
-            haut.addWidget(_label("DÉMO · carte simulée, votre vraie carte n'est pas touchée", "bandeau",
-                                  retour=False))
-        v.addLayout(haut)
-
-        self.pages = QStackedWidget()
-        self.page_accueil = self._page_accueil()
-        self.page_recherche = self._page_recherche()
-        self.page_resultats = QWidget()
-        self.page_resultats.setLayout(QVBoxLayout())
-        self.page_resultats.layout().setContentsMargins(0, 0, 0, 0)
-        for p in (self.page_accueil, self.page_recherche, self.page_resultats):
-            self.pages.addWidget(p)
-        v.addWidget(self.pages, 1)
-
-        barre = QFrame()
-        barre.setObjectName("barre_bas")
-        bas = QHBoxLayout(barre)
-        bas.setContentsMargins(0, 10, 0, 12)
-        self.b_origine = QPushButton("Revenir aux réglages d'origine")
-        self.b_origine.clicked.connect(self.revenir_origine)
-        self.b_details = QPushButton("Détails")
-        self.b_details.setObjectName("lien")
-        self.b_details.clicked.connect(self.ouvrir_details)
-        bas.addWidget(self.b_origine)
-        bas.addStretch(1)
-        bas.addWidget(self.b_details)
-        v.addWidget(barre)
-        self.setCentralWidget(central)
-        self.resize(1180, 600)
-
-    def _page_accueil(self) -> QWidget:
-        page = QWidget()
-        v = QVBoxLayout(page)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(14)
-        v.addWidget(_label("Que voulez-vous obtenir ?", "question"))
-        rangee = QHBoxLayout()
-        rangee.setSpacing(18)
-        self.boutons_mode: dict[Mode, QPushButton] = {}
-        self.durees: dict[Mode, QLabel] = {}
-        for m in (Mode.OC, Mode.OC_UV, Mode.UV):
-            cadre, c = _carte_mode(m)
-            c.addWidget(_label(resultats.EXPLICATIONS[m]))
-            c.addStretch(1)
-            duree = _label("", "discret")
-            b = QPushButton("LANCER")
-            b.setObjectName("lancer")
-            b.setProperty("mode", m.value)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
-            c.addWidget(duree)
-            c.addWidget(b)
-            self.boutons_mode[m] = b
-            self.durees[m] = duree
-            rangee.addWidget(cadre, 1)
-        v.addLayout(rangee, 1)
-        ligne = QHBoxLayout()
-        ligne.addWidget(_label(RAPPEL, "discret"), 1)
-        self.b_resultats = QPushButton("MES RÉSULTATS")
-        self.b_resultats.setObjectName("principal")
-        self.b_resultats.setMinimumWidth(260)
-        self.b_resultats.clicked.connect(self.afficher_resultats)
-        ligne.addSpacing(20)
-        ligne.addWidget(self.b_resultats)
-        v.addLayout(ligne)
-        return page
-
-    def _page_recherche(self) -> QWidget:
-        page = QWidget()
-        v = QVBoxLayout(page)
-        self.titre_recherche = _label("", "titre_page")
-        self.etape = QLabel("")
-        self.etape.setWordWrap(True)
-        self.progression = QProgressBar()
-        self.progression.setRange(0, 0)
-        self.fin = QLabel("")
-        self.fin.setWordWrap(True)
-        h = QHBoxLayout()
-        self.b_pause = QPushButton("Mettre en pause (reprendre plus tard)")
-        self.b_arreter = QPushButton("ARRÊTER")
-        self.b_arreter.setObjectName("arret")
-        self.b_pause.clicked.connect(self.pause)
-        self.b_arreter.clicked.connect(self.arreter)
-        h.addWidget(self.b_pause)
-        h.addWidget(self.b_arreter)
-        self.b_retour = QPushButton("Retour à l'accueil")
-        self.b_retour.clicked.connect(self.afficher_accueil)
-        self.b_voir = QPushButton("Mes résultats")
-        self.b_voir.clicked.connect(self.afficher_resultats)
-        for w in (self.titre_recherche, self.etape, self.progression, self.fin):
-            v.addWidget(w)
-        v.addLayout(h)
-        v.addStretch(1)
-        v.addWidget(self.b_voir)
-        v.addWidget(self.b_retour)
-        return page
-
-    # ------------------------------------------------------------------ pages
-    def afficher_accueil(self) -> None:
-        try:
-            carte = self._carte()
-            self.nom_carte.setText(carte.nom)
-        except SystemExit:
-            self.nom_carte.setText("")
-        for m, lab in self.durees.items():
-            lab.setText("Durée estimée : " + resultats.duree_estimee(m, self.dossier))
-        self.b_resultats.setEnabled(bool(resultats.lire(self.dossier)))
-        self.pages.setCurrentWidget(self.page_accueil)
-
-    def afficher_resultats(self) -> None:
-        lay = self.page_resultats.layout()
-        while lay.count():
-            item = lay.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.deleteLater()
-            elif item.layout() is not None:
-                _vider(item.layout())
-        connus = resultats.lire(self.dossier)
-        actif = resultats.actif(self.dossier)
-        info = self._identifier()
-        self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
-        lay.addWidget(_label("Mes résultats", "titre_page"))
-        if not connus:
-            lay.addWidget(_label("Aucun résultat pour l'instant : lancez une recherche depuis l'accueil."))
-        rangee = QHBoxLayout()
-        rangee.setSpacing(18)
-        for m in (Mode.OC, Mode.OC_UV, Mode.UV):
-            if m in connus:
-                rangee.addWidget(self._cadre_resultat(connus[m], m == actif, info), 1)
-            else:
-                cadre, c = _carte_mode(m)
-                c.addWidget(_label("Pas encore cherché.", "discret"))
-                c.addStretch(1)
-                rangee.addWidget(cadre, 1)
-        lay.addLayout(rangee, 1)
-        retour = QPushButton("Retour à l'accueil")
-        retour.clicked.connect(self.afficher_accueil)
-        lay.addWidget(retour)
-        self.pages.setCurrentWidget(self.page_resultats)
-
     def _identifier(self) -> Any:
         res: list[Any] = []
         self._avec_pilote(lambda p: (res.append(p.identifier()), (True, ""))[1])
         return res[0]
 
-    def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
-        cadre, v = _carte_mode(r.mode)
-        nom = _label("✔ APPLIQUÉ" if est_actif else "", "alerte")
-        nom.setVisible(est_actif)
-        gains = _label(r.gains())
-        gains.setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;")
-        quand = _label(f"Testé le {r.date_lisible()}, pilote {r.pilote}", "discret")
+    # ------------------------------------------------------------------ construction
+    def _construire(self) -> None:
+        central = QWidget()
+        central.setObjectName("fond")
+        v = QVBoxLayout(central)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+
+        barre = QFrame()
+        barre.setObjectName("barre")
+        h = QHBoxLayout(barre)
+        h.setContentsMargins(24, 14, 24, 14)
+        self.nom_carte = _label("", "carte_gpu", retour=False)
+        self.info = _label("", "info", retour=False)
+        h.addWidget(self.nom_carte)
+        h.addSpacing(18)
+        h.addWidget(self.info)
+        h.addStretch(1)
+        self.b_resultats = _bouton("Mes résultats")
+        self.b_resultats.clicked.connect(self.afficher_resultats)
+        h.addWidget(self.b_resultats)
+        v.addWidget(barre)
+
+        self.pages = QStackedWidget()
+        self.page_accueil = self._page_accueil()
+        self.page_recherche = self._page_recherche()
+        self.page_resultats = QWidget()
+        lr = QVBoxLayout(self.page_resultats)
+        lr.setContentsMargins(24, 20, 24, 20)
+        for p in (self.page_accueil, self.page_recherche, self.page_resultats):
+            self.pages.addWidget(p)
+        v.addWidget(self.pages, 1)
+
+        bas_cadre = QFrame()
+        bas_cadre.setObjectName("barre_bas")
+        bas = QHBoxLayout(bas_cadre)
+        bas.setContentsMargins(24, 10, 24, 10)
+        self.b_origine = _bouton("Revenir aux réglages d'origine")
+        self.b_origine.clicked.connect(self.revenir_origine)
+        self.b_details = _bouton("Détails techniques", "lien")
+        self.b_details.clicked.connect(self.ouvrir_details)
+        bas.addWidget(self.b_origine)
+        bas.addStretch(1)
+        bas.addWidget(self.b_details)
+        v.addWidget(bas_cadre)
+        self.setCentralWidget(central)
+        self.resize(1120, 600)
+
+    def _page_accueil(self) -> QWidget:
+        page = QWidget()
+        h = QHBoxLayout(page)
+        h.setContentsMargins(24, 20, 24, 20)
+        h.setSpacing(20)
+
+        gauche = QVBoxLayout()
+        gauche.setSpacing(6)
+        gauche.addWidget(_label("Objectif", "section"))
+        self.groupe = QButtonGroup(self)
+        self.groupe.setExclusive(True)
+        self.boutons_mode: dict[Mode, QPushButton] = {}
+        for m in MODES:
+            b = _bouton(f"{NUMEROS[m]}   {resultats.TITRES[m]}", "choix")
+            b.setCheckable(True)
+            b.clicked.connect(lambda _=False, mode=m: self.choisir_mode(mode))
+            self.groupe.addButton(b)
+            self.boutons_mode[m] = b
+            gauche.addWidget(b)
+        gauche.addStretch(1)
+        h.addLayout(gauche, 4)
+
+        self.details_modes = QStackedWidget()
+        self.durees: dict[Mode, QLabel] = {}
+        self.boutons_lancer: dict[Mode, QPushButton] = {}
+        for m in MODES:
+            self.details_modes.addWidget(self._detail_mode(m))
+        h.addWidget(self.details_modes, 7)
+        return page
+
+    def _detail_mode(self, m: Mode) -> QWidget:
+        cadre = QFrame()
+        cadre.setObjectName("panneau")
+        v = QVBoxLayout(cadre)
+        v.setContentsMargins(28, 24, 28, 24)
+        v.setSpacing(12)
+        v.addWidget(_label(resultats.TITRES[m], "titre", m))
+        v.addWidget(_label(f"Mode {NUMEROS[m]} · {resultats.NOMS_TECHNIQUES[m]}", "technique"))
+        v.addWidget(_label(resultats.EXPLICATIONS[m]))
+        grille = QGridLayout()
+        grille.setHorizontalSpacing(24)
+        grille.setVerticalSpacing(6)
+        for i, (nom, valeur) in enumerate(zip(LIGNES_EFFETS, resultats.EFFETS[m], strict=True)):
+            grille.addWidget(_label(nom, "effet_nom", retour=False), i, 0)
+            grille.addWidget(_label(valeur, "effet", retour=False), i, 1)
+        grille.setColumnStretch(2, 1)
+        v.addSpacing(4)
+        v.addLayout(grille)
+        v.addStretch(1)
+        v.addWidget(_label(RAPPEL, "discret"))
+        ligne = QHBoxLayout()
+        duree = _label("", "info", retour=False)
+        lancer = _bouton("Lancer la recherche", "lancer", m)
+        lancer.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
+        ligne.addWidget(duree)
+        ligne.addStretch(1)
+        ligne.addWidget(lancer)
+        v.addLayout(ligne)
+        self.durees[m] = duree
+        self.boutons_lancer[m] = lancer
+        return cadre
+
+    def _page_recherche(self) -> QWidget:
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.setContentsMargins(24, 24, 24, 20)
+        v.setSpacing(12)
+        self.titre_recherche = _label("", "titre")
+        self.etape = _label("")
+        self.progression = QProgressBar()
+        self.progression.setRange(0, 0)
+        self.progression.setTextVisible(False)
+        self.fin = _label("")
+        h = QHBoxLayout()
+        self.b_pause = _bouton("Mettre en pause (reprendre plus tard)")
+        self.b_arreter = _bouton("Arrêter", "arret")
+        self.b_pause.clicked.connect(self.pause)
+        self.b_arreter.clicked.connect(self.arreter)
+        h.addWidget(self.b_pause)
+        h.addWidget(self.b_arreter)
+        h.addStretch(1)
+        self.b_retour = _bouton("Retour à l'accueil")
+        self.b_retour.clicked.connect(self.afficher_accueil)
+        self.b_voir = _bouton("Mes résultats")
+        self.b_voir.clicked.connect(self.afficher_resultats)
+        h.addWidget(self.b_voir)
+        h.addWidget(self.b_retour)
+        for w in (self.titre_recherche, self.etape, self.progression, self.fin):
+            v.addWidget(w)
+        v.addStretch(1)
+        v.addLayout(h)
+        return page
+
+    # ------------------------------------------------------------------ pages
+    def choisir_mode(self, m: Mode) -> None:
+        self.boutons_mode[m].setChecked(True)
+        self.details_modes.setCurrentIndex(MODES.index(m))
+        self.progression.setStyleSheet(f"QProgressBar::chunk {{ background: {COULEURS[m]}; }}")
+
+    def _maj_barre(self) -> None:
+        try:
+            info = self._identifier()
+        except SystemExit:
+            return
+        self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
+        actif = resultats.actif(self.dossier)
+        etat = f"mode {NUMEROS[actif]} appliqué" if actif else "réglages d'origine"
+        self.info.setText(f"Pilote {info.pilote_version}   ·   {etat}")
+        self.b_resultats.setEnabled(bool(resultats.lire(self.dossier)))
+
+    def afficher_accueil(self) -> None:
+        self._maj_barre()
+        for m, lab in self.durees.items():
+            lab.setText("Durée estimée : " + resultats.duree_estimee(m, self.dossier))
+        self.pages.setCurrentWidget(self.page_accueil)
+
+    def afficher_resultats(self) -> None:
+        lay = self.page_resultats.layout()
+        _vider(lay)
+        self._maj_barre()
+        connus = resultats.lire(self.dossier)
+        actif = resultats.actif(self.dossier)
+        info = self._identifier()
+        self.cartes_resultat = {}
+        lay.addWidget(_label("Mes résultats", "titre"))
+        grille = QGridLayout()
+        grille.setHorizontalSpacing(22)
+        grille.setVerticalSpacing(14)
+        for j, t in enumerate(("Objectif", "Résultat", "Testé le", "")):
+            grille.addWidget(_label(t, "entete", retour=False), 0, j)
+        for i, m in enumerate(MODES, start=1):
+            nom = QHBoxLayout()
+            nom.setSpacing(10)
+            nom.addWidget(_label(NUMEROS[m], "numero", m, retour=False))
+            nom.addWidget(_label(resultats.TITRES[m], retour=False))
+            nom.addStretch(1)
+            grille.addLayout(nom, i, 0)
+            if m in connus:
+                self._ligne_resultat(grille, i, connus[m], m == actif, info)
+            else:
+                grille.addWidget(_label("Pas encore cherché", "discret", retour=False), i, 1)
+        grille.setColumnStretch(1, 1)
+        lay.addLayout(grille)
+        lay.addStretch(1)
+        self.pages.setCurrentWidget(self.page_resultats)
+        retour = _bouton("Retour à l'accueil")
+        retour.clicked.connect(self.afficher_accueil)
+        ligne = QHBoxLayout()
+        ligne.addStretch(1)
+        ligne.addWidget(retour)
+        lay.addLayout(ligne)
+
+    def _ligne_resultat(self, grille: QGridLayout, i: int, r: resultats.ResultatMode, est_actif: bool,
+                        info: Any) -> None:
+        col = QVBoxLayout()
+        gains = _label(r.gains() + ("   (appliqué)" if est_actif else ""), "effet")
         e = resultats.etat(r, info)
-        etat = QLabel({resultats.A_JOUR: "",
+        etat = _label({resultats.A_JOUR: "",
                        resultats.PILOTE_CHANGE: "Le pilote a été mis à jour depuis ce test.",
-                       resultats.AUTRE_CARTE: "Trouvé sur une autre carte graphique : non applicable."}[e])
-        etat.setWordWrap(True)
-        etat.setObjectName("alerte")
+                       resultats.AUTRE_CARTE: "Trouvé sur une autre carte graphique : non applicable."}[e], "alerte")
         etat.setVisible(bool(etat.text()))
-        h = QVBoxLayout()
-        b_appliquer = QPushButton("RÉAPPLIQUER" if est_actif else "APPLIQUER")
-        b_appliquer.setObjectName("lancer")
-        b_appliquer.setProperty("mode", r.mode.value)
+        col.addWidget(gains)
+        col.addWidget(etat)
+        grille.addLayout(col, i, 1)
+        grille.addWidget(_label(f"{r.date_lisible()}\npilote {r.pilote}", "discret", retour=False), i, 2)
+        h = QHBoxLayout()
+        b_appliquer = _bouton("Réappliquer" if est_actif else "Appliquer", "lancer", r.mode)
         b_appliquer.setEnabled(e != resultats.AUTRE_CARTE)
         b_appliquer.clicked.connect(lambda _=False, res=r: self.appliquer(res))
-        b_ab = QPushButton("Valeurs pour MSI Afterburner")
+        b_ab = _bouton("Valeurs Afterburner")
         b_ab.setEnabled(False)  # unités à vérifier sur le PC avant de les afficher (SPEC.md §15 bis)
         b_ab.setToolTip("Bientôt : les valeurs doivent d'abord être vérifiées sur un vrai PC.")
-        b_rapport = QPushButton("Rapport complet")
+        b_rapport = _bouton("Rapport")
         chemin = resultats.rapport(self.dossier, r.mode)
         b_rapport.setEnabled(chemin is not None)
         b_rapport.clicked.connect(lambda _=False, c=chemin: QDesktopServices.openUrl(QUrl.fromLocalFile(str(c))))
         for b in (b_appliquer, b_ab, b_rapport):
             h.addWidget(b)
-        for w in (nom, gains, quand, etat):
-            v.addWidget(w)
-        v.addStretch(1)
-        v.addLayout(h)
+        grille.addLayout(h, i, 3)
         self.cartes_resultat[r.mode] = {"appliquer": b_appliquer, "afterburner": b_ab, "gains": gains,
                                         "etat": etat}
-        return cadre
 
     # ------------------------------------------------------------------ actions
     def lancer(self, mode: Mode, reprise: bool = False) -> None:
@@ -365,12 +423,16 @@ class FenetreAccueil(QMainWindow):
                 return
         self.mode_en_cours, self.resultat = mode, None
         self.titre_recherche.setText(resultats.TITRES[mode])
+        self.titre_recherche.setProperty("mode", mode.value)
+        self.titre_recherche.style().unpolish(self.titre_recherche)
+        self.titre_recherche.style().polish(self.titre_recherche)
+        self.choisir_mode(mode)
         self.etape.setText("Préparation…")
         self.fin.setText("")
         self.progression.setVisible(True)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details):
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.b_resultats):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
         self.travailleur = Travailleur(self.scenario, self.graine, Options(mode=mode), self.dossier,
@@ -391,13 +453,14 @@ class FenetreAccueil(QMainWindow):
             b.setEnabled(False)
         for b in (self.b_retour, self.b_origine, self.b_details):
             b.setEnabled(True)
+        self._maj_barre()
         self.b_voir.setEnabled(res.statut == "valide")
         if res.statut == "valide":
             r = resultats.lire(self.dossier).get(Mode(res.mode))
             texte = "Terminé ! " + (r.gains() if r else "") + (
                 ".\n\nRéglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
         elif res.statut == "pause":
-            texte = "Recherche en pause. Relancez le même bouton pour la reprendre."
+            texte = "Recherche en pause. Relancez le même mode pour la reprendre."
         elif res.statut == "aucun":
             texte = "Aucun réglage meilleur que celui d'origine n'a été trouvé. " + res.motif
         else:
@@ -446,6 +509,8 @@ class FenetreAccueil(QMainWindow):
         self.informer("Réglages d'origine" if ok else "Attention", motif)
         if self.pages.currentWidget() is self.page_resultats:
             self.afficher_resultats()
+        else:
+            self._maj_barre()
 
     def ouvrir_details(self) -> None:
         self.details = FenetrePrincipale(self.dossier)
