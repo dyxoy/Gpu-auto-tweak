@@ -1,0 +1,195 @@
+"""Système Windows réel (étape B4 de SPEC.md) : poste, journal d'événements, activité, veille.
+
+Tout est en LECTURE, sauf la demande à Windows de ne pas se mettre en veille pendant la recherche
+(`SetThreadExecutionState`, rétablie à la fin). Aucune écriture de réglage de la carte ici.
+
+Les temps `t` reçus du moteur viennent de son horloge réelle (`time.monotonic`, `HorlogeReelle`) : l'âge
+d'un instant est donc `time.monotonic() - t`.
+
+Sources :
+- droits : `IsUserAnAdmin` (shell32) ;
+- secteur et batterie : `GetSystemPowerStatus` (ACLineStatus 0 = batterie ; BatteryFlag 128 = pas de
+  batterie, 255 = inconnu) ;
+- bureau à distance : `GetSystemMetrics(SM_REMOTESESSION)` ;
+- redémarrage en attente : clés `…\\Component Based Servicing\\RebootPending` et
+  `…\\WindowsUpdate\\Auto Update\\RebootRequired` (leur seule présence compte) ;
+- logiciels ouverts : `tasklist /fo csv /nh` (nom de l'image en première colonne) ; mêmes noms que les
+  scripts des parties 4 et 5, vérifiés sur le PC ;
+- journal Système : `Get-WinEvent` (même filtre que le test 4, qui a marché sur le PC), sortie JSON ;
+- activité clavier ou souris : `GetLastInputInfo` comparé à `GetTickCount` (compteurs 32 bits en ms).
+
+Non vérifié pour l'instant : les autres applications qui utilisent la carte (compteurs « GPU Engine » par
+processus). Le diagnostic le dit ; la recherche demande de les fermer.
+
+Statut : écrit et testé avec des imitations sur Linux. À tester sur le PC.
+"""
+
+from __future__ import annotations
+
+import csv
+import ctypes
+import fnmatch
+import json
+import subprocess
+import time
+from collections.abc import Callable
+from typing import Any
+
+from .base import EtatPoste, Systeme
+
+# Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
+LOGICIELS_REGLAGE = ("msiafterburner.exe", "precisionx*.exe", "gputweak*.exe")
+# Accès à distance qui passe par la carte elle-même (encodage vidéo, écran virtuel) : avertissement.
+ACCES_DISTANCE = ("parsec*.exe",)
+
+SOURCES_SURVEILLEES = ("Display", "nvlddmkm", "amdkmdag", "amdwddmg", "Microsoft-Windows-WHEA-Logger",
+                       "Microsoft-Windows-Kernel-Power")
+CLES_REDEMARRAGE = (
+    r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending",
+    r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
+)
+SM_REMOTESESSION = 0x1000
+ES_CONTINUOUS = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
+ES_DISPLAY_REQUIRED = 0x00000002
+MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas exactement alignés
+
+Executer = Callable[[list[str]], str]
+
+
+class SYSTEM_POWER_STATUS(ctypes.Structure):  # noqa: N801 - nom de la structure Windows
+    _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                ("BatteryLifeTime", ctypes.c_uint32), ("BatteryFullLifeTime", ctypes.c_uint32)]
+
+
+class LASTINPUTINFO(ctypes.Structure):  # noqa: N801 - nom de la structure Windows
+    _fields_ = [("cbSize", ctypes.c_uint32), ("dwTime", ctypes.c_uint32)]  # DWORD : 32 bits
+
+
+def executer_reel(arguments: list[str]) -> str:
+    try:
+        r = subprocess.run(arguments, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=60, stdin=subprocess.DEVNULL,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return r.stdout or ""
+
+
+def _cle_existe(chemin: str) -> bool:
+    import winreg  # type: ignore[import-not-found]
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, chemin):  # type: ignore[attr-defined]
+            return True
+    except OSError:
+        return False
+
+
+def processus_ouverts(sortie_tasklist: str) -> list[str]:
+    """Noms d'image de `tasklist /fo csv /nh` (première colonne)."""
+    return [ligne[0] for ligne in csv.reader(sortie_tasklist.splitlines()) if ligne and ligne[0].strip()]
+
+
+def correspondants(noms: list[str], motifs: tuple[str, ...]) -> tuple[str, ...]:
+    vus: list[str] = []
+    for nom in noms:
+        if any(fnmatch.fnmatch(nom.lower(), m) for m in motifs) and nom not in vus:
+            vus.append(nom)
+    return tuple(vus)
+
+
+def script_evenements(secondes: float) -> str:
+    sources = ", ".join(f"'{s}'" for s in SOURCES_SURVEILLEES)
+    return ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+            f"$f = @{{ LogName = 'System'; ProviderName = {sources}; "
+            f"StartTime = (Get-Date).AddSeconds(-{secondes:.0f}) }}; "
+            "$e = @(Get-WinEvent -FilterHashtable $f -ErrorAction SilentlyContinue | "
+            "Select-Object ProviderName, Id); "
+            "ConvertTo-Json -InputObject $e -Compress")
+
+
+def analyser_evenements(sortie: str) -> list[tuple[str, int]]:
+    try:
+        donnees = json.loads(sortie.strip() or "[]")
+    except json.JSONDecodeError:
+        return []
+    if isinstance(donnees, dict):
+        donnees = [donnees]
+    res: list[tuple[str, int]] = []
+    for e in donnees if isinstance(donnees, list) else []:
+        if isinstance(e, dict) and isinstance(e.get("ProviderName"), str) and isinstance(e.get("Id"), int):
+            res.append((e["ProviderName"], e["Id"]))
+    return res
+
+
+class SystemeWindows(Systeme):
+    def __init__(self, *, kernel32: Any = None, user32: Any = None, shell32: Any = None,
+                 executer: Executer = executer_reel, cle_existe: Callable[[str], bool] | None = None,
+                 maintenant: Callable[[], float] = time.monotonic) -> None:
+        if kernel32 is None:
+            kernel32 = ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
+        if user32 is None:
+            user32 = ctypes.WinDLL("user32")  # type: ignore[attr-defined]
+        if shell32 is None:
+            shell32 = ctypes.WinDLL("shell32")  # type: ignore[attr-defined]
+        self.k, self.u, self.s = kernel32, user32, shell32
+        self.executer = executer
+        self.cle_existe = cle_existe or _cle_existe
+        self.maintenant = maintenant
+        self.veille_bloquee = False
+        # Les autres applications qui utilisent la carte ne sont pas encore vérifiées (voir l'en-tête).
+        self.autres_processus_verifies = False
+
+    # ------------------------------------------------------------------ poste
+    def etat(self) -> EtatPoste:
+        alim = SYSTEM_POWER_STATUS()
+        sur_secteur, portable = True, False
+        if self.k.GetSystemPowerStatus(ctypes.byref(alim)):
+            sur_secteur = alim.ACLineStatus != 0  # 1 = secteur, 255 = inconnu : pas de refus
+            portable = alim.BatteryFlag not in (128, 255)
+        noms = processus_ouverts(self.executer(["tasklist", "/fo", "csv", "/nh"]))
+        return EtatPoste(
+            administrateur=bool(self.s.IsUserAnAdmin()),
+            sur_secteur=sur_secteur,
+            portable=portable,
+            bureau_a_distance=bool(self.u.GetSystemMetrics(SM_REMOTESESSION)),
+            redemarrage_en_attente=any(self.cle_existe(c) for c in CLES_REDEMARRAGE),
+            logiciels_en_conflit=correspondants(noms, LOGICIELS_REGLAGE),
+            acces_a_distance=correspondants(noms, ACCES_DISTANCE),
+        )
+
+    # ------------------------------------------------------------------ pendant les tests
+    def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
+        age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
+        commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_evenements(age)]
+        return analyser_evenements(self.executer(commande))
+
+    def activite_utilisateur_depuis(self, t: float) -> bool:
+        info = LASTINPUTINFO()
+        info.cbSize = ctypes.sizeof(LASTINPUTINFO)
+        if not self.u.GetLastInputInfo(ctypes.byref(info)):
+            return False
+        depuis_entree_s = ((self.k.GetTickCount() - info.dwTime) & 0xFFFFFFFF) / 1000.0
+        return depuis_entree_s < self.maintenant() - t
+
+    def autre_processus_gpu_depuis(self, t: float) -> bool:
+        return False  # pas encore vérifié (voir l'en-tête)
+
+    def empecher_veille(self, actif: bool) -> None:
+        etat = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED if actif else ES_CONTINUOUS
+        self.k.SetThreadExecutionState(ctypes.c_uint(etat))  # > 2^31 : jamais en entier signé par défaut
+        self.veille_bloquee = actif
+
+
+def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
+    """Ce que gpu-tuner voit de Windows (lecture seule), affiché par le diagnostic réel. À tester sur le PC."""
+    from dataclasses import asdict
+
+    s = systeme or SystemeWindows()
+    d: dict[str, Any] = asdict(s.etat())
+    d.pop("dernier_arret_anormal", None)  # lu par la tâche de démarrage, pas ici
+    d["evenements_24h"] = [f"{source} {id_}" for source, id_ in s.evenements_depuis(s.maintenant() - 86400)]
+    d["autres_applications_sur_la_carte"] = "non vérifié : fermez-les pendant la recherche"
+    return d
