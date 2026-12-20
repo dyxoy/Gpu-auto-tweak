@@ -149,14 +149,19 @@ def textes(widget):
 def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):
     f, _ = fenetre(tmp_path)
     assert list(f.boutons_mode) == [Mode.OC, Mode.OC_UV, Mode.UV]  # côte à côte, de gauche à droite
-    assert all(resultats.TITRES[m] in textes(f.page_accueil) for m in Mode)
+    assert all(resultats.NOMS_TECHNIQUES[m] in textes(f.page_accueil) for m in Mode)  # un seul panneau
     assert "démonstration" not in textes(f).lower() and "simulée" not in textes(f)
     f.choisir_mode(Mode.UV)
     assert f.details_modes.currentIndex() == 2 and f.boutons_mode[Mode.UV].isChecked()
+    assert f.mode_choisi() == Mode.UV and "undervolting" in f.b_lancer.text()
     assert "le plus de performances" in resultats.EXPLICATIONS[Mode.OC]  # le mode 1 va le plus loin
     assert all(lab.text().startswith("Durée estimée : environ") for lab in f.durees.values())
     assert "RTX 5070" in f.nom_carte.text()
-    assert not f.b_resultats.isEnabled()  # aucun résultat encore
+    assert f.onglets.count() == 3 and f.onglets.tabText(1) == "Mes résultats"
+    f.onglets.setCurrentIndex(2)
+    assert "Réglages d'origine" in textes(f.page_carte)
+    f.onglets.setCurrentIndex(1)
+    assert "Aucun résultat" in textes(f.page_resultats)
     t = textes(f.page_accueil)
     for mot in ("décalage", "plafond", "NVML", "Décalage", "Plafond"):
         assert mot not in t

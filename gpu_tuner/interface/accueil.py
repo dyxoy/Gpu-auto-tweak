@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QStackedWidget,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -97,13 +98,24 @@ def theme(police: str) -> str:
     QPushButton#choix:checked {{ background: #222227; border-color: #303036; color: #ffffff; }}
     QPushButton#lien {{ background: transparent; border: none; color: #b9b9c0; text-decoration: underline; }}
     QPushButton#arret {{ background: #e03a3a; border: none; color: #ffffff; }}
+    QTabWidget::pane {{ border: none; }}
+    QTabBar {{ background: #17171a; }}
+    QTabBar::tab {{ background: transparent; color: #8d8d96; padding: 10px 20px; border: none;
+        border-bottom: 2px solid transparent; font-size: 15px; font-weight: 600; }}
+    QTabBar::tab:selected {{ color: #ffffff; border-bottom: 2px solid #e6e6e8; }}
+    QTabBar::tab:hover {{ color: #e6e6e8; }}
+    QLabel#section_titre {{ font-size: 20px; font-weight: 700; color: #ffffff; }}
+    QLabel#nom_option {{ font-size: 20px; font-weight: 700; color: #ffffff; }}
+    QPushButton#option {{ background: #1b1b1f; border: 1px solid #2a2a30; border-radius: 3px; text-align: left; }}
+    QPushButton#option:hover {{ background: #202025; }}
     QProgressBar {{ background: #202024; border: none; border-radius: 2px; max-height: 6px; }}
     QProgressBar::chunk {{ background: #e03a3a; }}
     """
     for m, c in COULEURS.items():
         t += f"""
     QLabel#titre[mode="{m.value}"] {{ color: {c}; }}
-    QLabel#numero[mode="{m.value}"] {{ color: {c}; font-size: 17px; font-weight: 700; }}
+    QLabel#numero[mode="{m.value}"] {{ color: {c}; font-size: 14px; font-weight: 700; }}
+    QPushButton#option[mode="{m.value}"]:checked {{ background: #222228; border: 1px solid {c}; }}
     QPushButton#lancer[mode="{m.value}"] {{ background: {c}; border: none; color: #ffffff; font-size: 16px;
         font-weight: 700; padding: 12px 28px; }}
     QPushButton#lancer[mode="{m.value}"]:hover {{ background: {c}; border: 1px solid #ffffff; }}
@@ -159,6 +171,7 @@ class FenetreAccueil(QMainWindow):
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
         self.setStyleSheet(theme(charger_polices()))
+        self.durees_options: dict[Mode, QLabel] = {}
         self._construire()
         self.choisir_mode(Mode.OC)
         self.afficher_accueil()
@@ -197,20 +210,26 @@ class FenetreAccueil(QMainWindow):
         h.addSpacing(18)
         h.addWidget(self.info)
         h.addStretch(1)
-        self.b_resultats = _bouton("Mes résultats")
-        self.b_resultats.clicked.connect(self.afficher_resultats)
-        h.addWidget(self.b_resultats)
         v.addWidget(barre)
 
+        self.onglets = QTabWidget()
+        self.onglets.setDocumentMode(True)
         self.pages = QStackedWidget()
         self.page_accueil = self._page_accueil()
         self.page_recherche = self._page_recherche()
+        for p in (self.page_accueil, self.page_recherche):
+            self.pages.addWidget(p)
         self.page_resultats = QWidget()
         lr = QVBoxLayout(self.page_resultats)
         lr.setContentsMargins(24, 20, 24, 20)
-        for p in (self.page_accueil, self.page_recherche, self.page_resultats):
-            self.pages.addWidget(p)
-        v.addWidget(self.pages, 1)
+        self.page_carte = QWidget()
+        self.grille_carte = QGridLayout(self.page_carte)
+        self.grille_carte.setContentsMargins(24, 20, 24, 20)
+        self.onglets.addTab(self.pages, "Réglage automatique")
+        self.onglets.addTab(self.page_resultats, "Mes résultats")
+        self.onglets.addTab(self.page_carte, "Ma carte")
+        self.onglets.currentChanged.connect(self._onglet)
+        v.addWidget(self.onglets, 1)
 
         bas_cadre = QFrame()
         bas_cadre.setObjectName("barre_bas")
@@ -225,46 +244,76 @@ class FenetreAccueil(QMainWindow):
         bas.addWidget(self.b_details)
         v.addWidget(bas_cadre)
         self.setCentralWidget(central)
-        self.resize(1120, 600)
+        self.resize(1120, 700)
 
     def _page_accueil(self) -> QWidget:
         page = QWidget()
-        h = QHBoxLayout(page)
+        h = QVBoxLayout(page)
         h.setContentsMargins(24, 20, 24, 20)
-        h.setSpacing(20)
-
-        gauche = QVBoxLayout()
-        gauche.setSpacing(6)
-        gauche.addWidget(_label("Objectif", "section"))
+        cadre = QFrame()
+        cadre.setObjectName("panneau")
+        v = QVBoxLayout(cadre)
+        v.setContentsMargins(24, 20, 24, 20)
+        v.setSpacing(14)
+        v.addWidget(_label("Mode de réglage", "section_titre"))
+        rangee = QHBoxLayout()
+        rangee.setSpacing(12)
         self.groupe = QButtonGroup(self)
         self.groupe.setExclusive(True)
         self.boutons_mode: dict[Mode, QPushButton] = {}
         for m in MODES:
-            b = _bouton(f"{NUMEROS[m]}   {resultats.TITRES[m]}", "choix")
-            b.setCheckable(True)
-            b.clicked.connect(lambda _=False, mode=m: self.choisir_mode(mode))
+            b = self._option(m)
             self.groupe.addButton(b)
             self.boutons_mode[m] = b
-            gauche.addWidget(b)
-        gauche.addStretch(1)
-        h.addLayout(gauche, 4)
+            rangee.addWidget(b, 1)
+        v.addLayout(rangee)
 
         self.details_modes = QStackedWidget()
-        self.durees: dict[Mode, QLabel] = {}
-        self.boutons_lancer: dict[Mode, QPushButton] = {}
+        self.durees = self.durees_options  # la durée est affichée dans chaque option
         for m in MODES:
             self.details_modes.addWidget(self._detail_mode(m))
-        h.addWidget(self.details_modes, 7)
+        v.addWidget(self.details_modes, 1)
+
+        ligne = QHBoxLayout()
+        ligne.addWidget(_label(RAPPEL, "discret"), 1)
+        ligne.addSpacing(24)
+        self.b_lancer = _bouton("Démarrer", "lancer", Mode.OC)
+        self.b_lancer.setMinimumWidth(200)
+        self.b_lancer.clicked.connect(lambda: self.lancer(self.mode_choisi()))
+        ligne.addWidget(self.b_lancer)
+        v.addLayout(ligne)
+        h.addWidget(cadre)
         return page
 
+    def _option(self, m: Mode) -> QPushButton:
+        """Une des trois options du panneau : nom, ce qu'elle apporte, durée. Les textes laissent passer le clic."""
+        b = QPushButton()
+        b.setObjectName("option")
+        b.setProperty("mode", m.value)
+        b.setCheckable(True)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.setMinimumHeight(150)
+        b.clicked.connect(lambda _=False, mode=m: self.choisir_mode(mode))
+        v = QVBoxLayout(b)
+        v.setContentsMargins(18, 14, 18, 14)
+        v.setSpacing(4)
+        duree = _label("", "info")
+        for w in (_label(f"Mode {NUMEROS[m]}", "numero", m, retour=False),
+                  _label(resultats.NOMS_TECHNIQUES[m], "nom_option", retour=False),
+                  _label(resultats.TITRES[m], "technique"), duree):
+            w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            v.addWidget(w)
+        self.durees_options[m] = duree
+        return b
+
+    def mode_choisi(self) -> Mode:
+        return next(m for m, b in self.boutons_mode.items() if b.isChecked())
+
     def _detail_mode(self, m: Mode) -> QWidget:
-        cadre = QFrame()
-        cadre.setObjectName("panneau")
+        cadre = QWidget()
         v = QVBoxLayout(cadre)
-        v.setContentsMargins(28, 24, 28, 24)
-        v.setSpacing(12)
-        v.addWidget(_label(resultats.TITRES[m], "titre", m))
-        v.addWidget(_label(f"Mode {NUMEROS[m]} · {resultats.NOMS_TECHNIQUES[m]}", "technique"))
+        v.setContentsMargins(0, 6, 0, 0)
+        v.setSpacing(10)
         v.addWidget(_label(resultats.EXPLICATIONS[m]))
         grille = QGridLayout()
         grille.setHorizontalSpacing(24)
@@ -273,20 +322,8 @@ class FenetreAccueil(QMainWindow):
             grille.addWidget(_label(nom, "effet_nom", retour=False), i, 0)
             grille.addWidget(_label(valeur, "effet", retour=False), i, 1)
         grille.setColumnStretch(2, 1)
-        v.addSpacing(4)
         v.addLayout(grille)
         v.addStretch(1)
-        v.addWidget(_label(RAPPEL, "discret"))
-        ligne = QHBoxLayout()
-        duree = _label("", "info", retour=False)
-        lancer = _bouton("Lancer la recherche", "lancer", m)
-        lancer.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
-        ligne.addWidget(duree)
-        ligne.addStretch(1)
-        ligne.addWidget(lancer)
-        v.addLayout(ligne)
-        self.durees[m] = duree
-        self.boutons_lancer[m] = lancer
         return cadre
 
     def _page_recherche(self) -> QWidget:
@@ -308,7 +345,7 @@ class FenetreAccueil(QMainWindow):
         h.addWidget(self.b_pause)
         h.addWidget(self.b_arreter)
         h.addStretch(1)
-        self.b_retour = _bouton("Retour à l'accueil")
+        self.b_retour = _bouton("Retour")
         self.b_retour.clicked.connect(self.afficher_accueil)
         self.b_voir = _bouton("Mes résultats")
         self.b_voir.clicked.connect(self.afficher_resultats)
@@ -324,7 +361,33 @@ class FenetreAccueil(QMainWindow):
     def choisir_mode(self, m: Mode) -> None:
         self.boutons_mode[m].setChecked(True)
         self.details_modes.setCurrentIndex(MODES.index(m))
+        self.b_lancer.setText(f"Démarrer : {resultats.NOMS_TECHNIQUES[m].lower()}")
+        self.b_lancer.setProperty("mode", m.value)
+        self.b_lancer.style().unpolish(self.b_lancer)
+        self.b_lancer.style().polish(self.b_lancer)
         self.progression.setStyleSheet(f"QProgressBar::chunk {{ background: {COULEURS[m]}; }}")
+
+    def _onglet(self, i: int) -> None:
+        w = self.onglets.widget(i)
+        if w is self.page_resultats:
+            self.afficher_resultats()
+        elif w is self.page_carte:
+            self.afficher_carte()
+
+    def afficher_carte(self) -> None:
+        _vider(self.grille_carte)
+        info = self._identifier()
+        actif = resultats.actif(self.dossier)
+        lignes = [("Carte graphique", info.nom.replace(" (simulée)", "")), ("Fabricant de la puce", str(info.marque).upper()),
+                  ("Génération", info.generation), ("Mémoire vidéo", f"{info.vram_mo // 1024} Go"),
+                  ("Pilote", info.pilote_version),
+                  ("Réglage en cours", f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
+                   else "Réglages d'origine")]
+        for i, (nom, valeur) in enumerate(lignes):
+            self.grille_carte.addWidget(_label(nom, "effet_nom", retour=False), i, 0)
+            self.grille_carte.addWidget(_label(valeur, "effet", retour=False), i, 1)
+        self.grille_carte.setColumnStretch(2, 1)
+        self.grille_carte.setRowStretch(len(lignes), 1)
 
     def _maj_barre(self) -> None:
         try:
@@ -335,13 +398,13 @@ class FenetreAccueil(QMainWindow):
         actif = resultats.actif(self.dossier)
         etat = f"mode {NUMEROS[actif]} appliqué" if actif else "réglages d'origine"
         self.info.setText(f"Pilote {info.pilote_version}   ·   {etat}")
-        self.b_resultats.setEnabled(bool(resultats.lire(self.dossier)))
 
     def afficher_accueil(self) -> None:
         self._maj_barre()
         for m, lab in self.durees.items():
             lab.setText("Durée estimée : " + resultats.duree_estimee(m, self.dossier))
         self.pages.setCurrentWidget(self.page_accueil)
+        self.onglets.setCurrentWidget(self.pages)
 
     def afficher_resultats(self) -> None:
         lay = self.page_resultats.layout()
@@ -351,7 +414,9 @@ class FenetreAccueil(QMainWindow):
         actif = resultats.actif(self.dossier)
         info = self._identifier()
         self.cartes_resultat = {}
-        lay.addWidget(_label("Mes résultats", "titre"))
+        if not connus:
+            lay.addWidget(_label("Aucun résultat pour l'instant : lancez un mode depuis « Réglage automatique ».",
+                                 "discret"))
         grille = QGridLayout()
         grille.setHorizontalSpacing(22)
         grille.setVerticalSpacing(14)
@@ -361,7 +426,7 @@ class FenetreAccueil(QMainWindow):
             nom = QHBoxLayout()
             nom.setSpacing(10)
             nom.addWidget(_label(NUMEROS[m], "numero", m, retour=False))
-            nom.addWidget(_label(resultats.TITRES[m], retour=False))
+            nom.addWidget(_label(resultats.NOMS_TECHNIQUES[m], retour=False))
             nom.addStretch(1)
             grille.addLayout(nom, i, 0)
             if m in connus:
@@ -371,13 +436,7 @@ class FenetreAccueil(QMainWindow):
         grille.setColumnStretch(1, 1)
         lay.addLayout(grille)
         lay.addStretch(1)
-        self.pages.setCurrentWidget(self.page_resultats)
-        retour = _bouton("Retour à l'accueil")
-        retour.clicked.connect(self.afficher_accueil)
-        ligne = QHBoxLayout()
-        ligne.addStretch(1)
-        ligne.addWidget(retour)
-        lay.addLayout(ligne)
+        self.onglets.setCurrentWidget(self.page_resultats)
 
     def _ligne_resultat(self, grille: QGridLayout, i: int, r: resultats.ResultatMode, est_actif: bool,
                         info: Any) -> None:
@@ -422,7 +481,7 @@ class FenetreAccueil(QMainWindow):
                 self.informer("Impossible de commencer", motif)
                 return
         self.mode_en_cours, self.resultat = mode, None
-        self.titre_recherche.setText(resultats.TITRES[mode])
+        self.titre_recherche.setText(resultats.NOMS_TECHNIQUES[mode])
         self.titre_recherche.setProperty("mode", mode.value)
         self.titre_recherche.style().unpolish(self.titre_recherche)
         self.titre_recherche.style().polish(self.titre_recherche)
@@ -432,7 +491,8 @@ class FenetreAccueil(QMainWindow):
         self.progression.setVisible(True)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.b_resultats):
+        self.onglets.tabBar().setEnabled(False)
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
         self.travailleur = Travailleur(self.scenario, self.graine, Options(mode=mode), self.dossier,
@@ -451,6 +511,7 @@ class FenetreAccueil(QMainWindow):
         self.progression.setVisible(False)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(False)
+        self.onglets.tabBar().setEnabled(True)
         for b in (self.b_retour, self.b_origine, self.b_details):
             b.setEnabled(True)
         self._maj_barre()
@@ -507,7 +568,7 @@ class FenetreAccueil(QMainWindow):
     def revenir_origine(self) -> None:
         ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
         self.informer("Réglages d'origine" if ok else "Attention", motif)
-        if self.pages.currentWidget() is self.page_resultats:
+        if self.onglets.currentWidget() is self.page_resultats:
             self.afficher_resultats()
         else:
             self._maj_barre()
