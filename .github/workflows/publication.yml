@@ -47,8 +47,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
+      # Toutes les versions (démonstrations comprises, depuis le 20/12/2026) : l'interface règle la vraie carte.
       - name: Édition publiée
-        if: env.DEMO != 'true'
         shell: pwsh
         run: (Get-Content gpu_tuner/__init__.py) -replace 'EDITION_PUBLIEE = False', 'EDITION_PUBLIEE = True' | Set-Content gpu_tuner/__init__.py
       - name: Compilation (PyInstaller, mode dossier)
@@ -74,13 +74,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --prerelease --target "${{ github.sha }}"
-          --title "gpu-tuner $env:VERSION — DÉMONSTRATION + tests du PC"
-          --notes "PRÉ-VERSION DE DÉMONSTRATION, tout compris (Python inclus, rien d'autre à installer).
+          --title "gpu-tuner $env:VERSION — pré-version d'essai"
+          --notes "PRÉ-VERSION D'ESSAI, tout compris (Python inclus, rien d'autre à installer).
           1) Raccourci « Tester mon PC (lecture seule) » : lit votre carte NVIDIA (tests 1 à 5 de TESTS_PC.md)
           SANS RIEN MODIFIER et crée C:\gpu-tuner-tests\resultats_partie1.txt, à renvoyer. 2) Le logiciel
-          gpu-tuner : il ne règle PAS encore votre carte, la recherche se fait sur des cartes simulées
-          (bandeau « mode démonstration »). Les vrais réglages et les vrais benchmarks arrivent après les
-          tests sur PC (partie B). Jamais essayée sur un vrai PC avant vous. Version non signée : Windows
+          gpu-tuner : après un écran de confirmation, il cherche et applique le réglage de votre VRAIE carte
+          NVIDIA (trois modes, réglages d'origine remis en cas de problème). Les outils de test (FurMark,
+          Blender Benchmark, memtest_vulkan) ne sont pas encore installés par gpu-tuner : lancez une fois un
+          raccourci « Tests partie 6 » pour qu'il retienne où ils sont. Pré-version : peu essayée sur de vrais
+          PC. Version non signée : Windows
           SmartScreen peut avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez
           l'empreinte avec Get-FileHash et SHA256SUMS.txt."
       - name: Publication
