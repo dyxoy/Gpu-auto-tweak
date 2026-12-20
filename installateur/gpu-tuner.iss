@@ -31,6 +31,8 @@ Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignorever
 ; Parties 2 et 3 de TESTS_PC.md (installer les outils de test, puis les lancer aux réglages d'origine).
 Source: "..\outils_pc\partie2_installation.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie3_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
+; Partie 4 : premiers VRAIS réglages, minimes (plafond 2000 MHz, +15 MHz), par la garde de gpu-tuner.
+Source: "..\outils_pc\partie4_reglages.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\gpu-tuner"; Filename: "{app}\gpu-tuner.exe"
@@ -39,6 +41,9 @@ Name: "{group}\Tester mon PC (lecture seule)"; Filename: "{app}\gpu-tuner-cli.ex
 ; Aucun réglage modifié ; les scripts se relancent en administrateur et écrivent dans C:\gpu-tuner-tests.
 Name: "{group}\Tests partie 2 - installer les outils de test"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie2_installation.ps1"""
 Name: "{group}\Tests partie 3 - outils aux réglages d'origine (20 min)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie3_outils.ps1"""
+; Partie 4 : modifie la carte (minime, remis à l'origine) et redémarre le PC ; la suite se relance seule.
+Name: "{group}\Tests partie 4 - premiers réglages (3 min + redémarrage)"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"""
+Name: "{group}\Tests partie 4 - après le redémarrage"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\outils_pc\partie4_reglages.ps1"" -Etape 2"
 Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 
 [Run]

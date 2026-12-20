@@ -90,3 +90,28 @@ def test_parties_2_3_dans_l_installateur():
         assert re.search(r'(?m)^Name: "\{group\}\\Tests partie \d[^"]*"; Filename: "powershell\.exe"; '
                          r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
                          + re.escape(script.name) + '"""$', texte), script.name
+
+
+PARTIE4 = RACINE / "outils_pc" / "partie4_reglages.ps1"
+
+
+def test_partie4_ne_regle_que_par_gpu_tuner():
+    texte = PARTIE4.read_text(encoding="ascii")
+    code = "\n".join(ligne for ligne in texte.lower().splitlines() if not ligne.lstrip().startswith("#"))
+    # Aucune écriture directe : tout passe par « gpu-tuner-cli.exe essai-reglages » et sa garde de sécurité.
+    for interdit in ["nvidia-smi", "pynvml", "nvml", "nvapi", "adlx", "essai_nvml", "set-itemproperty"]:
+        assert interdit not in code, interdit
+    assert code.count("essai-reglages") == 2  # étapes 1 et 2
+    assert '"--confirme"' in code and "--etape 2 --confirme" in code
+    assert "a tester sur le pc" in texte.lower()
+    # La suite après redémarrage : clé RunOnce écrite à l'étape 1, retirée au début de l'étape 2.
+    assert "new-itemproperty -path $clerunonce" in code and "remove-itemproperty -path $clerunonce" in code
+    # Pas de redémarrage forcé : les programmes ouverts peuvent encore enregistrer.
+    assert "restart-computer" in code and "restart-computer -force" not in code
+
+
+def test_partie4_dans_l_installateur():
+    texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    assert 'Source: "..\\outils_pc\\partie4_reglages.ps1"; DestDir: "{app}\\outils_pc"' in texte
+    assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"""\n') == 1
+    assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"" -Etape 2"\n') == 1

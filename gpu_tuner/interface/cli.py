@@ -3,7 +3,10 @@
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
 (lancé par l'utilisateur uniquement). En partie A, les pilotes réels ne sont pas encore branchés :
 --hardware l'explique et ne modifie rien.
-Exception : `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier.
+Exceptions :
+- `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier ;
+- `essai-reglages --confirme` (TESTS_PC.md, partie 4, lancé par l'utilisateur depuis son raccourci) écrit deux
+  réglages minimes par la garde : plafond 2000 MHz et +15 MHz, origine remise (materiel/essai_reglages.py).
 """
 
 from __future__ import annotations
@@ -89,6 +92,14 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
                                         "vraie carte, ne modifie rien, écrit un fichier à renvoyer")
     tp.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
     tp.add_argument("--sans-bloc-notes", action="store_true", help="ne pas ouvrir le résultat à la fin")
+    er = sp.add_parser("essai-reglages", help="TESTS_PC.md partie 4 (tests 14 à 16) : premiers réglages RÉELS, "
+                                              "minimes (plafond 2000 MHz, +15 MHz), remis à l'origine")
+    er.add_argument("--etape", type=int, choices=[1, 2], default=1,
+                    help="1 : tests 14, 15 et début du 16 ; 2 : après le redémarrage")
+    er.add_argument("--furmark", type=Path, default=None, help="chemin de FurMark pour la charge du test 14")
+    er.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    er.add_argument("--confirme", action="store_true",
+                    help="obligatoire : sans lui, rien n'est écrit (passé par le script de la partie 4)")
     return p.parse_args(argv)
 
 
@@ -380,6 +391,37 @@ def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
     return 0
 
 
+def cmd_essai_reglages(a: argparse.Namespace, nvml: object = None) -> int:
+    """Partie 4 de TESTS_PC.md sur la vraie carte NVIDIA. Toute écriture passe par la garde."""
+    from ..materiel import essai_reglages, lecture_pc
+    from ..materiel.nvidia_nvml import PiloteNvml
+
+    if not a.confirme:
+        print("Partie 4 de TESTS_PC.md : écrit de VRAIS réglages, minimes (plafond 2000 MHz pendant 30 s de "
+              "FurMark, puis +15 MHz), et remet l'origine. Rien n'a été fait : lancez le raccourci "
+              "« Tests partie 4 », ou ajoutez --confirme.")
+        return 2
+    dossier = a.sortie or lecture_pc.dossier_resultats_defaut()
+    n = nvml
+    if n is None:
+        import pynvml as n  # paquet nvidia-ml-py, inclus dans le .exe
+    n.nvmlInit()  # type: ignore[attr-defined]
+    try:
+        pilote = PiloteNvml(n, 0)
+        if a.etape == 2:
+            ok = essai_reglages.etape2(pilote, dossier)
+        else:
+            charge = essai_reglages.charge_furmark(str(a.furmark)) if a.furmark else None
+            ok = essai_reglages.etape1(pilote, dossier, charge)
+    finally:
+        try:
+            n.nvmlShutdown()  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - les essais sont faits, la fermeture est accessoire
+            pass
+    print(f"\nRésultat : {dossier / essai_reglages.FICHIER_RESULTATS}")
+    return 0 if ok else 1
+
+
 def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     if not (dossier / "rapport.json").exists():
         print("Aucun rapport : lancez d'abord une recherche.")
@@ -415,6 +457,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
         return mode_materiel(a, entree)
     if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation
         return cmd_tests_pc(a, dossier)
+    if a.commande == "essai-reglages":  # vraie carte : réglages minimes, seulement avec --confirme
+        return cmd_essai_reglages(a)
     if not EDITION_PUBLIEE:
         print("[mode simulé — développement : aucune carte réelle n'est touchée]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,
