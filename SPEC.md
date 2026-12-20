@@ -487,6 +487,48 @@ gpu-tuner validation-guidee
 gpu-tuner rapport [--anonyme] [--sortie fichier.html]
 ```
 
+## 15 bis. Interface pour débutants (première version publique)
+
+Demande de l'utilisateur, 20/12/2026 : à l'ouverture de la version publique, une fenêtre **très simple**, faite
+pour quelqu'un qui n'a jamais réglé une carte graphique. L'interface technique actuelle (tableau origine /
+demandé / appliqué, journal des écritures) reste accessible par un lien « Détails » mais n'est plus l'écran
+d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même pour tout le monde.
+
+**Écran d'accueil**
+
+- Le nom de la carte, en une ligne (« NVIDIA GeForce RTX 5070 »).
+- **Trois grands boutons**, chacun avec une phrase d'explication et une **durée estimée** dessous :
+  - « Plus de performances » (mode 1) : la carte va plus vite, chauffe et consomme un peu plus.
+  - « Plus de performances, même chaleur » (mode 2).
+  - « Moins de chaleur et de bruit, mêmes performances » (mode 3).
+  - Durée estimée : calculée avant le départ (§8.4), puis corrigée d'après les vraies durées mesurées sur le
+    PC de l'utilisateur ; affichée « environ 2 h ». Rappel sous les boutons : ne pas utiliser le PC pendant la
+    recherche, il peut redémarrer, la recherche reprend seule.
+- En bas, un bouton **« Mes résultats »**.
+
+**Écran « Mes résultats »**
+
+- Un résultat par mode déjà cherché, en mots simples : « +6 % de performances, +12 W », « −35 W, −6 °C,
+  mêmes performances », avec la date et la version du pilote du test ; le rapport complet en lien.
+- Pour chaque résultat, trois actions :
+  - **« Appliquer »** : applique le réglage validé, par la garde (bornes, relecture), et propose de le remettre
+    à chaque démarrage de Windows (tâche de démarrage, §12). Un seul réglage actif à la fois.
+  - **« Réappliquer »**, si le réglage a disparu (redémarrage sans la tâche, mise à jour du pilote) :
+    - pilote inchangé → réappliqué directement ;
+    - pilote changé → **choix proposé, à confirmer par l'utilisateur** : « Revalider (environ 25 min,
+      recommandé) » (validation longue et mesure seules, §8.3, pas de nouvelle recherche) ou « Réappliquer
+      quand même » (avec l'avertissement qu'un nouveau pilote peut rendre le réglage instable).
+  - **« Voir les valeurs pour MSI Afterburner »** : pour qui préfère régler avec Afterburner plutôt que de
+    laisser gpu-tuner le faire. Pas à pas, avec des captures : Core Clock, Memory Clock, Power Limit ; en
+    modes 2 et 3, la courbe (plafond) expliquée simplement. **Les unités d'Afterburner ne sont pas encore
+    vérifiées** (en particulier la mémoire : la RTX 5070 compte 2 MHz de décalage NVML pour 1 MHz mesuré) :
+    à vérifier sur le PC avant de les afficher (§2.2 : ne rien inventer). Si Afterburner applique le
+    réglage, la tâche de démarrage de gpu-tuner est désactivée, pour ne pas régler la carte deux fois.
+- Un bouton **« Revenir aux réglages d'origine »** toujours visible.
+
+**Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
+restent dans « Détails » et le rapport). Tout en français simple, sans jargon.
+
 ## 16. Cas limites
 
 1. Plusieurs cartes dédiées : choix demandé ; les autres ne sont jamais modifiées.
@@ -571,4 +613,5 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 — **mode 1 ✅ sur la RTX 5070 (partie 6, 20/12/2026 : « valide » en 15 essais, +300 MHz cœur, +500 MHz mémoire, 250 W, erreurs `nvlddmkm` détectées et origine remise sans redémarrage) ; mode 3 lancé, mis en pause à la dernière validation par de l'activité clavier/souris ; une nouvelle recherche du même mode propose maintenant de reprendre une recherche en pause ; modes 2 et 3 à tester sur le PC** : `interface/materiel.py` (NVML par la garde, outils réels de B3, Windows de B4, temps réel, relevés chaque seconde, surveillant sur la vraie carte par `materiel.json`, dossier `…\gpu-tuner\materiel` séparé des simulations, sortie copiée dans `sortie_recherche.txt`) ; raccourci « Tests partie 6 » (`outils_pc/partie6_recherche.ps1`). Reprise automatique après un plantage (`systeme/reprise_auto.py`) : tâche planifiée « à l'ouverture de session » (`schtasks /SC ONLOGON /DELAY 0001:00 /RL HIGHEST`) créée au début, supprimée à toute fin normale ; `reprendre --automatique` sans phrase seulement si `reprise_auto.json` (accord de la phrase tapée pour cette recherche) existe et que la dernière session est interrompue (jamais une pause), au plus 5 fois (`tests/test_reprise_auto.py`). Chemin complet testé avec une carte simulée derrière l'imitation de NVML (`tests/test_recherche_reelle.py`) | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
 | B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 12–13 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
 | B8 | AMD ADLX réel (reste « expérimental » sans testeur) | Tests AMD (annexe de TESTS_PC.md) | `gpu-tuner diagnostic --json` sur une Radeon |
-| B9 | Version publique v0.1.0 | B1–B7 | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |
+| B8 bis | Interface pour débutants (§15 bis) : 3 boutons, durée estimée, « Mes résultats » (appliquer, réappliquer après une mise à jour du pilote, valeurs pour Afterburner) ; application du réglage validé et tâche de démarrage réelles | B6 (les 3 modes sur le PC) | Sur le PC : un résultat appliqué, remis au démarrage, réappliqué après une mise à jour du pilote |
+| B9 | Version publique v0.1.0 | B1–B7, B8 bis | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |
