@@ -19,8 +19,8 @@ Sources :
 - autre application ouverte pendant un test : `Get-Process` (fenêtre, heure de démarrage), sortie JSON ;
 - clavier ou souris (information seulement) : `GetLastInputInfo` comparé à `GetTickCount` (32 bits, ms).
 
-Non vérifié pour l'instant : les autres applications qui utilisent la carte (compteurs « GPU Engine » par
-processus). Le diagnostic le dit ; la recherche demande de les fermer.
+- autres applications qui utilisent la carte : compteurs « GPU Engine » par processus (PDH, en fond pendant
+  la recherche, `compteurs_gpu.py`) : plus de 5 % pendant plus de 5 s → test non concluant.
 
 Statut : écrit et testé avec des imitations sur Linux. À tester sur le PC.
 """
@@ -34,9 +34,11 @@ import json
 import subprocess
 import time
 from collections.abc import Callable
+from pathlib import PureWindowsPath
 from typing import Any
 
 from .base import EtatPoste, Systeme
+from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
 
 # Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
 LOGICIELS_REGLAGE = ("msiafterburner.exe", "precisionx*.exe", "gputweak*.exe")
@@ -158,7 +160,8 @@ def analyser_evenements(sortie: str) -> list[tuple[str, int]]:
 class SystemeWindows(Systeme):
     def __init__(self, *, kernel32: Any = None, user32: Any = None, shell32: Any = None,
                  executer: Executer = executer_reel, cle_existe: Callable[[str], bool] | None = None,
-                 maintenant: Callable[[], float] = time.monotonic) -> None:
+                 maintenant: Callable[[], float] = time.monotonic,
+                 fabrique_suivi: Callable[[], SuiviGpu] | None | bool = True) -> None:
         if kernel32 is None:
             kernel32 = ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
         if user32 is None:
@@ -170,10 +173,21 @@ class SystemeWindows(Systeme):
         self.cle_existe = cle_existe or _cle_existe
         self.maintenant = maintenant
         self.veille_bloquee = False
-        # Autres applications : celles OUVERTES pendant le test (processus à fenêtre démarré depuis), pas
-        # encore celles qui étaient déjà ouvertes avant (compteurs « GPU Engine » : voir l'en-tête).
-        self.autres_processus_verifies = False
+        # Autres applications : celles OUVERTES pendant le test (processus à fenêtre démarré depuis), et celles
+        # qui UTILISENT la carte (compteurs « GPU Engine », `systeme/compteurs_gpu.py`), relevées en fond.
         self.applications_ouvertes: tuple[str, ...] = ()  # les dernières vues, pour le message
+        if fabrique_suivi is True:
+            k = self.k
+
+            def fabrique() -> SuiviGpu:
+                return SuiviGpu(LecteurPdh().lire, lambda pid: nom_processus_windows(pid, k), maintenant,
+                                exclus=PROCESSUS_ATTENDUS)
+            self._fabrique_suivi: Callable[[], SuiviGpu] | None = fabrique
+        else:
+            self._fabrique_suivi = fabrique_suivi or None
+        self.suivi_gpu: SuiviGpu | None = None
+        self._fil_suivi: FilSuivi | None = None
+        self.erreur_compteurs = ""
 
     # ------------------------------------------------------------------ poste
     def etat(self) -> EtatPoste:
@@ -228,14 +242,37 @@ class SystemeWindows(Systeme):
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
         commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_applications(age)]
         noms = analyser_applications(self.executer(commande))
-        self.applications_ouvertes = tuple(
-            n for n in dict.fromkeys(noms) if not any(fnmatch.fnmatch(n.lower(), m) for m in PROCESSUS_ATTENDUS))
+        ouvertes = [n for n in dict.fromkeys(noms)
+                    if not any(fnmatch.fnmatch(n.lower(), m) for m in PROCESSUS_ATTENDUS)]
+        # Applications déjà ouvertes qui utilisent la carte (compteurs « GPU Engine », relevés en fond).
+        sur_la_carte = self.suivi_gpu.consommateurs_depuis(t) if self.suivi_gpu is not None else []
+        self.applications_ouvertes = tuple(dict.fromkeys(
+            [*ouvertes, *(n[:-4] if n.lower().endswith(".exe") else n for n in sur_la_carte)]))
         return bool(self.applications_ouvertes)
 
     def empecher_veille(self, actif: bool) -> None:
+        """Début et fin de la recherche (appelée par le moteur) : veille bloquée, relevé des compteurs de la
+        carte démarré puis arrêté."""
         etat = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED if actif else ES_CONTINUOUS
         self.k.SetThreadExecutionState(ctypes.c_uint(etat))  # > 2^31 : jamais en entier signé par défaut
         self.veille_bloquee = actif
+        if actif:
+            self._demarrer_suivi()
+        elif self._fil_suivi is not None:
+            self._fil_suivi.arreter()
+            self._fil_suivi = None
+
+    def _demarrer_suivi(self) -> None:
+        if self.suivi_gpu is None:
+            if self._fabrique_suivi is None:
+                return
+            try:
+                self.suivi_gpu = self._fabrique_suivi()
+            except Exception as e:  # noqa: BLE001 - compteurs absents : la recherche continue sans eux
+                self.erreur_compteurs = f"{type(e).__name__}: {e}"
+                return
+        self._fil_suivi = FilSuivi(self.suivi_gpu)
+        self._fil_suivi.demarrer()
 
 
 def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
@@ -246,6 +283,13 @@ def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
     d: dict[str, Any] = asdict(s.etat())
     d.pop("dernier_arret_anormal", None)  # lu par la tâche de démarrage, pas ici
     d["evenements_24h"] = [f"{source} {id_}" for source, id_ in s.evenements_depuis(s.maintenant() - 86400)]
-    d["autres_applications_sur_la_carte"] = ("ouverture pendant un test vérifiée ; celles déjà ouvertes : "
-                                             "non vérifié, fermez-les avant la recherche")
+    try:
+        lues = LecteurPdh()
+        time.sleep(1.0)  # un pourcentage se calcule entre deux relevés
+        usages = lues.lire()
+        d["applications_sur_la_carte"] = sorted(
+            {f"{PureWindowsPath(nom_processus_windows(pid, s.k) or f'processus {pid}').name} ({pct:.0f} %)"
+             for pid, pct in usages.items() if pct > 0.5})
+    except Exception as e:  # noqa: BLE001 - diagnostic : on dit ce qui ne marche pas
+        d["applications_sur_la_carte"] = f"compteurs « GPU Engine » illisibles ({type(e).__name__}: {e})"
     return d

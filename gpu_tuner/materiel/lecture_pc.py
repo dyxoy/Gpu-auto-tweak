@@ -6,7 +6,8 @@ le .exe : rien à installer. Aucun réglage n'est modifié : seules des lectures
 - test 2 : nvidia-smi, s'il est là (fourni avec le pilote NVIDIA) ;
 - test 3 : version de winget, s'il est là (rien n'est installé) ;
 - test 5 : NVML (fonctions Get seulement) et NVAPI (lecture de la tension, appel non documenté) ;
-- test 6 : l'adaptateur NVIDIA du logiciel (B1) : ce que gpu-tuner voit et les bornes de chaque mode.
+- test 6 : l'adaptateur NVIDIA du logiciel (B1) : ce que gpu-tuner voit et les bornes de chaque mode ;
+- test 7 : les cartes AMD vues par ADLX (`lecture_amd.py`), un GPU intégré Radeon compris (B8, lecture seule).
 
 Même contenu que outils_pc/partie1_lecture.ps1 + outils_pc/lecture_seule.py, qui restent pour lancer les
 tests depuis les sources. Résultat : un seul fichier texte à renvoyer, sans numéro de série ni nom d'ordinateur.
@@ -227,8 +228,10 @@ def dossier_resultats_defaut() -> Path:
 
 def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Callable[[str], Any] = shutil.which,
              lecture: Callable[[], dict] = lecture_seule, afficher: Callable[[str], None] = print,
-             diagnostic: Callable[[], dict] = diagnostic_gpu_tuner) -> Path:
-    """Fait les tests 1 à 6 et écrit `resultats_partie1.txt` (+ `05_lecture.json`). Ne modifie rien."""
+             diagnostic: Callable[[], dict] = diagnostic_gpu_tuner, amd: Callable[[], dict] | None = None) -> Path:
+    """Fait les tests 1 à 7 et écrit `resultats_partie1.txt` (+ `05_lecture.json`). Ne modifie rien."""
+    if amd is None:
+        from .lecture_amd import diagnostic_amd as amd
     dossier.mkdir(parents=True, exist_ok=True)
     fichier = dossier / "resultats_partie1.txt"
     morceaux = ["gpu-tuner : TESTS_PC.md, partie 1 (lecture seule, tests intégrés au logiciel)"]
@@ -264,4 +267,6 @@ def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Call
     noter("Test 5 : diagnostic NVML et tension (lecture seule)", test5)
     noter("Test 6 : ce que gpu-tuner voit de la carte (adaptateur du logiciel, lecture seule)",
           lambda: json.dumps(diagnostic(), indent=2, ensure_ascii=False))
+    noter("Test 7 : cartes AMD, GPU integre compris (ADLX, lecture seule ; erreur normale sans pilote AMD)",
+          lambda: json.dumps(amd(), indent=2, ensure_ascii=False))
     return fichier

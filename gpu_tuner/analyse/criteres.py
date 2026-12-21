@@ -39,6 +39,7 @@ class ResultatCharge:
     reglage_revenu: bool = False
     activite: bool = False
     autre_processus: bool = False
+    autres_applications: tuple[str, ...] = ()  # leurs noms, quand le système les connaît (Windows)
     sans_fin: bool = False  # l'outil s'est arrêté sans donner de résultat (ni fin normale, ni erreur)
 
     def fraction_bridee(self) -> float:
@@ -123,7 +124,9 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             non_concluant.append(f"{nom} : activité au clavier ou à la souris pendant le test")
             environnement = True
         if c.autre_processus:
-            non_concluant.append(f"{nom} : une autre application a été ouverte pendant le test")
+            qui = f" ({', '.join(c.autres_applications)})" if c.autres_applications else ""
+            non_concluant.append(f"{nom} : une autre application a été ouverte ou a utilisé la carte pendant le "
+                                 f"test{qui}")
             environnement = True
         total = len(c.echantillons) + c.lectures_muettes
         if total and c.lectures_muettes / total > config.FRACTION_MUETTE_MAX:

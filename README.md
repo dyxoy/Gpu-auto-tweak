@@ -2,11 +2,11 @@
 
 **Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
 
-gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, PresentMon, des benchmarks de jeu gratuits), lit leurs résultats, décide si c'est stable, ajuste et recommence.
+gpu-tuner est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et, à titre expérimental, **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), lit leurs résultats, décide si c'est stable, ajuste et recommence. Un seul bouton : les outils s'installent tout seuls, la recherche dure 2 à 3 heures, le meilleur réglage validé est appliqué et remis à chaque démarrage de Windows.
 
-> **Statut : partie A terminée (développement sur cartes graphiques simulées).** Le logiciel complet fonctionne en simulation : 3 modes pour NVIDIA et AMD, sécurité, reprise après plantage, interface, rapport, installateur (testé avec de faux téléchargements). **Il ne pilote pas encore de vraie carte** : c'est la partie B, après les tests de [TESTS_PC.md](TESTS_PC.md). Voir [SPEC.md](SPEC.md).
+> **Statut : version 0.1.0 en préparation.** Le pilotage d'une vraie carte NVIDIA est écrit et une partie a été vérifiée sur une RTX 5070 (lecture, premiers réglages, outils de test aux réglages d'origine). Les recherches complètes dans les trois modes, la phase de jeu, l'installation automatique des outils et l'application au démarrage restent à tester sur le PC ([TESTS_PC.md](TESTS_PC.md)). AMD n'a encore été essayé sur aucune vraie carte. Voir [SPEC.md](SPEC.md).
 >
-> Essayer la démonstration (Python 3.12+) :
+> Essayer la démonstration sur une carte simulée (Python 3.12+) :
 > ```
 > pip install -e ".[dev]"
 > python -m gpu_tuner diagnostic --simulation amd
@@ -59,9 +59,9 @@ Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_P
 
 ## Trois modes
 
-1. **Overclocking seul** : performances maximales, sans toucher à la tension.
-2. **Overclocking + undervolting** : au moins les performances d'origine, avec moins de watts et de chaleur.
-3. **Undervolting seul** : mêmes performances (2 % de perte max par défaut), tension la plus basse possible.
+1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine.
+2. **Overclocking + undervolting (« Un peu plus de performances, sans chauffer plus »)** : même chaleur, plus de performances. Tension abaissée, fréquence relevée tant que la consommation en charge reste celle d'origine (+ 3 % au plus).
+3. **Undervolting (« Un peu moins de chaleur et de bruit »)** : mêmes performances (2 % de perte max par défaut), moins de chaleur, avec la tension la plus basse possible.
 
 Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
 
@@ -77,11 +77,11 @@ L'overclocking et l'undervolting restent à vos risques : un réglage instable p
 
 ## Vie privée
 
-Aucune donnée n'est envoyée en ligne. Le logiciel ne se connecte à Internet que pour télécharger, avec votre accord, les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs. Vous pouvez exporter un rapport anonymisé.
+Aucune donnée n'est envoyée en ligne. Le logiciel ne se connecte à Internet que pour télécharger, à la première recherche, les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
 
 ## Téléchargement et vérification
 
-Les versions seront compilées par GitHub Actions et publiées avec un fichier `SHA256SUMS.txt`. Le programme **n'est pas signé** : Windows SmartScreen peut afficher « éditeur inconnu » (Informations complémentaires → Exécuter quand même). Vérifiez d'abord l'empreinte :
+Les versions sont compilées par GitHub Actions et publiées dans **Releases** avec un fichier `SHA256SUMS.txt`. Le programme **n'est pas signé** : Windows SmartScreen peut afficher « éditeur inconnu » (Informations complémentaires → Exécuter quand même). Vérifiez d'abord l'empreinte :
 
 ```powershell
 Get-FileHash .\gpu-tuner-setup-X.Y.Z.exe
@@ -95,4 +95,12 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md). Le plus utile : **signaler une carte te
 
 ## Licence
 
-GPL-3.0-only, voir [LICENSE](LICENSE) et [NOTICE](NOTICE). Les outils externes gardent leur propre licence ; ils ne sont ni copiés dans ce dépôt ni inclus dans l'installateur.
+GPL-3.0-only, voir [LICENSE](LICENSE) et [NOTICE](NOTICE). Les outils externes gardent leur propre licence ([donnees/LICENCES_OUTILS.txt](donnees/LICENCES_OUTILS.txt)) ; ils ne sont pas copiés dans ce dépôt. Seul memtest_vulkan (licence zlib) est inclus dans l'installateur, les autres sont téléchargés chez leur éditeur.
+
+## Publier une version (mainteneur)
+
+GitHub → **Actions** → **publication** → **Run workflow**, depuis la branche `main` :
+- version de démonstration : `vX.Y.Z-demoN` (par exemple `v0.1.0-demo14`), publiée comme pré-version ;
+- vraie version : `vX.Y.Z` (par exemple `v0.1.0`), et dans le champ de confirmation, exactement `PUBLIER v0.1.0`. Sans cette phrase, le bouton refuse.
+
+Le numéro affiché par `gpu-tuner --version` est celui de l'étiquette.

@@ -1,8 +1,11 @@
 """Adaptateur AMD par ADLX (interface officielle d'AMD).
 
-Écrit pour une API au format d'ADLX (`from adlx import ADLX`). En partie A il est testé avec
-l'imitation `simulation.adlx_simule` ; la forme exacte des retours de la liaison Python
-officielle est à confirmer sur le PC (partie B).
+Écrit pour la liaison Python officielle `amd-adlx` 1.0.4 (`from adlx import ADLX`). Testé avec l'imitation
+`simulation.adlx_simule`, dont les noms et les formes de retour viennent, depuis le 21/12/2026, du fichier de
+description des types livré dans cette liaison (`adlx/ADLX.pyi`) : `GetManualGFXTuning2` et
+`GetManualVRAMTuning2` (interfaces des RX 6000 et plus récentes), plages en dictionnaire
+{"min_value", "max_value", "step"}, capteurs pouvant renvoyer None, codes ADLX_RESULT en énumération.
+Jamais essayé sur une vraie Radeon : à tester sur le PC.
 
 Sur RDNA2/RDNA3, fréquence max et tension sont absolues ; « Start from Navi4+ », ce sont
 des décalages (en-tête IGPUManualGFXTuning.h). Le mode est déduit des valeurs par défaut
@@ -35,6 +38,15 @@ def _plage(d: Any) -> tuple[int, int, int]:
     return int(d[0]), int(d[1]), int(d[2]) if len(d) > 2 else 1
 
 
+def _mesure(metriques: Any, nom: str) -> float | None:
+    """Un capteur de IADLXGPUMetrics ; None s'il n'existe pas sur cette carte (méthode absente ou None)."""
+    fn = getattr(metriques, nom, None)
+    if fn is None:
+        return None
+    v = fn()
+    return None if v is None else float(v)
+
+
 class PiloteAdlx(PiloteGPU):
     marque = Marque.AMD
 
@@ -42,7 +54,8 @@ class PiloteAdlx(PiloteGPU):
         self.adlx = adlx
         self.aide = adlx.ADLXHelper()
         res = self.aide.Initialize()
-        if not _ok(res):
+        # ADLX_ALREADY_INITIALIZED : ADLX déjà ouvert dans ce processus (diagnostic de plusieurs cartes).
+        if not _ok(res) and getattr(res, "name", None) != "ADLX_ALREADY_INITIALIZED":
             raise RuntimeError(f"ADLX n'a pas pu s'initialiser ({res})")
         self.sys = self.aide.GetSystemServices()
         self.gpu = self.sys.GetGPUs()[index]
@@ -52,10 +65,10 @@ class PiloteAdlx(PiloteGPU):
 
     # ------------------------------------------------------------------ identification
     def _gfx(self) -> Any:
-        return self.tuning.GetManualGFXTuning(self.gpu)
+        return self.tuning.GetManualGFXTuning2(self.gpu)
 
     def _vram(self) -> Any:
-        return self.tuning.GetManualVRAMTuning(self.gpu)
+        return self.tuning.GetManualVRAMTuning2(self.gpu)
 
     def _puissance(self) -> Any:
         return self.tuning.GetManualPowerTuning(self.gpu)
@@ -130,8 +143,8 @@ class PiloteAdlx(PiloteGPU):
         pw = essayer("limite_puissance_pct", lambda: t.IsSupportedManualPowerTuning(g))
         cap.parametres.setdefault("limite_puissance_pct",
                                   Capacite(pw, "" if pw else "réglage de puissance non pris en charge"))
-        try:
-            cap.limite_temp_memoire = _plage(self.perf.GetGPUMemoryTemperatureRange(g))[1]
+        try:  # (min, max) dans la liste des capteurs pris en charge
+            cap.limite_temp_memoire = int(self.perf.GetSupportedGPUMetrics(g).GetGPUMemoryTemperatureRange()[1])
         except Exception:  # noqa: BLE001
             cap.limite_temp_memoire = None
         self._capacites = cap
@@ -179,11 +192,15 @@ class PiloteAdlx(PiloteGPU):
     def capteurs(self, t: float) -> Echantillon:
         try:
             m = self.perf.GetCurrentGPUMetrics(self.gpu)
+            # La liaison renvoie None pour un capteur absent (« int | None ») : None ici aussi, jamais 0.
+            puissance = _mesure(m, "GPUTotalBoardPower")
+            if puissance is None:
+                puissance = _mesure(m, "GPUPower")  # puce seule, quand la carte entière n'est pas mesurée
             return Echantillon(
-                t=t, temp_gpu=float(m.GPUTemperature()), puissance_w=float(m.GPUTotalBoardPower()),
-                freq_gpu=float(m.GPUClockSpeed()), freq_vram=float(m.GPUVRAMClockSpeed()),
-                tension_mv=float(m.GPUVoltage()), temp_point_chaud=float(m.GPUHotspotTemperature()),
-                temp_memoire=float(m.GPUMemoryTemperature()), charge_pct=float(m.GPUUsage()),
+                t=t, temp_gpu=_mesure(m, "GPUTemperature"), puissance_w=puissance,
+                freq_gpu=_mesure(m, "GPUClockSpeed"), freq_vram=_mesure(m, "GPUVRAMClockSpeed"),
+                tension_mv=_mesure(m, "GPUVoltage"), temp_point_chaud=_mesure(m, "GPUHotspotTemperature"),
+                temp_memoire=_mesure(m, "GPUMemoryTemperature"), charge_pct=_mesure(m, "GPUUsage"),
             )
         except Exception as e:  # noqa: BLE001
             raise CapteursMuets(str(e)) from e
