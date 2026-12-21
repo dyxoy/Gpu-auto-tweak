@@ -1,5 +1,5 @@
 """Adaptateurs des vrais outils de test (étape B3 de SPEC.md) : FurMark 2, Blender Benchmark, memtest_vulkan,
-et l'analyse des fichiers de PresentMon.
+l'analyse des fichiers de PresentMon, et SuperTuxKart pour la charge de jeu (B7, écrit d'après son code source).
 
 Écrits d'après les vraies sorties relevées sur le PC de l'utilisateur (RTX 5070, parties 2 et 3 de
 TESTS_PC.md, `tests/fixtures/pc_rtx5070`) : options tirées de la vraie aide, formats des vrais fichiers.
@@ -19,6 +19,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 import re
 import statistics
 from collections.abc import Callable, Iterator
@@ -467,6 +468,116 @@ class ControleVram(OutilDeTest):
         yield Fin()
 
 
+# ====================================================================== SuperTuxKart (benchmark de jeu, B7)
+# Tout ce qui suit vient du code source de SuperTuxKart 1.5 (tag « 1.5 » de supertuxkart/stk-code), pas d'un
+# essai : `--benchmark` (src/main.cpp) rejoue `data/replay/benchmark_black_forest.replay` (circuit
+# « black_forest », 1 tour, environ 73 s), SANS limite d'images par seconde (src/main_loop.cpp), puis écrit le
+# rapport et quitte seul (src/states_screens/race_result_gui.cpp). Le rapport s'écrit dans le dossier de
+# configuration, que la variable SUPERTUXKART_SAVEDIR remplace (src/io/file_manager.cpp) : la configuration de
+# gpu-tuner reste à part de celle d'un joueur. À tester sur le PC : durée réelle d'un passage (chargement
+# compris), charge de la carte, absence de fenêtre de première ouverture.
+STK_VARIABLE_DOSSIER = "SUPERTUXKART_SAVEDIR"
+STK_RAPPORT = "stdout.log.perf-report-black_forest.csv"  # src/utils/profiler.cpp, Profiler::writeToFile
+STK_PASSE_ATTENDUE_S = 100.0  # 73 s de course + chargement (estimation, à relever sur le PC)
+STK_PASSE_MAX_S = 3 * STK_PASSE_ATTENDUE_S  # au-delà, l'avancement ne bouge plus : le moteur voit un blocage
+# Options de la vraie aide (src/main.cpp, cmdLineHelp) : effets les plus lourds, en fenêtre de 1920×1080.
+STK_OPTIONS = ["--benchmark", "--screensize=1920x1080", "--enable-dynamic-lights", "--enable-ssao",
+               "--enable-mlaa", "--enable-glow", "--enable-light-shaft", "--enable-ibl", "--anisotropic=16"]
+
+
+def images_par_seconde_stk(texte: str) -> float | None:
+    """Rapport de SuperTuxKart → images par seconde moyennes. Format écrit par Profiler::writeToFile : une
+    ligne « Total frame count, Total profiling time (ms), » puis les deux nombres sur la ligne suivante."""
+    lignes = texte.splitlines()
+    for i, ligne in enumerate(lignes[:-1]):
+        if ligne.strip().lower().startswith("total frame count"):
+            valeurs = [_nombre(v) for v in lignes[i + 1].split(",")]
+            if len(valeurs) >= 2 and valeurs[0] and valeurs[1] and valeurs[0] > 0 and valeurs[1] > 0:
+                return valeurs[0] / (valeurs[1] / 1000.0)
+            return None
+    return None
+
+
+class JeuSuperTuxKart(OutilDeTest):
+    """Charge de jeu (phase JEU) : la course de référence de SuperTuxKart, rejouée jusqu'à la durée demandée.
+
+    Une vraie course : virages, effets, changements de vue, donc une charge qui varie sans cesse (les
+    transitions où un undervolt instable plante). Aucun score comparé : la phase sert à la stabilité ; les
+    images par seconde ne vont qu'au rapport.
+    """
+
+    def __init__(self, exe: Path, dossier: Path, *, lanceur: Lanceur = lancer_reel, temps: Temps | None = None) -> None:
+        self.exe = Path(exe)
+        self.dossier = Path(dossier)
+        self.lanceur = lanceur
+        self.temps = temps or Temps()
+        self.description = DescriptionOutil("supertuxkart", "SuperTuxKart (course de référence)", (T.JEU,), jeu=True,
+                                            infos={"circuit": "black_forest"})
+        self._n = 0
+
+    def disponible(self) -> tuple[bool, str]:
+        if self.exe.is_file():
+            return True, ""
+        return False, f"SuperTuxKart introuvable ({self.exe}) : la charge de jeu ne sera pas testée."
+
+    def arguments(self) -> list[str]:
+        return [str(self.exe), *STK_OPTIONS]
+
+    def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
+        if charge != T.JEU:
+            raise OutilInutilisable(f"SuperTuxKart ne sert que pour la charge de jeu, pas pour « {charge.value} ».")
+        fait = 0.0
+        mesures: list[float] = []
+        while True:
+            debut = self.temps.maintenant()
+            # Dénominateur fixe, assez grand pour que l'avancement n'atteigne jamais 1 avant la fin (le dernier
+            # passage peut déborder de la durée demandée) et ne recule jamais d'un passage à l'autre.
+            fin = yield from self._passage(contexte, fait, max(duree_s, STK_PASSE_ATTENDUE_S) + STK_PASSE_MAX_S)
+            if fin is None or fin.code_sortie != 0 or fin.plantage:
+                if fin is not None:
+                    yield fin
+                return
+            if fin.images_par_seconde is not None:
+                mesures.append(fin.images_par_seconde)
+            fait += self.temps.maintenant() - debut
+            # Un passage de plus seulement s'il tient à peu près dans la durée demandée (au moins un passage).
+            if fait + STK_PASSE_ATTENDUE_S / 2 >= duree_s:
+                break
+        yield Fin(images_par_seconde=statistics.fmean(mesures) if mesures else None)
+
+    def _passage(self, contexte: Contexte, deja: float, total: float) -> Iterator[Tic]:
+        """Un lancement. Renvoie (par `return`) la `Fin`, ou None s'il s'est arrêté sans écrire son rapport."""
+        self._n += 1
+        configuration = self.dossier / "configuration"
+        configuration.mkdir(parents=True, exist_ok=True)
+        rapport = configuration / STK_RAPPORT
+        rapport.unlink(missing_ok=True)
+        sortie = self.dossier / f"supertuxkart_{self._n}.txt"
+        ancien = os.environ.get(STK_VARIABLE_DOSSIER)
+        os.environ[STK_VARIABLE_DOSSIER] = str(configuration)  # hérité par SuperTuxKart au lancement
+        try:
+            p = self.lanceur(self.arguments(), self.exe.parent, sortie, sortie.with_suffix(".err.txt"), False)
+        finally:
+            if ancien is None:
+                os.environ.pop(STK_VARIABLE_DOSSIER, None)
+            else:
+                os.environ[STK_VARIABLE_DOSSIER] = ancien
+        try:
+            # Avancement au temps écoulé, mais figé après STK_PASSE_MAX_S : une course qui ne finit jamais
+            # (fenêtre bloquée, jeu figé) est vue par le moteur comme un outil bloqué.
+            yield from suivre(p, contexte, self.temps,
+                              lambda e: (deja + min(e, STK_PASSE_MAX_S)) / max(total, 1e-9))
+            code = p.poll()
+        finally:
+            fermer(p)
+        if code not in (0, None):
+            return Fin(code_sortie=code, message=f"SuperTuxKart s'est arrêté avec le code {code}")
+        texte = _lire(rapport)
+        if not texte:
+            return None  # fermé sans rapport ni code d'erreur : « arrêté sans résultat » pour le moteur
+        return Fin(images_par_seconde=images_par_seconde_stk(texte))
+
+
 # ====================================================================== PresentMon
 @dataclass
 class ImagesParSeconde:
@@ -510,6 +621,7 @@ class CheminsOutils:
     blender_appareil: str = ""
     memtest: Path | None = None
     memtest_appareil: str = "1"
+    jeu: Path | None = None  # SuperTuxKart (facultatif : sans lui, la phase de jeu est sautée)
     charge_carte: Callable[[], float | None] | None = None  # utilisation de la carte réglée (choix du numéro)
 
 
@@ -525,4 +637,6 @@ def banc_reel(chemins: CheminsOutils, dossier: Path, carte: str | None, *, lance
     if chemins.memtest is not None:
         outils.append(ControleVram(chemins.memtest, chemins.memtest_appareil, lanceur=lanceur, temps=temps,
                                      charge_carte=chemins.charge_carte))
+    if chemins.jeu is not None:
+        outils.append(JeuSuperTuxKart(chemins.jeu, dossier / "supertuxkart", lanceur=lanceur, temps=temps))
     return Banc(outils)

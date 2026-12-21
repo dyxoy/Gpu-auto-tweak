@@ -36,15 +36,20 @@ def zip_de(fichiers: dict[str, bytes]) -> bytes:
 
 ZIP_BLENDER = zip_de({"benchmark-launcher-cli.exe": b"lanceur (faux)", "LICENSE": b"GPL"})
 ZIP_MEMTEST = zip_de({"memtest_vulkan-v0.5.0.exe": PROGRAMME, "LISEZMOI.txt": b"x"})
+# Même arborescence que l'archive officielle de SuperTuxKart 1.5 (relevée dans le vrai fichier).
+EXE_JEU = "SuperTuxKart-1.5-win/stk-code/build-x86_64/bin/supertuxkart.exe"
+ZIP_JEU = zip_de({EXE_JEU: b"jeu (faux)", "SuperTuxKart-1.5-win/stk-code/build-i686/bin/supertuxkart.exe": b"32",
+                  "SuperTuxKart-1.5-win/stk-code/data/replay/benchmark_black_forest.replay": b"r"})
 
 
-def manifeste_faux():
+def manifeste_faux(jeu_correct=True):
     """Le vrai manifeste, avec les empreintes des faux fichiers."""
     o = {x.id: x for x in charger()}
     return {
         IDS["furmark"]: replace(o[IDS["furmark"]], sha256=empreinte(SETUP)),
         IDS["blender"]: replace(o[IDS["blender"]], sha256=empreinte(ZIP_BLENDER)),
         IDS["memtest"]: replace(o[IDS["memtest"]], sha256_programme=empreinte(PROGRAMME)),
+        IDS["jeu"]: replace(o[IDS["jeu"]], sha256=empreinte(ZIP_JEU) if jeu_correct else "0" * 64),
     }
 
 
@@ -63,12 +68,12 @@ class Lanceur:
         return type("P", (), {"returncode": self.code})()
 
 
-def fabrique(tmp_path, hors_ligne=False, code=0):
-    faux = manifeste_faux()
+def fabrique(tmp_path, hors_ligne=False, code=0, jeu_correct=True):
+    faux = manifeste_faux(jeu_correct)
     o = faux[IDS["memtest"]]
     url_gh = f"https://github.com/GpuZelenograd/memtest_vulkan/releases/download/{o.version}/memtest_vulkan-win.zip"
     contenus = {faux[IDS["furmark"]].url_editeur: SETUP, faux[IDS["blender"]].valeur_source: ZIP_BLENDER,
-                url_gh: ZIP_MEMTEST}
+                url_gh: ZIP_MEMTEST, faux[IDS["jeu"]].valeur_source: ZIP_JEU}
     lanceur = Lanceur(tmp_path / "pf", code)
     telechargeur = FauxTelechargeur(contenus, hors_ligne=hors_ligne)
 
@@ -87,14 +92,16 @@ def fichier(chemin: Path) -> Path:
 
 def test_trouver_inclus_installes_et_anciens(tmp_path):
     pf, outils, prog, ancien = tmp_path / "pf", tmp_path / "outils_externes", tmp_path / "app", tmp_path / "Outils"
-    assert trouver(outils, prog, [pf], ancien) == {"furmark": None, "blender": None, "memtest": None}
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": None, "blender": None, "memtest": None, "jeu": None}
     f = fichier(pf / "Geeks3D" / "FurMark2_x64" / "furmark.exe")
     b_ancien = fichier(ancien / "blender-cli" / "benchmark-launcher-cli.exe")
     m_ancien = fichier(ancien / "memtest_vulkan" / "memtest_vulkan-v0.5.0.exe")
-    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b_ancien, "memtest": m_ancien}
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b_ancien, "memtest": m_ancien,
+                                                   "jeu": None}
     b = fichier(outils / "benchmark-launcher-cli-3.3.0-windows" / "benchmark-launcher-cli.exe")
     m = fichier(prog / "outils" / "memtest_vulkan-v0.5.0" / "memtest_vulkan-v0.5.0.exe")  # inclus : d'abord
-    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b, "memtest": m}
+    j = fichier(outils / "SuperTuxKart-1.5-win" / EXE_JEU)  # archive décompressée dans outils_externes/<nom>
+    assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b, "memtest": m, "jeu": j}
 
 
 def test_preparer_installe_ce_qui_manque_sans_rien_demander(tmp_path):
@@ -104,14 +111,17 @@ def test_preparer_installe_ce_qui_manque_sans_rien_demander(tmp_path):
     creer, lanceur, telechargeur = fabrique(tmp_path)
     textes = []
     chemins = preparer(dossier, textes.append, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
-    assert "FurMark 2, Blender Benchmark" in textes[0] and "memtest" not in textes[0]  # inclus : rien à faire
-    assert chemins["memtest"] == m
+    assert "FurMark 2, Blender Benchmark, SuperTuxKart" in textes[0] and "memtest" not in textes[0]
+    assert chemins["memtest"] == m  # inclus : rien à faire
     assert chemins["furmark"] == tmp_path / "pf" / "Geeks3D" / "FurMark2_x64" / "furmark.exe"
     assert chemins["blender"].name == "benchmark-launcher-cli.exe"
     assert chemins["blender"].is_relative_to(tmp_path / "gpu-tuner" / "outils_externes")
+    assert chemins["jeu"] == tmp_path / "gpu-tuner" / "outils_externes" / "SuperTuxKart-1.5-win" / EXE_JEU
     # Chez l'éditeur, sans winget ni clic : options silencieuses du manifeste winget officiel.
     assert telechargeur.demandes == [manifeste_faux()[IDS["furmark"]].url_editeur,
-                                     manifeste_faux()[IDS["blender"]].valeur_source]
+                                     manifeste_faux()[IDS["blender"]].valeur_source,
+                                     "https://github.com/supertuxkart/stk-code/releases/download/1.5/"
+                                     "SuperTuxKart-1.5-win.zip"]
     (appel,) = lanceur.appels
     assert appel[1:] == ["/VERYSILENT", "/NORESTART"]
     assert not list((tmp_path / "gpu-tuner" / "outils_externes").glob("tmp*"))  # téléchargements effacés
@@ -142,10 +152,39 @@ def test_preparer_echec_de_l_installateur(tmp_path):
 def test_chemins_retenus_par_la_partie_6_reutilises(tmp_path):
     dossier = tmp_path / "materiel"
     dossier.mkdir()
-    c = {k: str(fichier(tmp_path / f"{k}.exe")) for k in ("furmark", "blender", "memtest")}
+    c = {k: str(fichier(tmp_path / f"{k}.exe")) for k in ("furmark", "blender", "memtest", "jeu")}
     noter_chemins_outils(dossier, c)
     assert preparer(dossier, fabrique=lambda o, d: pytest.fail("rien à installer")) == {
         k: Path(v) for k, v in c.items()}
+
+
+def test_jeu_ajoute_une_fois_aux_chemins_deja_retenus(tmp_path):
+    """Chemins notés avant SuperTuxKart (partie 6, demo11) : gardés ; le jeu est installé une seule fois."""
+    base = tmp_path / "gpu-tuner"
+    dossier = base / "materiel"
+    dossier.mkdir(parents=True)
+    c = {k: str(fichier(tmp_path / f"{k}.exe")) for k in ("furmark", "blender", "memtest")}
+    noter_chemins_outils(dossier, c)
+    creer, _, telechargeur = fabrique(tmp_path)
+    textes = []
+    chemins = preparer(dossier, textes.append, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert {k: chemins[k] for k in c} == {k: Path(v) for k, v in c.items()}
+    assert chemins["jeu"].name == "supertuxkart.exe" and len(telechargeur.demandes) == 1
+    assert "SuperTuxKart" in textes[0] and "FurMark" not in textes[0]
+
+
+def test_jeu_absent_n_empeche_pas_la_recherche_et_n_est_pas_retente(tmp_path):
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    dossier.mkdir(parents=True)
+    fichier(tmp_path / "app" / "outils" / "m" / "memtest_vulkan.exe")
+    creer, _, _ = fabrique(tmp_path, jeu_correct=False)  # empreinte différente : refusé, rien d'installé
+    textes = []
+    chemins = preparer(dossier, textes.append, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert "jeu" not in chemins and set(chemins) == {"furmark", "blender", "memtest"}
+    assert any("sans la charge de jeu" in t for t in textes)
+    assert not list((tmp_path / "gpu-tuner" / "outils_externes").glob("SuperTuxKart*"))
+    # 922 Mo : un échec n'est pas retenté à chaque recherche.
+    assert preparer(dossier, textes.append, lambda o, d: pytest.fail("déjà essayé")) == chemins
 
 
 def test_inclure_memtest_pour_la_publication(tmp_path):

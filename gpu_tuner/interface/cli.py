@@ -95,6 +95,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
         q.add_argument("--furmark", type=Path, default=None, help="vraie carte : chemin de FurMark 2")
         q.add_argument("--blender", type=Path, default=None, help="vraie carte : chemin de benchmark-launcher-cli")
         q.add_argument("--memtest", type=Path, default=None, help="vraie carte : chemin de memtest_vulkan")
+        q.add_argument("--jeu", type=Path, default=None,
+                       help="vraie carte : chemin de supertuxkart.exe (facultatif : charge de jeu)")
         q.add_argument("--copie", type=Path, default=None,
                        help="vraie carte : copier tout ce qui est affiché dans ce fichier à la fin")
     sp.add_parser("restaurer", help="remettre les réglages d'origine")
@@ -438,6 +440,15 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     if outils:
         print("Outils installés par gpu-tuner (les autres ne sont jamais touchés) : " + ", ".join(outils))
         print("Leur désinstallation guidée est faite en partie B ; vous pouvez les retirer depuis Windows.")
+    import shutil
+
+    from ..installation.automatique import DOSSIER
+
+    externes = dossier / DOSSIER
+    if externes.is_dir():  # copies décompressées par gpu-tuner seul (Blender Benchmark, SuperTuxKart : ~2 Go)
+        shutil.rmtree(externes, ignore_errors=True)
+        print("Outils téléchargés par gpu-tuner effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
+              "dans Windows, se retire depuis les applications installées.")
     return 5 if ok is False else 0
 
 

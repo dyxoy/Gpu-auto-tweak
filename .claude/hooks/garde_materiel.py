@@ -20,7 +20,7 @@ REGLES: list[tuple[str, str]] = [
     (r"msi\s*afterburner|msiafterburner|afterburner\.exe|rtcore", "MSI Afterburner"),
     (r"precisionx|gputweak|adrenalin|radeonsoftware", "logiciel de réglage constructeur"),
     (r"furmark|kombustor|cinebench|memtest_vulkan|presentmon|\bocct\b|3dmark|superposition"
-     r"|benchmark-launcher-cli|ffxiv|b1-win64-shipping|steam://",
+     r"|benchmark-launcher-cli|ffxiv|b1-win64-shipping|steam://|\bsupertuxkart(\.exe)?\b",
      "outil de stress ou de benchmark réel"),
     (r"\bnvml\w*(set|reset)\w*|\bnvmlDevice(Set|Reset)", "écriture de réglage NVML"),
     (r"nvapi64|libnvidia-api|\bnvapi_\w*|SetClockBoostTable|SetPstates20", "appel NVAPI"),

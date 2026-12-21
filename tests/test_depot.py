@@ -39,7 +39,9 @@ def hook(commande: str) -> str | None:
 def test_hook_bloque_le_materiel_et_laisse_le_reste():
     for c in ["nvidia-smi -q", "python -m gpu_tuner --hardware diagnostic", "winget install X",
               'python -c "import pynvml; pynvml.nvmlDeviceSetGpcClkVfOffset(h, 1)"', "FurMark.exe --demo x",
-              "py outils_pc\\essai_nvml.py", 'python -c "from adlx import ADLX"']:
+              "py outils_pc\\essai_nvml.py", 'python -c "from adlx import ADLX"',
+              "supertuxkart.exe --benchmark", "SuperTuxKart --benchmark"]:
         assert hook(c) == "deny", c
-    for c in ["python -m pytest -q", "ruff check .", "git status", "python -m gpu_tuner diagnostic"]:
+    for c in ["python -m pytest -q", "ruff check .", "git status", "python -m gpu_tuner diagnostic",
+              "python -m pytest tests/test_jeu_supertuxkart.py"]:
         assert hook(c) is None, c

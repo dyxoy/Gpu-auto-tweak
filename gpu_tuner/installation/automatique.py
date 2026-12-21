@@ -9,6 +9,9 @@ est inclus dans l'installateur quand son éditeur le permet, sinon il est télé
   par son empreinte, installé avec ses options silencieuses (celles du manifeste winget officiel).
 - Blender Benchmark (GPL ; le serveur de Blender refuse les lanceurs trop anciens) : téléchargé chez
   blender.org, vérifié par son empreinte, décompressé.
+- SuperTuxKart (GPL v3, données GPL / CC-BY / CC-BY-SA / domaine public ; 922 Mo, trop lourd pour l'installateur) :
+  FACULTATIF, téléchargé depuis la version officielle du compte GitHub supertuxkart, vérifié par son empreinte,
+  décompressé. S'il manque, la recherche se fait quand même, sans la phase de jeu.
 
 Ordre de recherche : les chemins retenus, l'outil inclus, ceux déjà installés par gpu-tuner, puis ceux des
 tests sur PC (`C:\\Outils`, `Program Files`). Ce qui manque est installé, puis cherché de nouveau.
@@ -26,8 +29,10 @@ from pathlib import Path
 from .gestionnaire import Etat, GestionnaireOutils
 from .manifeste import OutilExterne, charger
 
-IDS = {"furmark": "furmark2", "blender": "blender_benchmark", "memtest": "memtest_vulkan"}
-NOMS = {"furmark": "FurMark 2", "blender": "Blender Benchmark", "memtest": "memtest_vulkan"}
+IDS = {"furmark": "furmark2", "blender": "blender_benchmark", "memtest": "memtest_vulkan", "jeu": "supertuxkart"}
+NOMS = {"furmark": "FurMark 2", "blender": "Blender Benchmark", "memtest": "memtest_vulkan", "jeu": "SuperTuxKart"}
+NECESSAIRES = ("furmark", "blender", "memtest")
+FACULTATIFS = ("jeu",)  # sans lui, la phase de jeu est sautée (le rapport le dit) ; jamais bloquant
 DOSSIER = "outils_externes"  # à côté du dossier des recherches (…\gpu-tuner\outils_externes)
 DOSSIER_INCLUS = "outils"  # dans le dossier du programme installé ({app}\outils)
 ANCIEN_DOSSIER = Path("C:/Outils")  # tests sur PC, parties 2 à 6
@@ -73,6 +78,9 @@ def trouver(dossier_outils: Path, programme: Path | None = None, programmes: lis
                              (ancien, "blender-cli/benchmark-launcher-cli.exe")]),
         "memtest": _premier([(inclus, "**/memtest_vulkan*.exe"), (dossier_outils, "**/memtest_vulkan*.exe"),
                              (ancien, "memtest_vulkan/**/memtest_vulkan*.exe")]),
+        # Archive officielle : SuperTuxKart-1.5-win/stk-code/build-x86_64/bin/supertuxkart.exe (relevé dans le
+        # fichier de la version 1.5, 21/12/2026) ; décompressée dans outils_externes/SuperTuxKart-1.5-win.
+        "jeu": _premier([(dossier_outils, "*/*/stk-code/build-x86_64/bin/supertuxkart.exe")]),
     }
 
 
@@ -94,15 +102,19 @@ Fabrique = Callable[[list[OutilExterne], Path], GestionnaireOutils]
 def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: Fabrique = gestionnaire_reel,
              programme: Path | None = None, programmes: list[Path] | None = None,
              ancien: Path = ANCIEN_DOSSIER) -> dict[str, Path]:
-    """Les chemins des trois outils, installés d'abord s'il le faut. `dossier` : celui des recherches réelles
-    (…\\gpu-tuner\\materiel). Lève `OutilsIndisponibles` (message simple) si un outil reste introuvable."""
-    from ..interface.materiel import lire_chemins_outils, noter_chemins_outils
+    """Les chemins des outils, installés d'abord s'il le faut. `dossier` : celui des recherches réelles
+    (…\\gpu-tuner\\materiel). Lève `OutilsIndisponibles` (message simple) si un outil NÉCESSAIRE reste
+    introuvable. SuperTuxKart (« jeu ») est facultatif : essayé une fois ; s'il manque, il est simplement absent
+    du résultat (la phase de jeu est sautée)."""
+    from ..interface.materiel import jeu_deja_essaye, lire_chemins_outils, noter_chemins_outils
 
     connus = lire_chemins_outils(dossier)
-    if connus is not None:
+    if connus is not None and ("jeu" in connus or jeu_deja_essaye(dossier)):
         return connus
     dossier_outils = dossier.parent / DOSSIER
     chemins = trouver(dossier_outils, programme, programmes, ancien)
+    if connus is not None:
+        chemins.update(connus)  # chemins déjà retenus (script de la partie 6) : gardés
     manquants = [k for k, c in chemins.items() if c is None]
     messages: list[str] = []
     if manquants:
@@ -115,15 +127,19 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
         messages = [ligne.message for ligne in rapport.lignes if ligne.etat not in (Etat.INSTALLE, Etat.REUTILISE)]
         for temporaire in dossier_outils.glob("tmp*"):  # installateurs et archives téléchargés
             shutil.rmtree(temporaire, ignore_errors=True)
-        chemins = trouver(dossier_outils, programme, programmes, ancien)
-    absents = [k for k, c in chemins.items() if c is None]
+        trouves_apres = trouver(dossier_outils, programme, programmes, ancien)
+        chemins = {k: chemins[k] or trouves_apres[k] for k in chemins}
+    absents = [k for k in NECESSAIRES if chemins.get(k) is None]
     if absents:
         raise OutilsIndisponibles(
             "Les outils de test n'ont pas pu être installés (" + ", ".join(NOMS[k] for k in absents) + "). "
             "Vérifiez la connexion à Internet, puis relancez : rien n'a été modifié sur la carte."
             + ("\n" + "\n".join(messages) if messages else ""))
+    if chemins.get("jeu") is None:
+        afficher("SuperTuxKart n'a pas pu être installé : la recherche se fait sans la charge de jeu "
+                 "(le rapport l'indique).")
     trouves = {k: c for k, c in chemins.items() if c is not None}
-    noter_chemins_outils(dossier, {k: str(c) for k, c in trouves.items()})
+    noter_chemins_outils(dossier, {k: str(c) for k, c in trouves.items()}, jeu_essaye=True)
     return trouves
 
 

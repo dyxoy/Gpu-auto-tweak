@@ -349,6 +349,18 @@ def test_desinstallation_remet_l_origine_et_desactive_le_profil(tmp_path):
     assert not (tmp_path / "profil.json").exists() and (tmp_path / "profil.desactive.json").exists()
 
 
+def test_desinstallation_efface_les_outils_telecharges(tmp_path, capsys):
+    jeu = tmp_path / "outils_externes" / "SuperTuxKart-1.5-win" / "stk-code" / "data" / "x"
+    jeu.parent.mkdir(parents=True)
+    jeu.write_bytes(b"x")
+    autre = tmp_path / "materiel" / "garder.txt"  # rien d'autre n'est touché
+    autre.parent.mkdir()
+    autre.write_bytes(b"x")
+    assert cli.main(["--dossier", str(tmp_path), "desinstallation"]) == 0
+    assert not (tmp_path / "outils_externes").exists() and autre.exists()
+    assert "SuperTuxKart" in capsys.readouterr().out
+
+
 # ---------------------------------------------------------------- garde
 def test_garde_refuse_decalage_sans_plafond_en_undervolting():
     _, _, garde = environnement("nvidia", 1, mode=Mode.UV)
