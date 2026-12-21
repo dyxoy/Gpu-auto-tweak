@@ -304,9 +304,18 @@ wevtutil qe System /q:"*[System[(EventID=4101 or EventID=41 or EventID=17 or Eve
 
 ---
 
-## Annexe — seulement si tu as accès à une Radeon (RX 6000/7000/9000)
+## Annexe — carte AMD : une Radeon (RX 6000/7000/9000) ou le GPU intégré d'un Ryzen 7000
 
-A1. Lecture seule par ADLX :
+A0. Lecture seule par gpu-tuner lui-même (recommandé ; le GPU intégré Radeon d'un Ryzen 7000 suffit, il ne sera jamais réglé) :
+1. Prérequis pour un GPU intégré : activé dans le BIOS (souvent « Integrated Graphics : Enabled » ou « Forces »), et le pilote AMD Adrenalin installé (sinon ADLX ne s'ouvre pas).
+2. Menu Démarrer → gpu-tuner → **Tester mon PC (lecture seule)** : le **test 7** du fichier `resultats_partie1.txt` liste les cartes AMD vues par ADLX. Ou, dans une fenêtre PowerShell, depuis le dossier de gpu-tuner :
+```powershell
+.\gpu-tuner-cli.exe --hardware diagnostic --amd --json
+```
+Résultat attendu, pour le GPU intégré : son nom (« AMD Radeon(TM) Graphics »), `type` = `GPUTYPE_INTEGRATED`, `reglage_manuel_gpu` probablement `false`, « Réglable par gpu-tuner : non — GPU intégré ». Toute ligne `ERREUR:` est précieuse : copie-la (elle dit quel nom ou quelle forme de la liaison diffère). Rien n'est modifié.
+Résultat obtenu : ____________________
+
+A1. (Ancienne méthode, avec Python installé) Lecture seule par ADLX :
 ```powershell
 py -m pip install amd-adlx==1.0.4
 py -c "from adlx import ADLX; h=ADLX.ADLXHelper(); print(h.Initialize()); s=h.GetSystemServices(); t=s.GetGPUTuningServices(); g=s.GetGPUs(); [print(x.Name(), t.IsSupportedManualGFXTuning(x), t.IsSupportedManualVRAMTuning(x), t.IsSupportedManualPowerTuning(x), t.IsAtFactory(x)) for x in g]"

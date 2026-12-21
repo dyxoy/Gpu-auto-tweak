@@ -1,10 +1,10 @@
-"""Imitation d'ADLX (noms des méthodes des en-têtes ADLX : IGPUTuning.h, IGPUManualGFXTuning.h,
-IGPUManualVRAMTuning.h, IGPUManualPowerTuning.h, IPerformanceMonitoring.h).
+"""Imitation d'ADLX, d'après la liaison Python officielle `amd-adlx` 1.0.4.
 
-La forme exacte des retours de la liaison Python officielle (`amd-adlx`) reste à confirmer
-sur le PC (partie B) : ici les lectures renvoient directement la valeur, les plages un
-dictionnaire {"min_value", "max_value", "step"} comme dans les tests de ADLXPybind,
-et les écritures un code ADLX_RESULT.
+Noms des méthodes et formes de retour relevés le 21/12/2026 dans le fichier de description des types livré
+avec cette liaison (`adlx/ADLX.pyi`, licence MIT) : lectures renvoyant la valeur (ou None si le capteur
+manque), plages en dictionnaire {"min_value", "max_value", "step"}, plages de capteurs en (min, max),
+`BIOSInfo` en (partNumber, version, date), `UniqueId` entier, `Type` en énumération ADLX_GPU_TYPE, écritures
+renvoyant un ADLX_RESULT (mêmes valeurs numériques). Le comportement réel sur une Radeon : à tester sur le PC.
 """
 
 from __future__ import annotations
@@ -15,13 +15,20 @@ from typing import Any
 from .carte import CarteSimulee, point_amd
 
 
-class ADLX_RESULT(Enum):  # noqa: N801 - même nom que dans ADLX
+class ADLX_RESULT(Enum):  # noqa: N801 - même nom (et mêmes valeurs) que dans ADLX
     ADLX_OK = 0
     ADLX_ALREADY_ENABLED = 1
+    ADLX_ALREADY_INITIALIZED = 2
     ADLX_FAIL = 3
     ADLX_INVALID_ARGS = 4
-    ADLX_NOT_SUPPORTED = 9
-    ADLX_RESET_NEEDED = 11
+    ADLX_NOT_SUPPORTED = 12
+    ADLX_RESET_NEEDED = 18
+
+
+class ADLX_GPU_TYPE(Enum):  # noqa: N801 - noms relevés ; valeurs numériques non publiées dans le fichier
+    GPUTYPE_UNDEFINED = 0
+    GPUTYPE_INTEGRATED = 1
+    GPUTYPE_DISCRETE = 2
 
 
 FONCTIONS_ECRITURE = ("SetGPUMaxFrequency", "SetGPUVoltage", "SetMaxVRAMFrequency", "SetPowerLimit",
@@ -73,14 +80,17 @@ class GPU(_Base):
     def DriverVersion(self) -> str:  # noqa: N802
         return self._c.pilote_version
 
+    def AMDSoftwareVersion(self) -> str:  # noqa: N802
+        return "simulé"
+
     def TotalVRAM(self) -> int:  # noqa: N802
         return self._c.vram_mo
 
     def IsExternal(self) -> bool:  # noqa: N802
         return not self._c.portable
 
-    def UniqueId(self) -> str:  # noqa: N802
-        return self._c.uuid
+    def UniqueId(self) -> int:  # noqa: N802
+        return int(self._c.uuid.removeprefix("GPU-")[:16], 16)  # entier, comme la liaison officielle
 
     def SubSystemId(self) -> str:  # noqa: N802
         return self._c.sous_systeme.split(":")[1] if self._c.sous_systeme else ""
@@ -88,11 +98,11 @@ class GPU(_Base):
     def SubSystemVendorId(self) -> str:  # noqa: N802
         return self._c.sous_systeme.split(":")[0] if self._c.sous_systeme else ""
 
-    def BIOSInfo(self) -> dict[str, str]:  # noqa: N802
-        return {"partNumber": "", "version": self._c.bios, "date": ""}
+    def BIOSInfo(self) -> tuple[str, str, str]:  # noqa: N802 - (partNumber, version, date)
+        return ("", self._c.bios, "")
 
-    def Type(self) -> str:  # noqa: N802 - GPU_TYPE (forme exacte de la liaison Python : à confirmer)
-        return "GPUTYPE_INTEGRATED" if self._c.integree else "GPUTYPE_DISCRETE"
+    def Type(self) -> ADLX_GPU_TYPE:  # noqa: N802
+        return ADLX_GPU_TYPE.GPUTYPE_INTEGRATED if self._c.integree else ADLX_GPU_TYPE.GPUTYPE_DISCRETE
 
 
 class ManualGraphicsTuning2(_Base):
@@ -179,10 +189,10 @@ class GPUTuningServices(_Base):
         self._c.sauvegarder()
         return ADLX_RESULT.ADLX_OK
 
-    def GetManualGFXTuning(self, gpu: GPU) -> ManualGraphicsTuning2:  # noqa: N802
+    def GetManualGFXTuning2(self, gpu: GPU) -> ManualGraphicsTuning2:  # noqa: N802
         return ManualGraphicsTuning2(self._c)
 
-    def GetManualVRAMTuning(self, gpu: GPU) -> ManualVRAMTuning2:  # noqa: N802
+    def GetManualVRAMTuning2(self, gpu: GPU) -> ManualVRAMTuning2:  # noqa: N802
         return ManualVRAMTuning2(self._c)
 
     def GetManualPowerTuning(self, gpu: GPU) -> ManualPowerTuning:  # noqa: N802
@@ -234,8 +244,15 @@ class PerformanceMonitoringServices(_Base):
     def GetCurrentGPUMetrics(self, gpu: GPU) -> Metriques:  # noqa: N802
         return Metriques(self._c)
 
-    def GetGPUMemoryTemperatureRange(self, gpu: GPU) -> dict[str, int]:  # noqa: N802
-        return _plage(0, int(self._c.params["limite_temp_memoire"]))
+    def GetSupportedGPUMetrics(self, gpu: GPU) -> MetriquesPrisesEnCharge:  # noqa: N802
+        return MetriquesPrisesEnCharge(self._c)
+
+
+class MetriquesPrisesEnCharge(_Base):
+    """IADLXGPUMetricsSupport : les plages de capteurs y sont des couples (min, max)."""
+
+    def GetGPUMemoryTemperatureRange(self) -> tuple[int, int]:  # noqa: N802
+        return (0, int(self._c.params["limite_temp_memoire"]))
 
 
 class SystemServices:

@@ -284,3 +284,23 @@ def test_installateur_et_publication():
     assert "uac_admin=True" in spec  # l'interface règle la carte : droits administrateur demandés au lancement
     flux = (RACINE / ".github" / "workflows" / "publication.yml").read_text(encoding="utf-8")
     assert flux.index("scripts/outils_inclus.py") < flux.index("ISCC.exe")
+
+
+def test_bouton_publie_une_vraie_version_seulement_avec_la_phrase():
+    """Le bouton « Run workflow » publie une vraie version (vX.Y.Z) seulement si l'on tape « PUBLIER vX.Y.Z »."""
+    import yaml
+
+    flux = yaml.safe_load((RACINE / ".github" / "workflows" / "publication.yml").read_text(encoding="utf-8"))
+    entrees = flux[True]["workflow_dispatch"]["inputs"]  # « on » est lu comme True par YAML 1.1
+    assert entrees["confirmation"]["required"] is False and entrees["confirmation"]["default"] == ""
+    etapes = flux["jobs"]["windows"]["steps"]
+    verification = next(e for e in etapes if e.get("name") == "Version valide ?")["run"]
+    assert '"$env:CONFIRMATION".Trim() -cne "PUBLIER $env:VERSION"' in verification
+    assert "refs/heads/main" in verification  # depuis main seulement
+    vraie = next(e for e in etapes if e.get("name") == "Publication")
+    assert vraie["if"] == "env.DEMO != 'true'" and "--prerelease" not in vraie["run"]
+    assert '--target "${{ github.sha }}"' in vraie["run"]  # étiquette créée sur le commit publié
+    edition = next(e for e in etapes if e.get("name") == "Édition publiée")["run"]
+    assert "EDITION_PUBLIEE = True" in edition and "__version__" in edition  # « gpu-tuner --version » juste
+    init = (RACINE / "gpu_tuner" / "__init__.py").read_text(encoding="utf-8")
+    assert '__version__ = "' in init and "EDITION_PUBLIEE = False" in init  # motifs remplacés à la compilation

@@ -67,7 +67,7 @@ class Shell32:
 TASKLIST = '"System Idle Process","0","Services","0","8 K"\n"explorer.exe","4321","Console","1","90 000 K"\n'
 
 
-def systeme(*, kernel32=None, user32=None, shell32=None, sorties=None, cles=(), maintenant=1000.0):
+def systeme(*, kernel32=None, user32=None, shell32=None, sorties=None, cles=(), maintenant=1000.0, suivi=None):
     appels: list[list[str]] = []
     sorties = sorties or {}
 
@@ -75,7 +75,8 @@ def systeme(*, kernel32=None, user32=None, shell32=None, sorties=None, cles=(), 
         appels.append(arguments)
         return sorties.get(arguments[0], "")
     s = SystemeWindows(kernel32=kernel32 or Kernel32(), user32=user32 or User32(), shell32=shell32 or Shell32(),
-                       executer=executer, cle_existe=lambda c: c in cles, maintenant=lambda: maintenant)
+                       executer=executer, cle_existe=lambda c: c in cles, maintenant=lambda: maintenant,
+                       fabrique_suivi=suivi)
     return s, appels
 
 
@@ -168,7 +169,6 @@ def test_application_ouverte_pendant_le_test():
     assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("chrome",)  # un seul : texte
     assert not s.autre_processus_gpu_depuis(900.0)  # rien
     assert not s.autre_processus_gpu_depuis(900.0)  # sortie illisible : rien
-    assert not s.autres_processus_verifies  # celles déjà ouvertes avant le test : pas encore vérifiées
 
 
 def test_structures_windows():
@@ -182,5 +182,6 @@ def test_diagnostic_systeme():
     s, appels = systeme(sorties={"powershell": sortie, "tasklist": TASKLIST})
     d = diagnostic_systeme(s)
     assert d["administrateur"] is True and d["evenements_24h"] == ["nvlddmkm 153"]
-    assert "AddSeconds(-86402)" in appels[-1][-1] and "non vérifié" in d["autres_applications_sur_la_carte"]
+    assert "AddSeconds(-86402)" in appels[-1][-1]
+    assert "illisibles" in d["applications_sur_la_carte"]  # ici (Linux) : pas de compteurs, dit tel quel
     json.dumps(d)  # sortie JSON du diagnostic

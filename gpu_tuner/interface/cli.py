@@ -64,6 +64,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     d = sp.add_parser("diagnostic", help="vérifier la carte, le pilote et les outils (ne modifie rien)")
     simulation(d)
     d.add_argument("--json", action="store_true")
+    d.add_argument("--amd", action="store_true",
+                   help="avec --hardware : lire les cartes AMD (ADLX), y compris un GPU intégré ; ne modifie rien")
 
     r = sp.add_parser("rechercher", help="lancer une recherche")
     simulation(r)
@@ -275,6 +277,32 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
             print(f"Windows : {w}")
         print("Rien n'a été modifié.")
     return 0 if d["prise_en_charge"] else 3
+
+
+def cmd_diagnostic_amd(a: argparse.Namespace, adlx=None) -> int:
+    """Cartes AMD vues par ADLX, en lecture seule (B8 : vérifier la liaison, même sur un GPU intégré).
+    Aucune carte AMD n'est réglée par gpu-tuner pour l'instant. À tester sur le PC."""
+    from ..materiel.lecture_amd import diagnostic_amd
+    try:
+        d = diagnostic_amd(adlx)
+    except Exception as e:  # noqa: BLE001 - liaison absente, pas de pilote AMD…
+        print(f"Lecture AMD (ADLX) impossible : {type(e).__name__}: {e}. Rien n'a été modifié.")
+        return 3
+    if a.json:
+        print(json.dumps(d, ensure_ascii=False, indent=2))
+    else:
+        print(f"ADLX (liaison {d['liaison']}) : {d['nombre_de_cartes']} carte(s) AMD  [RÉELLES, lecture seule]")
+        for c in d["cartes"]:
+            print(f"- {c['nom']} ({c['type']}) — pilote {c['pilote']}")
+            g = c["gpu_tuner"]
+            if isinstance(g, dict):
+                print("  Réglable par gpu-tuner : " + ("oui (expérimental)" if g["prise_en_charge"]
+                                                       else f"non — {g['raison']}"))
+            else:
+                print(f"  gpu-tuner : {g}")
+            print(f"  Capteurs : {c['capteurs']}")
+        print("Rien n'a été modifié. Pour le rapport complet : ajouter --json.")
+    return 0
 
 
 def options_depuis(a: argparse.Namespace) -> Options:
@@ -576,7 +604,7 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     dossier = a.dossier or dossier_defaut()
     dossier.mkdir(parents=True, exist_ok=True)
     if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation
-        return cmd_diagnostic_reel(a)
+        return cmd_diagnostic_amd(a) if a.amd else cmd_diagnostic_reel(a)
     if a.hardware:
         return mode_materiel(a, dossier, entree)
     if a.commande == "installer-outils":  # appelée par l'installateur : la carte n'est pas touchée

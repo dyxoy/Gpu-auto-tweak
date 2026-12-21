@@ -73,10 +73,11 @@ def test_rapport_complet_et_seulement_des_lectures(tmp_path):
 
     fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: True,
                                   lecture=lambda: {"nvml": {"pilote": "999.99"}}, afficher=lambda t: None,
-                                  diagnostic=lambda: {"fonctions_decalage": {"decalage_gpu_mhz": "R555+"}})
+                                  diagnostic=lambda: {"fonctions_decalage": {"decalage_gpu_mhz": "R555+"}},
+                                  amd=lambda: {"nombre_de_cartes": 1, "cartes": [{"nom": "AMD Radeon(TM) Graphics"}]})
     texte = fichier.read_text(encoding="utf-8")
-    assert "R555+" in texte
-    for i in range(1, 7):
+    assert "R555+" in texte and "AMD Radeon(TM) Graphics" in texte
+    for i in range(1, 8):
         assert f"===== Test {i} :" in texte
     assert "Clocks ..." in texte and "v1.9" in texte and "999.99" in texte
     assert json.loads((tmp_path / "05_lecture.json").read_text(encoding="utf-8")) == {"nvml": {"pilote": "999.99"}}
@@ -92,10 +93,12 @@ def test_outils_absents_et_erreur_ne_bloquent_pas(tmp_path):
 
     fichier = lecture_pc.tests_pc(tmp_path, executer=executer, trouver=lambda nom: None,
                                   lecture=lambda: {"python": "3.12"}, afficher=lambda t: None,
-                                  diagnostic=lambda: (_ for _ in ()).throw(RuntimeError("pas de carte")))
+                                  diagnostic=lambda: (_ for _ in ()).throw(RuntimeError("pas de carte")),
+                                  amd=lambda: (_ for _ in ()).throw(ModuleNotFoundError("adlx")))
     texte = fichier.read_text(encoding="utf-8")
     assert "nvidia-smi introuvable" in texte and "winget introuvable" in texte
     assert texte.count("ERREUR : RuntimeError") == 3 and "===== Test 6" in texte
+    assert "ERREUR : ModuleNotFoundError" in texte  # PC sans pilote AMD : noté, le rapport est complet
 
 
 def test_diagnostic_gpu_tuner_comme_la_rtx_5070():

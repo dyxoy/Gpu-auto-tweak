@@ -4,8 +4,10 @@
 #
 # Deux façons de lancer :
 # - envoyer une étiquette « v… » ;
-# - sur GitHub : onglet Actions → « publication » → « Run workflow », en tapant la version. Ce bouton
-#   n'accepte QUE les démonstrations (vX.Y.Z-demoN) : l'étiquette et la pré-version sont créées sur main.
+# - sur GitHub : onglet Actions → « publication » → « Run workflow », en tapant la version, depuis main.
+#   Démonstration (vX.Y.Z-demoN) : rien d'autre. Vraie version (vX.Y.Z) : taper aussi, dans « confirmation »,
+#   exactement « PUBLIER vX.Y.Z » (par exemple « PUBLIER v0.1.0 ») : une version publiée ne se refait pas.
+#   L'étiquette et la version sont créées sur main.
 name: publication
 
 on:
@@ -14,9 +16,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version de démonstration à publier (exemple : v0.1.0-demo1)"
+        description: "Version à publier : v0.1.0-demo14 (démonstration) ou v0.1.0 (vraie version)"
         required: true
         default: "v0.1.0-demo1"
+      confirmation:
+        description: "Vraie version seulement : taper « PUBLIER » puis la version (ex. PUBLIER v0.1.0)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -26,13 +32,15 @@ jobs:
     runs-on: windows-latest
     env:
       VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+      CONFIRMATION: ${{ github.event_name == 'workflow_dispatch' && inputs.confirmation || '' }}
     steps:
       - name: Version valide ?
         shell: pwsh
         run: |
           if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-demo\d+)?$') { Write-Error "Version invalide : $env:VERSION"; exit 1 }
-          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$') {
-            Write-Error "Le bouton ne publie que des démonstrations (vX.Y.Z-demoN)."; exit 1 }
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$' -and
+              "$env:CONFIRMATION".Trim() -cne "PUBLIER $env:VERSION") {
+            Write-Error "Vraie version : tapez exactement « PUBLIER $env:VERSION » dans « confirmation »."; exit 1 }
           if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ github.ref }}" -ne "refs/heads/main") {
             Write-Error "Le bouton se lance depuis la branche main."; exit 1 }
           $demo = if ($env:VERSION -match '-demo\d+$') { "true" } else { "false" }
@@ -50,7 +58,12 @@ jobs:
       # Toutes les versions (démonstrations comprises, depuis le 20/12/2026) : l'interface règle la vraie carte.
       - name: Édition publiée
         shell: pwsh
-        run: (Get-Content gpu_tuner/__init__.py) -replace 'EDITION_PUBLIEE = False', 'EDITION_PUBLIEE = True' | Set-Content gpu_tuner/__init__.py
+        run: |
+          $numero = $env:VERSION.TrimStart("v")
+          (Get-Content gpu_tuner/__init__.py) -replace 'EDITION_PUBLIEE = False', 'EDITION_PUBLIEE = True' `
+            -replace '__version__ = ".*"', "__version__ = `"$numero`"" | Set-Content gpu_tuner/__init__.py
+          if (-not (Select-String -Path gpu_tuner/__init__.py -SimpleMatch "__version__ = `"$numero`"")) {
+            Write-Error "Numéro de version non écrit dans gpu_tuner/__init__.py"; exit 1 }
       - name: Compilation (PyInstaller, mode dossier)
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
       # memtest_vulkan (licence zlib) inclus dans l'installateur : pris chez l'éditeur, programme vérifié.
@@ -83,8 +96,9 @@ jobs:
           --notes "PRÉ-VERSION D'ESSAI, tout compris (Python inclus, rien d'autre à installer).
           Ouvrez « gpu-tuner » : après un écran de confirmation, il cherche et applique le réglage de votre
           VRAIE carte NVIDIA (trois modes, réglages d'origine remis en cas de problème). Rien d'autre à
-          installer : memtest_vulkan est inclus ; FurMark 2 et Blender Benchmark sont téléchargés chez leur
-          éditeur et vérifiés pendant l'installation (licences : LICENCES_OUTILS.txt). Les raccourcis de test
+          installer : memtest_vulkan est inclus ; FurMark 2, Blender Benchmark et SuperTuxKart (charge de jeu)
+          sont téléchargés chez leur éditeur et vérifiés pendant l'installation (environ 1 Go ; licences :
+          LICENCES_OUTILS.txt). Les raccourcis de test
           sont rangés dans « Tests avancés ». Pré-version : peu essayée sur de vrais PC. Version non signée :
           Windows
           SmartScreen peut avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez
@@ -94,6 +108,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt
+          gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --target "${{ github.sha }}"
           --title "gpu-tuner $env:VERSION"
-          --notes "Version non signée : vérifiez l'empreinte avec Get-FileHash (voir README)."
+          --notes "Réglage automatique des cartes graphiques NVIDIA (GeForce GTX 16, RTX 20 et plus récentes), en un
+          bouton, sous Windows. Trois modes : moins de chaleur à performances égales, plus de performances à
+          chaleur égale, ou plus de performances. Chaque réglage est testé longuement (charges lourde, légère,
+          en créneaux, de jeu, mémoire vidéo) ; en cas de problème, les réglages d'origine sont remis. Tout est
+          inclus ou téléchargé seul chez les éditeurs des outils de test (environ 1 Go ; licences :
+          LICENCES_OUTILS.txt). Cartes AMD : expérimental. Version non signée : Windows SmartScreen peut
+          avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez l'empreinte avec
+          Get-FileHash et SHA256SUMS.txt (voir README)."

@@ -18,8 +18,9 @@ gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="gpu-tuner", console=F
           uac_admin=True)
 
 # pynvml : importé à la demande par `tests-pc` (gpu_tuner/materiel/lecture_pc.py), Python inclus dans le .exe.
+# adlx (paquet amd-adlx) : lecture seule des cartes AMD, `--hardware diagnostic --amd` et test 7 de `tests-pc`.
 b = Analysis([os.path.join(SPECPATH, "lanceur_cli.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821
-             hiddenimports=["pynvml"])
+             hiddenimports=["pynvml", "adlx", "adlx.ADLX"])
 pyz_b = PYZ(b.pure)  # noqa: F821
 cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)  # noqa: F821
 

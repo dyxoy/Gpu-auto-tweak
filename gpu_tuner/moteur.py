@@ -539,6 +539,8 @@ class Session:
             res.sans_fin = True  # l'outil s'est arrêté sans fin normale ni code d'erreur
         res.activite = self.systeme.activite_utilisateur_depuis(t0)
         res.autre_processus = self.systeme.autre_processus_gpu_depuis(t0)
+        if res.autre_processus:
+            res.autres_applications = tuple(getattr(self.systeme, "applications_ouvertes", ()))
         for source, id_ in self.systeme.evenements_depuis(t0):
             m = motif_evenement(source, id_)
             if m:
