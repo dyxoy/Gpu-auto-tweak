@@ -1002,6 +1002,12 @@ class Session:
         profil = {"empreinte": self.info.empreinte(), "carte": self.info.nom, "pilote": self.info.pilote_version,
                   "mode": self.options.mode.value, "reglage": final.en_dict(),
                   "origine": self.origine.en_dict() if self.origine else None, "valide": True}
+        try:  # la case « Garder mon réglage après un redémarrage » reste comme l'utilisateur l'a laissée
+            ancien = json.loads((self.dossier / "profil.json").read_text(encoding="utf-8"))
+            if isinstance(ancien, dict) and ancien.get("au_demarrage"):
+                profil["au_demarrage"] = True
+        except (OSError, ValueError):
+            pass
         (self.dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2),
                                                   encoding="utf-8")
 
