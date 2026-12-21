@@ -160,37 +160,81 @@ def test_ecran_avertissement_puis_application(app, tmp_path):
     assert not resultats.reglage_applique(dossier)
 
 
-def test_fenetre_de_saisie_bornee(app, tmp_path):
-    """La vraie fenêtre de saisie : une case par réglage, limitée aux bornes permises."""
+PLAGES_NVIDIA = {"decalage_gpu_mhz": Plage(-500, 500, 1, 0), "plafond_gpu_mhz": Plage(300, 3300, 15, 0),
+                 "decalage_vram_mhz": Plage(-2000, 3000, 1, 0), "limite_puissance_w": Plage(125, 250, 1, 250)}
+
+
+def saisir_dans_la_fenetre(tmp_path, plages, proposees, gestes):
+    """Ouvre la vraie fenêtre, applique `gestes(boite, vu)`, valide ; rend (valeurs, vu)."""
     from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication, QDialog, QLabel, QSpinBox
+    from PySide6.QtWidgets import QApplication, QDialog
 
     from gpu_tuner.interface.accueil import FenetreAccueil
 
     f = FenetreAccueil(tmp_path, confirmer=lambda t: True, choisir=lambda t, x, o: None,
                        informer=lambda t, x: None)
-    plages = {"decalage_gpu_mhz": Plage(-500, 500, 1, 0), "plafond_gpu_mhz": Plage(210, 3300, 15, 0),
-              "decalage_vram_mhz": Plage(-2000, 3000, 1, 0), "limite_puissance_w": Plage(125, 250, 1, 250)}
     vu: dict = {}
 
-    def remplir():
+    def agir():
         boite = next(w for w in QApplication.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible())
-        cases = boite.findChildren(QSpinBox)
-        vu["n"] = len(cases)
-        vu["textes"] = " ".join(lab.text() for lab in boite.findChildren(QLabel))
-        cases[0].setValue(9999)  # au-delà : ramené au maximum permis
-        vu["max"] = cases[0].value()
+        gestes(boite, vu)
         boite.accept()
 
-    QTimer.singleShot(50, remplir)
-    valeurs = f._saisir_dialogue(plages, {"decalage_gpu_mhz": 0, "plafond_gpu_mhz": 0, "decalage_vram_mhz": 0,
-                                          "limite_puissance_w": 250})
-    textes = vu.pop("textes")
-    assert vu == {"n": 4, "max": 500}
-    # L'undervolting NVIDIA (décalage + plafond) est expliqué dans la fenêtre.
-    assert "Plafond de fréquence (undervolting)" in textes and "Undervolting sur NVIDIA" in textes
+    QTimer.singleShot(50, agir)
+    return f._saisir_dialogue(plages, proposees), vu
+
+
+def test_fenetre_overclocking_bornee(app, tmp_path):
+    """Choix « Overclocking » par défaut : cases limitées aux bornes, aucune fréquence maximale posée."""
+    from PySide6.QtWidgets import QLabel, QRadioButton, QSpinBox
+
+    def gestes(boite, vu):
+        vu["oc"] = boite.findChild(QRadioButton, "choix_oc").isChecked()
+        case = boite.findChild(QSpinBox, "oc:decalage_gpu_mhz")
+        case.setValue(9999)  # au-delà : ramené au maximum permis
+        vu["max"] = case.value()
+        vu["textes"] = " ".join(lab.text() for lab in boite.findChildren(QLabel))
+
+    valeurs, vu = saisir_dans_la_fenetre(tmp_path, PLAGES_NVIDIA, {"limite_puissance_w": 250}, gestes)
+    assert vu["oc"] and vu["max"] == 500
+    assert "Que voulez-vous faire ?" in vu["textes"] and "Mémoire et puissance" in vu["textes"]
     assert valeurs == {"decalage_gpu_mhz": 500, "plafond_gpu_mhz": 0, "decalage_vram_mhz": 0,
                        "limite_puissance_w": 250}
+
+
+def test_fenetre_undervolting_nvidia(app, tmp_path):
+    """Choix « Undervolting » : fréquence maximale et avance ; la mémoire et la puissance restent communes."""
+    from PySide6.QtWidgets import QRadioButton, QSpinBox
+
+    def gestes(boite, vu):
+        boite.findChild(QRadioButton, "choix_uv").setChecked(True)
+        vu["defaut"] = boite.findChild(QSpinBox, "uv:plafond_gpu_mhz").value()
+        boite.findChild(QSpinBox, "uv:plafond_gpu_mhz").setValue(2600)
+        boite.findChild(QSpinBox, "uv:decalage_gpu_mhz").setValue(150)
+        boite.findChild(QSpinBox, "oc:decalage_gpu_mhz").setValue(400)  # page cachée : ignorée
+        boite.findChild(QSpinBox, "commun:decalage_vram_mhz").setValue(500)
+
+    valeurs, vu = saisir_dans_la_fenetre(tmp_path, PLAGES_NVIDIA, {}, gestes)
+    assert vu["defaut"] == 2800  # fréquence d'usine (3300 - 500 d'avance possible) : pas encore de baisse
+    assert valeurs == {"decalage_gpu_mhz": 150, "plafond_gpu_mhz": 2600, "decalage_vram_mhz": 500,
+                       "limite_puissance_w": 250}
+
+
+def test_choix_et_valeurs_amd():
+    """AMD : l'undervolting, c'est la tension ; en overclocking elle reste à l'origine. Un réglage sauvegardé
+    avec une tension basse rouvre la fenêtre sur « Undervolting »."""
+    from gpu_tuner.interface.accueil import choix_propose, valeurs_choisies
+
+    plages = {"freq_max_gpu": Plage(500, 3000, 1, 2500), "tension_gpu": Plage(700, 1150, 5, 1150),
+              "freq_max_vram": Plage(2000, 2500, 1, 2250), "limite_puissance_pct": Plage(-10, 15, 1, 0)}
+    assert choix_propose(plages, {"tension_gpu": 1150}) == "oc"
+    assert choix_propose(plages, {"tension_gpu": 1050}) == "uv"
+    lues = {"oc": {"freq_max_gpu": 2700}, "uv": {"freq_max_gpu": 2400, "tension_gpu": 1050},
+            "commun": {"freq_max_vram": 2300, "limite_puissance_pct": 10}}
+    assert valeurs_choisies("oc", plages, lues) == {"freq_max_gpu": 2700, "tension_gpu": 1150,
+                                                   "freq_max_vram": 2300, "limite_puissance_pct": 10}
+    assert valeurs_choisies("uv", plages, lues)["tension_gpu"] == 1050
+    assert choix_propose(PLAGES_NVIDIA, {"plafond_gpu_mhz": 2600}) == "uv"
 
 
 def test_fleches_du_theme_presentes():
