@@ -24,7 +24,7 @@
 - QComboBox renvoie les `StrEnum` en `str` : reconvertir (`Duree(...)`).
 - Les graines textuelles (`random.Random("…")`) sont déterministes ; `hash()` ne l'est pas d'un processus à l'autre.
 - Le moteur refuse un écart entre échantillons plus grand que `pas_echantillon_s` (1 s pour les vrais outils) : la simulation passe `PAS_SIMULATION_S` (15 s) ; un test qui crée une `Session` simulée à la main doit le passer aussi.
-- Pause : `pause_demandee` est lu à chaque relevé de charge ; l'essai en cours est clos « non concluant, environnement » (`MOTIF_PAUSE`) après la remise de l'origine, pour être refait à la reprise (jamais instable). `resultats.recherche_en_pause` / `meilleur_trouve` lisent le journal pour « Appliquer ce qui est déjà trouvé ».
+- Pause : `pause_demandee` est lu à chaque relevé de charge ; l'essai en cours est clos « non concluant, environnement » (`MOTIF_PAUSE`) après la remise de l'origine, pour être refait à la reprise (jamais instable). `resultats.recherche_en_pause` / `etapes_trouvees` (dernier réglage stable, jamais un réglage vu instable) lisent le journal pour « Appliquer ce qui est déjà trouvé ».
 - Invariant : réglage ≠ origine seulement pendant un essai ouvert du journal ; origine remise et relue **avant** le verdict. Ctrl+C est intercepté (statut `arret`) ; une `BaseException` maison sert à imiter la mort du processus dans les tests.
 - Surveillant : `LienSurveillant` (côté principal) attend le fichier `surveillant_pret`, lit `arret_surveillant` (alerte) et n'écrit `fin_normale` que si l'origine a été remise. `--sans-surveillant` (caché) seulement pour les tests.
 - Hook : même un heredoc qui ne fait qu'*éditer* un fichier est bloqué s'il contient un mot interdit (winget, noms d'écriture NVML…) : passer par Write/Edit.
