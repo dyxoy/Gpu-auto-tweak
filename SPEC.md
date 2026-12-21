@@ -577,6 +577,20 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     à vérifier sur le PC avant de les afficher (§2.2 : ne rien inventer). Si Afterburner applique le
     réglage, la tâche de démarrage de gpu-tuner est désactivée, pour ne pas régler la carte deux fois.
 - Un bouton **« Revenir aux réglages d'origine »** toujours visible.
+- Un panneau **« Réglage personnalisé »**, pour qui connaît déjà ses valeurs (par exemple un résultat trouvé
+  avec une version qui ne gardait pas encore « Mes résultats ») :
+  - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge ; une case par
+    réglage, avec ses limites et la valeur d'origine ; les dernières valeurs entrées pour cette carte sont
+    proposées ;
+  - avant d'écrire, un **avertissement** à confirmer (« Attention : réglage non testé ») : non testé par
+    gpu-tuner, peut faire planter un jeu ou redémarrer le pilote ; sécurités actives ; en cas de souci,
+    « Revenir aux réglages d'origine » ou redémarrer le PC ;
+  - limites (`bornes_personnalisees`) : la plage du pilote, mais les règles de sécurité restent : jamais une
+    tension au-dessus de l'origine, décalages bornés par nos maxima (§12) ; la puissance peut aller jusqu'au
+    maximum du fabricant ;
+  - écriture par la garde (relecture), profil `mode = "personnalise"`, valeurs gardées dans
+    `resultats/personnalise.json` ; la tâche de démarrage le réapplique comme un résultat validé (pas après
+    un plantage). Un seul réglage actif à la fois.
 
 **Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
 restent dans « Détails » et le rapport). Tout en français simple, sans jargon.
@@ -683,5 +697,5 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 — **mode 1 ✅ sur la RTX 5070 (partie 6, 20/12/2026 : « valide » en 15 essais, +300 MHz cœur, +500 MHz mémoire, 250 W, erreurs `nvlddmkm` détectées et origine remise sans redémarrage) ; mode 3 lancé, mis en pause à la dernière validation par de l'activité clavier/souris ; une nouvelle recherche du même mode propose maintenant de reprendre une recherche en pause ; modes 2 et 3 à tester sur le PC** : `interface/materiel.py` (NVML par la garde, outils réels de B3, Windows de B4, temps réel, relevés chaque seconde, surveillant sur la vraie carte par `materiel.json`, dossier `…\gpu-tuner\materiel` séparé des simulations, sortie copiée dans `sortie_recherche.txt`) ; raccourci « Tests partie 6 » (`outils_pc/partie6_recherche.ps1`). Reprise automatique après un plantage (`systeme/reprise_auto.py`) : tâche planifiée « à l'ouverture de session » (`schtasks /SC ONLOGON /DELAY 0001:00 /RL HIGHEST`) créée au début, supprimée à toute fin normale ; `reprendre --automatique` sans phrase seulement si `reprise_auto.json` (accord de la phrase tapée pour cette recherche) existe et que la dernière session est interrompue (jamais une pause), au plus 5 fois (`tests/test_reprise_auto.py`). Chemin complet testé avec une carte simulée derrière l'imitation de NVML (`tests/test_recherche_reelle.py`) | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
 | B7 | Benchmark de jeu : **SuperTuxKart 1.5** (§9.2 ; FFXIV écarté, licence) — **code fait (21/12/2026), à tester sur le PC** : `JeuSuperTuxKart` (`outils/reels.py`), installation automatique facultative (`installation/automatique.py`), `--jeu` pour la commande `rechercher` | Tests 12–13 | Première recherche : SuperTuxKart téléchargé seul, phase de jeu jouée, rapport « validé aussi en charge de jeu » |
 | B8 | AMD ADLX réel (reste « expérimental » sans testeur). 21/12/2026 : noms de la liaison `amd-adlx` 1.0.4 relevés dans son fichier de types (`adlx/ADLX.pyi`) ; l'adaptateur appelait `GetManualGFXTuning`/`GetManualVRAMTuning`, absents (corrigé en `…2`), et la plage de température mémoire est lue dans `GetSupportedGPUMetrics`. Imitation alignée, contrôlée par `tests/test_liaison_adlx.py`. Diagnostic en lecture seule écrit : `gpu-tuner-cli --hardware diagnostic --amd` et test 7 de « Tester mon PC » ; essai possible sur le GPU intégré d'un Ryzen 7000. À tester sur le PC | Tests AMD (annexe de TESTS_PC.md, A0) | Diagnostic AMD sans `ERREUR:` sur le GPU intégré, puis sur une Radeon |
-| B8 bis | Interface pour débutants (§15 bis) : 3 boutons, durée estimée, « Mes résultats » (appliquer, réappliquer après une mise à jour du pilote, valeurs pour Afterburner) ; application du réglage validé et tâche de démarrage réelles | B6 (les 3 modes sur le PC) | Sur le PC : un résultat appliqué, remis au démarrage, réappliqué après une mise à jour du pilote |
+| B8 bis | Interface pour débutants (§15 bis) : 3 boutons, durée estimée, « Mes résultats » (appliquer, réappliquer après une mise à jour du pilote, valeurs pour Afterburner) ; application du réglage validé et tâche de démarrage réelles. 21/12/2026 : « Réglage personnalisé » (valeurs entrées à la main, avertissement, mêmes sécurités) ; corrigé : un résultat du mode 1 avec la puissance relevée était refusé par « Appliquer » et la tâche de démarrage. À tester sur le PC | B6 (les 3 modes sur le PC) | Sur le PC : un résultat appliqué, remis au démarrage, réappliqué après une mise à jour du pilote |
 | B9 | Version publique v0.1.0 | B1–B7, B8 bis | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |

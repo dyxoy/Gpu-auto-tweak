@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 from ..modeles import Marque, Mode, Plage, Reglage
 
+PERSONNALISE = "personnalise"  # profil d'un réglage saisi par l'utilisateur (pas un mode de recherche)
+
 
 @dataclass(frozen=True)
 class Bornes:
@@ -19,6 +21,7 @@ class Bornes:
     mode: Mode
     plages: dict[str, Plage]  # plages effectives (déjà intersectées)
     origine: Reglage
+    libre: bool = False  # réglage personnalisé : les règles de sécurité seules, pas celles d'un mode
 
     def verifier(self, reglage: Reglage) -> str | None:
         """Renvoie le motif du refus, ou None si le réglage est acceptable."""
@@ -33,7 +36,7 @@ class Bornes:
                 continue  # 0 = aucun plafond
             if not p.contient(v):
                 return f"{cle} = {v} hors bornes [{p.min}, {p.max}]"
-        return self._regles_mode(reglage)
+        return None if self.libre else self._regles_mode(reglage)
 
     def _regles_mode(self, r: Reglage) -> str | None:
         o = self.origine
@@ -106,3 +109,39 @@ def calculer_bornes(marque: Marque, mode: Mode, plages_pilote: dict[str, Plage],
             mn = mx = o
         eff[cle] = Plage(mn, mx, p.pas, o)
     return Bornes(marque, mode, eff, origine)
+
+
+def bornes_personnalisees(marque: Marque, plages_pilote: dict[str, Plage], origine: Reglage) -> Bornes:
+    """Réglage saisi par l'utilisateur (« Mes résultats », bouton « Réglage personnalisé ») : aucune règle de
+    mode, seulement les règles de sécurité (SPEC.md §12) :
+    - tension jamais au-dessus de l'origine ;
+    - décalages dans nos bornes (±500 MHz cœur, ±3000 MHz mémoire), plus prudentes que celles du pilote ;
+    - le reste dans la plage du pilote, dont la limite de puissance (maximum du fabricant ; la baisser est permis).
+    """
+    eff: dict[str, Plage] = {}
+    for cle, p in plages_pilote.items():
+        o = origine[cle]
+        mn, mx = p.min, p.max
+        if cle == "tension_gpu":
+            mx = min(mx, o)
+        elif cle in BORNES_PROPRES_MAX:
+            mn, mx = max(mn, -BORNES_PROPRES_MAX[cle]), min(mx, BORNES_PROPRES_MAX[cle])
+        elif cle == "plafond_gpu_mhz" and "decalage_gpu_mhz" in plages_pilote:
+            mx = min(mx, mx - max(0, plages_pilote["decalage_gpu_mhz"].max - BORNES_PROPRES_MAX["decalage_gpu_mhz"]))
+        if mn > mx:
+            mn = mx = o
+        eff[cle] = Plage(mn, mx, p.pas, o)
+    return Bornes(marque, Mode.OC_UV, eff, origine, libre=True)
+
+
+def bornes_application(marque: Marque, mode: str, plages_pilote: dict[str, Plage], origine: Reglage) -> Bornes:
+    """Bornes pour appliquer un réglage déjà choisi : le résultat d'un mode (« Mes résultats », tâche de
+    démarrage) ou un réglage personnalisé. Mode 1 : limite de puissance jusqu'au maximum du fabricant, comme
+    pendant sa recherche (sans cela, un résultat du mode 1 à puissance relevée était refusé)."""
+    from ..config import PUISSANCE_MAX_FABRICANT
+
+    if mode == PERSONNALISE:
+        return bornes_personnalisees(marque, plages_pilote, origine)
+    m = Mode(mode)
+    return calculer_bornes(marque, m, plages_pilote, origine,
+                           autoriser_puissance_pct=PUISSANCE_MAX_FABRICANT if m == Mode.OC else 0)

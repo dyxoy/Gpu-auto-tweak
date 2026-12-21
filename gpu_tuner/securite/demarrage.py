@@ -21,7 +21,7 @@ from pathlib import Path
 from ..journal import lire_journal
 from ..materiel.base import PiloteGPU
 from ..modeles import Reglage
-from .bornes import calculer_bornes
+from .bornes import bornes_application, calculer_bornes
 from .garde import Garde
 
 
@@ -69,7 +69,10 @@ def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool, accord
     else:
         origine = Reglage({k: p.defaut for k, p in plages.items()})
     from ..modeles import Mode
-    bornes = calculer_bornes(info.marque, Mode(profil["mode"]) if profil else Mode.OC_UV, plages, origine)
+    if profil and profil.get("mode"):  # résultat d'un mode ou réglage personnalisé
+        bornes = bornes_application(info.marque, str(profil["mode"]), plages, origine)
+    else:
+        bornes = calculer_bornes(info.marque, Mode.OC_UV, plages, origine)
     nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
     garde = Garde(pilote, bornes, None, non_relisibles=nr)
     if d.reappliquer:
