@@ -395,7 +395,24 @@ def _vraie_carte(app: QApplication) -> int:
     return app.exec()
 
 
+def demarrage_sans_fenetre(argv: list[str]) -> int:
+    """`gpu-tuner.exe --dossier <base> --demarrage` (tâche de démarrage de Windows) : remet le réglage appliqué
+    s'il est toujours valable, sans fenêtre ni terminal ; sinon, notification en bas à droite. À tester sur le
+    PC."""
+    from pathlib import Path
+
+    from ..systeme import notification
+    from .materiel import demarrage
+
+    base = dossier_defaut()
+    if "--dossier" in argv and argv.index("--dossier") + 1 < len(argv):
+        base = Path(argv[argv.index("--dossier") + 1])
+    return demarrage(base, notifier=lambda titre, texte: notification.afficher(titre, texte))
+
+
 def main() -> int:
+    if "--demarrage" in sys.argv[1:]:  # avant tout écran : la tâche de démarrage ne montre aucune fenêtre
+        return demarrage_sans_fenetre(sys.argv[1:])
     app = QApplication.instance() or QApplication(sys.argv)
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
         QMessageBox.information(None, "gpu-tuner", "L'écran d'installation des outils de test arrive en partie B. "

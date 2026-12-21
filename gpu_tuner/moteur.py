@@ -1006,6 +1006,7 @@ class Session:
             ancien = json.loads((self.dossier / "profil.json").read_text(encoding="utf-8"))
             if isinstance(ancien, dict) and ancien.get("au_demarrage"):
                 profil["au_demarrage"] = True
+                profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
         except (OSError, ValueError):
             pass
         (self.dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2),
