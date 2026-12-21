@@ -92,23 +92,47 @@ def dossier_materiel(base: Path) -> Path:
 FICHIER_CHEMINS = "outils_chemins.json"
 
 
-def noter_chemins_outils(dossier: Path, chemins: dict[str, str]) -> None:
-    """Retient où sont les outils de test (donnés par le script de la partie 6) pour l'écran pour débutants."""
+JEU_ESSAYE = "jeu_essaye"  # SuperTuxKart (facultatif) déjà essayé : un échec n'est pas retenté à chaque recherche
+
+
+def noter_chemins_outils(dossier: Path, chemins: dict[str, str], jeu_essaye: bool = False) -> None:
+    """Retient où sont les outils de test (donnés par le script de la partie 6, ou installés seuls)."""
     import json
 
-    (dossier / FICHIER_CHEMINS).write_text(json.dumps(chemins, ensure_ascii=False), encoding="utf-8")
+    d: dict[str, object] = dict(chemins)
+    if jeu_essaye:
+        d[JEU_ESSAYE] = True
+    (dossier / FICHIER_CHEMINS).write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
 
 
-def lire_chemins_outils(dossier: Path) -> dict[str, Path] | None:
-    """Chemins des trois outils, s'ils existent toujours ; sinon None."""
+def _chemins_notes(dossier: Path) -> dict[str, object]:
     import json
 
     try:
         d = json.loads((dossier / FICHIER_CHEMINS).read_text(encoding="utf-8"))
-        chemins = {k: Path(d[k]) for k in ("furmark", "blender", "memtest")}
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def lire_chemins_outils(dossier: Path) -> dict[str, Path] | None:
+    """Chemins des trois outils nécessaires, s'ils existent toujours (sinon None), plus « jeu »
+    (SuperTuxKart, facultatif) s'il est noté et existe toujours."""
+    d = _chemins_notes(dossier)
+    try:
+        chemins = {k: Path(str(d[k])) for k in ("furmark", "blender", "memtest")}
+    except (KeyError, TypeError):
         return None
-    return chemins if all(c.is_file() for c in chemins.values()) else None
+    if not all(c.is_file() for c in chemins.values()):
+        return None
+    jeu = d.get("jeu")
+    if isinstance(jeu, str) and jeu and Path(jeu).is_file():
+        chemins["jeu"] = Path(jeu)
+    return chemins
+
+
+def jeu_deja_essaye(dossier: Path) -> bool:
+    return _chemins_notes(dossier).get(JEU_ESSAYE) is True
 
 
 def _afficher(texte: str) -> None:
@@ -212,7 +236,7 @@ def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils,
     if not getattr(a, "automatique", False):
         copie = getattr(a, "copie", None)
         reprise_auto.noter_accord(dossier, {"furmark": _texte(chemins.furmark), "blender": _texte(chemins.blender),
-                                            "memtest": _texte(chemins.memtest)},
+                                            "memtest": _texte(chemins.memtest), "jeu": _texte(chemins.jeu)},
                                   None if copie is None else str(copie))
     raison = reprise_auto.creer_tache(dossier.parent, m.taches)
     if raison:
@@ -260,10 +284,13 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         print(f"Carte : {info.nom} (pilote {info.pilote_version}) — VRAIE carte, réglages par la garde.")
 
         chemins = CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
-                                memtest=getattr(a, "memtest", None))
+                                memtest=getattr(a, "memtest", None), jeu=getattr(a, "jeu", None))
         donnes = {"furmark": chemins.furmark, "blender": chemins.blender, "memtest": chemins.memtest}
         if all(c is not None and Path(c).is_file() for c in donnes.values()):
-            noter_chemins_outils(dossier, {k: str(c) for k, c in donnes.items()})
+            if chemins.jeu is not None and Path(chemins.jeu).is_file():
+                donnes["jeu"] = chemins.jeu
+            noter_chemins_outils(dossier, {k: str(c) for k, c in donnes.items()},
+                                 jeu_essaye="jeu" in donnes or jeu_deja_essaye(dossier))
         if chemins.blender is not None and Path(chemins.blender).is_file():
             print("\nPréparation de Blender Benchmark (téléchargements la première fois)…")
             prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
@@ -379,6 +406,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         a.furmark = depuis_accord(getattr(a, "furmark", None), chemins.get("furmark"))
         a.blender = depuis_accord(getattr(a, "blender", None), chemins.get("blender"))
         a.memtest = depuis_accord(getattr(a, "memtest", None), chemins.get("memtest"))
+        a.jeu = depuis_accord(getattr(a, "jeu", None), chemins.get("jeu"))
         a.copie = depuis_accord(getattr(a, "copie", None), accord.get("copie"))
         a.oui = True  # l'accord vaut confirmation de la reprise
         mort = True

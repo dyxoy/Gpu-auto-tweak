@@ -58,7 +58,8 @@ MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas
 # gpu-tuner, et ce que Windows démarre seul (écran de verrouillage en rallumant l'écran, menu, recherche…).
 # Motifs de nom de processus (sans « .exe »), sans la casse.
 PROCESSUS_ATTENDUS = (
-    "furmark*", "benchmark-launcher-cli", "blender*", "memtest_vulkan*", "presentmon*", "gpu-tuner*",
+    "furmark*", "benchmark-launcher-cli", "blender*", "memtest_vulkan*", "presentmon*", "supertuxkart",
+    "gpu-tuner*",
     "powershell", "pwsh", "conhost", "openconsole", "windowsterminal", "lockapp", "logonui",
     "applicationframehost", "textinputhost", "shellexperiencehost", "startmenuexperiencehost",
     "searchhost", "searchapp", "searchui", "systemsettings", "securityhealthsystray",

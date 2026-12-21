@@ -294,6 +294,24 @@ Fréquence de référence **par charge** : à l'origine, on garde la fréquence 
 
 Si un outil manque, le logiciel affiche les tests impossibles. Sans benchmark de jeu, le rapport indique **« non testé en charge de jeu »**. Le score repose sur Blender et les jeux. Sans aucun outil de score, la recherche est refusée.
 
+**Charge de jeu : SuperTuxKart 1.5** (B7, 21/12/2026). Choisi après vérification des licences : FFXIV, GravityMark,
+3DMark, Superposition, OCCT et Quake II RTX sont écartés (contrat à accepter, usage limité, version payante ou données
+non redistribuables). SuperTuxKart : programme GPL v3, données GPL / CC-BY / CC-BY-SA / domaine public, aucun
+contrat. Tout vient de son code source (tag 1.5), pas encore d'un essai :
+- `supertuxkart.exe --benchmark` rejoue la course de référence (`benchmark_black_forest.replay`, 1 tour, ≈ 73 s),
+  sans limite d'images par seconde, écrit son rapport et quitte seul ; options d'effets les plus lourds, fenêtre
+  1920×1080 (`STK_OPTIONS`, toutes présentes dans l'aide de la 1.5) ;
+- `SUPERTUXKART_SAVEDIR` pointe vers le dossier de gpu-tuner : configuration et rapport à part de ceux d'un joueur ;
+- la phase de jeu (5 min) rejoue la course autant de fois qu'elle tient dans la durée ; plantage ou code d'erreur →
+  instable ; sortie sans rapport → « arrêté sans résultat » ; course qui ne finit pas → avancement figé, blocage ;
+- aucun score comparé : la phase juge la stabilité dans une charge qui varie sans cesse (virages, effets) ; les
+  images par seconde vont au rapport ;
+- **facultatif** : téléchargé (922 Mo) à la première recherche depuis la version officielle GitHub de ses auteurs,
+  vérifié par son empreinte ; s'il manque, la recherche se fait sans lui et ce n'est pas retenté à chaque fois.
+
+À tester sur le PC : durée réelle d'un passage, charge de la RTX 5070 (jeu OpenGL plutôt léger), absence de fenêtre
+de première ouverture, carte utilisée sur un PC à plusieurs cartes.
+
 ### 9.3 Utilisateur et PC pendant la recherche
 
 - Autre application ouverte pendant un test (processus à fenêtre démarré depuis le début du test, hors outils de test et processus de Windows attendus) → test non concluant, refait. **Depuis le 20/12/2026** (partie 6, demande de l'utilisateur), un simple mouvement de souris ou une touche ne compte plus : en rallumant l'écran, des micro-mouvements avaient annulé trois validations de suite. La simulation garde l'ancienne règle (activité imitée).
@@ -663,7 +681,7 @@ La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée*
 | B4 | Journal d'événements, activité, veille, tâche de récupération — **écrit (20/12/2026), à tester sur le PC** : `systeme/windows.py` (droits `IsUserAnAdmin`, secteur `GetSystemPowerStatus`, bureau à distance `GetSystemMetrics`, redémarrage en attente par le registre, logiciels de réglage et Parsec par `tasklist`, journal Système par `Get-WinEvent` en JSON, activité `GetLastInputInfo`, veille `SetThreadExecutionState`), affiché par le diagnostic réel. **Pas encore** : autres applications sur la carte (compteurs « GPU Engine ») ; tâche de récupération (inutile sur NVIDIA : les réglages s'effacent au redémarrage, B2) | Tests 4, 16 | `gpu-tuner-cli --hardware diagnostic` (ligne « Windows ») |
 | B5 | `outils.toml` rempli (URL, empreintes, signataires relevés) ; installateur Inno réel ; publication par GitHub Actions — **20/12/2026 : outils de la recherche inclus (memtest_vulkan) ou téléchargés chez l'éditeur sans question (FurMark 2, Blender Benchmark), §11.3 ; à tester sur le PC** | Tests 6–7 | `gpu-tuner outils verifier` puis installation d'essai sur un PC propre |
 | B6 | Première recherche réelle NVIDIA, mode 1, durée rapide ; puis modes 2 et 3 — **mode 1 ✅ sur la RTX 5070 (partie 6, 20/12/2026 : « valide » en 15 essais, +300 MHz cœur, +500 MHz mémoire, 250 W, erreurs `nvlddmkm` détectées et origine remise sans redémarrage) ; mode 3 lancé, mis en pause à la dernière validation par de l'activité clavier/souris ; une nouvelle recherche du même mode propose maintenant de reprendre une recherche en pause ; modes 2 et 3 à tester sur le PC** : `interface/materiel.py` (NVML par la garde, outils réels de B3, Windows de B4, temps réel, relevés chaque seconde, surveillant sur la vraie carte par `materiel.json`, dossier `…\gpu-tuner\materiel` séparé des simulations, sortie copiée dans `sortie_recherche.txt`) ; raccourci « Tests partie 6 » (`outils_pc/partie6_recherche.ps1`). Reprise automatique après un plantage (`systeme/reprise_auto.py`) : tâche planifiée « à l'ouverture de session » (`schtasks /SC ONLOGON /DELAY 0001:00 /RL HIGHEST`) créée au début, supprimée à toute fin normale ; `reprendre --automatique` sans phrase seulement si `reprise_auto.json` (accord de la phrase tapée pour cette recherche) existe et que la dernière session est interrompue (jamais une pause), au plus 5 fois (`tests/test_reprise_auto.py`). Chemin complet testé avec une carte simulée derrière l'imitation de NVML (`tests/test_recherche_reelle.py`) | B1–B5 | `gpu-tuner rechercher --mode oc --duree rapide` → rapport « validé automatiquement » |
-| B7 | Benchmarks de jeu : FFXIV, puis Wukong si autorisé | Tests 12–13 | `gpu-tuner rechercher … --outils ffxiv,wukong` → rapport « validé aussi en charge de jeu » |
+| B7 | Benchmark de jeu : **SuperTuxKart 1.5** (§9.2 ; FFXIV écarté, licence) — **code fait (21/12/2026), à tester sur le PC** : `JeuSuperTuxKart` (`outils/reels.py`), installation automatique facultative (`installation/automatique.py`), `--jeu` pour la commande `rechercher` | Tests 12–13 | Première recherche : SuperTuxKart téléchargé seul, phase de jeu jouée, rapport « validé aussi en charge de jeu » |
 | B8 | AMD ADLX réel (reste « expérimental » sans testeur) | Tests AMD (annexe de TESTS_PC.md) | `gpu-tuner diagnostic --json` sur une Radeon |
 | B8 bis | Interface pour débutants (§15 bis) : 3 boutons, durée estimée, « Mes résultats » (appliquer, réappliquer après une mise à jour du pilote, valeurs pour Afterburner) ; application du réglage validé et tâche de démarrage réelles | B6 (les 3 modes sur le PC) | Sur le PC : un résultat appliqué, remis au démarrage, réappliqué après une mise à jour du pilote |
 | B9 | Version publique v0.1.0 | B1–B7, B8 bis | Release GitHub avec `SHA256SUMS.txt` vérifié par `Get-FileHash` |

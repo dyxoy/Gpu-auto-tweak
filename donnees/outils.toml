@@ -105,6 +105,28 @@ taille_octets = 0
 options_silencieuses = []
 
 [[outil]]
+id = "supertuxkart"
+nom = "SuperTuxKart"
+role = "Charge de jeu : course de référence rejouée (option --benchmark)"
+editeur = "SuperTuxKart Team"
+licence = "GPL v3 (programme) ; données GPL, CC-BY, CC-BY-SA ou domaine public"
+url_licence = "https://github.com/supertuxkart/stk-code/blob/1.5/COPYING"
+facultatif = true
+requis_pour = ["jeu"]
+version = "1.5"
+# Fichier Windows de la version officielle 1.5 (compte GitHub supertuxkart). Empreinte relevée le 21/12/2026 sur
+# ce fichier (922 430 727 octets) ; son MD5 (1c5d8032…) est aussi celui publié pour le même fichier sur la page
+# SourceForge officielle du projet : les deux sources de l'éditeur concordent. Aucun contrat à accepter.
+# 922 Mo : trop lourd pour l'installateur, téléchargé à la première recherche. À tester sur le PC.
+source = "url:https://github.com/supertuxkart/stk-code/releases/download/1.5/SuperTuxKart-1.5-win.zip"
+url_editeur = ""
+domaines_editeur = ["github.com/supertuxkart"]
+sha256 = "9DF7E2D67E8562127A3BB633030F1BD4EE77FA9E7F0AE110897473025AF8ACDC"
+signataire = ""
+taille_octets = 922430727
+options_silencieuses = []
+
+[[outil]]
 id = "wukong_benchmark"
 nom = "Black Myth: Wukong Benchmark Tool"
 role = "Charge de jeu avec ray tracing"
