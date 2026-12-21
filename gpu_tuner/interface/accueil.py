@@ -19,6 +19,9 @@ from typing import Any
 from PySide6.QtCore import Qt, QThread, QUrl
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -27,6 +30,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSpinBox,
     QStackedWidget,
     QTabWidget,
     QVBoxLayout,
@@ -69,6 +73,29 @@ def vram_fabricant(mo: int) -> str:
 
 Choisir = Callable[[str, str, list[str]], int | None]
 Informer = Callable[[str, str], None]
+# (bornes permises, valeurs proposées) → valeurs saisies, ou None si l'utilisateur annule
+Saisir = Callable[[dict[str, Any], dict[str, int]], dict[str, int] | None]
+
+# Réglage personnalisé (« Mes résultats ») : les valeurs de l'utilisateur, sans recherche ni test.
+NOMS_PARAMETRES = {
+    "decalage_gpu_mhz": ("Fréquence du processeur graphique (décalage)", "MHz"),
+    "plafond_gpu_mhz": ("Plafond de fréquence du processeur graphique", "MHz"),
+    "decalage_vram_mhz": ("Fréquence de la mémoire vidéo (décalage)", "MHz"),
+    "limite_puissance_w": ("Limite de puissance", "W"),
+    "freq_max_gpu": ("Fréquence max du processeur graphique", "MHz"),
+    "tension_gpu": ("Tension du processeur graphique", "mV"),
+    "freq_max_vram": ("Fréquence max de la mémoire vidéo", "MHz"),
+    "limite_puissance_pct": ("Limite de puissance", "%"),
+}
+TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs (une ancienne recherche, un réglage fait ailleurs) ? "
+                      "Entrez-les vous-même : elles sont appliquées sans test.")
+ATTENTION_PERSONNALISE = (
+    "Ce réglage n'a pas été testé par gpu-tuner sur votre carte.\n\n"
+    "Trop poussé, il peut faire planter un jeu, afficher un écran noir quelques secondes ou redémarrer le "
+    "pilote graphique. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du "
+    "fabricant, valeurs relues après l'écriture.\n\n"
+    "En cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.")
+APPLIQUER_QUAND_MEME = 0
 
 
 def charger_polices() -> tuple[str, str]:
@@ -177,13 +204,14 @@ def _vider(lay: Any) -> None:
 class FenetreAccueil(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Callable[[str], bool] | None = None,
                  choisir: Choisir | None = None, informer: Informer | None = None,
-                 carte: Any = None, taches: Executer | None = None) -> None:
+                 carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None) -> None:
         super().__init__()
         self.setWindowTitle("gpu-tuner")
         self.dossier = dossier or dossier_defaut() / "demonstration"
         self.confirmer = confirmer or self._confirmer_dialogue
         self.choisir = choisir or self._choisir_dialogue
         self.informer = informer or self._informer_dialogue
+        self.saisir = saisir or self._saisir_dialogue
         self.carte = carte or CarteDemo(self.dossier)  # la vraie carte : CarteReelle (édition publiée)
         # schtasks : seulement sur la vraie carte ; en simulation, l'accord est noté sans tâche Windows.
         self.taches = taches
@@ -356,11 +384,11 @@ class FenetreAccueil(QMainWindow):
         _vider(self.grille_carte)
         info = self._identifier()
         actif = resultats.actif(self.dossier)
+        en_cours = (f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
+                    else "Réglage personnalisé" if resultats.personnalise_actif(self.dossier) else "Réglages d'origine")
         lignes = [("Carte graphique", info.nom.replace(" (simulée)", "")), ("Fabricant de la puce", str(info.marque).upper()),
                   ("Génération", info.generation), ("Mémoire vidéo (fabricant)", vram_fabricant(info.vram_mo)),
-                  ("Pilote", info.pilote_version),
-                  ("Réglage en cours", f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
-                   else "Réglages d'origine")]
+                  ("Pilote", info.pilote_version), ("Réglage en cours", en_cours)]
         for i, (nom, valeur) in enumerate(lignes):
             self.grille_carte.addWidget(_label(nom, "effet_nom", retour=False), i, 0)
             self.grille_carte.addWidget(_label(valeur, "effet", retour=False), i, 1)
@@ -373,7 +401,9 @@ class FenetreAccueil(QMainWindow):
             return
         self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
         actif = resultats.actif(self.dossier)
-        etat = f"mode {NUMEROS[actif]} appliqué" if actif else "réglages d'origine"
+        etat = (f"mode {NUMEROS[actif]} appliqué" if actif
+                else "réglage personnalisé appliqué" if resultats.personnalise_actif(self.dossier)
+                else "réglages d'origine")
         self.info.setText(f"Pilote {info.pilote_version}   ·   {etat}")
 
     def afficher_accueil(self) -> None:
@@ -405,7 +435,27 @@ class FenetreAccueil(QMainWindow):
                 c.addStretch(1)
                 rangee.addWidget(cadre, 1)
         lay.addLayout(rangee, 1)
+        lay.addSpacing(14)
+        lay.addWidget(self._panneau_personnalise(info))
         self.onglets.setCurrentWidget(self.page_resultats)
+
+    def _panneau_personnalise(self, info: Any) -> QWidget:
+        panneau = QFrame()
+        panneau.setObjectName("panneau")
+        h = QHBoxLayout(panneau)
+        h.setContentsMargins(20, 14, 20, 14)
+        v = QVBoxLayout()
+        v.addWidget(_label("RÉGLAGE PERSONNALISÉ", "effet_nom"))
+        self.etat_personnalise = _label("✔ Appliqué" if resultats.personnalise_actif(self.dossier) else "", "alerte")
+        self.etat_personnalise.setVisible(bool(self.etat_personnalise.text()))
+        v.addWidget(self.etat_personnalise)
+        v.addWidget(_label(TEXTE_PERSONNALISE, "discret"))
+        h.addLayout(v, 1)
+        self.b_personnalise = _bouton("Entrer mes valeurs…")
+        self.b_personnalise.setEnabled(bool(info.prise_en_charge))
+        self.b_personnalise.clicked.connect(self.reglage_personnalise)
+        h.addWidget(self.b_personnalise)
+        return panneau
 
     def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
         cadre, v = _carte_mode(r.mode)
@@ -449,7 +499,7 @@ class FenetreAccueil(QMainWindow):
                  else resultats.duree_estimee(mode, self.dossier))
         if not self.confirmer(AVANT_DE_COMMENCER.format(duree=duree)):
             return
-        if resultats.actif(self.dossier) is not None:  # la recherche part des réglages d'origine
+        if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
             ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
             if not ok:
                 self.informer("Impossible de commencer", motif)
@@ -539,6 +589,33 @@ class FenetreAccueil(QMainWindow):
                 return
             forcer = True
         ok, motif = self._avec_pilote(lambda p: resultats.appliquer(p, self.dossier, r, forcer=forcer))
+        self.informer("Appliquer" if ok else "Non appliqué", self._apres_application(ok, motif))
+        self.afficher_resultats()
+
+    def reglage_personnalise(self) -> None:
+        """Valeurs saisies par l'utilisateur, appliquées par la garde après un avertissement."""
+        if self.fil is not None and self.fil.isRunning():
+            return
+        lu: list[Any] = []
+        ok, motif = self._avec_pilote(
+            lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
+        if not lu:
+            self.informer("Réglage personnalisé", motif or "Carte introuvable : rien n'a été modifié.")
+            return
+        plages, proposees = lu[0]
+        valeurs = self.saisir(plages, proposees)
+        if valeurs is None:
+            return
+        if self.choisir("Attention : réglage non testé", ATTENTION_PERSONNALISE,
+                        ["Appliquer ce réglage"]) != APPLIQUER_QUAND_MEME:
+            return
+        ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
+        self.informer("Réglage personnalisé" if ok else "Non appliqué",
+                      self._apres_application(ok, motif, "« Entrer mes valeurs » (elles sont gardées)"))
+        self.afficher_resultats()
+
+    def _apres_application(self, ok: bool, motif: str, bouton: str = "« Réappliquer »") -> str:
+        """Après un réglage appliqué : proposer de le remettre à chaque démarrage de Windows."""
         if ok and not resultats.au_demarrage(self.dossier):
             choix = self.choisir(
                 "Au démarrage de Windows",
@@ -550,11 +627,10 @@ class FenetreAccueil(QMainWindow):
                 motif += " " + self._activer_demarrage()
             else:
                 motif += (" Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur "
-                          "« Réappliquer ».")
+                          f"{bouton}.")
         elif ok:
             motif += " Il est remis à chaque démarrage de Windows."
-        self.informer("Appliquer" if ok else "Non appliqué", motif)
-        self.afficher_resultats()
+        return motif
 
     def _activer_demarrage(self) -> str:
         if self.taches is not None:
@@ -600,6 +676,47 @@ class FenetreAccueil(QMainWindow):
 
     def _informer_dialogue(self, titre: str, texte: str) -> None:
         QMessageBox.information(self, titre, texte)
+
+    def _saisir_dialogue(self, plages: dict[str, Any], proposees: dict[str, int]) -> dict[str, int] | None:
+        """Une case par réglage de la carte, limitée aux bornes permises (affichées sous la case)."""
+        boite = QDialog(self)
+        boite.setWindowTitle("Réglage personnalisé")
+        v = QVBoxLayout(boite)
+        v.addWidget(_label("Entrez vos valeurs. Les cases sont limitées aux valeurs permises par les sécurités."))
+        forme = QFormLayout()
+        cases: dict[str, QSpinBox] = {}
+        for cle, p in plages.items():
+            nom, unite = NOMS_PARAMETRES.get(cle, (cle, ""))
+            case = QSpinBox()
+            case.setSuffix(f" {unite}" if unite else "")
+            if cle == "plafond_gpu_mhz":
+                case.setRange(0, p.max)  # 0 = aucun plafond
+                case.setSpecialValueText("aucun plafond")
+            else:
+                case.setRange(p.min, p.max)
+            case.setSingleStep(max(1, p.pas))
+            case.setValue(proposees.get(cle, p.defaut))
+            aide = _label(f"de {p.min} à {p.max} {unite} · origine : {p.defaut} {unite}"
+                          + (" · 0 = aucun plafond" if cle == "plafond_gpu_mhz" else ""), "discret")
+            colonne = QVBoxLayout()
+            colonne.addWidget(case)
+            colonne.addWidget(aide)
+            forme.addRow(nom, colonne)
+            cases[cle] = case
+        v.addLayout(forme)
+        boutons = QDialogButtonBox()
+        boutons.addButton("Appliquer…", QDialogButtonBox.ButtonRole.AcceptRole)
+        boutons.addButton("Annuler", QDialogButtonBox.ButtonRole.RejectRole)
+        boutons.accepted.connect(boite.accept)
+        boutons.rejected.connect(boite.reject)
+        v.addWidget(boutons)
+        if boite.exec() != QDialog.DialogCode.Accepted:
+            return None
+        valeurs = {cle: c.value() for cle, c in cases.items()}
+        p = plages.get("plafond_gpu_mhz")
+        if p is not None and 0 < valeurs["plafond_gpu_mhz"] < p.min:
+            valeurs["plafond_gpu_mhz"] = p.min  # sous le minimum du pilote : le plus bas permis
+        return valeurs
 
     def closeEvent(self, ev: Any) -> None:  # noqa: N802 - nom imposé par Qt
         if self.fil is not None and self.fil.isRunning():

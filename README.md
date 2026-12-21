@@ -65,6 +65,8 @@ Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_P
 
 Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
 
+**Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues (fréquences, mémoire, puissance…) sans nouvelle recherche. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par gpu-tuner. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
+
 ## Sécurité
 
 - Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.

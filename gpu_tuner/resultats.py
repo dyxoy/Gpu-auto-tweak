@@ -19,9 +19,11 @@ from typing import Any
 from .config import Options
 from .journal import lire_journal
 from .materiel.base import PiloteGPU
-from .modeles import Duree, InfoGPU, Mode, Reglage
+from .modeles import Duree, InfoGPU, Mode, Plage, Reglage
+from .securite.bornes import PERSONNALISE
 
 DOSSIER = "resultats"
+FICHIER_PERSONNALISE = "personnalise.json"  # dernières valeurs saisies (proposées à la prochaine ouverture)
 A_JOUR, PILOTE_CHANGE, AUTRE_CARTE = "a_jour", "pilote_change", "autre_carte"
 
 # SPEC.md §8.4 : durée totale typique, avant toute mesure sur le PC de l'utilisateur.
@@ -212,17 +214,31 @@ def _profil(dossier: Path) -> dict[str, Any] | None:
 
 
 def actif(dossier: Path) -> Mode | None:
-    """Le mode dont le réglage a été appliqué par « Mes résultats » (un seul à la fois)."""
+    """Le mode dont le résultat a été appliqué par « Mes résultats » (un seul à la fois ; None aussi quand
+    c'est un réglage personnalisé : voir `personnalise_actif`)."""
     p = _profil(dossier)
-    return Mode(p["mode"]) if p and p.get("actif") and p.get("mode") else None
+    if not (p and p.get("actif") and p.get("mode")) or p["mode"] == PERSONNALISE:
+        return None
+    return Mode(p["mode"])
 
 
-def _garde(pilote: PiloteGPU, mode: Mode, origine: Reglage) -> Any:
-    from .securite.bornes import calculer_bornes
+def personnalise_actif(dossier: Path) -> bool:
+    p = _profil(dossier)
+    return bool(p and p.get("actif") and p.get("mode") == PERSONNALISE)
+
+
+def reglage_applique(dossier: Path) -> bool:
+    """Un réglage (résultat d'un mode ou réglage personnalisé) est appliqué : la carte n'est pas à l'origine."""
+    p = _profil(dossier)
+    return bool(p and p.get("actif"))
+
+
+def _garde(pilote: PiloteGPU, mode: Mode | str, origine: Reglage) -> Any:
+    from .securite.bornes import bornes_application
     from .securite.garde import Garde
 
     info = pilote.identifier()
-    bornes = calculer_bornes(info.marque, mode, pilote.plages(), origine)
+    bornes = bornes_application(info.marque, str(getattr(mode, "value", mode)), pilote.plages(), origine)
     nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
     return Garde(pilote, bornes, None, non_relisibles=nr)
 
@@ -269,12 +285,79 @@ def noter_demarrage(dossier: Path, oui: bool) -> None:
         (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _origine(pilote: PiloteGPU, dossier: Path, info: InfoGPU) -> Reglage:
+    """L'origine de la carte : celle du profil, sinon celle mesurée avant une recherche sur cette carte, sinon
+    les valeurs par défaut déclarées par le pilote."""
+    p = _profil(dossier)
+    if p and p.get("origine") and p.get("empreinte") == info.empreinte():
+        return Reglage(p["origine"])
+    for r in lire(dossier).values():
+        if r.carte_id == carte_id(info):
+            return r.origine
+    return Reglage({k: pl.defaut for k, pl in pilote.plages().items()})
+
+
+def plages_personnalisees(pilote: PiloteGPU, dossier: Path) -> tuple[dict[str, Plage], dict[str, int]]:
+    """(bornes permises par paramètre, valeurs proposées) pour la fenêtre « Réglage personnalisé ». Les valeurs
+    proposées : les dernières saisies sur cette carte, sinon le réglage actuel de la carte."""
+    from .securite.bornes import bornes_personnalisees
+
+    info = pilote.identifier()
+    origine = _origine(pilote, dossier, info)
+    bornes = bornes_personnalisees(info.marque, pilote.plages(), origine)
+    proposees = dict(pilote.lire_reglage())
+    try:
+        dernier = json.loads((dossier / DOSSIER / FICHIER_PERSONNALISE).read_text(encoding="utf-8"))
+        if dernier.get("carte_id") == carte_id(info) and set(dernier.get("reglage", {})) == set(bornes.plages):
+            proposees = {k: int(v) for k, v in dernier["reglage"].items()}
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    proposees = {k: min(max(v, bornes.plages[k].min), bornes.plages[k].max) if not (
+        k == "plafond_gpu_mhz" and v == 0) else 0 for k, v in proposees.items() if k in bornes.plages}
+    return bornes.plages, proposees
+
+
+def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, int]) -> tuple[bool, str]:
+    """Applique un réglage saisi par l'utilisateur, NON testé par gpu-tuner, par la garde (règles de sécurité
+    seules : `bornes_personnalisees`). L'écran demande une confirmation avant d'appeler cette fonction."""
+    j = lire_journal(dossier / "essais.jsonl")
+    if j.recherche_en_cours() and j.etat_derniere_session() != "pause":
+        return False, ("Une recherche a été interrompue : reprenez-la (même bouton) avant d'appliquer un "
+                       "réglage.")
+    from .securite.garde import RefusReglage
+
+    info = pilote.identifier()
+    if not info.prise_en_charge:
+        return False, f"Cette carte ne peut pas être réglée : {info.raison}"
+    origine = _origine(pilote, dossier, info)
+    try:
+        reglage = Reglage({**origine.en_dict(), **{k: int(v) for k, v in valeurs.items()}})
+    except (TypeError, ValueError):
+        return False, "Valeurs non entières : rien n'a été modifié."
+    try:
+        res = _garde(pilote, PERSONNALISE, origine).appliquer(reglage)
+    except RefusReglage as ex:
+        return False, f"Réglage refusé par les sécurités ({ex}) : rien n'a été modifié."
+    if not res.conforme:
+        return False, f"Le réglage n'a pas pu être appliqué ({res.motif}) : réglages d'origine remis."
+    ancien = _profil(dossier) or {}
+    profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
+              "mode": PERSONNALISE, "reglage": reglage.en_dict(), "origine": origine.en_dict(),
+              "valide": True, "actif": True, "personnalise": True, "pilote_du_test": info.pilote_version,
+              "force": False, "au_demarrage": bool(ancien.get("au_demarrage"))}
+    (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    chemin = dossier / DOSSIER / FICHIER_PERSONNALISE
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(json.dumps({"carte_id": carte_id(info), "date": datetime.now().isoformat(timespec="minutes"),
+                                  "reglage": reglage.en_dict()}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return True, "Réglage personnalisé appliqué et vérifié."
+
+
 def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
     """Remet les réglages d'origine (relus) et désactive le résultat appliqué."""
     p = _profil(dossier)
     if p and p.get("origine"):
-        origine, mode = Reglage(p["origine"]), Mode(p.get("mode") or Mode.OC_UV)
-    else:
+        origine, mode = Reglage(p["origine"]), str(p.get("mode") or Mode.OC_UV.value)
         connus = list(lire(dossier).values())
         if connus:
             origine, mode = connus[0].origine, connus[0].mode
