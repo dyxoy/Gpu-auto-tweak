@@ -183,6 +183,31 @@ def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
     return textes
 
 
+STABLES_MONTRES = 6  # les derniers réglages stables listés sur l'écran de recherche
+
+
+def texte_stables(avancee: Any) -> str:
+    """Les réglages stables de la recherche, un par ligne, avec les chiffres exacts mesurés (score, watts,
+    degrés, nombre d'essais) ; le dernier est le plus poussé qui a tenu."""
+    essais = f"{avancee.essais} essai{'s' if avancee.essais > 1 else ''} fait{'s' if avancee.essais > 1 else ''}"
+    if not avancee.etapes:
+        return f"Aucun pour l'instant ({essais})."
+    lignes = []
+    cache = len(avancee.etapes) - STABLES_MONTRES
+    if cache > 0:
+        lignes.append(f"… {cache} réglage{'s' if cache > 1 else ''} stable{'s' if cache > 1 else ''} plus tôt")
+    for i, e in enumerate(avancee.etapes[-STABLES_MONTRES:]):
+        dernier = i == min(STABLES_MONTRES, len(avancee.etapes)) - 1
+        note = ("   (test long réussi : le réglage retenu)" if dernier and e.test_long
+                else "   (test long réussi)" if e.test_long else "   (le dernier trouvé, le plus poussé)" if dernier
+                else "")
+        lignes.append(f"{'➜' if dernier else '✔'} {resume_reglage(e.mesure) or 'réglage d’origine'} — {e.precis()}"
+                      + note)
+    lignes.append(f"({len(avancee.etapes)} réglage{'s' if len(avancee.etapes) > 1 else ''} "
+                  f"stable{'s' if len(avancee.etapes) > 1 else ''}, {essais}.)")
+    return "\n".join(lignes)
+
+
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
                       "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
@@ -238,6 +263,7 @@ def theme(polices: tuple[str, str]) -> str:
     QPushButton:hover {{ border-color: #c07bff; background: #2a1d42; }}
     QPushButton:disabled {{ color: #5e5478; border-color: #2a2238; background: #16101f; }}
     QPushButton#arret {{ background: #ff2e4d; border: none; font-weight: 700; color: white; }}
+    QPushButton#arret:disabled {{ background: #2a1420; color: #6e5262; }}
     QPushButton#lien {{ background: transparent; border: none; color: #c07bff; text-decoration: underline; }}
     QProgressBar {{ background: #1f1630; border: none; border-radius: 6px; max-height: 12px; }}
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -329,6 +355,7 @@ class FenetreAccueil(QMainWindow):
         self.resultat: Any = None
         self.mode_en_cours: Mode | None = None
         self.revalidation = False
+        self.verdicts_vus = False
         self.details: FenetrePrincipale | None = None
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -455,6 +482,15 @@ class FenetreAccueil(QMainWindow):
         self.progression.setRange(0, 0)
         self.progression.setTextVisible(False)
         self.fin = _label("")
+        self.cadre_stables = QFrame()
+        self.cadre_stables.setObjectName("panneau")
+        cs = QVBoxLayout(self.cadre_stables)
+        cs.setContentsMargins(18, 12, 18, 12)
+        self.titre_stables = _label("RÉGLAGES STABLES TROUVÉS", "effet_nom")
+        self.stables = _label("", "effet")
+        cs.addWidget(self.titre_stables)
+        cs.addWidget(self.stables)
+        self.cadre_stables.setVisible(False)
         h = QHBoxLayout()
         self.b_pause = _bouton("Pause (sauvegarder et reprendre plus tard)")
         self.b_arreter = _bouton("Arrêter", "arret")
@@ -469,7 +505,7 @@ class FenetreAccueil(QMainWindow):
         self.b_voir.clicked.connect(self.afficher_resultats)
         h.addWidget(self.b_voir)
         h.addWidget(self.b_retour)
-        for w in (self.titre_recherche, self.etape, self.progression, self.fin):
+        for w in (self.titre_recherche, self.etape, self.progression, self.fin, self.cadre_stables):
             v.addWidget(w)
         v.addStretch(1)
         v.addLayout(h)
@@ -593,6 +629,7 @@ class FenetreAccueil(QMainWindow):
             self.gains_pause = _label(f"Mesuré pendant {trouve.essais} essai{'s' if trouve.essais > 1 else ''} : "
                                       + trouve.gains() + ".", "gains")
             v.addWidget(self.gains_pause)
+            v.addWidget(_label("Chiffres mesurés : " + trouve.precis() + ".", "discret"))
             details = []
             if trouve.reglage != trouve.mesure:
                 details.append("Appliqué avec une petite marge de sécurité : " + resume_reglage(trouve.reglage)
@@ -709,7 +746,8 @@ class FenetreAccueil(QMainWindow):
                 return
         self.mode_en_cours, self.resultat = mode, None
         self.revalidation = revalider is not None
-        self.titre_recherche.setText(("Revalidation : " if revalider is not None else "") + resultats.TITRES[mode])
+        self.titre_recherche.setText(("Revalidation : " if revalider is not None else "Reprise : " if reprise
+                                      else "") + resultats.TITRES[mode])
         self.titre_recherche.setProperty("mode", mode.value)
         self.titre_recherche.style().unpolish(self.titre_recherche)
         self.titre_recherche.style().polish(self.titre_recherche)
@@ -723,6 +761,11 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
+        self.onglets.setCurrentWidget(self.pages)  # lancé depuis « Mes résultats » : on montre la recherche
+        self.verdicts_vus = False
+        deja = resultats.recherche_en_pause(self.dossier) if reprise and revalider is None else None
+        self._montrer_stables(deja if deja is not None and deja.mode == mode else None,
+                              "RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE")
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
                    if revalider is not None else Options(mode=mode, duree=duree or resultats.DUREE_ACCUEIL))
         self.travailleur = self.carte.travailleur(options, reprise)
@@ -734,6 +777,23 @@ class FenetreAccueil(QMainWindow):
     def _evenement(self, type_: str, donnee: Any) -> None:
         if type_ == "etape":
             self.etape.setText(ETAPES_SIMPLES.get(str(donnee), str(donnee)))
+        elif type_ == "verdict" and not self.revalidation:
+            self.verdicts_vus = True
+            self._maj_stables("RÉGLAGES STABLES TROUVÉS (EN DIRECT)")
+
+    def _maj_stables(self, titre: str) -> None:
+        """Relit le journal : les réglages stables de la recherche en cours, avec leurs chiffres exacts."""
+        try:
+            a = resultats.avancee_recherche(self.dossier)
+        except OSError:
+            return
+        self._montrer_stables(a if a is not None and a.mode == self.mode_en_cours else None, titre)
+
+    def _montrer_stables(self, avancee: Any, titre: str) -> None:
+        self.cadre_stables.setVisible(avancee is not None)
+        if avancee is not None:
+            self.titre_stables.setText(titre)
+            self.stables.setText(texte_stables(avancee))
 
     def _termine(self, res: Any) -> None:
         self.resultat = res
@@ -763,6 +823,8 @@ class FenetreAccueil(QMainWindow):
             texte += "\n\nLes réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC."
         self.etape.setText("")
         self.fin.setText(texte)
+        if self.verdicts_vus and not self.revalidation:
+            self._maj_stables("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE")
 
     def pause(self) -> None:
         if self.travailleur is not None:

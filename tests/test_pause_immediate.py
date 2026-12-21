@@ -223,7 +223,13 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     assert any("jusqu'au prochain redémarrage" in x for _, x in vus)
 
     avant = max(e["essai"] for e in lire_journal(dossier / "essais.jsonl").entrees if e["type"] == "verdict")
-    f.reprendre(pause)
+    f.b_reprendre.click()  # depuis « Mes résultats » : l'onglet de la recherche s'affiche, Pause et Arrêter actifs
+    assert f.onglets.currentWidget() is f.pages and f.pages.currentWidget() is f.page_recherche
+    assert f.b_arreter.isEnabled() and f.b_pause.isEnabled() and not f.onglets.tabBar().isEnabled()
+    assert f.titre_recherche.text().startswith("Reprise : ")
+    # Les réglages stables déjà trouvés, avec leurs chiffres exacts, dès le début de la reprise.
+    assert not f.cadre_stables.isHidden() and "AVANT LA PAUSE" in f.titre_stables.text()
+    assert resume_reglage(trouve.mesure) in f.stables.text() and trouve.precis() in f.stables.text()
     t0 = time.time()
     while f.resultat is None and time.time() - t0 < 60:
         app.processEvents()
@@ -238,5 +244,46 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     assert min(e.numero for e in f.resultat.historique if e.numero > avant) == avant + 1
     c = carte_pour(dossier, None, None)
     assert c.reglage == c.origine
+    # À la fin aussi : la liste reste, avec le réglage retenu par le test long.
+    fin = resultats.avancee_recherche(dossier)
+    assert fin is not None and fin.etapes[-1].test_long
+    assert "PENDANT CETTE RECHERCHE" in f.titre_stables.text() and fin.etapes[-1].precis() in f.stables.text()
+    assert "test long réussi : le réglage retenu" in f.stables.text()
     f.afficher_resultats()
     assert f.panneau_pause is None
+
+
+def test_liste_des_stables_en_direct(app, tmp_path):
+    """Pendant la recherche, la liste des réglages stables se met à jour à chaque verdict (chiffres exacts) ;
+    rien n'est montré pour une revalidation."""
+    from gpu_tuner.interface.accueil import FenetreAccueil, texte_stables
+    from gpu_tuner.interface.cartes import CarteDemo
+
+    dossier = tmp_path / "d"
+    dossier.mkdir()
+    f = FenetreAccueil(dossier, confirmer=lambda t: True, carte=CarteDemo(dossier))
+    textes: list[str] = []
+    f.lancer(Mode.OC, duree=Duree.RAPIDE)
+    assert f.cadre_stables.isHidden()  # rien d'une ancienne recherche au départ
+    t0 = time.time()
+    while f.resultat is None and time.time() - t0 < 60:
+        app.processEvents()
+        if f.stables.text() and (not textes or textes[-1] != f.stables.text()):
+            textes.append(f.stables.text())
+        time.sleep(0.005)
+    f.fil.wait(5000)
+    app.processEvents()
+    assert f.resultat.statut == "valide"
+    assert len(textes) >= 2 and "score" in f.stables.text()
+    assert f.stables.text() == texte_stables(resultats.avancee_recherche(dossier))
+
+
+def test_chiffres_precis_des_etapes():
+    """Score moyen, score d'origine, watts et degrés exacts, avec l'écart ; ±0 quand rien ne change."""
+    e = resultats.etapes_trouvees(Mode.OC, Marque.NVIDIA, REF, ORIGINE, [
+        v(1, 103.0, 236, "stable", "gpu", 66, decalage_gpu_mhz=60),
+        v(2, 101.0, 224, "stable", "gpu", 64, decalage_gpu_mhz=60)])[-1]
+    assert e.essais == 2 and e.score == 102 and e.score_origine == REF["score"]
+    assert e.precis() == "score 102 (origine 100, +2,0 %) · 230 W (+30 W) · 65 °C (+5 °C) · 2 essais"
+    assert resultats._signe_precis(0.04, 0) == "±0" and resultats._signe_precis(-2.26) == "−2,3"
+
