@@ -60,6 +60,7 @@ SOUS_TITRES = {Mode.OC: "MODE 1 · OVERCLOCKING", Mode.OC_UV: "MODE 2 · OC + UN
                Mode.UV: "MODE 3 · UNDERVOLTING"}
 LIGNES_EFFETS = ("Performances", "Chaleur", "Bruit", "Consommation")
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
+ICONES = POLICES.parent / "icones"  # flèches des cases à chiffres (le thème sombre remplace celles du système)
 POLICE_TEXTE, POLICE_TITRES = "Titillium Web", "Chakra Petch"
 # Tailles de mémoire vidéo vendues (Go) : le pilote annonce un peu moins (mémoire réservée), on affiche la
 # donnée du fabricant, comme sur la boîte (une RTX 5070 : « 12 Go », pas 11,9).
@@ -79,15 +80,29 @@ Saisir = Callable[[dict[str, Any], dict[str, int]], dict[str, int] | None]
 # Réglage personnalisé (« Mes résultats ») : les valeurs de l'utilisateur, sans recherche ni test.
 NOMS_PARAMETRES = {
     "decalage_gpu_mhz": ("Fréquence du processeur graphique (décalage)", "MHz"),
-    "plafond_gpu_mhz": ("Plafond de fréquence du processeur graphique", "MHz"),
+    "plafond_gpu_mhz": ("Plafond de fréquence (undervolting)", "MHz"),
     "decalage_vram_mhz": ("Fréquence de la mémoire vidéo (décalage)", "MHz"),
     "limite_puissance_w": ("Limite de puissance", "W"),
     "freq_max_gpu": ("Fréquence max du processeur graphique", "MHz"),
-    "tension_gpu": ("Tension du processeur graphique", "mV"),
+    "tension_gpu": ("Tension du processeur graphique (undervolting)", "mV"),
     "freq_max_vram": ("Fréquence max de la mémoire vidéo", "MHz"),
     "limite_puissance_pct": ("Limite de puissance", "%"),
 }
-TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs (une ancienne recherche, un réglage fait ailleurs) ? "
+# Une phrase simple sous la case, pour dire à quoi elle sert (overclocking ou undervolting).
+AIDES_PARAMETRES = {
+    "decalage_gpu_mhz": ("Overclocking : plus haut = plus rapide.\n"
+                         "Undervolting : à combiner avec le plafond ci-dessous."),
+    "plafond_gpu_mhz": ("Undervolting : avec un décalage positif au-dessus, la carte atteint\n"
+                        "ce plafond avec une tension plus basse, donc moins de chaleur."),
+    "decalage_vram_mhz": "Overclocking de la mémoire : plus haut = plus rapide.",
+    "tension_gpu": "Undervolting : plus bas = moins de chaleur. Jamais au-dessus de l'origine.",
+}
+AIDE_UNDERVOLTING_NVIDIA = (
+    "Undervolting sur NVIDIA : il n'y a pas de case « tension » (NVIDIA ne permet pas de la régler "
+    "directement). On l'obtient avec deux cases : un décalage de fréquence positif ET un plafond de "
+    "fréquence. Le plus sûr reste de laisser le mode 3 trouver les valeurs.")
+TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
+                      "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
 ATTENTION_PERSONNALISE = (
     "Ce réglage n'a pas été testé par gpu-tuner sur votre carte.\n\n"
@@ -145,6 +160,12 @@ def theme(polices: tuple[str, str]) -> str:
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
     QToolTip {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }}
+    QDialog, QMessageBox {{ background: #160c26; }}
+    QSpinBox {{ background: #1f1630; color: #ece6ff; border: 1px solid #3a2c55; border-radius: 6px;
+        padding: 4px 8px; }}
+    QSpinBox::up-button, QSpinBox::down-button {{ width: 20px; border: none; }}
+    QSpinBox::up-arrow {{ image: url("{ICONES.as_posix()}/fleche_haut.png"); width: 10px; height: 6px; }}
+    QSpinBox::down-arrow {{ image: url("{ICONES.as_posix()}/fleche_bas.png"); width: 10px; height: 6px; }}
     """
     for m, (c1, c2) in COULEURS.items():
         t += f"""
@@ -681,8 +702,11 @@ class FenetreAccueil(QMainWindow):
         """Une case par réglage de la carte, limitée aux bornes permises (affichées sous la case)."""
         boite = QDialog(self)
         boite.setWindowTitle("Réglage personnalisé")
+        boite.setMinimumWidth(760)
         v = QVBoxLayout(boite)
         v.addWidget(_label("Entrez vos valeurs. Les cases sont limitées aux valeurs permises par les sécurités."))
+        if "plafond_gpu_mhz" in plages:
+            v.addWidget(_label(AIDE_UNDERVOLTING_NVIDIA, "discret"))
         forme = QFormLayout()
         cases: dict[str, QSpinBox] = {}
         for cle, p in plages.items():
@@ -697,7 +721,9 @@ class FenetreAccueil(QMainWindow):
             case.setSingleStep(max(1, p.pas))
             case.setValue(proposees.get(cle, p.defaut))
             aide = _label(f"de {p.min} à {p.max} {unite} · origine : {p.defaut} {unite}"
-                          + (" · 0 = aucun plafond" if cle == "plafond_gpu_mhz" else ""), "discret")
+                          + (" · 0 = aucun plafond" if cle == "plafond_gpu_mhz" else "")
+                          + (f"\n{AIDES_PARAMETRES[cle]}" if cle in AIDES_PARAMETRES else ""), "discret",
+                          retour=False)  # lignes courtes : un texte replié est mal mesuré dans la grille
             colonne = QVBoxLayout()
             colonne.addWidget(case)
             colonne.addWidget(aide)
