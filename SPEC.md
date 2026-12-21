@@ -77,7 +77,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 
 **Mode développement et mode publié :**
 - Pendant le développement, le **mode simulé est le mode par défaut**. Le vrai matériel exige l'option `--hardware` **et** une confirmation tapée au clavier. Ce mode est lancé par l'utilisateur, jamais par l'assistant de développement ni par les tests automatiques.
-- Dans la version publiée, l'interface utilise le vrai matériel après un **écran de confirmation clair**. Depuis le 20/12/2026 (demande de l'utilisateur : « une app full »), toutes les versions compilées par la publication, pré-versions `-demoN` comprises, sont des éditions publiées ; la carte simulée ne reste que dans la version de développement (tests, démo en ligne de commande).
+- Dans la version publiée, l'interface utilise le vrai matériel. L'écran de confirmation à l'ouverture a été retiré le 21/12/2026 (demande de l'utilisateur : celui qui installe sait ce que fait le logiciel) ; « Avant de commencer » (durée, ne pas utiliser le PC) reste avant chaque recherche, et l'avertissement avant un réglage non testé aussi. Depuis le 20/12/2026 (demande de l'utilisateur : « une app full »), toutes les versions compilées par la publication, pré-versions `-demoN` comprises, sont des éditions publiées ; la carte simulée ne reste que dans la version de développement (tests, démo en ligne de commande).
 
 ## 3. Périmètre
 

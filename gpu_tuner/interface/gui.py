@@ -347,21 +347,6 @@ class FenetrePrincipale(QMainWindow):
         self.resultat_label.setText(texte)
 
 
-def ecran_materiel_reel(parent: QWidget | None = None) -> str:
-    """Version publiée : écran de confirmation clair avant le vrai matériel. Renvoie 'reel' ou 'quitter'."""
-    boite = QMessageBox(parent)
-    boite.setWindowTitle("Gpu-auto-tweak va régler votre carte graphique")
-    boite.setText("Gpu-auto-tweak va modifier les réglages de votre carte graphique, dans les limites autorisées par "
-                  "son pilote. Un réglage instable peut faire planter un jeu, le pilote ou le PC ; les réglages "
-                  "d'origine sont alors rétablis. Enregistrez votre travail avant de commencer.")
-    reel = boite.addButton("J'ai compris, utiliser ma carte", QMessageBox.ButtonRole.AcceptRole)
-    boite.addButton("Quitter", QMessageBox.ButtonRole.RejectRole)
-    boite.exec()
-    if boite.clickedButton() is reel:
-        return "reel"
-    return "quitter"
-
-
 class _Fil(QThread):
     """Fil de la recherche : il se termine quand la recherche est finie (pas de boucle d'événements à
     arrêter), ce qui permet de l'attendre à la fermeture de la fenêtre."""
@@ -418,10 +403,8 @@ def main() -> int:
         QMessageBox.information(None, "Gpu-auto-tweak", "L'écran d'installation des outils de test arrive en partie B. "
                                 "Rien n'a été installé.")
         return 0
-    if EDITION_PUBLIEE:
-        if ecran_materiel_reel() != "reel":
-            return 0
-        return _vraie_carte(app)
+    if EDITION_PUBLIEE:  # pas d'avertissement à l'ouverture (21/12/2026) : celui qui installe sait ce que fait
+        return _vraie_carte(app)  # le logiciel ; « Avant de commencer » reste avant chaque recherche
     from .accueil import (
         FenetreAccueil,  # l'écran pour débutants (SPEC.md §15 bis) ; « Détails » = cette fenêtre
     )
