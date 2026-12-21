@@ -48,8 +48,8 @@ def executer_reel(arguments: list[str]) -> int:
 
 def commande_gpu_tuner(base: Path, *arguments: str) -> str:
     """Commande gpu-tuner lancée par une tâche planifiée (texte de /TR)."""
-    if getattr(sys, "frozen", False):  # version installée : gpu-tuner-cli.exe
-        debut = [sys.executable]
+    if getattr(sys, "frozen", False):  # version installée : gpu-tuner-cli.exe (même lancé depuis l'interface)
+        debut = [str(Path(sys.executable).with_name("gpu-tuner-cli.exe"))]
     else:
         debut = [sys.executable, "-m", "gpu_tuner"]
     return subprocess.list2cmdline([*debut, "--dossier", str(base), *arguments])

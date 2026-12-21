@@ -427,15 +427,37 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
             _desarmer_reprise(dossier, m)
 
 
-def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None) -> int:
+def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None,
+              notifier: Callable[[str, str], Any] | None = None) -> int:
     """Tâche de démarrage de Windows sur la vraie carte : remet le résultat appliqué, s'il est toujours valable."""
-    return demarrage_dans(dossier_materiel(base), pilote, arret_anormal)
+    return demarrage_dans(dossier_materiel(base), pilote, arret_anormal, notifier)
 
 
-def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None) -> int:
+TITRE_RETIRE = "gpu-tuner : réglage retiré"
+OUVRIR = " Cliquez ici pour ouvrir gpu-tuner."
+NOTIFICATIONS = {
+    "pilote": ("Le pilote de la carte graphique a été mis à jour : par sécurité, votre réglage n'a pas été "
+               "remis (réglages d'origine). Pour le remettre, ouvrez gpu-tuner, « Mes résultats »."),
+    "plantage": ("Le PC s'est arrêté anormalement : par sécurité, votre réglage n'a pas été remis (réglages "
+                 "d'origine). Pour le remettre, ouvrez gpu-tuner, « Mes résultats »."),
+    "carte": ("La carte graphique a changé : votre réglage n'a pas été remis (réglages d'origine). Ouvrez "
+              "gpu-tuner pour chercher un réglage pour cette carte."),
+    "recherche": ("Une recherche a été interrompue : réglages d'origine. Ouvrez gpu-tuner pour la reprendre."),
+    "refus": ("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez gpu-tuner, « Mes "
+              "résultats », pour le remettre."),
+}
+TITRE_REMIS = "gpu-tuner : réglage remis"
+NOTIFICATION_REMIS = ("Le pilote de la carte graphique a été mis à jour. Votre réglage a été remis quand même "
+                      "(option « Même après une mise à jour du pilote » cochée). En cas de souci dans un jeu : "
+                      "ouvrez gpu-tuner, « Revenir aux réglages d'origine ».")
+
+
+def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
+                   notifier: Callable[[str, str], Any] | None = None) -> int:
+    """``notifier(titre, texte)`` : notification Windows en bas à droite (tâche lancée par gpu-tuner.exe)."""
     import json
 
-    from ..securite.demarrage import executer_tache
+    from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
     from ..securite.surveillant import ouvrir_pilote
 
     chemin = dossier / "profil.json"
@@ -458,9 +480,16 @@ def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None) -> in
     d = executer_tache(pilote, dossier, arret_anormal, accord=True)
     print(d.motif)
     if d.reappliquer:
+        if d.cause == REMIS_NOUVEAU_PILOTE:  # noté : la notification n'est montrée qu'une fois par pilote
+            profil["empreinte"] = pilote.identifier().empreinte()
+            chemin.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+            if notifier is not None:
+                notifier(TITRE_REMIS, NOTIFICATION_REMIS)
         return 0
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
     chemin.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    if notifier is not None and d.cause in NOTIFICATIONS:
+        notifier(TITRE_RETIRE, NOTIFICATIONS[d.cause] + OUVRIR)
     return 3
 
 

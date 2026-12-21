@@ -273,7 +273,8 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": r.mode.value, "reglage": r.reglage.en_dict(), "origine": r.origine.en_dict(),
               "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE,
-              "au_demarrage": bool(ancien.get("au_demarrage"))}
+              "au_demarrage": bool(ancien.get("au_demarrage")),
+              "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
     (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
     return True, "Réglage appliqué et vérifié."
 
@@ -290,11 +291,28 @@ def preference_demarrage(dossier: Path) -> bool:
     return bool(p and p.get("au_demarrage"))
 
 
+def garder_maj_pilote(dossier: Path) -> bool:
+    """La case « Même après une mise à jour du pilote » est cochée."""
+    p = _profil(dossier)
+    return bool(p and p.get("au_demarrage") and p.get("garder_maj_pilote"))
+
+
+def noter_maj_pilote(dossier: Path, oui: bool) -> None:
+    """Accord pour remettre le réglage au démarrage même si le pilote a été mis à jour (même carte)."""
+    p = _profil(dossier)
+    if p is not None:
+        p["garder_maj_pilote"] = oui
+        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def noter_demarrage(dossier: Path, oui: bool) -> None:
-    """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows."""
+    """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows (décocher retire
+    aussi « Même après une mise à jour du pilote »)."""
     p = _profil(dossier)
     if p is not None:
         p["au_demarrage"] = oui
+        if not oui:
+            p["garder_maj_pilote"] = False
         (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -357,7 +375,8 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": PERSONNALISE, "reglage": reglage.en_dict(), "origine": origine.en_dict(),
               "valide": True, "actif": True, "personnalise": True, "pilote_du_test": info.pilote_version,
-              "force": False, "au_demarrage": bool(ancien.get("au_demarrage"))}
+              "force": False, "au_demarrage": bool(ancien.get("au_demarrage")),
+              "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
     (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
     chemin = dossier / DOSSIER / FICHIER_PERSONNALISE
     chemin.parent.mkdir(parents=True, exist_ok=True)
@@ -383,7 +402,7 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = F
     if p is not None and (p.get("actif") or p.get("au_demarrage") and not garder_demarrage):
         p["actif"] = False
         if not garder_demarrage:
-            p["au_demarrage"] = False
+            p["au_demarrage"] = p["garder_maj_pilote"] = False
         (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
     if ok:
         return True, "Réglages d'origine remis et vérifiés."

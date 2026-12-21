@@ -213,6 +213,17 @@ TEXTE_CASE_DEMARRAGE = "Garder mon réglage après un redémarrage du PC"
 AIDE_CASE_DEMARRAGE = ("Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après "
                        "un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.")
 
+TEXTE_CASE_PILOTE = "Même après une mise à jour du pilote"
+AIDE_CASE_PILOTE = ("Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même carte "
+                    "seulement). Décochée : il est retiré par sécurité, et une notification vous le dit.")
+ATTENTION_PILOTE = (
+    "Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec l'ancien pilote peut "
+    "ne plus l'être tout à fait.\n\n"
+    "Par défaut, gpu-tuner retire donc le réglage après une mise à jour et vous propose de le revalider. Si vous "
+    "cochez cette case, il le remettra quand même (toujours avec les sécurités : limites du nouveau pilote, "
+    "valeurs relues, rien après un plantage), et une notification vous le dira.\n\n"
+    "En cas de souci dans un jeu : « Revenir aux réglages d'origine », ou relancez un test.")
+
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
                       "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
@@ -444,11 +455,17 @@ class FenetreAccueil(QMainWindow):
         self.case_demarrage = QCheckBox(TEXTE_CASE_DEMARRAGE)
         self.case_demarrage.setObjectName("case_demarrage")
         self.case_demarrage.clicked.connect(self.garder_au_demarrage)
+        self.case_pilote = QCheckBox(TEXTE_CASE_PILOTE)
+        self.case_pilote.setObjectName("case_demarrage")
+        self.case_pilote.setToolTip(AIDE_CASE_PILOTE)
+        self.case_pilote.clicked.connect(self.garder_maj_pilote)
         self.b_details = _bouton("Détails techniques", "lien")
         self.b_details.clicked.connect(self.ouvrir_details)
         bas.addWidget(self.b_origine)
         bas.addSpacing(18)
         bas.addWidget(self.case_demarrage)
+        bas.addSpacing(12)
+        bas.addWidget(self.case_pilote)
         bas.addStretch(1)
         bas.addWidget(self.b_details)
         v.addWidget(bas_cadre)
@@ -568,6 +585,10 @@ class FenetreAccueil(QMainWindow):
         self.case_demarrage.setEnabled(libre and (applique or self.case_demarrage.isChecked()))
         self.case_demarrage.setToolTip(AIDE_CASE_DEMARRAGE if applique or self.case_demarrage.isChecked()
                                        else "Appliquez d'abord un réglage (« Mes résultats »).")
+        self.case_pilote.blockSignals(True)
+        self.case_pilote.setChecked(resultats.garder_maj_pilote(self.dossier))
+        self.case_pilote.blockSignals(False)
+        self.case_pilote.setEnabled(libre and self.case_demarrage.isChecked())
 
     def _maj_barre(self) -> None:
         self._maj_case_demarrage()
@@ -790,7 +811,8 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
         self.onglets.tabBar().setEnabled(False)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage):
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
+                  self.case_pilote):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
         self.onglets.setCurrentWidget(self.pages)  # lancé depuis « Mes résultats » : on montre la recherche
@@ -930,6 +952,24 @@ class FenetreAccueil(QMainWindow):
                       "cochée en bas de la fenêtre).")
         self._maj_case_demarrage()
         return motif
+
+    def garder_maj_pilote(self, oui: bool) -> None:
+        """La seconde case : remettre le réglage au démarrage même après une mise à jour du pilote (même carte).
+        Cochée seulement après un avertissement accepté."""
+        if self.fil is not None and self.fil.isRunning() or not resultats.preference_demarrage(self.dossier):
+            self._maj_case_demarrage()
+            return
+        if oui and self.choisir("Même après une mise à jour du pilote", ATTENTION_PILOTE,
+                                ["Le garder aussi après une mise à jour"]) != 0:
+            self._maj_case_demarrage()
+            return
+        resultats.noter_maj_pilote(self.dossier, oui)
+        self._maj_case_demarrage()
+        self.informer("Même après une mise à jour du pilote", (
+            "C'est noté : après une mise à jour du pilote, votre réglage sera remis quand même, et une "
+            "notification en bas à droite vous le dira." if oui else
+            "C'est noté : après une mise à jour du pilote, votre réglage ne sera plus remis. Une notification "
+            "en bas à droite vous le dira ; pour le remettre, revenez dans « Mes résultats »."))
 
     def garder_au_demarrage(self, oui: bool) -> None:
         """La case en bas de la fenêtre : l'accord explicite pour remettre le réglage appliqué à chaque
