@@ -20,6 +20,7 @@ from typing import Any
 from PySide6.QtCore import Qt, QThread, QUrl
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFrame,
@@ -208,6 +209,10 @@ def texte_stables(avancee: Any) -> str:
     return "\n".join(lignes)
 
 
+TEXTE_CASE_DEMARRAGE = "Garder mon réglage après un redémarrage du PC"
+AIDE_CASE_DEMARRAGE = ("Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après "
+                       "un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.")
+
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
                       "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
@@ -265,6 +270,15 @@ def theme(polices: tuple[str, str]) -> str:
     QPushButton#arret {{ background: #ff2e4d; border: none; font-weight: 700; color: white; }}
     QPushButton#arret:disabled {{ background: #2a1420; color: #6e5262; }}
     QPushButton#lien {{ background: transparent; border: none; color: #c07bff; text-decoration: underline; }}
+    QCheckBox#case_demarrage {{ color: #ece6ff; font-weight: 600; spacing: 10px; }}
+    QCheckBox#case_demarrage:disabled {{ color: #5e5478; }}
+    QCheckBox#case_demarrage::indicator {{ width: 20px; height: 20px; border-radius: 5px; border: 2px solid #6b5a8f;
+        background: #1f1630; }}
+    QCheckBox#case_demarrage::indicator:hover {{ border-color: #c07bff; }}
+    QCheckBox#case_demarrage::indicator:checked {{ border-color: #ff8a1f; image: url("{ICONES.as_posix()}/coche.png");
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #ff2e4d, stop:1 #ff8a1f); }}
+    QCheckBox#case_demarrage::indicator:disabled {{ border-color: #2a2238; background: #16101f; }}
+    QCheckBox#case_demarrage::indicator:checked:disabled {{ background: #3a2c55; border-color: #3a2c55; }}
     QProgressBar {{ background: #1f1630; border: none; border-radius: 6px; max-height: 12px; }}
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
@@ -427,9 +441,14 @@ class FenetreAccueil(QMainWindow):
         bas.setContentsMargins(24, 10, 24, 10)
         self.b_origine = _bouton("Revenir aux réglages d'origine")
         self.b_origine.clicked.connect(self.revenir_origine)
+        self.case_demarrage = QCheckBox(TEXTE_CASE_DEMARRAGE)
+        self.case_demarrage.setObjectName("case_demarrage")
+        self.case_demarrage.clicked.connect(self.garder_au_demarrage)
         self.b_details = _bouton("Détails techniques", "lien")
         self.b_details.clicked.connect(self.ouvrir_details)
         bas.addWidget(self.b_origine)
+        bas.addSpacing(18)
+        bas.addWidget(self.case_demarrage)
         bas.addStretch(1)
         bas.addWidget(self.b_details)
         v.addWidget(bas_cadre)
@@ -539,7 +558,19 @@ class FenetreAccueil(QMainWindow):
             self.grille_carte.addWidget(_label(valeur, "effet", retour=False), i, 1)
         self.grille_carte.setColumnStretch(2, 1)
 
+    def _maj_case_demarrage(self) -> None:
+        """La case suit l'accord noté ; elle ne sert que quand un réglage est appliqué et rien ne tourne."""
+        libre = not (self.fil is not None and self.fil.isRunning())
+        applique = resultats.reglage_applique(self.dossier)
+        self.case_demarrage.blockSignals(True)
+        self.case_demarrage.setChecked(resultats.preference_demarrage(self.dossier))
+        self.case_demarrage.blockSignals(False)
+        self.case_demarrage.setEnabled(libre and (applique or self.case_demarrage.isChecked()))
+        self.case_demarrage.setToolTip(AIDE_CASE_DEMARRAGE if applique or self.case_demarrage.isChecked()
+                                       else "Appliquez d'abord un réglage (« Mes résultats »).")
+
     def _maj_barre(self) -> None:
+        self._maj_case_demarrage()
         try:
             info = self._identifier()
         except SystemExit:
@@ -688,10 +719,10 @@ class FenetreAccueil(QMainWindow):
             return
         ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         if ok:
-            motif = ("Réglage déjà trouvé appliqué et vérifié. Il restera jusqu'au prochain redémarrage du PC "
-                     "(rien n'est remis au démarrage tant qu'une recherche est en pause). « Reprendre la "
-                     "recherche » remet d'abord les réglages d'origine, puis repart de là où elle s'était arrêtée.")
-        self.informer("Appliquer ce qui est déjà trouvé" if ok else "Non appliqué", motif)
+            motif = ("Réglage déjà trouvé appliqué et vérifié. « Reprendre la recherche » remet d'abord les "
+                     "réglages d'origine, puis repart de là où elle s'était arrêtée.")
+        self.informer("Appliquer ce qui est déjà trouvé" if ok else "Non appliqué",
+                      self._apres_application(ok, motif, "« Appliquer ce qui est déjà trouvé »"))
         self.afficher_resultats()
 
     def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
@@ -740,7 +771,8 @@ class FenetreAccueil(QMainWindow):
         if not self.confirmer(AVANT_DE_COMMENCER.format(duree=estimee)):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
-            ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
+            ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier,
+                                                                          garder_demarrage=True))
             if not ok:
                 self.informer("Impossible de commencer", motif)
                 return
@@ -758,7 +790,7 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
         self.onglets.tabBar().setEnabled(False)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details):
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
         self.onglets.setCurrentWidget(self.pages)  # lancé depuis « Mes résultats » : on montre la recherche
@@ -892,10 +924,38 @@ class FenetreAccueil(QMainWindow):
                 motif += " " + self._activer_demarrage()
             else:
                 motif += (" Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur "
-                          f"{bouton}.")
+                          f"{bouton}, ou cochez « {TEXTE_CASE_DEMARRAGE} » en bas de la fenêtre.")
         elif ok:
-            motif += " Il est remis à chaque démarrage de Windows."
+            motif += (f" Il est remis à chaque démarrage de Windows (case « {TEXTE_CASE_DEMARRAGE} » "
+                      "cochée en bas de la fenêtre).")
+        self._maj_case_demarrage()
         return motif
+
+    def garder_au_demarrage(self, oui: bool) -> None:
+        """La case en bas de la fenêtre : l'accord explicite pour remettre le réglage appliqué à chaque
+        démarrage de Windows (tâche planifiée), ou son retrait."""
+        if self.fil is not None and self.fil.isRunning():
+            self._maj_case_demarrage()
+            return
+        if oui and not resultats.reglage_applique(self.dossier):
+            self._maj_case_demarrage()
+            self.informer("Garder après un redémarrage", "Aucun réglage n'est appliqué : appliquez d'abord un "
+                                                          "résultat ou un réglage (« Mes résultats »).")
+            return
+        if oui:
+            texte = self._activer_demarrage()
+            if resultats.au_demarrage(self.dossier):
+                texte = ("C'est noté : votre réglage sera remis tout seul à chaque démarrage de Windows. "
+                         "Sauf après un plantage ou une mise à jour du pilote : il sera alors laissé d'origine, "
+                         "et « Mes résultats » vous proposera de le revalider. Pour arrêter : décochez la case.")
+        else:
+            resultats.noter_demarrage(self.dossier, False)
+            if self.taches is not None:
+                tache_demarrage.supprimer_tache(self.taches)
+            texte = ("C'est noté : le réglage ne sera plus remis au démarrage. Il reste appliqué jusqu'au "
+                     "prochain redémarrage du PC.")
+        self._maj_case_demarrage()
+        self.informer("Garder après un redémarrage", texte)
 
     def _activer_demarrage(self) -> str:
         if self.taches is not None:

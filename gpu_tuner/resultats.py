@@ -283,6 +283,13 @@ def au_demarrage(dossier: Path) -> bool:
     return bool(p and p.get("actif") and p.get("au_demarrage"))
 
 
+def preference_demarrage(dossier: Path) -> bool:
+    """La case « Garder mon réglage après un redémarrage du PC » est cochée (même si rien n'est appliqué en ce
+    moment, par exemple pendant une recherche : le prochain réglage appliqué sera gardé)."""
+    p = _profil(dossier)
+    return bool(p and p.get("au_demarrage"))
+
+
 def noter_demarrage(dossier: Path, oui: bool) -> None:
     """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows."""
     p = _profil(dossier)
@@ -359,8 +366,10 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
     return True, "Réglage personnalisé appliqué et vérifié."
 
 
-def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
-    """Remet les réglages d'origine (relus) et désactive le résultat appliqué."""
+def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = False) -> tuple[bool, str]:
+    """Remet les réglages d'origine (relus) et désactive le résultat appliqué. ``garder_demarrage`` : avant une
+    recherche, la case « Garder mon réglage après un redémarrage » reste cochée (rien n'est remis tant que rien
+    n'est appliqué) ; le bouton « Revenir aux réglages d'origine », lui, la décoche."""
     p = _profil(dossier)
     if p and p.get("origine"):
         origine, mode = Reglage(p["origine"]), str(p.get("mode") or Mode.OC_UV.value)
@@ -371,8 +380,10 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
         else:
             origine, mode = Reglage({k: pl.defaut for k, pl in pilote.plages().items()}), Mode.OC_UV
     ok = _garde(pilote, mode, origine).restaurer("Mes résultats : retour aux réglages d'origine")
-    if p is not None and (p.get("actif") or p.get("au_demarrage")):
-        p["actif"] = p["au_demarrage"] = False
+    if p is not None and (p.get("actif") or p.get("au_demarrage") and not garder_demarrage):
+        p["actif"] = False
+        if not garder_demarrage:
+            p["au_demarrage"] = False
         (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
     if ok:
         return True, "Réglages d'origine remis et vérifiés."

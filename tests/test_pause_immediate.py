@@ -190,7 +190,9 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
 
     vus: list[tuple[str, str]] = []
     saisies: list[dict] = []
-    reponses = iter([None, 1, 0])  # annulé ; « Modifier les valeurs avant… » ; « Appliquer ce réglage »
+    # annulé ; « Modifier les valeurs avant… » puis « Non, seulement maintenant » ; « Appliquer ce réglage »
+    # puis « Oui, à chaque démarrage »
+    reponses = iter([None, 1, 1, 0, 0])
 
     def choisir(titre, texte, options):
         vus.append((titre, texte))
@@ -220,7 +222,9 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     f.appliquer_trouve(pause)  # « Appliquer ce réglage » : directement, sans la fenêtre
     assert len(saisies) == 1
     assert dict(carte_pour(dossier, None, None).reglage) == pause.meilleur.en_dict()
-    assert any("jusqu'au prochain redémarrage" in x for _, x in vus)
+    assert any("disparaîtra au prochain redémarrage" in x for _, x in vus)
+    assert vus[-2][0] == "Au démarrage de Windows" and "remis à chaque démarrage" in vus[-1][1]
+    assert resultats.au_demarrage(dossier) and f.case_demarrage.isChecked()
 
     avant = max(e["essai"] for e in lire_journal(dossier / "essais.jsonl").entrees if e["type"] == "verdict")
     f.b_reprendre.click()  # depuis « Mes résultats » : l'onglet de la recherche s'affiche, Pause et Arrêter actifs
@@ -244,6 +248,9 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     assert min(e.numero for e in f.resultat.historique if e.numero > avant) == avant + 1
     c = carte_pour(dossier, None, None)
     assert c.reglage == c.origine
+    # La reprise a remis l'origine sans décocher « Garder mon réglage après un redémarrage ».
+    assert resultats.preference_demarrage(dossier) and not resultats.reglage_applique(dossier)
+    assert f.case_demarrage.isChecked()
     # À la fin aussi : la liste reste, avec le réglage retenu par le test long.
     fin = resultats.avancee_recherche(dossier)
     assert fin is not None and fin.etapes[-1].test_long
@@ -287,3 +294,44 @@ def test_chiffres_precis_des_etapes():
     assert e.precis() == "score 102 (origine 100, +2,0 %) · 230 W (+30 W) · 65 °C (+5 °C) · 2 essais"
     assert resultats._signe_precis(0.04, 0) == "±0" and resultats._signe_precis(-2.26) == "−2,3"
 
+
+
+def test_reglage_applique_pendant_la_pause_remis_au_demarrage(tmp_path):
+    """Recherche en pause (origine remise et relue), réglage déjà trouvé appliqué et case « Garder après un
+    redémarrage » cochée : la tâche de démarrage le remet. Pas après un plantage, ni si la recherche a été
+    interrompue par un plantage (pas une pause)."""
+    from gpu_tuner.interface.materiel import demarrage_dans
+    from gpu_tuner.materiel.simulation import pilote_pour
+
+    carte = creer_carte("nvidia", graine=3)
+    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE),
+                                      sur_session=pause_apres(8))
+    assert res.statut == "pause"
+    trouve = resultats.recherche_en_pause(tmp_path).trouve
+    assert trouve is not None
+    p = pilote_pour(carte)
+    ok, motif = resultats.appliquer_personnalise(p, tmp_path, trouve.reglage.en_dict())
+    assert ok, motif
+    resultats.noter_demarrage(tmp_path, True)
+    assert lire_journal(tmp_path / "essais.jsonl").pause_propre()
+
+    origine = Reglage(resultats._profil(tmp_path)["origine"])
+    garde = resultats._garde(p, "personnalise", origine)
+    garde.restaurer("redémarrage simulé")  # le redémarrage efface les réglages NVIDIA
+    assert demarrage_dans(tmp_path, p, arret_anormal=False) == 0
+    lu = p.lire_reglage()
+    assert all(lu[k] == v for k, v in trouve.reglage.items() if k != "plafond_gpu_mhz")
+
+    garde.restaurer("redémarrage simulé")
+    assert demarrage_dans(tmp_path, p, arret_anormal=True) == 3  # après un plantage : rien n'est remis
+    assert p.lire_reglage()["decalage_gpu_mhz"] == origine["decalage_gpu_mhz"]
+
+
+def test_pause_propre_seulement_si_origine_remise():
+    j = ContenuJournal()
+    j.entrees = [{"type": "debut_session", "mode": "oc"}, {"type": "pause", "origine_remise": True}]
+    assert j.pause_propre() and j.recherche_en_cours()
+    j.entrees[-1]["origine_remise"] = False
+    assert not j.pause_propre()
+    j.entrees[-1] = {"type": "verdict", "essai": 3}  # plantage pendant la recherche : pas une pause
+    assert not j.pause_propre()

@@ -136,6 +136,14 @@ class ContenuJournal:
         s = self.sessions()
         return bool(s) and s[-1][-1].get("origine_remise") is False
 
+    def pause_propre(self) -> bool:
+        """La dernière recherche est en pause, origine remise et relue : la carte est dans un état connu (rien
+        à voir avec un plantage). La tâche de démarrage peut alors remettre un réglage que l'utilisateur a
+        appliqué lui-même pendant la pause et demandé de garder (SPEC.md §12.7)."""
+        if self.etat_derniere_session() != "pause":
+            return False
+        return self.sessions()[-1][-1].get("origine_remise") is not False
+
     def origine_en_cours(self) -> dict[str, Any] | None:
         """Origine de la recherche en cours (la plus ancienne de la chaîne de reprises), si elle existe."""
         if not self.recherche_en_cours():

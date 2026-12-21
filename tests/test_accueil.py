@@ -382,3 +382,38 @@ def test_polices_embarquees(app):
     from gpu_tuner.interface.accueil import charger_polices
 
     assert charger_polices() == ("Titillium Web", "Chakra Petch")
+
+
+def test_case_garder_apres_redemarrage(app, tmp_path):
+    """La case en bas de la fenêtre : grisée sans réglage appliqué ; cochée = tâche de démarrage créée et accord
+    noté ; décochée = tâche supprimée ; « Revenir aux réglages d'origine » la décoche."""
+    from gpu_tuner.interface.accueil import FenetreAccueil
+    from gpu_tuner.systeme import tache_demarrage
+
+    dossier = tmp_path / "materiel"
+    dossier.mkdir()
+    chercher(dossier, Mode.OC)
+    taches = Schtasks()
+    vus: list[tuple[str, str]] = []
+    f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=lambda t, x, o: 1,  # « Non, seulement maintenant »
+                       informer=lambda t, x: vus.append((t, x)), taches=taches)
+    f.afficher_accueil()
+    assert not f.case_demarrage.isEnabled() and not f.case_demarrage.isChecked()
+
+    f.appliquer(resultats.lire(dossier)[Mode.OC])
+    assert "cochez « Garder mon réglage après un redémarrage du PC »" in vus[-1][1]
+    assert f.case_demarrage.isEnabled() and not f.case_demarrage.isChecked() and not taches.appels
+
+    f.case_demarrage.click()  # cochée : accord explicite
+    assert f.case_demarrage.isChecked() and resultats.au_demarrage(dossier)
+    assert taches.appels[-1][:4] == ["schtasks", "/Create", "/TN", tache_demarrage.NOM_TACHE]
+    assert "remis tout seul à chaque démarrage" in vus[-1][1]
+
+    f.case_demarrage.click()  # décochée
+    assert not f.case_demarrage.isChecked() and not resultats.preference_demarrage(dossier)
+    assert taches.appels[-1][:2] == ["schtasks", "/Delete"] and resultats.reglage_applique(dossier)
+    assert "ne sera plus remis" in vus[-1][1]
+
+    f.case_demarrage.click()
+    f.revenir_origine()
+    assert not f.case_demarrage.isChecked() and not f.case_demarrage.isEnabled()
