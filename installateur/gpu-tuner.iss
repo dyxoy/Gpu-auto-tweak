@@ -59,8 +59,9 @@ Name: "{group}\Désinstaller gpu-tuner"; Filename: "{uninstallexe}"
 ; Outils de test téléchargés chez leur éditeur et vérifiés, sans question (la carte n'est pas touchée).
 ; Code de retour ignoré : hors ligne, l'interface réessaie au premier lancement.
 Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: "Installation des outils de test (FurMark 2, Blender Benchmark, SuperTuxKart : environ 1 Go, quelques minutes)…"; Flags: runhidden waituntilterminated
-Filename: "{app}\gpu-tuner.exe"; Description: "Lancer gpu-tuner"; Flags: postinstall nowait skipifsilent
-Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"; Description: "Tester mon PC maintenant (lecture seule, aucun réglage modifié)"; Flags: postinstall nowait runasoriginaluser unchecked
+; Une fois tout téléchargé, gpu-tuner s'ouvre tout seul (pas de case à cocher à la dernière page). Pas de
+; « Tester mon PC » ici : il ouvrait un terminal et le Bloc-notes (il reste dans « Tests avancés » du menu Démarrer).
+Filename: "{app}\gpu-tuner.exe"; StatusMsg: "Ouverture de gpu-tuner…"; Flags: nowait skipifsilent
 
 [UninstallRun]
 ; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par gpu-tuner sont proposés).
