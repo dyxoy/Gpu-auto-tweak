@@ -98,25 +98,9 @@ class ResultatMode:
         consommation (par 5 W) et la température arrondies vers le haut ; le bruit, non mesuré, déduit de la
         consommation. Exemple : « environ +6 % de performances, environ +15 W, environ +3 °C, ventilateurs
         sans doute plus audibles »."""
-        morceaux = []
         score = self._mesure("Score")
-        if score and score.get("ecart_pct") is not None:
-            p = math.floor(score["ecart_pct"])
-            morceaux.append("à peu près les mêmes performances" if p == 0
-                            else f"environ {_signe(p)}\u00a0% de performances")
-        puissance = self._ecart("Puissance")
-        if puissance is not None:
-            w = 5 * math.ceil(puissance / 5)
-            morceaux.append("à peu près la même consommation" if w == 0 else f"environ {_signe(w)}\u00a0W")
-        temperature = self._ecart("Température")
-        if temperature is not None:
-            c = math.ceil(temperature)
-            morceaux.append("à peu près la même température" if c == 0 else f"environ {_signe(c)}\u00a0°C")
-        if puissance is not None:
-            morceaux.append("ventilateurs sans doute plus audibles" if puissance >= 5
-                            else "peut-être un peu plus silencieuse" if puissance <= -15
-                            else "bruit à peu près le même")
-        return ", ".join(morceaux) if morceaux else "gains non mesurés"
+        perf = score.get("ecart_pct") if score else None
+        return texte_gains(perf, self._ecart("Puissance"), self._ecart("Température"))
 
     def _ecart(self, debut: str) -> float | None:
         m = self._mesure(debut)
@@ -129,6 +113,28 @@ class ResultatMode:
             return datetime.fromisoformat(self.date).strftime("%d/%m/%Y")
         except ValueError:
             return self.date
+
+
+def texte_gains(perf_pct: float | None, watts: float | None, degres: float | None) -> str:
+    """En mots simples et volontairement pessimistes : les performances arrondies vers le bas, la consommation
+    (par 5 W) et la température arrondies vers le haut ; le bruit, non mesuré, déduit de la consommation.
+    Exemple : « environ +6 % de performances, environ +15 W, environ +3 °C, ventilateurs sans doute plus
+    audibles »."""
+    morceaux = []
+    if perf_pct is not None:
+        p = math.floor(perf_pct)
+        morceaux.append("à peu près les mêmes performances" if p == 0 else f"environ {_signe(p)}\u00a0% de performances")
+    if watts is not None:
+        w = 5 * math.ceil(watts / 5)
+        morceaux.append("à peu près la même consommation" if w == 0 else f"environ {_signe(w)}\u00a0W")
+    if degres is not None:
+        c = math.ceil(degres)
+        morceaux.append("à peu près la même température" if c == 0 else f"environ {_signe(c)}\u00a0°C")
+    if watts is not None:
+        morceaux.append("ventilateurs sans doute plus audibles" if watts >= 5
+                        else "peut-être un peu plus silencieuse" if watts <= -15
+                        else "bruit à peu près le même")
+    return ", ".join(morceaux) if morceaux else "gains non mesurés"
 
 
 def _signe(x: float) -> str:
@@ -374,6 +380,23 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
 
 
 # ====================================================================== recherche en pause (bouton « Pause »)
+PHASES_FINALES = ("validation", "mesure")  # réglages déjà pris avec leurs marges (fin de recherche)
+
+
+@dataclass
+class EtapeTrouvee:
+    """Un réglage stable de la recherche en pause, avec ce qui a été mesuré pendant ses essais."""
+    mesure: Reglage  # le réglage essayé
+    reglage: Reglage  # ce qui serait appliqué : le réglage essayé, marges de fin de recherche prises
+    essais: int  # nombre d'essais stables de ce réglage (chacun = plusieurs passages du test de score)
+    perf_pct: float | None  # écart de score moyen avec l'origine, en %
+    watts: float | None  # écart de consommation moyen avec l'origine
+    degres: float | None  # écart de température maximale moyen avec l'origine
+
+    def gains(self) -> str:
+        return texte_gains(self.perf_pct, self.watts, self.degres)
+
+
 @dataclass
 class RechercheEnPause:
     """Une recherche arrêtée par le bouton « Pause » : son avancée est dans le journal (``essais.jsonl``)."""
@@ -381,13 +404,22 @@ class RechercheEnPause:
     duree: Duree
     empreinte: str
     essais: int  # essais déjà jugés
-    meilleur: Reglage | None  # meilleur réglage déjà trouvé (essais courts seulement, marges prises)
+    etapes: list[EtapeTrouvee] = field(default_factory=list)  # réglages stables retenus, dans l'ordre
+
+    @property
+    def trouve(self) -> EtapeTrouvee | None:
+        """Le DERNIER réglage stable retenu : celui qu'« Appliquer ce qui est déjà trouvé » applique."""
+        return self.etapes[-1] if self.etapes else None
+
+    @property
+    def meilleur(self) -> Reglage | None:
+        return self.trouve.reglage if self.trouve else None
 
 
 def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
-    """La recherche en pause, avec le meilleur réglage déjà trouvé, pour « Mes résultats ». Une revalidation
+    """La recherche en pause, avec les réglages stables déjà trouvés, pour « Mes résultats ». Une revalidation
     en pause n'est pas concernée (elle se relance par « Appliquer »)."""
-    from .journal import INFO, ORIGINE, REFERENCE, VERDICT
+    from .journal import INFO, ORIGINE, RECUPERATION, REFERENCE, VERDICT
     from .modeles import Marque
 
     j = lire_journal(dossier / "essais.jsonl")
@@ -416,24 +448,28 @@ def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
                 ref = e.get("reference")
             elif t == ORIGINE and origine is None:
                 origine = Reglage(e["reglage"])
-            elif t == VERDICT:
+            elif t in (VERDICT, RECUPERATION):
                 verdicts.append(e)
             elif t == INFO and e.get("cle") == "facteur_vram":
                 facteur = e.get("valeur")
-    meilleur = (meilleur_trouve(mode, marque, ref, origine, verdicts, facteur)
-                if ref is not None and origine is not None else None)
-    return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len({e.get("essai") for e in verdicts}),
-                            meilleur)
+    etapes = (etapes_trouvees(mode, marque, ref, origine, verdicts, facteur)
+              if ref is not None and origine is not None else [])
+    juges = {e.get("essai") for e in verdicts if e.get("type") == VERDICT}
+    return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len(juges), etapes)
 
 
-def meilleur_trouve(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],
-                    facteur_vram: float | None = None) -> Reglage | None:
-    """Le meilleur réglage stable des essais déjà faits, selon le but du mode, avec les marges de sécurité de la
-    fin de recherche (SPEC.md §8.3). Il n'a PAS passé la validation longue : l'écran le dit avant de l'appliquer.
+def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],
+                    facteur_vram: float | None = None) -> list[EtapeTrouvee]:
+    """Les réglages stables de la recherche, dans l'ordre où ils ont été trouvés. La recherche monte pas à pas :
+    le dernier est donc le plus poussé qui a tenu. Sont écartés :
 
-    - mode 1 : le meilleur score ;
-    - mode 2 : le meilleur score parmi ceux qui gardent la consommation d'origine (+ 3 %) et les performances ;
-    - mode 3 : la consommation la plus basse parmi ceux qui gardent les performances (perte tolérée)."""
+    - tout réglage jugé instable au moins une fois (même s'il a tenu une autre fois), et la mesure de l'unité
+      VRAM ;
+    - ceux qui manquent le but du mode : mode 2, consommation au-delà de l'origine + 3 % ou performances en
+      baisse ; mode 3, perte de performances au-delà de la perte tolérée.
+
+    Chaque réglage reçoit les marges de fin de recherche (SPEC.md §8.3), sauf s'il vient déjà de la validation
+    (marges déjà prises). Il n'a PAS passé la validation longue : l'écran le dit avant de l'appliquer."""
     from . import config
     from .modeles import Verdict
     from .moteur import PHASE_CALIBRATION
@@ -441,31 +477,65 @@ def meilleur_trouve(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     score_ref = ref.get("score") or 0.0
     t = ref.get("t") or 0.0
     p_ref = ref.get("puissance_w")
-    candidats: list[tuple[Reglage, dict[str, Any]]] = []
-    for e in verdicts:
-        if (e.get("verdict") != Verdict.STABLE.value or e.get("phase") == PHASE_CALIBRATION
-                or e.get("score") is None or not e.get("reglage")):
-            continue
+    temp_ref = ref.get("temp_max_gpu")
+    instables = {Reglage(e["reglage"]).cle() for e in verdicts
+                 if e.get("reglage") and (e.get("type") == "recuperation" or e.get("verdict") == Verdict.INSTABLE.value)}
+    cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
+    seuil_uv = score_ref * (1 - Options().perte_max)
+
+    def retenu(e: dict[str, Any]) -> bool:
+        if (e.get("type") != "verdict" or e.get("verdict") != Verdict.STABLE.value
+                or e.get("phase") == PHASE_CALIBRATION or e.get("score") is None or not e.get("reglage")):
+            return False
         r = Reglage(e["reglage"])
-        if r != origine:
-            candidats.append((r, e))
-    if mode == Mode.OC:
-        retenus = candidats
-    elif mode == Mode.OC_UV:
-        cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
-        retenus = [c for c in candidats if c[1]["score"] >= score_ref * (1 - t)
-                   and (cap is None or (c[1].get("puissance_w") is not None and c[1]["puissance_w"] <= cap))]
-    else:
-        seuil = score_ref * (1 - Options().perte_max)
-        retenus = [c for c in candidats if c[1]["score"] >= seuil]
-    if not retenus:
-        return None
-    if mode == Mode.UV:
-        meilleur = min(retenus, key=lambda c: (c[1].get("puissance_w") or math.inf, -c[1]["score"]))[0]
-    else:
-        meilleur = max(retenus, key=lambda c: c[1]["score"])[0]
-    final = _avec_marges(marque, meilleur, origine, facteur_vram)
-    return None if final == origine else final
+        if r == origine or r.cle() in instables:
+            return False
+        if mode == Mode.OC_UV:
+            return e["score"] >= score_ref * (1 - t) and (
+                cap is None or (e.get("puissance_w") is not None and e["puissance_w"] <= cap))
+        if mode == Mode.UV:
+            return e["score"] >= seuil_uv
+        return True
+
+    par_reglage: dict[str, list[dict[str, Any]]] = {}
+    ordre: list[str] = []
+    for e in verdicts:
+        if not retenu(e):
+            continue
+        cle = Reglage(e["reglage"]).cle()
+        if cle in ordre:
+            ordre.remove(cle)  # remesuré plus tard : il prend la place de son dernier essai
+        ordre.append(cle)
+        par_reglage.setdefault(cle, []).append(e)
+
+    def moyenne(valeurs: list[float | None]) -> float | None:
+        v = [x for x in valeurs if x is not None]
+        return sum(v) / len(v) if v else None
+
+    etapes: list[EtapeTrouvee] = []
+    for cle in ordre:
+        es = par_reglage[cle]
+        mesure = Reglage(es[-1]["reglage"])
+        deja_marge = any(e.get("phase") in PHASES_FINALES for e in es)
+        reglage = mesure if deja_marge else _avec_marges(marque, mesure, origine, facteur_vram)
+        if reglage == origine:
+            continue
+        score = moyenne([e.get("score") for e in es])
+        watts = moyenne([e.get("puissance_w") for e in es])
+        temp = moyenne([e.get("temp_max") for e in es])
+        etapes.append(EtapeTrouvee(
+            mesure, reglage, len(es),
+            perf_pct=(score / score_ref - 1) * 100 if score is not None and score_ref else None,
+            watts=watts - p_ref if watts is not None and p_ref is not None else None,
+            degres=temp - temp_ref if temp is not None and temp_ref is not None else None))
+    return etapes
+
+
+def meilleur_trouve(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],
+                    facteur_vram: float | None = None) -> Reglage | None:
+    """Le réglage qu'« Appliquer ce qui est déjà trouvé » applique : le dernier stable retenu, marges prises."""
+    etapes = etapes_trouvees(mode, marque, ref, origine, verdicts, facteur_vram)
+    return etapes[-1].reglage if etapes else None
 
 
 def _avec_marges(marque: Any, r: Reglage, origine: Reglage, facteur_vram: float | None) -> Reglage:

@@ -11,6 +11,7 @@ embarquées Chakra Petch (titres) et Titillium Web (texte). Sur le vrai matérie
 
 from __future__ import annotations
 
+import math
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -162,6 +163,26 @@ def resume_reglage(r: Reglage) -> str:
     return " · ".join(morceaux)
 
 
+def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
+    """Chaque étape réussie en quelques mots : ce qui a changé depuis l'étape d'avant, et son gain mesuré
+    (« Memory Clock +500 MHz (+3 %) ») ; en mode 3, la consommation et la température (« −15 W, −2 °C »)."""
+    textes: list[str] = []
+    precedent: dict[str, int] = {}
+    for e in etapes:
+        valeurs = e.mesure.en_dict()
+        change = {k: x for k, x in valeurs.items() if precedent.get(k) != x}
+        precedent = valeurs
+        nom = resume_reglage(Reglage(change)) or resume_reglage(e.mesure)
+        if mode == Mode.UV:
+            morceaux = [f"{resultats._signe(5 * math.ceil(e.watts / 5))} W" if e.watts else "",
+                        f"{resultats._signe(math.ceil(e.degres))} °C" if e.degres else ""]
+            mesure = ", ".join(m for m in morceaux if m and not m.startswith("0"))
+        else:
+            mesure = f"{resultats._signe(math.floor(e.perf_pct))} %" if e.perf_pct and e.perf_pct >= 1 else ""
+        textes.append(f"{nom} ({mesure})" if mesure else nom)
+    return textes
+
+
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
                       "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
@@ -172,6 +193,7 @@ ATTENTION_PERSONNALISE = (
     "fabricant, valeurs relues après l'écriture.\n\n"
     "En cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.")
 APPLIQUER_QUAND_MEME = 0
+MODIFIER_AVANT = 1
 
 
 def charger_polices() -> tuple[str, str]:
@@ -551,7 +573,8 @@ class FenetreAccueil(QMainWindow):
         return panneau
 
     def _panneau_pause(self, pause: resultats.RechercheEnPause) -> QWidget:
-        """Recherche arrêtée par « Pause » : appliquer ce qui est déjà trouvé, ou reprendre là où elle en était."""
+        """Recherche arrêtée par « Pause » : le dernier réglage stable et ses gains mesurés, les étapes réussies
+        avant lui ; appliquer ce qui est déjà trouvé, ou reprendre là où elle en était."""
         panneau = QFrame()
         panneau.setObjectName("panneau")
         h = QHBoxLayout(panneau)
@@ -561,18 +584,35 @@ class FenetreAccueil(QMainWindow):
         v.addWidget(_label(f"{resultats.TITRES[pause.mode]} ({resultats.NOMS_TECHNIQUES[pause.mode].lower()}) : "
                            f"{pause.essais} essai{'s' if pause.essais > 1 else ''} déjà fait"
                            f"{'s' if pause.essais > 1 else ''}, avancée sauvegardée.", "effet"))
-        v.addWidget(_label(("Déjà trouvé : " + resume_reglage(pause.meilleur) + ". Pas encore passé le test long.")
-                           if pause.meilleur is not None else
-                           "Pas encore de réglage meilleur que l'origine : reprenez la recherche.", "discret"))
+        trouve = pause.trouve
+        if trouve is None:
+            v.addWidget(_label("Pas encore de réglage stable meilleur que l'origine : reprenez la recherche.",
+                               "discret"))
+        else:
+            v.addWidget(_label("Dernier réglage stable : " + resume_reglage(trouve.mesure), "effet"))
+            self.gains_pause = _label(f"Mesuré pendant {trouve.essais} essai{'s' if trouve.essais > 1 else ''} : "
+                                      + trouve.gains() + ".", "gains")
+            v.addWidget(self.gains_pause)
+            details = []
+            if trouve.reglage != trouve.mesure:
+                details.append("Appliqué avec une petite marge de sécurité : " + resume_reglage(trouve.reglage)
+                               + ".")
+            details.append("Pas encore passé le test long (la validation) : « Reprendre la recherche » pour aller "
+                           "plus loin et le valider.")
+            v.addWidget(_label(" ".join(details), "discret"))
+            courtes = etapes_courtes(pause.etapes, pause.mode)[-4:-1]
+            if courtes:
+                v.addWidget(_label("Étapes réussies avant : " + " → ".join(courtes) + ".", "discret"))
         h.addLayout(v, 1)
         self.b_appliquer_trouve = _bouton("Appliquer ce qui est déjà trouvé")
-        self.b_appliquer_trouve.setEnabled(pause.meilleur is not None)
+        self.b_appliquer_trouve.setEnabled(trouve is not None)
         self.b_appliquer_trouve.clicked.connect(lambda _=False, p=pause: self.appliquer_trouve(p))
         self.b_reprendre = _bouton("REPRENDRE LA RECHERCHE", "lancer", pause.mode)
         self.b_reprendre.clicked.connect(lambda _=False, p=pause: self.reprendre(p))
         colonne = QVBoxLayout()
         colonne.addWidget(self.b_reprendre)
         colonne.addWidget(self.b_appliquer_trouve)
+        colonne.addStretch(1)
         h.addLayout(colonne)
         return panneau
 
@@ -581,25 +621,33 @@ class FenetreAccueil(QMainWindow):
         self.lancer(pause.mode, reprise=True, duree=pause.duree)
 
     def appliquer_trouve(self, pause: resultats.RechercheEnPause) -> None:
-        """Le meilleur réglage déjà trouvé par la recherche en pause, montré dans la fenêtre de réglage (modifiable),
-        puis appliqué par la garde après un avertissement : il n'a pas encore passé le test long."""
-        if self.fil is not None and self.fil.isRunning() or pause.meilleur is None:
+        """Le dernier réglage stable de la recherche en pause (jamais un réglage vu instable), appliqué
+        directement par la garde après un avertissement qui le montre avec ses gains mesurés ; « Modifier les
+        valeurs avant… » ouvre la fenêtre de réglage préremplie."""
+        trouve = pause.trouve
+        if self.fil is not None and self.fil.isRunning() or trouve is None:
             return
-        lu: list[Any] = []
-        ok, motif = self._avec_pilote(
-            lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
-        if not lu:
-            self.informer("Appliquer ce qui est déjà trouvé", motif or "Carte introuvable : rien n'a été modifié.")
-            return
-        plages, proposees = lu[0]
-        trouve = pause.meilleur.en_dict()
-        proposees = {k: min(max(trouve.get(k, v), plages[k].min), plages[k].max)
-                     if not (k == "plafond_gpu_mhz" and trouve.get(k, v) == 0) else 0 for k, v in proposees.items()}
-        valeurs = self.saisir(plages, proposees)
-        if valeurs is None:
-            return
-        if self.choisir("Attention : test long pas encore fait", ATTENTION_TROUVE,
-                        ["Appliquer ce réglage"]) != APPLIQUER_QUAND_MEME:
+        texte = (f"Réglage : {resume_reglage(trouve.reglage)}\n"
+                 f"Mesuré pendant les essais : {trouve.gains()}.\n\n" + ATTENTION_TROUVE)
+        choix = self.choisir("Attention : test long pas encore fait", texte,
+                             ["Appliquer ce réglage", "Modifier les valeurs avant…"])
+        if choix == MODIFIER_AVANT:
+            lu: list[Any] = []
+            ok, motif = self._avec_pilote(
+                lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
+            if not lu:
+                self.informer("Appliquer ce qui est déjà trouvé", motif or "Carte introuvable : rien n'a été modifié.")
+                return
+            plages, proposees = lu[0]
+            r = trouve.reglage.en_dict()
+            proposees = {k: min(max(r.get(k, v), plages[k].min), plages[k].max)
+                         if not (k == "plafond_gpu_mhz" and r.get(k, v) == 0) else 0 for k, v in proposees.items()}
+            valeurs = self.saisir(plages, proposees)
+            if valeurs is None:
+                return
+        elif choix == APPLIQUER_QUAND_MEME:
+            valeurs = trouve.reglage.en_dict()
+        else:
             return
         ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         if ok:

@@ -97,28 +97,60 @@ def test_meilleur_deja_trouve_applicable(tmp_path, marque, mode):
     assert ok
 
 
-def test_meilleur_trouve_selon_le_mode():
-    """Mode 1 : meilleur score ; mode 2 : même consommation ; mode 3 : la plus basse consommation sans perte ;
-    puis les marges de fin de recherche."""
-    ref = {"score": 100.0, "t": 0.01, "puissance_w": 200.0}
-    o = Reglage(decalage_gpu_mhz=0, plafond_gpu_mhz=0, decalage_vram_mhz=0, limite_puissance_w=250)
+REF = {"score": 100.0, "t": 0.01, "puissance_w": 200.0, "temp_max_gpu": 60.0}
+ORIGINE = Reglage(decalage_gpu_mhz=0, plafond_gpu_mhz=0, decalage_vram_mhz=0, limite_puissance_w=250)
 
-    def v(n, score, watts, **r):
-        return {"type": "verdict", "essai": n, "verdict": "stable", "phase": "gros", "score": score,
-                "puissance_w": watts, "reglage": o.avec(**r).en_dict()}
 
-    verdicts = [v(1, 103, 230, decalage_gpu_mhz=150), v(2, 105, 240, decalage_gpu_mhz=300),
-                v(3, 102, 201, decalage_gpu_mhz=150, plafond_gpu_mhz=2700),
-                v(4, 99.0, 170, decalage_gpu_mhz=150, plafond_gpu_mhz=2400),
-                v(5, 90.0, 150, decalage_gpu_mhz=150, plafond_gpu_mhz=2100),
-                {**v(6, 110, 250, decalage_gpu_mhz=450), "verdict": "instable"}]
-    oc = resultats.meilleur_trouve(Mode.OC, Marque.NVIDIA, ref, o, verdicts)
-    assert oc == o.avec(decalage_gpu_mhz=285)  # +300 stable, moins la marge de 15 MHz
-    assert resultats.meilleur_trouve(Mode.OC_UV, Marque.NVIDIA, ref, o, verdicts) == o.avec(
+def v(n, score, watts, verdict="stable", phase="gros", temp=None, **r):
+    return {"type": "verdict", "essai": n, "verdict": verdict, "phase": phase, "score": score,
+            "puissance_w": watts, "temp_max": temp, "reglage": ORIGINE.avec(**r).en_dict()}
+
+
+def test_le_dernier_stable_est_applique_jamais_un_instable():
+    """Demande de l'utilisateur : en arrêtant tôt, on applique le DERNIER réglage stable ; un réglage vu
+    instable est écarté, même s'il a tenu une autre fois. Puis les marges de fin de recherche."""
+    o = ORIGINE
+    verdicts = [v(1, 103, 230, decalage_gpu_mhz=75), v(2, 105, 240, decalage_gpu_mhz=150),
+                v(3, 106, 245, "instable", decalage_gpu_mhz=225),
+                v(4, 104, 241, decalage_gpu_mhz=165),  # dernier stable, même si +150 a un meilleur score
+                v(5, 107, 244, decalage_gpu_mhz=180), v(6, 101, 244, "instable", "fin", decalage_gpu_mhz=180)]
+    assert resultats.meilleur_trouve(Mode.OC, Marque.NVIDIA, REF, o, verdicts) == o.avec(decalage_gpu_mhz=150)
+    etapes = resultats.etapes_trouvees(Mode.OC, Marque.NVIDIA, REF, o, verdicts)
+    assert [e.mesure["decalage_gpu_mhz"] for e in etapes] == [75, 150, 165]  # +180 écarté : vu instable
+    # Un essai interrompu par un plantage (récupération) compte comme instable.
+    recup = [*verdicts[:4], {"type": "recuperation", "essai": 7, "reglage": o.avec(decalage_gpu_mhz=165).en_dict(),
+                             "verdict": "instable"}]
+    assert resultats.meilleur_trouve(Mode.OC, Marque.NVIDIA, REF, o, recup) == o.avec(decalage_gpu_mhz=135)
+    assert resultats.meilleur_trouve(Mode.OC, Marque.NVIDIA, REF, o, verdicts[2:3]) is None
+
+
+def test_but_du_mode_et_validation():
+    """Mode 2 : jamais au-delà de la consommation d'origine + 3 % ; mode 3 : jamais au-delà de la perte
+    tolérée. Un réglage qui a tenu la validation a déjà ses marges : appliqué tel quel."""
+    o = ORIGINE
+    verdicts = [v(1, 102, 201, decalage_gpu_mhz=150, plafond_gpu_mhz=2700),
+                v(2, 103, 230, decalage_gpu_mhz=180, plafond_gpu_mhz=2700),  # trop de watts pour le mode 2
+                v(3, 99.0, 170, decalage_gpu_mhz=150, plafond_gpu_mhz=2400),
+                v(4, 90.0, 150, decalage_gpu_mhz=150, plafond_gpu_mhz=2100)]  # perd 10 % : trop pour le mode 3
+    assert resultats.meilleur_trouve(Mode.OC_UV, Marque.NVIDIA, REF, o, verdicts[:2]) == o.avec(
         decalage_gpu_mhz=135, plafond_gpu_mhz=2700)
-    assert resultats.meilleur_trouve(Mode.UV, Marque.NVIDIA, ref, o, verdicts) == o.avec(
-        decalage_gpu_mhz=135, plafond_gpu_mhz=2400)  # 2100 MHz perd 10 % : trop
-    assert resultats.meilleur_trouve(Mode.OC, Marque.NVIDIA, ref, o, verdicts[5:]) is None
+    assert resultats.meilleur_trouve(Mode.UV, Marque.NVIDIA, REF, o, verdicts) == o.avec(
+        decalage_gpu_mhz=135, plafond_gpu_mhz=2400)
+    valide = [*verdicts[:1], v(5, 102, 200, phase="validation", decalage_gpu_mhz=135, plafond_gpu_mhz=2700)]
+    assert resultats.meilleur_trouve(Mode.OC_UV, Marque.NVIDIA, REF, o, valide) == o.avec(
+        decalage_gpu_mhz=135, plafond_gpu_mhz=2700)  # pas de seconde marge
+
+
+def test_gains_mesures_sur_plusieurs_essais():
+    """Les gains affichés sont la moyenne des essais stables de ce réglage, écrits en mots prudents."""
+    o = ORIGINE
+    verdicts = [v(1, 103.0, 230, temp=64, decalage_gpu_mhz=150),
+                v(2, 105.0, 236, phase="fin", temp=66, decalage_gpu_mhz=150)]
+    e = resultats.etapes_trouvees(Mode.OC, Marque.NVIDIA, REF, o, verdicts)[-1]
+    assert e.essais == 2 and e.perf_pct == pytest.approx(4.0) and e.watts == pytest.approx(33.0)
+    assert e.degres == pytest.approx(5.0)
+    assert e.gains() == ("environ +4\u00a0% de performances, environ +35\u00a0W, environ +5\u00a0°C, "
+                         "ventilateurs sans doute plus audibles")
 
 
 def test_revenir_origine_sans_profil(tmp_path):
@@ -139,9 +171,10 @@ def app():
 
 
 def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
-    """« Mes résultats » : panneau « Recherche en pause » ; « Appliquer ce qui est déjà trouvé » (fenêtre
-    préremplie, avertissement) ; « Reprendre la recherche » remet l'origine et repart du point sauvegardé."""
-    from gpu_tuner.interface.accueil import ATTENTION_TROUVE, FenetreAccueil
+    """« Mes résultats » : panneau « Recherche en pause » avec les gains mesurés ; « Appliquer ce qui est déjà
+    trouvé » (avertissement qui montre le réglage et ses gains, puis directement, ou fenêtre préremplie) ;
+    « Reprendre la recherche » remet l'origine et repart du point sauvegardé."""
+    from gpu_tuner.interface.accueil import ATTENTION_TROUVE, FenetreAccueil, resume_reglage
     from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo
     from gpu_tuner.interface.cli import carte_pour
 
@@ -157,19 +190,35 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
 
     vus: list[tuple[str, str]] = []
     saisies: list[dict] = []
+    reponses = iter([None, 1, 0])  # annulé ; « Modifier les valeurs avant… » ; « Appliquer ce réglage »
+
+    def choisir(titre, texte, options):
+        vus.append((titre, texte))
+        return next(reponses)
 
     def saisir(plages, proposees):
         saisies.append(proposees)
-        return proposees
+        return {**proposees, "decalage_gpu_mhz": 30}
 
-    f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=lambda t, x, o: vus.append((t, x)) or 0,
+    f = FenetreAccueil(dossier, confirmer=lambda t: True, choisir=choisir,
                        informer=lambda t, x: vus.append((t, x)), saisir=saisir, carte=CarteDemo(dossier))
     f.afficher_resultats()
     assert f.panneau_pause is not None and f.b_appliquer_trouve.isEnabled() and f.b_reprendre.isEnabled()
+    trouve = pause.trouve
+    assert "Mesuré pendant" in f.gains_pause.text() and trouve.gains() in f.gains_pause.text()
 
-    f.appliquer_trouve(pause)
-    assert {k: v for k, v in saisies[0].items()} == pause.meilleur.en_dict()  # fenêtre préremplie
-    assert ("Attention : test long pas encore fait", ATTENTION_TROUVE) in vus
+    f.appliquer_trouve(pause)  # annulé : rien n'est écrit
+    titre, texte = vus[0]
+    assert titre == "Attention : test long pas encore fait" and ATTENTION_TROUVE in texte
+    assert trouve.gains() in texte and resume_reglage(trouve.reglage) in texte
+    assert not resultats.reglage_applique(dossier) and not saisies
+
+    f.appliquer_trouve(pause)  # « Modifier les valeurs avant… » : fenêtre préremplie, valeur changée
+    assert saisies[0] == pause.meilleur.en_dict()
+    assert carte_pour(dossier, None, None).reglage["decalage_gpu_mhz"] == 30
+
+    f.appliquer_trouve(pause)  # « Appliquer ce réglage » : directement, sans la fenêtre
+    assert len(saisies) == 1
     assert dict(carte_pour(dossier, None, None).reglage) == pause.meilleur.en_dict()
     assert any("jusqu'au prochain redémarrage" in x for _, x in vus)
 
