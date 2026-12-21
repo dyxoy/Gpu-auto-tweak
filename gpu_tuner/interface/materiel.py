@@ -148,7 +148,8 @@ def _confirmer_reprise(a: argparse.Namespace) -> Callable[[], bool]:
                   "Les réglages d'origine sont remis.")
             return False
         rep = input("Une recherche sur la vraie carte a été interrompue (plantage ou redémarrage) ou mise en "
-                    "pause. L'essai interrompu sera marqué instable. Reprendre ? [o/N] ")
+                    "pause. Après un plantage, l'essai interrompu sera marqué instable ; après une pause, il sera "
+                    "refait. Reprendre ? [o/N] ")
         return rep.strip().lower() in ("o", "oui")
     return confirmer
 
