@@ -36,7 +36,14 @@ jobs:
     steps:
       - name: Version valide ?
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Numéro déjà publié : le dire tout de suite (sinon l'échec n'arrive qu'à la fin, après la compilation).
+          gh release view "$env:VERSION" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Error "La version $env:VERSION existe déjà : relancez avec le numéro suivant (par exemple demo18 après demo17)."; exit 1 }
+          $global:LASTEXITCODE = 0
           if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-demo\d+)?$') { Write-Error "Version invalide : $env:VERSION"; exit 1 }
           if ("${{ github.event_name }}" -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$' -and
               "$env:CONFIRMATION".Trim() -cne "PUBLIER $env:VERSION") {
