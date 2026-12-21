@@ -21,8 +21,8 @@ Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans mod
 **Méthode la plus simple : l'installateur (Python inclus, rien d'autre à installer)**
 1. Page **Releases** du projet (colonne de droite sur GitHub) → dernière version de démonstration → téléchargez `gpu-tuner-setup-….exe`.
 2. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** (programme non signé). Suivez l'installation.
-3. À la dernière page, laissez cochée **« Tester mon PC maintenant »**, puis **Terminer**. Plus tard, le test se relance par le menu Démarrer → gpu-tuner → **Tester mon PC (lecture seule)**.
-4. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans la conversation ou dans un [nouveau ticket GitHub](../../issues/new).
+3. Une fois les outils de test téléchargés, gpu-tuner s'ouvre tout seul : cliquez sur **Terminer** pour fermer l'installateur.
+4. Pour ces tests en lecture seule : menu Démarrer → gpu-tuner → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans la conversation ou dans un [nouveau ticket GitHub](../../issues/new).
 
 **Autre méthode, sans installateur** (Python à installer soi-même), si aucune version n'est encore publiée :
 

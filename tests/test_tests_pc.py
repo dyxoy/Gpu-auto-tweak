@@ -153,3 +153,17 @@ def test_installateur_propose_tester_mon_pc():
                      r'Parameters: "tests-pc"', texte)
     spec = (racine / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
     assert '"pynvml"' in spec
+
+
+def test_installateur_lance_gpu_tuner_sans_terminal():
+    """À la fin de l'installation : gpu-tuner s'ouvre tout seul (pas une case de la dernière page), et plus de
+    « Tester mon PC » qui ouvrait un terminal et le Bloc-notes."""
+    from pathlib import Path
+    racine = Path(__file__).resolve().parent.parent
+    texte = (racine / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    run = texte.split("[Run]\n", 1)[1].split("\n[", 1)[0]
+    lignes = [ligne for ligne in run.splitlines() if ligne.startswith("Filename:")]
+    assert not any("tests-pc" in ligne for ligne in lignes)
+    lancement = [ligne for ligne in lignes if ligne.startswith('Filename: "{app}\\gpu-tuner.exe"')]
+    assert len(lancement) == 1 and "postinstall" not in lancement[0] and "nowait" in lancement[0]
+    assert lignes.index(lancement[0]) > next(i for i, ligne in enumerate(lignes) if "installer-outils" in ligne)
