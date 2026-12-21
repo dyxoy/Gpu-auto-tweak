@@ -579,12 +579,15 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 - Un bouton **« Revenir aux réglages d'origine »** toujours visible.
 - Un panneau **« Réglage personnalisé »**, pour qui connaît déjà ses valeurs (par exemple un résultat trouvé
   avec une version qui ne gardait pas encore « Mes résultats ») :
-  - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge ; une case par
-    réglage, avec ses limites et la valeur d'origine ; les dernières valeurs entrées pour cette carte sont
-    proposées ;
-  - l'undervolting est expliqué dans la fenêtre : sur NVIDIA, pas de case « tension » (NVML ne la règle
-    pas) ; il s'obtient avec un décalage de fréquence positif et un plafond de fréquence (case « Plafond de
-    fréquence (undervolting) ») ; sur AMD, la case « Tension (undervolting) » ;
+  - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge. La fenêtre demande
+    d'abord **« Que voulez-vous faire ? »** : « Overclocking (plus rapide) » ou « Undervolting (moins de
+    chaleur) », et ne montre que les cases du choix, puis « Mémoire et puissance » (communs aux deux).
+    Sous chaque case : une phrase simple, les limites et la valeur d'origine. Les dernières valeurs
+    entrées pour cette carte sont proposées (et le choix qui leur correspond) ;
+  - NVIDIA : pas de case « tension » (NVML ne la règle pas). Undervolting = « Fréquence maximale »
+    (plafond) + « Avance de fréquence » (décalage positif), avec un exemple « pour comprendre, pas à
+    copier » ; en overclocking, pas de fréquence maximale. AMD : « Tension maximale » en undervolting,
+    tension d'origine en overclocking. Rappel dans la fenêtre : le mode 3 trouve et teste les valeurs ;
   - avant d'écrire, un **avertissement** à confirmer (« Attention : réglage non testé ») : non testé par
     gpu-tuner, peut faire planter un jeu ou redémarrer le pilote ; sécurités actives ; en cas de souci,
     « Revenir aux réglages d'origine » ou redémarrer le PC ;
