@@ -116,7 +116,7 @@ def etape1(pilote: PiloteGPU, dossier: Path, charge: Charge | None = None,
     dossier.mkdir(parents=True, exist_ok=True)
     (dossier / FICHIER_ATTENTE).unlink(missing_ok=True)
     sortie = Sortie(dossier / FICHIER_RESULTATS, afficher, ajouter=False)
-    sortie("gpu-tuner : TESTS_PC.md, partie 4, étape 1 (tests 14, 15 et 16) : premiers réglages réels, minimes")
+    sortie("Gpu-auto-tweak : TESTS_PC.md, partie 4, étape 1 (tests 14, 15 et 16) : premiers réglages réels, minimes")
     if not _verifier_carte(pilote, sortie):
         return False
     origine = pilote.lire_reglage()

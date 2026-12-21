@@ -51,7 +51,7 @@ def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool, r
             accord: bool, garder_pilote: bool = False) -> DecisionDemarrage:
     if recherche_interrompue:
         return DecisionDemarrage(False, "Une recherche a été interrompue : réglages d'origine. Relancez "
-                                        "gpu-tuner pour reprendre (avec confirmation).", True, RECHERCHE)
+                                        "Gpu-auto-tweak pour reprendre (avec confirmation).", True, RECHERCHE)
     if profil is None or not profil.get("valide"):
         return DecisionDemarrage(False, "Aucun profil validé.", cause=AUCUN)
     if not accord:

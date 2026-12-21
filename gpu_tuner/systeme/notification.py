@@ -3,7 +3,7 @@
 Affichée par la tâche de démarrage quand le réglage appliqué n'a pas été remis (pilote mis à jour, arrêt anormal
 du PC…) ou quand il a été remis malgré une mise à jour du pilote (option cochée). Elle passe par l'icône de la
 zone de notification de Qt (`QSystemTrayIcon.showMessage`), que Windows 10 et 11 montrent comme les autres
-notifications (et gardent dans le centre de notifications). Un clic sur la notification ouvre gpu-tuner.
+notifications (et gardent dans le centre de notifications). Un clic sur la notification ouvre Gpu-auto-tweak.
 Rien n'est installé et rien ne reste ouvert : l'icône disparaît après quelques secondes. À tester sur le PC.
 """
 
@@ -20,7 +20,7 @@ Notifier = Callable[[str, str], None]
 
 
 def ouvrir_gpu_tuner() -> None:
-    """Le clic sur la notification : la fenêtre de gpu-tuner (version installée seulement)."""
+    """Le clic sur la notification : la fenêtre de Gpu-auto-tweak (version installée seulement)."""
     if getattr(sys, "frozen", False):
         exe = Path(sys.executable).with_name("gpu-tuner.exe")
         try:
@@ -40,7 +40,7 @@ def afficher(titre: str, texte: str, duree_s: int = DUREE_S,
     if not QSystemTrayIcon.isSystemTrayAvailable():
         return False
     icone = QSystemTrayIcon(app.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation))
-    icone.setToolTip("gpu-tuner")
+    icone.setToolTip("Gpu-auto-tweak")
     if au_clic is not None:
         icone.messageClicked.connect(au_clic)
         icone.messageClicked.connect(app.quit)

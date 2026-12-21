@@ -1,4 +1,6 @@
-# SPEC — gpu-tuner
+# SPEC — Gpu-auto-tweak (anciennement gpu-tuner)
+
+> **Nom** (21/12/2026, demande de l'utilisateur) : le logiciel s'affiche « Gpu-auto-tweak » (fenêtres, notifications, installateur, menu Démarrer, rapport). Les noms techniques restent `gpu-tuner` : paquet `gpu_tuner`, exécutables `gpu-tuner*.exe`, commande `gpu-tuner`, dossier des résultats, tâches planifiées et `AppId` de l'installateur (une mise à jour remplace l'ancienne installation et retrouve résultats et réglages). Le reste de ce document garde l'ancien nom.
 
 Version de la spécification : 1.0 (18 décembre 2026)
 Statut : spécification validée par questions/réponses. Aucune ligne de l'application n'est encore écrite.

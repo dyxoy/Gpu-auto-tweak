@@ -53,7 +53,7 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
         niveau = "Validé automatiquement et aussi en charge de jeu" if res.charge_de_jeu else \
             "Validé automatiquement — non testé en charge de jeu"
     return {
-        "logiciel": "gpu-tuner",
+        "logiciel": "Gpu-auto-tweak",
         "date": datetime.now().isoformat(timespec="minutes"),
         "carte": info.nom if info else None,
         "identifiant_modele": info.pci_id if info else None,
@@ -160,12 +160,12 @@ def en_html(d: dict[str, Any]) -> str:
                "matériel par la communauté.</p>") if d.get("experimental") else ""
     avert = "".join(f"<li>{e(a)}</li>" for a in d.get("avertissements", []))
     return f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Rapport gpu-tuner</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Rapport Gpu-auto-tweak</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:980px;margin:2em auto;color:#222}}
 table{{border-collapse:collapse;width:100%;margin:1em 0}}td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}
 th{{background:#f2f2f2}}.exp{{background:#fff3cd;padding:.6em;border-radius:6px}}
 tr.instable td{{background:#fde2e2}}tr.non-concluant td{{background:#eef}}code{{font-size:.85em}}</style></head>
-<body><h1>Rapport gpu-tuner</h1>{bandeau}
+<body><h1>Rapport Gpu-auto-tweak</h1>{bandeau}
 <p><b>Carte :</b> {e(str(d.get('carte')))} — pilote {e(str(d.get('pilote')))}<br>
 <b>Mode :</b> {e(str(d.get('mode_libelle')))}<br><b>Résultat :</b> {e(d['statut_libelle'])}
 {('<br><b>Validation :</b> ' + e(d['niveau_validation'])) if d.get('niveau_validation') else ''}

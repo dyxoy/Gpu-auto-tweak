@@ -1,13 +1,13 @@
 """Reprise automatique d'une recherche réelle après un plantage du PC (redémarrage).
 
 Pendant une recherche sur la vraie carte, une tâche planifiée Windows « à l'ouverture de session » relance
-gpu-tuner, une minute après l'ouverture, avec les droits administrateur (`/RL HIGHEST` : pas de demande
+Gpu-auto-tweak, une minute après l'ouverture, avec les droits administrateur (`/RL HIGHEST` : pas de demande
 d'autorisation à l'écran). Elle est créée au début de la recherche et SUPPRIMÉE à la fin, quelle que soit la
 fin (résultat, pause, arrêt, Ctrl+C) : elle ne reste que si le processus est mort avec le PC.
 
 Accord de l'utilisateur : la phrase tapée au début de la recherche vaut pour CETTE recherche seulement. Elle est
 notée dans `reprise_auto.json` (dossier de la recherche réelle), avec les chemins des outils. Au lancement
-automatique (`reprendre --automatique`), gpu-tuner reprend sans phrase seulement si ce fichier existe ET si la
+automatique (`reprendre --automatique`), Gpu-auto-tweak reprend sans phrase seulement si ce fichier existe ET si la
 dernière session du journal est « interrompue » (jamais une recherche en pause ou terminée), et au plus
 `REPRISES_MAX` fois : au-delà, le PC plante sans doute même à l'origine, la recherche s'arrête.
 
@@ -47,7 +47,7 @@ def executer_reel(arguments: list[str]) -> int:
 
 
 def commande_gpu_tuner(base: Path, *arguments: str) -> str:
-    """Commande gpu-tuner lancée par une tâche planifiée (texte de /TR)."""
+    """Commande Gpu-auto-tweak lancée par une tâche planifiée (texte de /TR)."""
     if getattr(sys, "frozen", False):  # version installée : gpu-tuner-cli.exe (même lancé depuis l'interface)
         debut = [str(Path(sys.executable).with_name("gpu-tuner-cli.exe"))]
     else:

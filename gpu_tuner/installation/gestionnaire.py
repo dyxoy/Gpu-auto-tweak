@@ -7,7 +7,7 @@ Règles :
 - un outil déjà présent est réutilisé ; une version différente est signalée, jamais remplacée sans accord ;
 - Steam : on ouvre la page d'installation officielle dans Steam, jamais d'identifiants demandés ;
 - sans Internet ou sans winget : lien officiel + possibilité de choisir un fichier déjà téléchargé ;
-- la désinstallation ne propose de retirer que les outils installés par gpu-tuner.
+- la désinstallation ne propose de retirer que les outils installés par Gpu-auto-tweak.
 
 Les accès au réseau, à winget, aux signatures et l'exécution des installateurs passent par des
 interfaces : en partie A elles sont imitées (« faux téléchargements ») ; les versions Windows réelles
@@ -169,7 +169,7 @@ class GestionnaireOutils:
         if o.type_source == "steam":
             self.ex.ouvrir(f"steam://install/{o.valeur_source}")
             return Ligne(o, Etat.ACTION_STEAM, "La page d'installation officielle s'ouvre dans Steam : Steam "
-                         "télécharge et vérifie les fichiers. gpu-tuner ne demande jamais vos identifiants Steam.")
+                         "télécharge et vérifie les fichiers. Gpu-auto-tweak ne demande jamais vos identifiants Steam.")
         if o.type_source == "page":
             return Ligne(o, Etat.MANUEL, self._message_manuel(o, "téléchargement depuis la page officielle"))
         if not (o.sha256 or o.sha256_programme):
@@ -305,7 +305,7 @@ class GestionnaireOutils:
         self._registre().write_text(json.dumps(ids), encoding="utf-8")
 
     def desinstallables(self) -> list[OutilExterne]:
-        """Seuls les outils installés par gpu-tuner sont proposés à la désinstallation."""
+        """Seuls les outils installés par Gpu-auto-tweak sont proposés à la désinstallation."""
         ids = set(self.installes_par_nous())
         return [o for o in self.outils if o.id in ids]
 

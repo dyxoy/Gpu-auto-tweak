@@ -18,7 +18,7 @@ def choisir_carte(infos: list[InfoGPU], index: int | None) -> int:
     dediees = [i for i, x in enumerate(infos) if not x.integree]
     liste = "; ".join(f"{i} : {infos[i].nom}" for i in dediees)
     if not dediees:
-        raise ChoixImpossible("Aucune carte graphique dédiée : gpu-tuner ne règle pas les GPU intégrés.")
+        raise ChoixImpossible("Aucune carte graphique dédiée : Gpu-auto-tweak ne règle pas les GPU intégrés.")
     if index is None:
         if len(dediees) > 1:
             raise ChoixImpossible(f"Plusieurs cartes dédiées ({liste}) : choisissez celle à régler avec "

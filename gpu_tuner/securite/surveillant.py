@@ -293,7 +293,7 @@ class LienSurveillant:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Surveillant gpu-tuner")
+    p = argparse.ArgumentParser(description="Surveillant Gpu-auto-tweak")
     p.add_argument("--dossier", required=True)
     p.add_argument("--pid", type=int, required=True)
     p.add_argument("--delai", type=float, default=config.SURVEILLANT_DELAI_S)

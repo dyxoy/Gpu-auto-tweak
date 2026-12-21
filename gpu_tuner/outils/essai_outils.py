@@ -1,4 +1,4 @@
-"""Partie 5 de TESTS_PC.md : les vrais outils pilotés par gpu-tuner lui-même (adaptateurs de l'étape B3).
+"""Partie 5 de TESTS_PC.md : les vrais outils pilotés par Gpu-auto-tweak lui-même (adaptateurs de l'étape B3).
 
 Lancé par le raccourci « Tests partie 5 » (script `outils_pc/partie5_outils.ps1`, qui appelle
 `gpu-tuner-cli.exe essai-outils`). AUCUN réglage de la carte n'est modifié : comme à la partie 3, les outils
@@ -190,7 +190,7 @@ def essai(pilote: PiloteGPU, chemins: CheminsOutils, dossier: Path, *, lanceur: 
     temps = temps or Temps()
     dossier.mkdir(parents=True, exist_ok=True)
     sortie = Sortie(dossier / FICHIER_RESULTATS, afficher, ajouter=False)
-    sortie("gpu-tuner : TESTS_PC.md, partie 5 : les outils pilotés par gpu-tuner (aucun réglage modifié)")
+    sortie("Gpu-auto-tweak : TESTS_PC.md, partie 5 : les outils pilotés par Gpu-auto-tweak (aucun réglage modifié)")
     info = pilote.identifier()
     sortie(f"Carte : {info.nom} (pilote {info.pilote_version})")
     avant = pilote.lire_reglage()

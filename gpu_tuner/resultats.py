@@ -349,7 +349,7 @@ def plages_personnalisees(pilote: PiloteGPU, dossier: Path) -> tuple[dict[str, P
 
 
 def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, int]) -> tuple[bool, str]:
-    """Applique un réglage saisi par l'utilisateur, NON testé par gpu-tuner, par la garde (règles de sécurité
+    """Applique un réglage saisi par l'utilisateur, NON testé par Gpu-auto-tweak, par la garde (règles de sécurité
     seules : `bornes_personnalisees`). L'écran demande une confirmation avant d'appeler cette fonction."""
     j = lire_journal(dossier / "essais.jsonl")
     if j.recherche_en_cours() and j.etat_derniere_session() != "pause":

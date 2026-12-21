@@ -6,7 +6,7 @@ le .exe : rien à installer. Aucun réglage n'est modifié : seules des lectures
 - test 2 : nvidia-smi, s'il est là (fourni avec le pilote NVIDIA) ;
 - test 3 : version de winget, s'il est là (rien n'est installé) ;
 - test 5 : NVML (fonctions Get seulement) et NVAPI (lecture de la tension, appel non documenté) ;
-- test 6 : l'adaptateur NVIDIA du logiciel (B1) : ce que gpu-tuner voit et les bornes de chaque mode ;
+- test 6 : l'adaptateur NVIDIA du logiciel (B1) : ce que Gpu-auto-tweak voit et les bornes de chaque mode ;
 - test 7 : les cartes AMD vues par ADLX (`lecture_amd.py`), un GPU intégré Radeon compris (B8, lecture seule).
 
 Même contenu que outils_pc/partie1_lecture.ps1 + outils_pc/lecture_seule.py, qui restent pour lancer les
@@ -234,7 +234,7 @@ def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Call
         from .lecture_amd import diagnostic_amd as amd
     dossier.mkdir(parents=True, exist_ok=True)
     fichier = dossier / "resultats_partie1.txt"
-    morceaux = ["gpu-tuner : TESTS_PC.md, partie 1 (lecture seule, tests intégrés au logiciel)"]
+    morceaux = ["Gpu-auto-tweak : TESTS_PC.md, partie 1 (lecture seule, tests intégrés au logiciel)"]
 
     def noter(titre: str, faire: Callable[[], str]) -> None:
         afficher(f"\n== {titre}")
@@ -265,7 +265,7 @@ def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Call
     noter("Test 4 : plantages du pilote sur 30 jours (journal d'evenements, lecture)",
           lambda: executer(powershell(TEST4_POWERSHELL)))
     noter("Test 5 : diagnostic NVML et tension (lecture seule)", test5)
-    noter("Test 6 : ce que gpu-tuner voit de la carte (adaptateur du logiciel, lecture seule)",
+    noter("Test 6 : ce que Gpu-auto-tweak voit de la carte (adaptateur du logiciel, lecture seule)",
           lambda: json.dumps(diagnostic(), indent=2, ensure_ascii=False))
     noter("Test 7 : cartes AMD, GPU integre compris (ADLX, lecture seule ; erreur normale sans pilote AMD)",
           lambda: json.dumps(amd(), indent=2, ensure_ascii=False))

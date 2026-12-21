@@ -1,4 +1,4 @@
-"""gpu-tuner : meilleur réglage validé d'une carte graphique, en pilotant des outils externes."""
+"""Gpu-auto-tweak : meilleur réglage validé d'une carte graphique, en pilotant des outils externes."""
 
 __version__ = "0.1.0.dev0"
 

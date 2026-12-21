@@ -57,7 +57,7 @@ ES_SYSTEM_REQUIRED = 0x00000001
 ES_DISPLAY_REQUIRED = 0x00000002
 MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas exactement alignés
 # Processus à fenêtre qui ne sont PAS « une autre application » : les outils de test et leurs consoles,
-# gpu-tuner, et ce que Windows démarre seul (écran de verrouillage en rallumant l'écran, menu, recherche…).
+# Gpu-auto-tweak, et ce que Windows démarre seul (écran de verrouillage en rallumant l'écran, menu, recherche…).
 # Motifs de nom de processus (sans « .exe »), sans la casse.
 PROCESSUS_ATTENDUS = (
     "furmark*", "benchmark-launcher-cli", "blender*", "memtest_vulkan*", "presentmon*", "supertuxkart",
@@ -276,7 +276,7 @@ class SystemeWindows(Systeme):
 
 
 def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
-    """Ce que gpu-tuner voit de Windows (lecture seule), affiché par le diagnostic réel. À tester sur le PC."""
+    """Ce que Gpu-auto-tweak voit de Windows (lecture seule), affiché par le diagnostic réel. À tester sur le PC."""
     from dataclasses import asdict
 
     s = systeme or SystemeWindows()

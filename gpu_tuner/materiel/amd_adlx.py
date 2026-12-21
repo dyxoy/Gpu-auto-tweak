@@ -105,7 +105,7 @@ class PiloteAdlx(PiloteGPU):
                        bios=str(bios or ""), identifiant_unique=hacher_identifiant(self._facultatif("UniqueId")))
         if info.integree:
             info.prise_en_charge = False
-            info.raison = "GPU intégré au processeur : gpu-tuner ne règle que les cartes graphiques dédiées."
+            info.raison = "GPU intégré au processeur : Gpu-auto-tweak ne règle que les cartes graphiques dédiées."
             return info
         if not cap.disponible("freq_max_gpu"):
             info.prise_en_charge = False
