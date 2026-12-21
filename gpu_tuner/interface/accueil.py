@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 
 from .. import resultats
 from ..config import Options
-from ..modeles import Mode
+from ..modeles import Duree, Mode, Reglage
 from ..systeme import tache_demarrage
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
@@ -136,6 +136,30 @@ class CaseReglage(QSpinBox):
 
     def textFromValue(self, valeur: int) -> str:  # noqa: N802 - nom imposé par Qt
         return f"+{valeur}" if self._signe and valeur > 0 else str(valeur)
+
+
+TEXTE_FIN_PAUSE = ("Recherche en pause : votre avancée est sauvegardée et les réglages d'origine sont remis.\n\n"
+                   "Dans « Mes résultats » : « Appliquer ce qui est déjà trouvé », ou « Reprendre la recherche » "
+                   "pour repartir de là où elle s'est arrêtée et aller plus loin.")
+ATTENTION_TROUVE = (
+    "Ce réglage a tenu les essais courts de la recherche, mais pas encore le test long (la validation), qui "
+    "attrape les plantages rares.\n\n"
+    "Il peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais "
+    "au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\n"
+    "Pour un réglage validé : « Reprendre la recherche » jusqu'au bout. En cas de souci : « Revenir aux "
+    "réglages d'origine », ou redémarrez le PC.")
+
+
+def resume_reglage(r: Reglage) -> str:
+    """Le réglage en mots courts, avec les noms de la fenêtre de réglage (« Core Clock +150 MHz »…)."""
+    noms = {**CASES_PERSONNALISE["oc"], **CASES_PERSONNALISE["uv"]}
+    morceaux = []
+    for cle, v in r.en_dict().items():
+        if cle not in noms or (v == 0 and (cle == "plafond_gpu_mhz" or cle.startswith("decalage"))):
+            continue
+        nom, unite, _ = noms[cle]
+        morceaux.append(f"{nom} {'+' if cle.startswith('decalage') and v > 0 else ''}{v} {unite}")
+    return " · ".join(morceaux)
 
 
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
@@ -410,7 +434,7 @@ class FenetreAccueil(QMainWindow):
         self.progression.setTextVisible(False)
         self.fin = _label("")
         h = QHBoxLayout()
-        self.b_pause = _bouton("Mettre en pause (reprendre plus tard)")
+        self.b_pause = _bouton("Pause (sauvegarder et reprendre plus tard)")
         self.b_arreter = _bouton("Arrêter", "arret")
         self.b_pause.clicked.connect(self.pause)
         self.b_arreter.clicked.connect(self.arreter)
@@ -497,6 +521,12 @@ class FenetreAccueil(QMainWindow):
                 c.addWidget(_label("Pas encore cherché.", "discret"))
                 c.addStretch(1)
                 rangee.addWidget(cadre, 1)
+        pause = resultats.recherche_en_pause(self.dossier)
+        self.panneau_pause: QWidget | None = None
+        if pause is not None and pause.empreinte == info.empreinte():
+            self.panneau_pause = self._panneau_pause(pause)
+            lay.addWidget(self.panneau_pause)
+            lay.addSpacing(14)
         lay.addLayout(rangee, 1)
         lay.addSpacing(14)
         lay.addWidget(self._panneau_personnalise(info))
@@ -519,6 +549,65 @@ class FenetreAccueil(QMainWindow):
         self.b_personnalise.clicked.connect(self.reglage_personnalise)
         h.addWidget(self.b_personnalise)
         return panneau
+
+    def _panneau_pause(self, pause: resultats.RechercheEnPause) -> QWidget:
+        """Recherche arrêtée par « Pause » : appliquer ce qui est déjà trouvé, ou reprendre là où elle en était."""
+        panneau = QFrame()
+        panneau.setObjectName("panneau")
+        h = QHBoxLayout(panneau)
+        h.setContentsMargins(20, 14, 20, 14)
+        v = QVBoxLayout()
+        v.addWidget(_label("RECHERCHE EN PAUSE", "effet_nom"))
+        v.addWidget(_label(f"{resultats.TITRES[pause.mode]} ({resultats.NOMS_TECHNIQUES[pause.mode].lower()}) : "
+                           f"{pause.essais} essai{'s' if pause.essais > 1 else ''} déjà fait"
+                           f"{'s' if pause.essais > 1 else ''}, avancée sauvegardée.", "effet"))
+        v.addWidget(_label(("Déjà trouvé : " + resume_reglage(pause.meilleur) + ". Pas encore passé le test long.")
+                           if pause.meilleur is not None else
+                           "Pas encore de réglage meilleur que l'origine : reprenez la recherche.", "discret"))
+        h.addLayout(v, 1)
+        self.b_appliquer_trouve = _bouton("Appliquer ce qui est déjà trouvé")
+        self.b_appliquer_trouve.setEnabled(pause.meilleur is not None)
+        self.b_appliquer_trouve.clicked.connect(lambda _=False, p=pause: self.appliquer_trouve(p))
+        self.b_reprendre = _bouton("REPRENDRE LA RECHERCHE", "lancer", pause.mode)
+        self.b_reprendre.clicked.connect(lambda _=False, p=pause: self.reprendre(p))
+        colonne = QVBoxLayout()
+        colonne.addWidget(self.b_reprendre)
+        colonne.addWidget(self.b_appliquer_trouve)
+        h.addLayout(colonne)
+        return panneau
+
+    def reprendre(self, pause: resultats.RechercheEnPause) -> None:
+        """Repart du point sauvegardé : les essais déjà faits ne sont pas refaits."""
+        self.lancer(pause.mode, reprise=True, duree=pause.duree)
+
+    def appliquer_trouve(self, pause: resultats.RechercheEnPause) -> None:
+        """Le meilleur réglage déjà trouvé par la recherche en pause, montré dans la fenêtre de réglage (modifiable),
+        puis appliqué par la garde après un avertissement : il n'a pas encore passé le test long."""
+        if self.fil is not None and self.fil.isRunning() or pause.meilleur is None:
+            return
+        lu: list[Any] = []
+        ok, motif = self._avec_pilote(
+            lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
+        if not lu:
+            self.informer("Appliquer ce qui est déjà trouvé", motif or "Carte introuvable : rien n'a été modifié.")
+            return
+        plages, proposees = lu[0]
+        trouve = pause.meilleur.en_dict()
+        proposees = {k: min(max(trouve.get(k, v), plages[k].min), plages[k].max)
+                     if not (k == "plafond_gpu_mhz" and trouve.get(k, v) == 0) else 0 for k, v in proposees.items()}
+        valeurs = self.saisir(plages, proposees)
+        if valeurs is None:
+            return
+        if self.choisir("Attention : test long pas encore fait", ATTENTION_TROUVE,
+                        ["Appliquer ce réglage"]) != APPLIQUER_QUAND_MEME:
+            return
+        ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
+        if ok:
+            motif = ("Réglage déjà trouvé appliqué et vérifié. Il restera jusqu'au prochain redémarrage du PC "
+                     "(rien n'est remis au démarrage tant qu'une recherche est en pause). « Reprendre la "
+                     "recherche » remet d'abord les réglages d'origine, puis repart de là où elle s'était arrêtée.")
+        self.informer("Appliquer ce qui est déjà trouvé" if ok else "Non appliqué", motif)
+        self.afficher_resultats()
 
     def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
         cadre, v = _carte_mode(r.mode)
@@ -551,16 +640,19 @@ class FenetreAccueil(QMainWindow):
         return cadre
 
     # ------------------------------------------------------------------ actions
-    def lancer(self, mode: Mode, reprise: bool = False, revalider: resultats.ResultatMode | None = None) -> None:
+    def lancer(self, mode: Mode, reprise: bool = False, revalider: resultats.ResultatMode | None = None,
+               duree: Duree | None = None) -> None:
         if self.fil is not None and self.fil.isRunning():
             return
         manque = self.carte.outils_manquants()
         if manque:
             self.informer("Outils de test", manque)
             return
-        duree = (resultats.duree_revalidation(revalider) if revalider is not None
-                 else resultats.duree_estimee(mode, self.dossier))
-        if not self.confirmer(AVANT_DE_COMMENCER.format(duree=duree)):
+        estimee = (resultats.duree_revalidation(revalider) if revalider is not None
+                   else resultats.duree_estimee(mode, self.dossier, duree or resultats.DUREE_ACCUEIL))
+        if reprise:
+            estimee = "moins que " + estimee + " (les essais déjà faits ne sont pas refaits)"
+        if not self.confirmer(AVANT_DE_COMMENCER.format(duree=estimee)):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
             ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
@@ -584,7 +676,7 @@ class FenetreAccueil(QMainWindow):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self.page_recherche)
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
-                   if revalider is not None else Options(mode=mode))
+                   if revalider is not None else Options(mode=mode, duree=duree or resultats.DUREE_ACCUEIL))
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)
@@ -604,7 +696,7 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_origine, self.b_details):
             b.setEnabled(True)
         self._maj_barre()
-        self.b_voir.setEnabled(res.statut == "valide")
+        self.b_voir.setEnabled(res.statut in ("valide", "pause"))
         if res.statut == "valide":
             r = resultats.lire(self.dossier).get(Mode(res.mode))
             texte = "Revalidé avec ce pilote ! " if self.revalidation else "Terminé ! "
@@ -612,7 +704,7 @@ class FenetreAccueil(QMainWindow):
                 ".\n\nRéglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
         elif res.statut == "pause":
             texte = ("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer »."
-                     if self.revalidation else "Recherche en pause. Relancez le même mode pour la reprendre.")
+                     if self.revalidation else TEXTE_FIN_PAUSE)
         elif res.statut == "aucun" and self.revalidation:
             texte = res.motif
         elif res.statut == "aucun":
@@ -627,7 +719,7 @@ class FenetreAccueil(QMainWindow):
     def pause(self) -> None:
         if self.travailleur is not None:
             self.travailleur.pause()
-            self.etape.setText("Pause demandée : fin de l'essai en cours…")
+            self.etape.setText("Pause : sauvegarde de l'avancée et remise des réglages d'origine…")
 
     def arreter(self) -> None:
         if self.travailleur is not None:

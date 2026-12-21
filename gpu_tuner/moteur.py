@@ -75,6 +75,11 @@ class PiloteChange(ArretRecherche):
     pass
 
 
+PAUSE_IMMEDIATE = ("Pause : avancée sauvegardée, réglages d'origine remis. L'essai interrompu sera refait à la "
+                   "reprise.")
+MOTIF_PAUSE = "interrompu par la pause : refait à la reprise"
+
+
 def conseil_restauration(marque: Marque) -> str:
     """Que faire quand gpu-tuner n'a pas pu remettre l'origine (affiché tel quel)."""
     if marque == Marque.NVIDIA:
@@ -528,6 +533,8 @@ class Session:
                     break
                 if self.arret_urgence:
                     raise ArretSecurite("Arrêt d'urgence demandé : réglages d'origine remis.")
+                if self.pause_demandee:  # sans attendre la fin de l'essai (une validation dure jusqu'à 1 h)
+                    raise PauseDemandee(PAUSE_IMMEDIATE)
         except OutilInutilisable as e:
             # Problème de l'outil (fichier absent, lanceur périmé, autre carte chargée…), pas du réglage :
             # jamais compté comme instable.
@@ -726,7 +733,11 @@ class Session:
                 raise ArretSecurite("ÉCHEC de la remise des réglages d'origine après un refus du pilote : "
                                     "recherche arrêtée.")
             return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase, relecture=True), None
-        charges = self._executer_plan(self.plan(phase), ecr.applique)
+        try:
+            charges = self._executer_plan(self.plan(phase), ecr.applique)
+        except PauseDemandee:
+            self._abandonner_pour_pause(n, reglage, phase, ecr.applique)
+            raise
         # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
         self._restaurer_ou_arreter(f"fin de l'essai {n}")
         jug = self._juger(reglage, charges, score_minimum)
@@ -744,6 +755,13 @@ class Session:
             thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
             applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu)
         return r, jug
+
+    def _abandonner_pour_pause(self, n: int, reglage: Reglage, phase: str, applique: Reglage | None) -> None:
+        """Pause pendant un essai : origine remise et relue, puis l'essai est clos « non concluant, empêché »
+        (comme une activité au clavier) : la reprise le refait au lieu de le compter instable."""
+        self._restaurer_ou_arreter(f"pause pendant l'essai {n}")
+        self._noter_verdict(ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [MOTIF_PAUSE], phase=phase,
+                                          applique=applique, environnement=True))
 
     def _noter_verdict(self, r: ResultatEssai) -> None:
         d = r.en_dict()
@@ -832,7 +850,11 @@ class Session:
         self.observateur("essai", {"numero": n, "reglage": r, "phase": PHASE_CALIBRATION})
         ecr = self.garde.appliquer(r, essai=n)
         if ecr.conforme:
-            c = self.executer_charge(TypeCharge.LEGERE, 30)
+            try:
+                c = self.executer_charge(TypeCharge.LEGERE, 30)
+            except PauseDemandee:
+                self._abandonner_pour_pause(n, r, PHASE_CALIBRATION, ecr.applique)
+                raise
             self._restaurer_ou_arreter("fin de la mesure de l'unité VRAM")
             jug = juger(self.marque, [c] if c else [], score_attendu=None, t=ref.t, frequence_visee=None)
             res = ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION, applique=ecr.applique)

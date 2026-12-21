@@ -65,6 +65,8 @@ Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_P
 
 Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
 
+**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin.
+
 **Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par gpu-tuner. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
 
 ## Sécurité

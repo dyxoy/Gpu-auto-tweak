@@ -358,6 +358,7 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
     p = _profil(dossier)
     if p and p.get("origine"):
         origine, mode = Reglage(p["origine"]), str(p.get("mode") or Mode.OC_UV.value)
+    else:
         connus = list(lire(dossier).values())
         if connus:
             origine, mode = connus[0].origine, connus[0].mode
@@ -370,3 +371,122 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
     if ok:
         return True, "Réglages d'origine remis et vérifiés."
     return False, "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
+
+
+# ====================================================================== recherche en pause (bouton « Pause »)
+@dataclass
+class RechercheEnPause:
+    """Une recherche arrêtée par le bouton « Pause » : son avancée est dans le journal (``essais.jsonl``)."""
+    mode: Mode
+    duree: Duree
+    empreinte: str
+    essais: int  # essais déjà jugés
+    meilleur: Reglage | None  # meilleur réglage déjà trouvé (essais courts seulement, marges prises)
+
+
+def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
+    """La recherche en pause, avec le meilleur réglage déjà trouvé, pour « Mes résultats ». Une revalidation
+    en pause n'est pas concernée (elle se relance par « Appliquer »)."""
+    from .journal import INFO, ORIGINE, REFERENCE, VERDICT
+    from .modeles import Marque
+
+    j = lire_journal(dossier / "essais.jsonl")
+    if j.etat_derniere_session() != "pause":
+        return None
+    chaine = j.chaine_de_reprise()
+    debut = chaine[-1][0]
+    if debut.get("revalidation"):
+        return None
+    try:
+        mode, duree, marque = Mode(debut["mode"]), Duree(debut["duree"]), Marque(debut["marque"])
+    except (KeyError, ValueError):
+        return None
+    ref: dict[str, Any] | None = None
+    origine: Reglage | None = None
+    facteur: float | None = None
+    verdicts: list[dict[str, Any]] = []
+    for session in chaine:  # les sessions reprises par la même recherche (même carte, mode et durée)
+        d = session[0]
+        if (d.get("empreinte"), d.get("mode"), d.get("duree")) != (debut.get("empreinte"), debut["mode"],
+                                                                    debut["duree"]):
+            continue
+        for e in session[1:]:
+            t = e.get("type")
+            if t == REFERENCE and ref is None:
+                ref = e.get("reference")
+            elif t == ORIGINE and origine is None:
+                origine = Reglage(e["reglage"])
+            elif t == VERDICT:
+                verdicts.append(e)
+            elif t == INFO and e.get("cle") == "facteur_vram":
+                facteur = e.get("valeur")
+    meilleur = (meilleur_trouve(mode, marque, ref, origine, verdicts, facteur)
+                if ref is not None and origine is not None else None)
+    return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len({e.get("essai") for e in verdicts}),
+                            meilleur)
+
+
+def meilleur_trouve(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],
+                    facteur_vram: float | None = None) -> Reglage | None:
+    """Le meilleur réglage stable des essais déjà faits, selon le but du mode, avec les marges de sécurité de la
+    fin de recherche (SPEC.md §8.3). Il n'a PAS passé la validation longue : l'écran le dit avant de l'appliquer.
+
+    - mode 1 : le meilleur score ;
+    - mode 2 : le meilleur score parmi ceux qui gardent la consommation d'origine (+ 3 %) et les performances ;
+    - mode 3 : la consommation la plus basse parmi ceux qui gardent les performances (perte tolérée)."""
+    from . import config
+    from .modeles import Verdict
+    from .moteur import PHASE_CALIBRATION
+
+    score_ref = ref.get("score") or 0.0
+    t = ref.get("t") or 0.0
+    p_ref = ref.get("puissance_w")
+    candidats: list[tuple[Reglage, dict[str, Any]]] = []
+    for e in verdicts:
+        if (e.get("verdict") != Verdict.STABLE.value or e.get("phase") == PHASE_CALIBRATION
+                or e.get("score") is None or not e.get("reglage")):
+            continue
+        r = Reglage(e["reglage"])
+        if r != origine:
+            candidats.append((r, e))
+    if mode == Mode.OC:
+        retenus = candidats
+    elif mode == Mode.OC_UV:
+        cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
+        retenus = [c for c in candidats if c[1]["score"] >= score_ref * (1 - t)
+                   and (cap is None or (c[1].get("puissance_w") is not None and c[1]["puissance_w"] <= cap))]
+    else:
+        seuil = score_ref * (1 - Options().perte_max)
+        retenus = [c for c in candidats if c[1]["score"] >= seuil]
+    if not retenus:
+        return None
+    if mode == Mode.UV:
+        meilleur = min(retenus, key=lambda c: (c[1].get("puissance_w") or math.inf, -c[1]["score"]))[0]
+    else:
+        meilleur = max(retenus, key=lambda c: c[1]["score"])[0]
+    final = _avec_marges(marque, meilleur, origine, facteur_vram)
+    return None if final == origine else final
+
+
+def _avec_marges(marque: Any, r: Reglage, origine: Reglage, facteur_vram: float | None) -> Reglage:
+    """Les marges de la fin de recherche (mêmes valeurs que les stratégies, `config.MARGES`), vers l'origine."""
+    from . import config
+    from .modeles import Marque
+
+    mg = config.MARGES[Marque(marque)]
+    v = r.en_dict()
+    if Marque(marque) == Marque.NVIDIA:
+        if "decalage_gpu_mhz" in v:
+            v["decalage_gpu_mhz"] = max(0, v["decalage_gpu_mhz"] - mg["gpu_mhz"])
+        if v.get("decalage_vram_mhz"):
+            v["decalage_vram_mhz"] = max(0, v["decalage_vram_mhz"]
+                                         - math.ceil(mg["vram_mhz_mesures"] / (facteur_vram or 1.0)))
+    else:
+        o = origine.en_dict()
+        if v.get("freq_max_gpu", 0) > o.get("freq_max_gpu", 0):
+            v["freq_max_gpu"] = max(o["freq_max_gpu"], v["freq_max_gpu"] - mg["gpu_mhz"])
+        if "tension_gpu" in v and v["tension_gpu"] < o.get("tension_gpu", v["tension_gpu"]):
+            v["tension_gpu"] = min(o["tension_gpu"], v["tension_gpu"] + mg["tension_mv"])
+        if v.get("freq_max_vram", 0) > o.get("freq_max_vram", 0):
+            v["freq_max_vram"] = max(o["freq_max_vram"], v["freq_max_vram"] - mg["vram_mhz"])
+    return Reglage(v)
