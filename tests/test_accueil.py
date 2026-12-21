@@ -417,3 +417,27 @@ def test_case_garder_apres_redemarrage(app, tmp_path):
     f.case_demarrage.click()
     f.revenir_origine()
     assert not f.case_demarrage.isChecked() and not f.case_demarrage.isEnabled()
+
+
+def test_textes_jamais_ecrases_dans_une_petite_fenetre(app, tmp_path):
+    """Fenêtre basse (écran en 125-150 %) : chaque texte sur plusieurs lignes garde toute sa hauteur, la page défile
+    (avant : textes écrasés qui se chevauchaient, vu sur le PC le 21/12/2026)."""
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QLabel
+
+    from gpu_tuner.interface.accueil import FenetreAccueil
+    from gpu_tuner.interface.cartes import CarteDemo
+
+    f = FenetreAccueil(tmp_path, carte=CarteDemo(tmp_path))
+    f.resize(900, 520)
+    f.show()
+    for afficher, page in ((f.afficher_accueil, f.page_accueil), (f.afficher_resultats, f.page_resultats)):
+        afficher()
+        for _ in range(3):
+            app.sendPostedEvents(None, QEvent.DeferredDelete)
+            app.processEvents()
+        ecrases = [lab.text()[:40] for lab in page.findChildren(QLabel)
+                   if lab.isVisible() and lab.wordWrap() and lab.text()
+                   and lab.height() < lab.heightForWidth(lab.width()) - 1]
+        assert not ecrases, ecrases
+    f.close()
