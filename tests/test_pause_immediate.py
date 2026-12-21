@@ -228,7 +228,7 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
 
     avant = max(e["essai"] for e in lire_journal(dossier / "essais.jsonl").entrees if e["type"] == "verdict")
     f.b_reprendre.click()  # depuis « Mes résultats » : l'onglet de la recherche s'affiche, Pause et Arrêter actifs
-    assert f.onglets.currentWidget() is f.pages and f.pages.currentWidget() is f.page_recherche
+    assert f.onglets.currentWidget() is f.pages and f.pages.currentWidget() is f._defil[f.page_recherche]
     assert f.b_arreter.isEnabled() and f.b_pause.isEnabled() and not f.onglets.tabBar().isEnabled()
     assert f.titre_recherche.text().startswith("Reprise : ")
     # Les réglages stables déjà trouvés, avec leurs chiffres exacts, dès le début de la reprise.

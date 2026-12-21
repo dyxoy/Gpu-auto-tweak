@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSpinBox,
     QStackedWidget,
@@ -280,6 +281,12 @@ def theme(polices: tuple[str, str]) -> str:
     QPushButton:disabled {{ color: #5e5478; border-color: #2a2238; background: #16101f; }}
     QPushButton#arret {{ background: #ff2e4d; border: none; font-weight: 700; color: white; }}
     QPushButton#arret:disabled {{ background: #2a1420; color: #6e5262; }}
+    QScrollArea#defil, QWidget#page {{ background: transparent; }}
+    QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+    QScrollBar::handle:vertical {{ background: #3a2c55; border-radius: 4px; min-height: 30px; }}
+    QScrollBar::handle:vertical:hover {{ background: #6b5a8f; }}
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
+    QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
     QPushButton#lien {{ background: transparent; border: none; color: #c07bff; text-decoration: underline; }}
     QCheckBox#case_demarrage {{ color: #ece6ff; font-weight: 600; spacing: 10px; }}
     QCheckBox#case_demarrage:disabled {{ color: #5e5478; }}
@@ -318,6 +325,18 @@ def theme(polices: tuple[str, str]) -> str:
     QPushButton#lancer[mode="{m.value}"]:disabled {{ background: #2a2238; color: #5e5478; }}
     """
     return t
+
+
+def taille_initiale() -> tuple[int, int]:
+    """La fenêtre s'ouvre assez grande pour tout montrer sans défiler, sans dépasser l'écran (agrandissement de
+    Windows à 125 ou 150 % compris)."""
+    from PySide6.QtGui import QGuiApplication
+
+    ecran = QGuiApplication.primaryScreen()
+    if ecran is None:
+        return 1280, 860
+    zone = ecran.availableGeometry()
+    return min(1320, int(zone.width() * 0.95)), min(900, int(zone.height() * 0.95))
 
 
 def _carte_mode(mode: Mode) -> tuple[QFrame, QVBoxLayout]:
@@ -424,8 +443,11 @@ class FenetreAccueil(QMainWindow):
         self.pages = QStackedWidget()
         self.page_accueil = self._page_accueil()
         self.page_recherche = self._page_recherche()
+        # Chaque page défile si la fenêtre est trop petite (écran en 125 ou 150 %) : sans cela, Qt écrase les
+        # textes sur plusieurs lignes et ils se chevauchent (vu sur le PC, 21/12/2026).
+        self._defil: dict[QWidget, QScrollArea] = {}
         for p in (self.page_accueil, self.page_recherche):
-            self.pages.addWidget(p)
+            self.pages.addWidget(self._defilant(p))
         self.page_resultats = QWidget()
         lr = QVBoxLayout(self.page_resultats)
         lr.setContentsMargins(24, 20, 24, 20)
@@ -441,8 +463,8 @@ class FenetreAccueil(QMainWindow):
         lc.addWidget(panneau)
         lc.addStretch(1)
         self.onglets.addTab(self.pages, "Réglage automatique")
-        self.onglets.addTab(self.page_resultats, "Mes résultats")
-        self.onglets.addTab(self.page_carte, "Ma carte")
+        self.onglets.addTab(self._defilant(self.page_resultats), "Mes résultats")
+        self.onglets.addTab(self._defilant(self.page_carte), "Ma carte")
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 
@@ -470,7 +492,19 @@ class FenetreAccueil(QMainWindow):
         bas.addWidget(self.b_details)
         v.addWidget(bas_cadre)
         self.setCentralWidget(central)
-        self.resize(1200, 720)
+        self.resize(*taille_initiale())
+
+    def _defilant(self, page: QWidget) -> QScrollArea:
+        """La page dans une zone qui défile verticalement : les textes gardent toujours leur hauteur."""
+        zone = QScrollArea()
+        zone.setObjectName("defil")
+        zone.setWidgetResizable(True)
+        zone.setFrameShape(QFrame.Shape.NoFrame)
+        zone.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        page.setObjectName(page.objectName() or "page")
+        zone.setWidget(page)
+        self._defil[page] = zone
+        return zone
 
     def _page_accueil(self) -> QWidget:
         page = QWidget()
@@ -556,9 +590,9 @@ class FenetreAccueil(QMainWindow):
 
     def _onglet(self, i: int) -> None:
         w = self.onglets.widget(i)
-        if w is self.page_resultats:
+        if w is self._defil[self.page_resultats]:
             self.afficher_resultats()
-        elif w is self.page_carte:
+        elif w is self._defil[self.page_carte]:
             self.afficher_carte()
 
     def afficher_carte(self) -> None:
@@ -607,7 +641,7 @@ class FenetreAccueil(QMainWindow):
         self._maj_barre()
         for m, lab in self.durees.items():
             lab.setText("Durée estimée : " + resultats.duree_estimee(m, self.dossier))
-        self.pages.setCurrentWidget(self.page_accueil)
+        self.pages.setCurrentWidget(self._defil[self.page_accueil])
         self.onglets.setCurrentWidget(self.pages)
 
     def afficher_resultats(self) -> None:
@@ -640,7 +674,7 @@ class FenetreAccueil(QMainWindow):
         lay.addLayout(rangee, 1)
         lay.addSpacing(14)
         lay.addWidget(self._panneau_personnalise(info))
-        self.onglets.setCurrentWidget(self.page_resultats)
+        self.onglets.setCurrentWidget(self._defil[self.page_resultats])
 
     def _panneau_personnalise(self, info: Any) -> QWidget:
         panneau = QFrame()
@@ -814,7 +848,7 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
                   self.case_pilote):
             b.setEnabled(False)
-        self.pages.setCurrentWidget(self.page_recherche)
+        self.pages.setCurrentWidget(self._defil[self.page_recherche])
         self.onglets.setCurrentWidget(self.pages)  # lancé depuis « Mes résultats » : on montre la recherche
         self.verdicts_vus = False
         deja = resultats.recherche_en_pause(self.dossier) if reprise and revalider is None else None
@@ -1010,7 +1044,7 @@ class FenetreAccueil(QMainWindow):
         if self.taches is not None:
             tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
         self.informer("Réglages d'origine" if ok else "Attention", motif)
-        if self.onglets.currentWidget() is self.page_resultats:
+        if self.onglets.currentWidget() is self._defil[self.page_resultats]:
             self.afficher_resultats()
         else:
             self._maj_barre()
