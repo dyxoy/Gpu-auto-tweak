@@ -392,9 +392,49 @@ class EtapeTrouvee:
     perf_pct: float | None  # écart de score moyen avec l'origine, en %
     watts: float | None  # écart de consommation moyen avec l'origine
     degres: float | None  # écart de température maximale moyen avec l'origine
+    score: float | None = None  # score moyen mesuré
+    score_origine: float | None = None  # score à l'origine (référence)
+    puissance_w: float | None = None  # consommation moyenne mesurée
+    temp_max: float | None = None  # température maximale moyenne mesurée
+    test_long: bool = False  # a tenu le test long de fin de recherche (validation ou mesure finale)
 
     def gains(self) -> str:
         return texte_gains(self.perf_pct, self.watts, self.degres)
+
+    def precis(self) -> str:
+        """Les chiffres exacts mesurés : « score 10 432 (origine 10 150, +2,8 %) · 236 W (+6 W) · 66 °C (+2 °C)
+        · 2 essais »."""
+        morceaux = []
+        if self.score is not None:
+            ecart = f", {_signe_precis(self.perf_pct)} %" if self.perf_pct is not None else ""
+            origine = f" (origine {_nombre(self.score_origine)}{ecart})" if self.score_origine else ""
+            morceaux.append(f"score {_nombre(self.score)}{origine}")
+        if self.puissance_w is not None:
+            ecart = f" ({_signe_precis(self.watts, 0)} W)" if self.watts is not None else ""
+            morceaux.append(f"{self.puissance_w:.0f} W{ecart}")
+        if self.temp_max is not None:
+            ecart = f" ({_signe_precis(self.degres, 0)} °C)" if self.degres is not None else ""
+            morceaux.append(f"{self.temp_max:.0f} °C{ecart}")
+        morceaux.append(f"{self.essais} essai{'s' if self.essais > 1 else ''}")
+        return " · ".join(morceaux)
+
+
+def _nombre(x: float | None) -> str:
+    """Un score lisible : espaces entre les milliers, une décimale (virgule) sous 100."""
+    if x is None:
+        return "?"
+    if abs(x) >= 100:
+        return f"{x:,.0f}".replace(",", "\u202f")
+    return f"{x:.1f}".replace(".", ",")
+
+
+def _signe_precis(x: float | None, decimales: int = 1) -> str:
+    if x is None:
+        return "?"
+    texte = f"{abs(x):.{decimales}f}".replace(".", ",")
+    if float(texte.replace(",", ".")) == 0:
+        return "±" + texte
+    return ("+" if x >= 0 else "−") + texte
 
 
 @dataclass
@@ -419,15 +459,24 @@ class RechercheEnPause:
 def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
     """La recherche en pause, avec les réglages stables déjà trouvés, pour « Mes résultats ». Une revalidation
     en pause n'est pas concernée (elle se relance par « Appliquer »)."""
-    from .journal import INFO, ORIGINE, RECUPERATION, REFERENCE, VERDICT
-    from .modeles import Marque
-
     j = lire_journal(dossier / "essais.jsonl")
     if j.etat_derniere_session() != "pause":
         return None
+    return avancee_recherche(dossier, j)
+
+
+def avancee_recherche(dossier: Path, j: Any = None) -> RechercheEnPause | None:
+    """L'avancée de la dernière recherche du journal, quel que soit son état (en cours, en pause, finie) : les
+    réglages stables retenus et leurs mesures, pour l'écran de recherche (en direct et à la fin)."""
+    from .journal import INFO, ORIGINE, RECUPERATION, REFERENCE, VERDICT
+    from .modeles import Marque
+
+    j = j if j is not None else lire_journal(dossier / "essais.jsonl")
     chaine = j.chaine_de_reprise()
+    if not chaine:
+        return None
     debut = chaine[-1][0]
-    if debut.get("revalidation"):
+    if debut.get("revalidation") or debut.get("type") != "debut_session":
         return None
     try:
         mode, duree, marque = Mode(debut["mode"]), Duree(debut["duree"]), Marque(debut["marque"])
@@ -527,7 +576,8 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
             mesure, reglage, len(es),
             perf_pct=(score / score_ref - 1) * 100 if score is not None and score_ref else None,
             watts=watts - p_ref if watts is not None and p_ref is not None else None,
-            degres=temp - temp_ref if temp is not None and temp_ref is not None else None))
+            degres=temp - temp_ref if temp is not None and temp_ref is not None else None,
+            score=score, score_origine=score_ref or None, puissance_w=watts, temp_max=temp, test_long=deja_marge))
     return etapes
 
 
