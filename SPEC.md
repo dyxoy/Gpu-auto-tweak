@@ -579,15 +579,21 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 - Un bouton **« Revenir aux réglages d'origine »** toujours visible.
 - Un panneau **« Réglage personnalisé »**, pour qui connaît déjà ses valeurs (par exemple un résultat trouvé
   avec une version qui ne gardait pas encore « Mes résultats ») :
-  - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge. La fenêtre demande
-    d'abord **« Que voulez-vous faire ? »** : « Overclocking (plus rapide) » ou « Undervolting (moins de
-    chaleur) », et ne montre que les cases du choix, puis « Mémoire et puissance » (communs aux deux).
-    Sous chaque case : une phrase simple, les limites et la valeur d'origine. Les dernières valeurs
-    entrées pour cette carte sont proposées (et le choix qui leur correspond) ;
-  - NVIDIA : pas de case « tension » (NVML ne la règle pas). Undervolting = « Fréquence maximale »
-    (plafond) + « Avance de fréquence » (décalage positif), avec un exemple « pour comprendre, pas à
-    copier » ; en overclocking, pas de fréquence maximale. AMD : « Tension maximale » en undervolting,
-    tension d'origine en overclocking. Rappel dans la fenêtre : le mode 3 trouve et teste les valeurs ;
+  - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge. Présentation à la
+    manière des logiciels d'overclocking connus (demande de l'utilisateur), aux couleurs de gpu-tuner :
+    partie **« OVERCLOCKING »** avec, pour chaque réglage, un nom en capitales (« CORE CLOCK (MHz) »,
+    « MEMORY CLOCK (MHz) », « POWER LIMIT (W) » ou « (%) » sur AMD), un curseur et une case liés (« +150 »
+    pour un ajout), une phrase simple, les limites et l'origine ; la puissance en W indique aussi le
+    pourcentage de l'origine. Pas de tension au-dessus de l'origine, ni ventilateurs ni limite de
+    température (non pilotés par gpu-tuner). Les dernières valeurs entrées pour cette carte sont proposées ;
+  - Memory Clock : c'est la valeur de gpu-tuner (décalage NVML) ; son lien avec la valeur d'Afterburner
+    n'est pas vérifié (voir « Voir les valeurs pour MSI Afterburner ») : la fenêtre le dit ;
+  - bouton **« Undervolting ▸ »**, qui ouvre une partie à part, comme un éditeur de courbe. NVIDIA (pas de
+    case « tension », NVML ne la règle pas) : « FRÉQUENCE MAXIMALE (MHz) » (plafond) ; avec Core Clock
+    au-dessus, la carte atteint cette fréquence avec moins de tension ; un exemple « pour comprendre, pas
+    à copier ». AMD : « TENSION MAXIMALE (mV) ». Fermée : pas de fréquence maximale, tension d'origine.
+    Ouverte d'office si les valeurs proposées sont un undervolting. Rappel : le mode 3 trouve et teste
+    les valeurs ;
   - avant d'écrire, un **avertissement** à confirmer (« Attention : réglage non testé ») : non testé par
     gpu-tuner, peut faire planter un jeu ou redémarrer le pilote ; sécurités actives ; en cas de souci,
     « Revenir aux réglages d'origine » ou redémarrer le PC ;

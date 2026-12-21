@@ -21,7 +21,6 @@ from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
-    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -30,8 +29,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QRadioButton,
-    QSizePolicy,
+    QSlider,
     QSpinBox,
     QStackedWidget,
     QTabWidget,
@@ -80,32 +78,29 @@ Informer = Callable[[str, str], None]
 Saisir = Callable[[dict[str, Any], dict[str, int]], dict[str, int] | None]
 
 # Réglage personnalisé (« Mes résultats ») : les valeurs de l'utilisateur, sans recherche ni test.
-# La fenêtre propose deux choix simples ; chacun ne montre que ses cases, puis « Mémoire et puissance ».
+# Présentation à la manière des logiciels d'overclocking connus (curseur + case par réglage, noms anglais
+# habituels) ; l'undervolting est une partie à ouvrir, comme un éditeur de courbe.
 # Par bloc : clé -> (nom, unité, phrase d'aide). Une clé absente de la carte (ou non réglable) n'est pas montrée.
 CASES_PERSONNALISE: dict[str, dict[str, tuple[str, str, str]]] = {
     "oc": {
-        "decalage_gpu_mhz": ("Fréquence du GPU (ajout)", "MHz", "Plus haut = plus rapide, mais plus de chaleur."),
-        "freq_max_gpu": ("Fréquence maximale du GPU", "MHz", "Plus haut = plus rapide, mais plus de chaleur."),
+        "decalage_gpu_mhz": ("Core Clock", "MHz", "Fréquence du GPU. Plus haut = plus rapide, mais plus de chaleur."),
+        "freq_max_gpu": ("Core Clock", "MHz", "Fréquence max du GPU. Plus haut = plus rapide, mais plus de chaleur."),
+        "decalage_vram_mhz": ("Memory Clock", "MHz", "Fréquence de la mémoire. Valeur de gpu-tuner : elle peut ne pas\n"
+                                                     "être la même que dans Afterburner (pas encore vérifié)."),
+        "freq_max_vram": ("Memory Clock", "MHz", "Fréquence de la mémoire. Plus haut = plus rapide."),
+        "limite_puissance_w": ("Power Limit", "W", "Plus haut = la carte peut consommer et chauffer plus."),
+        "limite_puissance_pct": ("Power Limit", "%", "Plus haut = la carte peut consommer et chauffer plus."),
     },
     "uv": {
         "plafond_gpu_mhz": ("Fréquence maximale", "MHz", "La carte ne dépassera jamais cette fréquence."),
-        "decalage_gpu_mhz": ("Avance de fréquence", "MHz", "Plus elle est grande, plus la tension baisse."),
         "tension_gpu": ("Tension maximale", "mV", "Plus bas = moins de chaleur. Jamais au-dessus de l'origine."),
-        "freq_max_gpu": ("Fréquence maximale du GPU", "MHz", "Plus bas = plus facile à tenir avec moins de tension."),
-    },
-    "commun": {
-        "decalage_vram_mhz": ("Fréquence de la mémoire (ajout)", "MHz", "Plus haut = plus rapide."),
-        "freq_max_vram": ("Fréquence de la mémoire", "MHz", "Plus haut = plus rapide."),
-        "limite_puissance_w": ("Puissance maximale", "W", "Plus haut = la carte peut consommer et chauffer plus."),
-        "limite_puissance_pct": ("Puissance maximale", "%", "Plus haut = la carte peut consommer et chauffer plus."),
     },
 }
-EXPLICATION_OC = "Overclocking : la carte va plus vite, mais chauffe plus."
 EXPLICATION_UV_NVIDIA = (
-    "Undervolting : la carte chauffe moins, avec presque les mêmes performances.\n"
-    "Exemple pour comprendre (pas à copier) : fréquence maximale 2600 MHz et avance 150 MHz.\n"
-    "La carte ne dépasse jamais 2600 MHz et y arrive avec moins de tension, donc elle chauffe moins.")
-EXPLICATION_UV_AMD = "Undervolting : la carte chauffe moins, avec presque les mêmes performances."
+    "Undervolting : montez Core Clock (au-dessus) et fixez une fréquence maximale.\n"
+    "Exemple pour comprendre (pas à copier) : Core Clock +150 MHz et fréquence maximale 2600 MHz.\n"
+    "La carte s'arrête à 2600 MHz et y arrive avec moins de tension, donc elle chauffe moins.")
+EXPLICATION_UV_AMD = "Undervolting : baissez la tension maximale. La carte chauffe moins."
 CONSEIL_UV = "Vous ne connaissez pas vos valeurs ? Le mode 3 les trouve et les teste tout seul."
 
 
@@ -119,16 +114,28 @@ def choix_propose(plages: dict[str, Any], proposees: dict[str, int]) -> str:
     return "oc"
 
 
-def valeurs_choisies(choix: str, plages: dict[str, Any], lues: dict[str, dict[str, int]]) -> dict[str, int]:
-    """Toutes les valeurs à appliquer : le bloc choisi et « Mémoire et puissance » ; le reste à l'origine (en
-    overclocking : pas de fréquence maximale, tension d'origine)."""
+def valeurs_choisies(uv: bool, plages: dict[str, Any], lues: dict[str, dict[str, int]]) -> dict[str, int]:
+    """Toutes les valeurs à appliquer : l'overclocking, et l'undervolting seulement s'il est ouvert (sinon pas de
+    fréquence maximale, tension d'origine)."""
     valeurs = {cle: p.defaut for cle, p in plages.items()}
-    valeurs.update(lues.get("commun", {}))
-    valeurs.update(lues.get(choix, {}))
+    valeurs.update(lues.get("oc", {}))
+    if uv:
+        valeurs.update(lues.get("uv", {}))
     p = plages.get("plafond_gpu_mhz")
     if p is not None and 0 < valeurs["plafond_gpu_mhz"] < p.min:
         valeurs["plafond_gpu_mhz"] = p.min  # sous le minimum du pilote : le plus bas permis
     return valeurs
+
+
+class CaseReglage(QSpinBox):
+    """Case à chiffres qui écrit « +150 » pour un ajout de fréquence, comme les logiciels d'overclocking."""
+
+    def __init__(self, signe: bool) -> None:
+        super().__init__()
+        self._signe = signe
+
+    def textFromValue(self, valeur: int) -> str:  # noqa: N802 - nom imposé par Qt
+        return f"+{valeur}" if self._signe and valeur > 0 else str(valeur)
 
 
 TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
@@ -190,6 +197,11 @@ def theme(polices: tuple[str, str]) -> str:
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
     QToolTip {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }}
+    QLabel#nom_reglage {{ color: #c9bfe6; font-size: 13px; font-weight: 700; letter-spacing: 1px; }}
+    QSlider::groove:horizontal {{ height: 6px; background: #2a2238; border-radius: 3px; }}
+    QSlider::sub-page:horizontal {{ border-radius: 3px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #8f45ff, stop:1 #ff8a1f); }}
+    QSlider::handle:horizontal {{ background: #ece6ff; width: 16px; margin: -6px 0; border-radius: 8px; }}
     QDialog, QMessageBox {{ background: #160c26; }}
     QSpinBox {{ background: #1f1630; color: #ece6ff; border: 1px solid #3a2c55; border-radius: 6px;
         padding: 4px 8px; }}
@@ -729,48 +741,44 @@ class FenetreAccueil(QMainWindow):
         QMessageBox.information(self, titre, texte)
 
     def _saisir_dialogue(self, plages: dict[str, Any], proposees: dict[str, int]) -> dict[str, int] | None:
-        """Deux choix simples (overclocking, undervolting) ; chacun ne montre que ses cases, limitées aux bornes
-        permises par les sécurités ; puis « Mémoire et puissance », communs aux deux."""
+        """Overclocking : un curseur et une case par réglage (Core Clock, Memory Clock, Power Limit), limités aux
+        bornes permises par les sécurités. Undervolting : une partie à ouvrir (fréquence maximale ou tension)."""
         boite = QDialog(self)
         boite.setWindowTitle("Réglage personnalisé")
         boite.setMinimumWidth(720)
         v = QVBoxLayout(boite)
-        v.addWidget(_label("Que voulez-vous faire ?", "titre"))
-        ligne = QHBoxLayout()
-        choix = {"oc": QRadioButton("Overclocking (plus rapide)"),
-                 "uv": QRadioButton("Undervolting (moins de chaleur)")}
-        for bloc, bouton in choix.items():
-            bouton.setObjectName(f"choix_{bloc}")
-            ligne.addWidget(bouton)
-        ligne.addStretch(1)
-        v.addLayout(ligne)
-        nvidia = "plafond_gpu_mhz" in plages
-        explications = {"oc": EXPLICATION_OC, "uv": EXPLICATION_UV_NVIDIA if nvidia else EXPLICATION_UV_AMD}
-        pile = QStackedWidget()
-        cases: dict[str, dict[str, QSpinBox]] = {}
-        for bloc in ("oc", "uv"):
-            page = QWidget()
-            lp = QVBoxLayout(page)
-            lp.setContentsMargins(0, 8, 0, 8)
-            lp.addWidget(_label(explications[bloc], "discret", retour=False))
-            lp.addLayout(self._cases_personnalise(bloc, plages, proposees, cases))
-            if bloc == "uv":
-                lp.addWidget(_label(CONSEIL_UV, "alerte", retour=False))
-            lp.addStretch(1)
-            pile.addWidget(page)
-        v.addWidget(pile)
-        v.addWidget(_label("Mémoire et puissance", "titre"))
-        v.addLayout(self._cases_personnalise("commun", plages, proposees, cases))
-        def montrer(i: int) -> None:  # la page cachée ne compte pas dans la taille : pas de grand vide
-            for j in range(pile.count()):
-                pile.widget(j).setSizePolicy(QSizePolicy.Policy.Preferred if j == i else QSizePolicy.Policy.Ignored,
-                                             QSizePolicy.Policy.Preferred if j == i else QSizePolicy.Policy.Ignored)
-            pile.setCurrentIndex(i)
+        v.addWidget(_label("OVERCLOCKING", "titre"))
+        cases: dict[str, dict[str, QSpinBox]] = {"oc": {}, "uv": {}}
+        for ligne in self._lignes_reglage("oc", plages, proposees, cases):
+            v.addWidget(ligne)
+        bouton_uv = QPushButton()
+        bouton_uv.setObjectName("bouton_uv")
+        bouton_uv.setCheckable(True)
+        haut = QHBoxLayout()
+        haut.addWidget(bouton_uv)
+        haut.addStretch(1)
+        v.addLayout(haut)
+        zone_uv = QFrame()
+        zone_uv.setObjectName("panneau")
+        lz = QVBoxLayout(zone_uv)
+        lz.setContentsMargins(16, 12, 16, 12)
+        lz.addWidget(_label(EXPLICATION_UV_NVIDIA if "plafond_gpu_mhz" in plages else EXPLICATION_UV_AMD,
+                            "discret", retour=False))
+        for ligne in self._lignes_reglage("uv", plages, proposees, cases):
+            lz.addWidget(ligne)
+        lz.addWidget(_label(CONSEIL_UV, "alerte", retour=False))
+        v.addWidget(zone_uv)
+
+        def ouvrir(ouvert: bool) -> None:
+            zone_uv.setVisible(ouvert)
+            bouton_uv.setText("Undervolting  ▾" if ouvert else "Undervolting  ▸")
             boite.adjustSize()
 
-        for i, bouton in enumerate(choix.values()):
-            bouton.toggled.connect(lambda coche, i=i: coche and montrer(i))
-        choix[choix_propose(plages, proposees)].setChecked(True)
+        bouton_uv.toggled.connect(ouvrir)
+        ouvert = bool(cases["uv"]) and choix_propose(plages, proposees) == "uv"
+        bouton_uv.setChecked(ouvert)
+        ouvrir(ouvert)
+        bouton_uv.setVisible(bool(cases["uv"]))  # rien à baisser sur cette carte : pas de partie undervolting
         boutons = QDialogButtonBox()
         boutons.addButton("Appliquer…", QDialogButtonBox.ButtonRole.AcceptRole)
         boutons.addButton("Annuler", QDialogButtonBox.ButtonRole.RejectRole)
@@ -780,37 +788,57 @@ class FenetreAccueil(QMainWindow):
         if boite.exec() != QDialog.DialogCode.Accepted:
             return None
         lues = {bloc: {cle: c.value() for cle, c in cs.items()} for bloc, cs in cases.items()}
-        return valeurs_choisies("uv" if choix["uv"].isChecked() else "oc", plages, lues)
+        return valeurs_choisies(bouton_uv.isChecked(), plages, lues)
 
     @staticmethod
-    def _cases_personnalise(bloc: str, plages: dict[str, Any], proposees: dict[str, int],
-                            cases: dict[str, dict[str, QSpinBox]]) -> QFormLayout:
-        forme = QFormLayout()
-        cases[bloc] = {}
+    def _lignes_reglage(bloc: str, plages: dict[str, Any], proposees: dict[str, int],
+                        cases: dict[str, dict[str, QSpinBox]]) -> list[QWidget]:
+        """Une ligne par réglage : nom en capitales, curseur et case liés, puis une phrase simple et les limites."""
+        lignes: list[QWidget] = []
         for cle, (nom, unite, aide) in CASES_PERSONNALISE[bloc].items():
             p = plages.get(cle)
             if p is None or p.min == p.max:
                 continue  # absent de cette carte, ou non réglable
-            case = QSpinBox()
-            case.setObjectName(f"{bloc}:{cle}")
-            case.setSuffix(f" {unite}")
-            case.setRange(p.min, p.max)
-            case.setSingleStep(max(1, p.pas))
             valeur = proposees.get(cle, p.defaut)
             if cle == "plafond_gpu_mhz" and valeur <= 0:
                 d = plages.get("decalage_gpu_mhz")
                 valeur = p.max - max(0, d.max if d is not None else 0)  # fréquence d'usine : pas encore de baisse
-            case.setValue(valeur)
+            ligne = QWidget()
+            lv = QVBoxLayout(ligne)
+            lv.setContentsMargins(0, 6, 0, 6)
+            lv.setSpacing(4)
+            lv.addWidget(_label(f"{nom.upper()} ({unite})", "nom_reglage", retour=False))
+            h = QHBoxLayout()
+            curseur = QSlider(Qt.Orientation.Horizontal)
+            curseur.setObjectName(f"curseur:{bloc}:{cle}")
+            case = CaseReglage(signe=cle.startswith("decalage"))
+            case.setObjectName(f"{bloc}:{cle}")
+            case.setSuffix(f" {unite}")
+            case.setFixedWidth(140)
+            for w in (curseur, case):
+                w.setRange(p.min, p.max)
+                w.setSingleStep(max(1, p.pas))
+            curseur.setPageStep(max(1, p.pas) * 10)
+            curseur.valueChanged.connect(case.setValue)
+            case.valueChanged.connect(curseur.setValue)
+            h.addWidget(curseur, 1)
+            h.addWidget(case)
+            lv.addLayout(h)
             origine = "aucune limite" if cle == "plafond_gpu_mhz" and p.defaut == 0 else f"{p.defaut} {unite}"
-            colonne = QVBoxLayout()
-            colonne.setSpacing(2)
-            colonne.addWidget(case)
-            # Lignes courtes, sans retour automatique : un texte replié est mal mesuré dans la grille.
-            colonne.addWidget(_label(f"{aide}\nEntre {p.min} et {p.max} {unite} · origine : {origine}", "discret",
-                                     retour=False))
-            forme.addRow(nom, colonne)
+            base = f"{aide}\nEntre {p.min} et {p.max} {unite} · origine : {origine}"
+            # Lignes courtes, sans retour automatique : un texte replié est mal mesuré dans la mise en page.
+            info = _label(base, "discret", retour=False)
+            if cle == "limite_puissance_w" and p.defaut > 0:
+                def pourcent(w: int, info: QLabel = info, base: str = base, d: int = p.defaut) -> None:
+                    info.setText(f"{base} · {round(w * 100 / d)} % de l'origine")
+                case.valueChanged.connect(pourcent)
+                pourcent(valeur)
+            lv.addWidget(info)
+            case.setValue(valeur)
+            curseur.setValue(case.value())
             cases[bloc][cle] = case
-        return forme
+            lignes.append(ligne)
+        return lignes
 
     def closeEvent(self, ev: Any) -> None:  # noqa: N802 - nom imposé par Qt
         if self.fil is not None and self.fil.isRunning():
