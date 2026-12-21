@@ -305,6 +305,26 @@ def test_github_cas_douteux_lien_officiel(tmp_path, liste):
     assert ex.installes == []
 
 
+def test_motif_du_vrai_manifeste_trouve_le_fichier_windows():
+    """1re publication du 21/12/2026 en échec : l'ancien motif exigeait « win » dans le nom, alors que le
+    fichier Windows de la v0.5.0 s'appelle « …-v0.5.0.exe ». Noms vérifiés ce jour-là sur la version officielle
+    (les deux existent ; la liste complète des fichiers n'a pas pu être lue d'ici)."""
+    import re
+
+    from gpu_tuner.installation.manifeste import charger
+
+    o = next(x for x in charger() if x.id == "memtest_vulkan")
+    noms = ["memtest_vulkan-v0.5.0.exe", "memtest_vulkan-v0.5.0_DesktopLinux_X86_64.tar.xz"]
+    assert [n for n in noms if re.search(o.motif_fichier, n)] == ["memtest_vulkan-v0.5.0.exe"]
+
+
+def test_github_echec_liste_les_fichiers_de_la_version(tmp_path):
+    liste = [("outil-v1.0-linux.tar.gz", BASE_GH + "outil-v1.0-linux.tar.gz")]
+    g, _ = gestionnaire_gh(tmp_path, liste, {})
+    ligne = g.installer({"outil"}, accord=True).par_id("outil")
+    assert "outil-v1.0-linux.tar.gz" in ligne.message  # le journal de publication dit ce qui a été vu
+
+
 def test_github_manifeste_compte_de_l_editeur_obligatoire():
     with pytest.raises(ManifesteInvalide, match="compte GitHub"):
         verifier(replace(outil_github(), domaines_editeur=["github.com/Autre"]))

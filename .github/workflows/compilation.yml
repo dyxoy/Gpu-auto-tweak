@@ -6,7 +6,7 @@ name: compilation
 on:
   pull_request:
     paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "outils_pc/*.ps1", "pyproject.toml", ".github/workflows/compilation.yml",
-            ".github/workflows/publication.yml"]
+            ".github/workflows/publication.yml", "scripts/outils_inclus.py"]
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,14 @@ jobs:
           # Les listes de modules (.toc) de chaque programme ; xref-*.html est réécrit par chaque Analysis.
           $trouve = Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Select-String -Pattern "'pynvml'" -Quiet
           if (-not $trouve) { Write-Error "pynvml absent du .exe : tests-pc ne pourrait pas lire la carte"; exit 1 }
+          $amd = Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Select-String -Pattern "'adlx" -Quiet
+          if (-not $amd) { Write-Error "liaison AMD absente du .exe : le diagnostic AMD ne pourrait pas lire la carte"; exit 1 }
+      # Même étape que la publication (elle n'avait jamais tourné avant la 1re publication du 21/12/2026, en
+      # échec) : memtest_vulkan pris chez l'éditeur, programme vérifié par son empreinte, mis dans l'installateur.
+      - name: Outils inclus
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/outils_inclus.py dist/gpu-tuner/outils
       - name: Inno Setup présent ?
         shell: pwsh
         run: |

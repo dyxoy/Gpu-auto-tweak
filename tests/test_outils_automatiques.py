@@ -71,16 +71,21 @@ class Lanceur:
 def fabrique(tmp_path, hors_ligne=False, code=0, jeu_correct=True):
     faux = manifeste_faux(jeu_correct)
     o = faux[IDS["memtest"]]
-    url_gh = f"https://github.com/GpuZelenograd/memtest_vulkan/releases/download/{o.version}/memtest_vulkan-win.zip"
+    # Fichiers de la vraie version v0.5.0 (noms vérifiés le 21/12/2026) : le programme Windows est l'.exe nu.
+    base_gh = f"https://github.com/GpuZelenograd/memtest_vulkan/releases/download/{o.version}/"
+    url_gh = base_gh + "memtest_vulkan-v0.5.0.exe"
+    fichiers_gh = [("memtest_vulkan-v0.5.0_DesktopLinux_X86_64.tar.xz",
+                    base_gh + "memtest_vulkan-v0.5.0_DesktopLinux_X86_64.tar.xz"),
+                   ("memtest_vulkan-v0.5.0.exe", url_gh)]
     contenus = {faux[IDS["furmark"]].url_editeur: SETUP, faux[IDS["blender"]].valeur_source: ZIP_BLENDER,
-                url_gh: ZIP_MEMTEST, faux[IDS["jeu"]].valeur_source: ZIP_JEU}
+                url_gh: PROGRAMME, faux[IDS["jeu"]].valeur_source: ZIP_JEU}
     lanceur = Lanceur(tmp_path / "pf", code)
     telechargeur = FauxTelechargeur(contenus, hors_ligne=hors_ligne)
 
     def creer(outils, dossier):
         return GestionnaireOutils([faux[x.id] for x in outils], telechargeur, FauxWinget(present=False),
                                   FausseSignature(), reseau.ExecuteurOutils(dossier, lancer=lanceur),
-                                  FauxDetecteur(), dossier, github=FauxGitHub([("memtest_vulkan-win.zip", url_gh)]))
+                                  FauxDetecteur(), dossier, github=FauxGitHub(fichiers_gh))
     return creer, lanceur, telechargeur
 
 
