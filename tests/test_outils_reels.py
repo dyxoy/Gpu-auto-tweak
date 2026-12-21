@@ -305,7 +305,7 @@ def test_blender_score(tmp_path):
 
 def test_blender_lanceur_perime(tmp_path):
     outil, _ = blender(tmp_path, fabrique_blender("", lire("blender_lanceur_perime.txt"), code=1, duree=3))
-    with pytest.raises(OutilInutilisable, match="mise à jour de gpu-tuner"):
+    with pytest.raises(OutilInutilisable, match="mise à jour de Gpu-auto-tweak"):
         derouler(outil.executer(T.SCORE, 0, CONTEXTE))
 
 

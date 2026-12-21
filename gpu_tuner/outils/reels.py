@@ -258,7 +258,7 @@ class ScoreBlender(OutilDeTest):
     (commande de la partie 3, jamais `--submit`). Score = `stats.samples_per_minute` du JSON.
 
     Blender et la scène doivent déjà être téléchargés (installation des outils). À tester sur le PC :
-    l'adaptateur lui-même (même commande que la partie 3, mais lancée par gpu-tuner).
+    l'adaptateur lui-même (même commande que la partie 3, mais lancée par Gpu-auto-tweak).
     """
 
     def __init__(self, exe: Path, version: str, appareil: str, dossier: Path, carte: str | None = None, *,
@@ -302,7 +302,7 @@ class ScoreBlender(OutilDeTest):
         messages = _lire(erreurs)
         if LANCEUR_PERIME in texte or LANCEUR_PERIME in messages:
             raise OutilInutilisable("le serveur de Blender refuse ce lanceur (« no longer supported ») : une mise "
-                                    "à jour de gpu-tuner est nécessaire.")
+                                    "à jour de Gpu-auto-tweak est nécessaire.")
         if code not in (0, None):
             derniere = next((ligne for ligne in reversed(messages.splitlines()) if ligne.strip()), "")
             yield Fin(code_sortie=code, message=f"Blender s'est arrêté avec le code {code} {derniere[-200:]}".strip())
@@ -474,7 +474,7 @@ class ControleVram(OutilDeTest):
 # « black_forest », 1 tour, environ 73 s), SANS limite d'images par seconde (src/main_loop.cpp), puis écrit le
 # rapport et quitte seul (src/states_screens/race_result_gui.cpp). Le rapport s'écrit dans le dossier de
 # configuration, que la variable SUPERTUXKART_SAVEDIR remplace (src/io/file_manager.cpp) : la configuration de
-# gpu-tuner reste à part de celle d'un joueur. À tester sur le PC : durée réelle d'un passage (chargement
+# Gpu-auto-tweak reste à part de celle d'un joueur. À tester sur le PC : durée réelle d'un passage (chargement
 # compris), charge de la carte, absence de fenêtre de première ouverture.
 STK_VARIABLE_DOSSIER = "SUPERTUXKART_SAVEDIR"
 STK_RAPPORT = "stdout.log.perf-report-black_forest.csv"  # src/utils/profiler.cpp, Profiler::writeToFile

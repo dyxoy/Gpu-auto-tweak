@@ -129,7 +129,7 @@ class Travailleur(QObject):
 class FenetrePrincipale(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Any = None, ralentir_s: float = 0.0) -> None:
         super().__init__()
-        self.setWindowTitle("gpu-tuner — meilleur réglage validé")
+        self.setWindowTitle("Gpu-auto-tweak — meilleur réglage validé")
         self.dossier = dossier or dossier_defaut() / "demonstration"
         self.confirmer = confirmer or self._confirmer_dialogue
         self.ralentir_s = ralentir_s
@@ -350,8 +350,8 @@ class FenetrePrincipale(QMainWindow):
 def ecran_materiel_reel(parent: QWidget | None = None) -> str:
     """Version publiée : écran de confirmation clair avant le vrai matériel. Renvoie 'reel' ou 'quitter'."""
     boite = QMessageBox(parent)
-    boite.setWindowTitle("gpu-tuner va régler votre carte graphique")
-    boite.setText("gpu-tuner va modifier les réglages de votre carte graphique, dans les limites autorisées par "
+    boite.setWindowTitle("Gpu-auto-tweak va régler votre carte graphique")
+    boite.setText("Gpu-auto-tweak va modifier les réglages de votre carte graphique, dans les limites autorisées par "
                   "son pilote. Un réglage instable peut faire planter un jeu, le pilote ou le PC ; les réglages "
                   "d'origine sont alors rétablis. Enregistrez votre travail avant de commencer.")
     reel = boite.addButton("J'ai compris, utiliser ma carte", QMessageBox.ButtonRole.AcceptRole)
@@ -387,7 +387,7 @@ def _vraie_carte(app: QApplication) -> int:
     try:
         carte.pilote()
     except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
-        QMessageBox.warning(None, "gpu-tuner", f"Carte NVIDIA inaccessible ({e}). Rien n'a été modifié. Les "
+        QMessageBox.warning(None, "Gpu-auto-tweak", f"Carte NVIDIA inaccessible ({e}). Rien n'a été modifié. Les "
                             "cartes AMD arrivent plus tard.")
         return 3
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel)
@@ -415,7 +415,7 @@ def main() -> int:
         return demarrage_sans_fenetre(sys.argv[1:])
     app = QApplication.instance() or QApplication(sys.argv)
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
-        QMessageBox.information(None, "gpu-tuner", "L'écran d'installation des outils de test arrive en partie B. "
+        QMessageBox.information(None, "Gpu-auto-tweak", "L'écran d'installation des outils de test arrive en partie B. "
                                 "Rien n'a été installé.")
         return 0
     if EDITION_PUBLIEE:

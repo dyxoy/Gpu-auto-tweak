@@ -1,6 +1,6 @@
 """Autres applications qui utilisent la carte pendant un test (SPEC.md §9.3) : compteurs « GPU Engine ».
 
-Règle : un processus (hors outils de test, gpu-tuner et composants de Windows qui affichent l'écran) qui utilise
+Règle : un processus (hors outils de test, Gpu-auto-tweak et composants de Windows qui affichent l'écran) qui utilise
 un moteur de la carte à plus de 5 % pendant plus de 5 s d'affilée rend le test non concluant (il est refait).
 
 Lecture : interface PDH de Windows (pdh.dll), compteur `\\GPU Engine(*)\\Utilization Percentage` ajouté par

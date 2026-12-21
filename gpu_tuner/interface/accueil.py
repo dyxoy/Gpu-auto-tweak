@@ -87,7 +87,7 @@ CASES_PERSONNALISE: dict[str, dict[str, tuple[str, str, str]]] = {
     "oc": {
         "decalage_gpu_mhz": ("Core Clock", "MHz", "Fréquence du GPU. Plus haut = plus rapide, mais plus de chaleur."),
         "freq_max_gpu": ("Core Clock", "MHz", "Fréquence max du GPU. Plus haut = plus rapide, mais plus de chaleur."),
-        "decalage_vram_mhz": ("Memory Clock", "MHz", "Fréquence de la mémoire. Valeur de gpu-tuner : elle peut ne pas\n"
+        "decalage_vram_mhz": ("Memory Clock", "MHz", "Fréquence de la mémoire. Valeur de Gpu-auto-tweak : elle peut ne pas\n"
                                                      "être la même que dans Afterburner (pas encore vérifié)."),
         "freq_max_vram": ("Memory Clock", "MHz", "Fréquence de la mémoire. Plus haut = plus rapide."),
         "limite_puissance_w": ("Power Limit", "W", "Plus haut = la carte peut consommer et chauffer plus."),
@@ -219,7 +219,7 @@ AIDE_CASE_PILOTE = ("Cochée : après une mise à jour du pilote NVIDIA, le rég
 ATTENTION_PILOTE = (
     "Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec l'ancien pilote peut "
     "ne plus l'être tout à fait.\n\n"
-    "Par défaut, gpu-tuner retire donc le réglage après une mise à jour et vous propose de le revalider. Si vous "
+    "Par défaut, Gpu-auto-tweak retire donc le réglage après une mise à jour et vous propose de le revalider. Si vous "
     "cochez cette case, il le remettra quand même (toujours avec les sécurités : limites du nouveau pilote, "
     "valeurs relues, rien après un plantage), et une notification vous le dira.\n\n"
     "En cas de souci dans un jeu : « Revenir aux réglages d'origine », ou relancez un test.")
@@ -228,7 +228,7 @@ TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'un
                       "réglage fait ailleurs) ? "
                       "Entrez-les vous-même : elles sont appliquées sans test.")
 ATTENTION_PERSONNALISE = (
-    "Ce réglage n'a pas été testé par gpu-tuner sur votre carte.\n\n"
+    "Ce réglage n'a pas été testé par Gpu-auto-tweak sur votre carte.\n\n"
     "Trop poussé, il peut faire planter un jeu, afficher un écran noir quelques secondes ou redémarrer le "
     "pilote graphique. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du "
     "fabricant, valeurs relues après l'écriture.\n\n"
@@ -366,7 +366,7 @@ class FenetreAccueil(QMainWindow):
                  choisir: Choisir | None = None, informer: Informer | None = None,
                  carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("gpu-tuner")
+        self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
         self.confirmer = confirmer or self._confirmer_dialogue
         self.choisir = choisir or self._choisir_dialogue
@@ -938,7 +938,7 @@ class FenetreAccueil(QMainWindow):
         if ok and not resultats.au_demarrage(self.dossier):
             choix = self.choisir(
                 "Au démarrage de Windows",
-                "Les réglages de la carte s'effacent quand le PC redémarre. gpu-tuner peut remettre ce réglage "
+                "Les réglages de la carte s'effacent quand le PC redémarre. Gpu-auto-tweak peut remettre ce réglage "
                 "à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote : il vous "
                 "demandera alors de le revalider).",
                 ["Oui, à chaque démarrage", "Non, seulement maintenant"])

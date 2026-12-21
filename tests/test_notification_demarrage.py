@@ -64,7 +64,7 @@ def test_pilote_mis_a_jour_reglage_retire_et_notification(tmp_path):
     vues: list[tuple[str, str]] = []
     assert demarrage_dans(tmp_path, p, arret_anormal=False, notifier=lambda t, x: vues.append((t, x))) == 3
     assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
-    assert vues == [(TITRE_RETIRE, NOTIFICATIONS["pilote"] + " Cliquez ici pour ouvrir gpu-tuner.")]
+    assert vues == [(TITRE_RETIRE, NOTIFICATIONS["pilote"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")]
     assert "mis à jour" in vues[0][1] and "« Mes résultats »" in vues[0][1]
 
 
@@ -82,7 +82,7 @@ def test_pilote_mis_a_jour_reglage_garde_si_case_cochee(tmp_path):
     # Après un plantage : rien n'est remis, et la notification le dit.
     resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")
     assert demarrage_dans(tmp_path, p, arret_anormal=True, notifier=lambda t, x: vues.append((t, x))) == 3
-    assert vues[-1] == (TITRE_RETIRE, NOTIFICATIONS["plantage"] + " Cliquez ici pour ouvrir gpu-tuner.")
+    assert vues[-1] == (TITRE_RETIRE, NOTIFICATIONS["plantage"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")
 
 
 def test_tache_lance_l_interface_sans_terminal(monkeypatch, tmp_path):

@@ -13,7 +13,7 @@ est inclus dans l'installateur quand son éditeur le permet, sinon il est télé
   FACULTATIF, téléchargé depuis la version officielle du compte GitHub supertuxkart, vérifié par son empreinte,
   décompressé. S'il manque, la recherche se fait quand même, sans la phase de jeu.
 
-Ordre de recherche : les chemins retenus, l'outil inclus, ceux déjà installés par gpu-tuner, puis ceux des
+Ordre de recherche : les chemins retenus, l'outil inclus, ceux déjà installés par Gpu-auto-tweak, puis ceux des
 tests sur PC (`C:\\Outils`, `Program Files`). Ce qui manque est installé, puis cherché de nouveau.
 Le téléchargement et l'installation réels : à tester sur le PC.
 """

@@ -47,7 +47,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="gpu-tuner", description=(
         "Trouve le meilleur réglage validé de votre carte graphique (NVIDIA ou AMD). "
         "Par défaut : mode SIMULÉ, aucun matériel n'est touché."))
-    p.add_argument("--version", action="version", version=f"gpu-tuner {__version__}")
+    p.add_argument("--version", action="version", version=f"Gpu-auto-tweak {__version__}")
     p.add_argument("--dossier", type=Path, default=None, help="dossier des données (journal, profil, rapports)")
     p.add_argument("--hardware", action="store_true",
                    help="utiliser le VRAI matériel (confirmation tapée obligatoire)")
@@ -121,7 +121,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     er.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
     er.add_argument("--confirme", action="store_true",
                     help="obligatoire : sans lui, rien n'est écrit (passé par le script de la partie 4)")
-    eo = sp.add_parser("essai-outils", help="TESTS_PC.md partie 5 : les vrais outils de test lancés par gpu-tuner "
+    eo = sp.add_parser("essai-outils", help="TESTS_PC.md partie 5 : les vrais outils de test lancés par Gpu-auto-tweak "
                                             "(aucun réglage modifié, environ 10 minutes)")
     eo.add_argument("--furmark", type=Path, default=None, help="chemin de FurMark 2 (furmark.exe)")
     eo.add_argument("--blender", type=Path, default=None, help="chemin de benchmark-launcher-cli.exe")
@@ -135,7 +135,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
 # ---------------------------------------------------------------- matériel réel : confirmation
 def confirmer_materiel(entree=input) -> bool:
     print("\n⚠  MODE MATÉRIEL RÉEL")
-    print("gpu-tuner va modifier les réglages de votre carte graphique, dans les limites du pilote.")
+    print("Gpu-auto-tweak va modifier les réglages de votre carte graphique, dans les limites du pilote.")
     print("Enregistrez votre travail et fermez les autres applications : un réglage instable peut faire")
     print("planter un jeu, le pilote ou le PC (les réglages d'origine sont alors rétablis).")
     print(f"Pour continuer, tapez exactement : {PHRASE_CONFIRMATION}")
@@ -254,7 +254,7 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
         d["tension_nvapi_mV"] = lecture_pc.lire_tension_nvapi()
     except Exception as e:  # noqa: BLE001
         d["tension_nvapi_mV"] = f"non disponible ({type(e).__name__}: {e})"
-    try:  # B4 : ce que gpu-tuner voit de Windows (lecture seule)
+    try:  # B4 : ce que Gpu-auto-tweak voit de Windows (lecture seule)
         from ..systeme.windows import diagnostic_systeme
         d["windows"] = diagnostic_systeme()
     except Exception as e:  # noqa: BLE001 - pas Windows, fonction absente…
@@ -281,7 +281,7 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
 
 def cmd_diagnostic_amd(a: argparse.Namespace, adlx=None) -> int:
     """Cartes AMD vues par ADLX, en lecture seule (B8 : vérifier la liaison, même sur un GPU intégré).
-    Aucune carte AMD n'est réglée par gpu-tuner pour l'instant. À tester sur le PC."""
+    Aucune carte AMD n'est réglée par Gpu-auto-tweak pour l'instant. À tester sur le PC."""
     from ..materiel.lecture_amd import diagnostic_amd
     try:
         d = diagnostic_amd(adlx)
@@ -296,10 +296,10 @@ def cmd_diagnostic_amd(a: argparse.Namespace, adlx=None) -> int:
             print(f"- {c['nom']} ({c['type']}) — pilote {c['pilote']}")
             g = c["gpu_tuner"]
             if isinstance(g, dict):
-                print("  Réglable par gpu-tuner : " + ("oui (expérimental)" if g["prise_en_charge"]
+                print("  Réglable par Gpu-auto-tweak : " + ("oui (expérimental)" if g["prise_en_charge"]
                                                        else f"non — {g['raison']}"))
             else:
-                print(f"  gpu-tuner : {g}")
+                print(f"  Gpu-auto-tweak : {g}")
             print(f"  Capteurs : {c['capteurs']}")
         print("Rien n'a été modifié. Pour le rapport complet : ajouter --json.")
     return 0
@@ -447,9 +447,9 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
     reel = dossier / "materiel" / "profil.json"
     if reel.exists():
-        restaurer(dossier / "materiel", "désinstallation de gpu-tuner")
+        restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak")
         reel.replace(reel.with_name("profil.desactive.json"))
-    ok = restaurer(dossier, "désinstallation de gpu-tuner")
+    ok = restaurer(dossier, "désinstallation de Gpu-auto-tweak")
     if ok is False:
         print("ÉCHEC de la remise des réglages d'origine : redémarrez le PC ; sur une carte AMD, remettez aussi "
               "les réglages par défaut dans le logiciel AMD.")
@@ -466,16 +466,16 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
         except (OSError, ValueError):
             continue
     if outils:
-        print("Outils installés par gpu-tuner (les autres ne sont jamais touchés) : " + ", ".join(outils))
+        print("Outils installés par Gpu-auto-tweak (les autres ne sont jamais touchés) : " + ", ".join(outils))
         print("Leur désinstallation guidée est faite en partie B ; vous pouvez les retirer depuis Windows.")
     import shutil
 
     from ..installation.automatique import DOSSIER
 
     externes = dossier / DOSSIER
-    if externes.is_dir():  # copies décompressées par gpu-tuner seul (Blender Benchmark, SuperTuxKart : ~2 Go)
+    if externes.is_dir():  # copies décompressées par Gpu-auto-tweak seul (Blender Benchmark, SuperTuxKart : ~2 Go)
         shutil.rmtree(externes, ignore_errors=True)
-        print("Outils téléchargés par gpu-tuner effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
+        print("Outils téléchargés par Gpu-auto-tweak effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
               "dans Windows, se retire depuis les applications installées.")
     return 5 if ok is False else 0
 
@@ -553,7 +553,7 @@ def cmd_essai_outils(a: argparse.Namespace, nvml: object = None, **options: obje
     from ..outils.reels import CheminsOutils
 
     if not a.confirme:
-        print("Partie 5 de TESTS_PC.md : lance FurMark, Blender et memtest_vulkan par gpu-tuner, environ 10 minutes "
+        print("Partie 5 de TESTS_PC.md : lance FurMark, Blender et memtest_vulkan par Gpu-auto-tweak, environ 10 minutes "
               "de charge aux réglages d'origine (aucun réglage modifié). Rien n'a été lancé : utilisez le raccourci "
               "« Tests partie 5 », ou ajoutez --confirme.")
         return 2

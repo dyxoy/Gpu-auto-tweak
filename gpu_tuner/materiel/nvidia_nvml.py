@@ -100,7 +100,7 @@ class PiloteNvml(PiloteGPU):
         )
         if arch < ARCH_MIN_PRISE_EN_CHARGE:
             info.prise_en_charge = False
-            info.raison = (f"Génération {info.generation} non prise en charge : gpu-tuner gère les GeForce "
+            info.raison = (f"Génération {info.generation} non prise en charge : Gpu-auto-tweak gère les GeForce "
                            "GTX 16 / RTX 20 (Turing) et plus récentes, encore suivies par les pilotes actuels.")
         elif not self.capacites().disponible("decalage_gpu_mhz"):
             info.prise_en_charge = False

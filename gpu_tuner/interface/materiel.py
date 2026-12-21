@@ -5,7 +5,7 @@ Même moteur, même garde et même journal que la simulation. Ce qui change :
 - les outils : FurMark 2, Blender Benchmark et memtest_vulkan par leurs adaptateurs (B3, confirmés à la
   partie 5), chemins donnés par le script de la partie 6 ;
 - Windows : `SystemeWindows` (B4) ; temps réel ; capteurs relevés au moins chaque seconde ;
-- le surveillant ouvre lui aussi la vraie carte (`materiel.json`) pour remettre l'origine si gpu-tuner se fige
+- le surveillant ouvre lui aussi la vraie carte (`materiel.json`) pour remettre l'origine si Gpu-auto-tweak se fige
   ou disparaît ;
 - un dossier à part (`…\\gpu-tuner\\materiel`) : jamais mélangé avec une simulation.
 
@@ -244,7 +244,7 @@ def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils,
         print(f"Reprise automatique après un plantage indisponible ({raison}) : après un redémarrage, "
               "relancez le raccourci.")
     else:
-        print("Reprise automatique : si le PC plante ou redémarre, gpu-tuner reprendra seul une minute après "
+        print("Reprise automatique : si le PC plante ou redémarre, Gpu-auto-tweak reprendra seul une minute après "
               "l'ouverture de la session Windows (au plus 5 fois).")
 
 
@@ -263,7 +263,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     from .cli import afficher
 
     m = materiel or Materiel()
-    print(f"gpu-tuner : recherche sur la vraie carte, mode {options.mode.value}, durée {options.duree.value}"
+    print(f"Gpu-auto-tweak : recherche sur la vraie carte, mode {options.mode.value}, durée {options.duree.value}"
           + (" (reprise)" if reprise else ""))
     try:
         m.ouvrir()
@@ -381,7 +381,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
     autorisée, seulement si elle a été INTERROMPUE (jamais une pause), au plus `REPRISES_MAX` fois."""
     m = materiel or Materiel()
     dossier = dossier_materiel(base)
-    print("gpu-tuner : relance automatique après un redémarrage du PC")
+    print("Gpu-auto-tweak : relance automatique après un redémarrage du PC")
     mort = False  # vrai seulement pendant la recherche reprise (BaseException maison = mort du processus)
     try:
         accord = reprise_auto.lire_accord(dossier)
@@ -433,23 +433,23 @@ def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None,
     return demarrage_dans(dossier_materiel(base), pilote, arret_anormal, notifier)
 
 
-TITRE_RETIRE = "gpu-tuner : réglage retiré"
-OUVRIR = " Cliquez ici pour ouvrir gpu-tuner."
+TITRE_RETIRE = "Gpu-auto-tweak : réglage retiré"
+OUVRIR = " Cliquez ici pour ouvrir Gpu-auto-tweak."
 NOTIFICATIONS = {
     "pilote": ("Le pilote de la carte graphique a été mis à jour : par sécurité, votre réglage n'a pas été "
-               "remis (réglages d'origine). Pour le remettre, ouvrez gpu-tuner, « Mes résultats »."),
+               "remis (réglages d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
     "plantage": ("Le PC s'est arrêté anormalement : par sécurité, votre réglage n'a pas été remis (réglages "
-                 "d'origine). Pour le remettre, ouvrez gpu-tuner, « Mes résultats »."),
+                 "d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
     "carte": ("La carte graphique a changé : votre réglage n'a pas été remis (réglages d'origine). Ouvrez "
-              "gpu-tuner pour chercher un réglage pour cette carte."),
-    "recherche": ("Une recherche a été interrompue : réglages d'origine. Ouvrez gpu-tuner pour la reprendre."),
-    "refus": ("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez gpu-tuner, « Mes "
+              "Gpu-auto-tweak pour chercher un réglage pour cette carte."),
+    "recherche": ("Une recherche a été interrompue : réglages d'origine. Ouvrez Gpu-auto-tweak pour la reprendre."),
+    "refus": ("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez Gpu-auto-tweak, « Mes "
               "résultats », pour le remettre."),
 }
-TITRE_REMIS = "gpu-tuner : réglage remis"
+TITRE_REMIS = "Gpu-auto-tweak : réglage remis"
 NOTIFICATION_REMIS = ("Le pilote de la carte graphique a été mis à jour. Votre réglage a été remis quand même "
                       "(option « Même après une mise à jour du pilote » cochée). En cas de souci dans un jeu : "
-                      "ouvrez gpu-tuner, « Revenir aux réglages d'origine ».")
+                      "ouvrez Gpu-auto-tweak, « Revenir aux réglages d'origine ».")
 
 
 def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,

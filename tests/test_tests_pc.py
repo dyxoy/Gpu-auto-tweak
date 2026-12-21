@@ -167,3 +167,18 @@ def test_installateur_lance_gpu_tuner_sans_terminal():
     lancement = [ligne for ligne in lignes if ligne.startswith('Filename: "{app}\\gpu-tuner.exe"')]
     assert len(lancement) == 1 and "postinstall" not in lancement[0] and "nowait" in lancement[0]
     assert lignes.index(lancement[0]) > next(i for i, ligne in enumerate(lignes) if "installer-outils" in ligne)
+
+
+def test_nom_affiche_gpu_auto_tweak():
+    """Nom affiché « Gpu-auto-tweak » ; AppId et exécutables gardent l'ancien nom technique (mise à jour en place,
+    résultats et réglages retrouvés)."""
+    from pathlib import Path
+
+    from gpu_tuner.interface.materiel import TITRE_RETIRE
+    racine = Path(__file__).resolve().parent.parent
+    texte = (racine / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    assert "\nAppId=gpu-tuner\n" in texte and "\nAppName=Gpu-auto-tweak\n" in texte
+    assert "\nDefaultGroupName=Gpu-auto-tweak\n" in texte and "OutputBaseFilename=Gpu-auto-tweak-setup-" in texte
+    assert 'Name: "{group}\\Gpu-auto-tweak"; Filename: "{app}\\gpu-tuner.exe"' in texte
+    assert 'Name: "{commonprograms}\\gpu-tuner"' in texte  # ancien dossier du menu Démarrer retiré
+    assert TITRE_RETIRE.startswith("Gpu-auto-tweak")

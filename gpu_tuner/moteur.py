@@ -81,7 +81,7 @@ MOTIF_PAUSE = "interrompu par la pause : refait à la reprise"
 
 
 def conseil_restauration(marque: Marque) -> str:
-    """Que faire quand gpu-tuner n'a pas pu remettre l'origine (affiché tel quel)."""
+    """Que faire quand Gpu-auto-tweak n'a pas pu remettre l'origine (affiché tel quel)."""
     if marque == Marque.NVIDIA:
         return ("Redémarrez le PC : le pilote NVIDIA efface ces réglages au redémarrage. N'utilisez pas la carte "
                 "pour jouer avant.")
@@ -253,9 +253,9 @@ class Session:
             d.bloquants.append("Portable sur batterie : branchez-le au secteur avant de commencer.")
         if poste.bureau_a_distance:
             d.bloquants.append("Session de bureau à distance : la carte de rendu n'est pas la bonne. Lancez "
-                               "gpu-tuner directement sur le PC.")
+                               "Gpu-auto-tweak directement sur le PC.")
         if poste.logiciels_en_conflit:
-            d.bloquants.append("Fermez d'abord ces logiciels de réglage (gpu-tuner ne modifie jamais leurs "
+            d.bloquants.append("Fermez d'abord ces logiciels de réglage (Gpu-auto-tweak ne modifie jamais leurs "
                                f"profils) : {', '.join(poste.logiciels_en_conflit)}.")
         if poste.acces_a_distance:
             d.avertissements.append(
