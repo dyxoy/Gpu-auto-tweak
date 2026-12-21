@@ -582,6 +582,9 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
   - bouton **« Entrer mes valeurs… »**, actif seulement si la carte est prise en charge ; une case par
     réglage, avec ses limites et la valeur d'origine ; les dernières valeurs entrées pour cette carte sont
     proposées ;
+  - l'undervolting est expliqué dans la fenêtre : sur NVIDIA, pas de case « tension » (NVML ne la règle
+    pas) ; il s'obtient avec un décalage de fréquence positif et un plafond de fréquence (case « Plafond de
+    fréquence (undervolting) ») ; sur AMD, la case « Tension (undervolting) » ;
   - avant d'écrire, un **avertissement** à confirmer (« Attention : réglage non testé ») : non testé par
     gpu-tuner, peut faire planter un jeu ou redémarrer le pilote ; sécurités actives ; en cas de souci,
     « Revenir aux réglages d'origine » ou redémarrer le PC ;

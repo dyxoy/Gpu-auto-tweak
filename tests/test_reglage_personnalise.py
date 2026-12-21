@@ -163,7 +163,7 @@ def test_ecran_avertissement_puis_application(app, tmp_path):
 def test_fenetre_de_saisie_bornee(app, tmp_path):
     """La vraie fenêtre de saisie : une case par réglage, limitée aux bornes permises."""
     from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication, QDialog, QSpinBox
+    from PySide6.QtWidgets import QApplication, QDialog, QLabel, QSpinBox
 
     from gpu_tuner.interface.accueil import FenetreAccueil
 
@@ -177,6 +177,7 @@ def test_fenetre_de_saisie_bornee(app, tmp_path):
         boite = next(w for w in QApplication.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible())
         cases = boite.findChildren(QSpinBox)
         vu["n"] = len(cases)
+        vu["textes"] = " ".join(lab.text() for lab in boite.findChildren(QLabel))
         cases[0].setValue(9999)  # au-delà : ramené au maximum permis
         vu["max"] = cases[0].value()
         boite.accept()
@@ -184,6 +185,18 @@ def test_fenetre_de_saisie_bornee(app, tmp_path):
     QTimer.singleShot(50, remplir)
     valeurs = f._saisir_dialogue(plages, {"decalage_gpu_mhz": 0, "plafond_gpu_mhz": 0, "decalage_vram_mhz": 0,
                                           "limite_puissance_w": 250})
+    textes = vu.pop("textes")
     assert vu == {"n": 4, "max": 500}
+    # L'undervolting NVIDIA (décalage + plafond) est expliqué dans la fenêtre.
+    assert "Plafond de fréquence (undervolting)" in textes and "Undervolting sur NVIDIA" in textes
     assert valeurs == {"decalage_gpu_mhz": 500, "plafond_gpu_mhz": 0, "decalage_vram_mhz": 0,
                        "limite_puissance_w": 250}
+
+
+def test_fleches_du_theme_presentes():
+    """Le thème sombre dessine les flèches des cases à chiffres avec ces images (incluses dans la publication)."""
+    from gpu_tuner.interface.accueil import ICONES, theme
+
+    for nom in ("fleche_haut.png", "fleche_bas.png"):
+        assert (ICONES / nom).is_file()
+        assert f"{ICONES.as_posix()}/{nom}" in theme(("Segoe UI", "Segoe UI"))
