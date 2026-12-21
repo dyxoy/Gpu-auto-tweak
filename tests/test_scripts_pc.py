@@ -87,9 +87,9 @@ def test_parties_2_3_dans_l_installateur():
     texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     for script in PARTIES_2_3:
         assert f'Source: "..\\outils_pc\\{script.name}"; DestDir: "{{app}}\\outils_pc"' in texte
-        assert re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tests partie \d[^"]*"; Filename: "powershell\.exe"; '
-                         r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
-                         + re.escape(script.name) + '"""$', texte), script.name
+    # Plus de raccourcis « Tests partie … » dans le menu Démarrer (21/12/2026) ; les anciens sont effacés.
+    assert not re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tests partie', texte)
+    assert 'Type: files; Name: "{group}\\Tests avancés\\Tests partie *.lnk"' in texte
 
 
 PARTIE4 = RACINE / "outils_pc" / "partie4_reglages.ps1"
@@ -113,13 +113,6 @@ def test_partie4_ne_regle_que_par_gpu_tuner():
 def test_partie4_dans_l_installateur():
     texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     assert 'Source: "..\\outils_pc\\partie4_reglages.ps1"; DestDir: "{app}\\outils_pc"' in texte
-    assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"""\n') == 1
-    assert texte.count('-File ""{app}\\outils_pc\\partie4_reglages.ps1"" -Etape 2"\n') == 1
-    # Le menu Démarrer trie par ordre alphabétique : l'étape 1 doit s'afficher avant l'étape 2
-    # (premier passage sur le PC raté pour cette raison, 20/12/2026).
-    noms = re.findall(r'(?m)^Name: "\{group\}\\Tests avancés\\(Tests partie 4[^"]*)";.*partie4_reglages\.ps1""( -Etape 2)?"$', texte)
-    assert len(noms) == 2
-    assert sorted(noms)[0][1] == "" and sorted(noms)[1][1] == " -Etape 2"
 
 
 PARTIE5 = RACINE / "outils_pc" / "partie5_outils.ps1"
@@ -140,9 +133,6 @@ def test_partie5_ne_regle_rien_et_passe_par_gpu_tuner():
 def test_partie5_dans_l_installateur():
     texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     assert 'Source: "..\\outils_pc\\partie5_outils.ps1"; DestDir: "{app}\\outils_pc"' in texte
-    assert re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tests partie 5 [^"]*"; Filename: "powershell\.exe"; '
-                     r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
-                     r'partie5_outils\.ps1"""$', texte)
 
 
 PARTIE6 = RACINE / "outils_pc" / "partie6_recherche.ps1"
@@ -166,13 +156,6 @@ def test_partie6_passe_par_gpu_tuner_et_sa_phrase():
 def test_partie6_dans_l_installateur():
     texte = (RACINE / "installateur" / "gpu-tuner.iss").read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     assert 'Source: "..\\outils_pc\\partie6_recherche.ps1"; DestDir: "{app}\\outils_pc"' in texte
-    assert re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tests partie 6 [^"]*"; Filename: "powershell\.exe"; '
-                     r'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\outils_pc\\'
-                     r'partie6_recherche\.ps1"""$', texte)
-    for n, mode in ((2, "oc-uv"), (3, "uv")):  # modes 2 et 3 : même script, -Mode transmis à l'élévation
-        assert re.search(rf'(?m)^Name: "\{{group\}}\\Tests avancés\\Tests partie 6 - mode {n} [^"]*"; Filename: "powershell\.exe"; '
-                         rf'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{{app\}}\\outils_pc\\'
-                         rf'partie6_recherche\.ps1"" -Mode {mode}"$', texte), mode
 
 
 def test_partie4_etape2_sans_essai_renvoie_vers_l_etape1():

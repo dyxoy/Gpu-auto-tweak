@@ -1,5 +1,7 @@
 # TESTS_PC — à faire plus tard sur ton PC Windows
 
+> **Raccourcis retirés (21/12/2026)** : les raccourcis « Tests partie … » ne sont plus dans le menu Démarrer (l'installateur efface les anciens). Pour refaire une partie : `LANCER_PARTIE2.bat` / `LANCER_PARTIE3.bat` du ZIP, ou clic droit → « Exécuter avec PowerShell » sur le script `partieN_….ps1` du dossier `outils_pc` de l'installation (`C:\Program Files\gpu-tuner\outils_pc`). Seul « Tester mon PC (lecture seule) » reste, dans « Tests avancés ».
+
 > **La partie A de SPEC.md est terminée (18 décembre 2026) : tu peux commencer par la partie 1.** Le logiciel a été entièrement construit et vérifié sur des cartes graphiques simulées, et sa suite de tests passe aussi sous Windows. Personne ne te demandera d'essayer sur ton PC quelque chose qui n'est pas prêt.
 >
 > Et même alors, les tests 1 à 13 **ne modifient aucun réglage** de ta carte. Les 3 derniers font le plus petit changement possible (un seul pas de 15 MHz, ou une fréquence plus *basse*), puis reviennent à l'origine. Dans les limites du pilote, ce genre de réglage n'abîme pas une carte : au pire, un jeu ou le pilote plante, et un redémarrage remet tout à l'origine.
