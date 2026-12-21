@@ -209,11 +209,12 @@ class GestionnaireOutils:
         if self.gh is None:
             raise ErreurTelechargement("liste des fichiers GitHub indisponible")
         compte, depot, tag = github(o.valeur_source)
-        candidats = [(n, u) for n, u in self.gh.fichiers_version(compte, depot, tag)
-                     if re.search(o.motif_fichier, n)]
+        fichiers = self.gh.fichiers_version(compte, depot, tag)
+        candidats = [(n, u) for n, u in fichiers if re.search(o.motif_fichier, n)]
         if len(candidats) != 1:
             raise ErreurTelechargement(f"{len(candidats)} fichier(s) correspondent dans la version {tag} "
-                                       "(un seul attendu)")
+                                       f"(un seul attendu ; fichiers de la version : "
+                                       f"{', '.join(n for n, _ in fichiers) or 'aucun'})")
         nom, url = candidats[0]
         if not domaine_autorise(url, o.domaines_editeur):
             raise ErreurTelechargement(f"adresse de {nom} hors du compte de l'éditeur ({url})")

@@ -92,7 +92,8 @@ if (-not (Get-ChildItem $dossierMemtest -Recurse -Filter "*.exe" -ErrorAction Si
     Noter "Test 6c : telechargement de memtest_vulkan v0.5.0 (liste officielle GitHub)" {
         $ProgressPreference = "SilentlyContinue"
         $version = Invoke-RestMethod "https://api.github.com/repos/GpuZelenograd/memtest_vulkan/releases/tags/v0.5.0"
-        $fichiers = @($version.assets | Where-Object { $_.name -match "win" -and $_.name -match "\.(zip|exe)$" })
+        # Le fichier Windows de la v0.5.0 s'appelle memtest_vulkan-v0.5.0.exe (sans "win") : seul .exe de la version.
+        $fichiers = @($version.assets | Where-Object { $_.name -match "\.exe$" })
         "Fichiers de la version : $(($version.assets | Select-Object -ExpandProperty name) -join ', ')"
         if ($fichiers.Count -ne 1) { "Pas exactement un fichier Windows : telechargement a la main."; return }
         $cible = Join-Path $dossierOutils $fichiers[0].name

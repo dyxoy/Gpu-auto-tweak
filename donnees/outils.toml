@@ -95,7 +95,10 @@ version = "0.5.0"
 # 19/12/2026 (memtest_vulkan-v0.5.0.exe, non signé) : directement, ou après décompression si c'est une
 # archive. L'empreinte du fichier téléchargé lui-même n'est pas nécessaire. À tester sur le PC.
 source = "github:GpuZelenograd/memtest_vulkan@v0.5.0"
-motif_fichier = "(?i)win.*\\.(zip|exe)$"
+# 21/12/2026 : le fichier Windows de la v0.5.0 s'appelle « memtest_vulkan-v0.5.0.exe », sans « win » dans le
+# nom (l'ancien motif ne trouvait rien : 1re publication en échec). Seul .exe de la version ; son empreinte,
+# revérifiée le même jour au téléchargement, est celle relevée sur le PC.
+motif_fichier = "(?i)\\.exe$"
 sha256_programme = "09E67704210762AE8D8AD70FE6D71275EEFBE815CC2C0658CD5AFC8E231D0DF6"
 url_editeur = ""
 domaines_editeur = ["github.com/GpuZelenograd"]
