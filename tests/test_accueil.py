@@ -343,31 +343,26 @@ def test_vraie_carte_imitee_recherche_appliquer_revenir(app, tmp_path):
 
 def test_toutes_les_versions_compilees_reglent_la_vraie_carte():
     """Demande de l'utilisateur (« une app full ») : la publication active l'édition publiée, pré-versions
-    `-demoN` comprises ; l'écran de confirmation n'a plus de bouton « démonstration »."""
+    `-demoN` comprises."""
     from pathlib import Path
 
     racine = Path(__file__).resolve().parents[1]
     flux = (racine / ".github" / "workflows" / "publication.yml").read_text(encoding="utf-8")
     etape = flux.split("- name: Édition publiée", 1)[1].split("- name:", 1)[0]
     assert "if:" not in etape and "EDITION_PUBLIEE = True" in etape
-    import inspect
-
-    from gpu_tuner.interface import gui
-
-    assert "démonstration" not in inspect.getsource(gui.ecran_materiel_reel)
 
 
-def test_edition_publiee_ouvre_la_vraie_carte_ou_quitte(monkeypatch):
+def test_edition_publiee_ouvre_la_vraie_carte_sans_avertissement(monkeypatch):
+    """Demande de l'utilisateur (21/12/2026) : plus d'avertissement à l'ouverture, la fenêtre s'ouvre directement
+    sur la vraie carte. « Avant de commencer » reste avant chaque recherche."""
     from gpu_tuner.interface import gui
 
     appels = []
     monkeypatch.setattr(gui, "EDITION_PUBLIEE", True)
     monkeypatch.setattr(gui, "_vraie_carte", lambda app: appels.append("reel") or 7)
     monkeypatch.setattr(gui.sys, "argv", ["gpu-tuner"])
-    monkeypatch.setattr(gui, "ecran_materiel_reel", lambda: "quitter")
-    assert gui.main() == 0 and not appels
-    monkeypatch.setattr(gui, "ecran_materiel_reel", lambda: "reel")
     assert gui.main() == 7 and appels == ["reel"]
+    assert not hasattr(gui, "ecran_materiel_reel")
 
 
 def test_memoire_video_du_fabricant():

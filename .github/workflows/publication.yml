@@ -101,7 +101,7 @@ jobs:
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --prerelease --target "${{ github.sha }}"
           --title "Gpu-auto-tweak $env:VERSION — pré-version d'essai"
           --notes "PRÉ-VERSION D'ESSAI, tout compris (Python inclus, rien d'autre à installer).
-          Ouvrez « Gpu-auto-tweak » : après un écran de confirmation, il cherche et applique le réglage de votre
+          Ouvrez « Gpu-auto-tweak » : il cherche et applique le réglage de votre
           VRAIE carte NVIDIA (trois modes, réglages d'origine remis en cas de problème). Rien d'autre à
           installer : memtest_vulkan est inclus ; FurMark 2, Blender Benchmark et SuperTuxKart (charge de jeu)
           sont téléchargés chez leur éditeur et vérifiés pendant l'installation (environ 1 Go ; licences :
