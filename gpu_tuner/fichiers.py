@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,7 @@ def ecrire_json(chemin: Path, donnees: Any) -> None:
 
 def ecrire_atomique(chemin: Path, texte: str, synchroniser: bool = False) -> None:
     """Écrit `texte` dans un fichier temporaire puis le met à la place de `chemin` (jamais à moitié écrit)."""
-    tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
+    tmp = chemin.with_name(chemin.name + f".{os.getpid()}-{threading.get_ident()}.tmp")
     with tmp.open("w", encoding="utf-8") as f:
         f.write(texte)
         if synchroniser:

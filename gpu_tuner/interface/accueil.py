@@ -461,8 +461,14 @@ class FenetreAccueil(QMainWindow):
     def _avec_pilote(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
         return self.carte.avec_pilote(action)
 
+    def _en_cours(self) -> bool:
+        return self.fil is not None and self.fil.isRunning() and self.resultat is None
+
     def _ecrire(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
-        """Une action qui écrit un réglage : jamais pendant qu'une autre fenêtre (reprise automatique) cherche."""
+        """Une action qui écrit un réglage : jamais pendant une recherche, ici ou dans une autre fenêtre (reprise
+        automatique)."""
+        if self._en_cours():
+            return False, "Une recherche est en cours : mettez-la en pause ou attendez la fin. Rien n'a été modifié."
         cle = verrou.Verrou(self.dossier)
         if not cle.prendre():
             return False, verrou.OCCUPE
@@ -763,6 +769,9 @@ class FenetreAccueil(QMainWindow):
 
     def _onglet(self, i: int) -> None:
         w = self.onglets.widget(i)
+        if self._en_cours() and w is not self.pages:  # Ctrl+Tab passe même quand les onglets sont grisés
+            self.onglets.setCurrentWidget(self.pages)
+            return
         if w is self._defil[self.page_resultats]:
             self.afficher_resultats()
         elif w is self._defil[self.page_carte]:

@@ -513,7 +513,13 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         print("Aucun réglage à remettre au démarrage.")
         return 0
     if pilote is None:
-        pilote = ouvrir_pilote(dossier)
+        try:
+            pilote = _carte_prete(lambda: ouvrir_pilote(dossier))
+        except Exception as e:  # noqa: BLE001 - pilote absent ou en cours de mise à jour, carte retirée…
+            print(f"La carte ne répond pas ({type(e).__name__}: {e}) : rien n'a été modifié.")
+            if notifier is not None:
+                notifier(TITRE_RETIRE, NOTIFICATIONS["refus"] + OUVRIR)
+            return 1
         if pilote is None:
             print("Carte introuvable : rien n'a été modifié.")
             return 1
@@ -535,6 +541,24 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
     if notifier is not None and d.cause in NOTIFICATIONS:
         notifier(TITRE_RETIRE, NOTIFICATIONS[d.cause] + OUVRIR)
     return 3
+
+
+ESSAIS_CARTE, PAUSE_CARTE_S = 10, 3.0  # à l'ouverture de session, le pilote NVIDIA peut ne pas être encore prêt
+
+
+def _carte_prete(ouvrir: Callable[[], Any]) -> Any:
+    """La carte, ouverte et qui répond ; réessaie pendant une demi-minute, puis laisse passer l'erreur."""
+    for n in range(ESSAIS_CARTE):
+        try:
+            pilote = ouvrir()
+            if pilote is not None:
+                pilote.identifier()
+            return pilote
+        except Exception:  # noqa: BLE001 - erreur propre à la bibliothèque du fabricant
+            if n == ESSAIS_CARTE - 1:
+                raise
+            time.sleep(PAUSE_CARTE_S)
+    return None
 
 
 def _age(applique_le: object) -> float | None:

@@ -175,6 +175,34 @@ def test_reglage_personnalise_sans_recherche_remis_au_demarrage_et_desinstalle(t
     assert not lire_journal(dossier / "essais.jsonl").recherche_en_cours()
 
 
+def test_pilote_pas_encore_pret_a_l_ouverture_de_session(tmp_path, monkeypatch):
+    carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
+    p = pilote_pour(carte)
+    assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
+    resultats.noter_demarrage(tmp_path, True)
+    resultats._garde(p, "personnalise", Reglage(dict(carte.origine))).restaurer("redémarrage simulé")
+    monkeypatch.setattr(reel, "PAUSE_CARTE_S", 0.0)
+    essais = []
+
+    def ouvrir(_):
+        essais.append(1)
+        if len(essais) < 4:
+            raise OSError("nvml.dll pas prête")
+        return p
+
+    monkeypatch.setattr(sv, "ouvrir_pilote", ouvrir)
+    assert demarrage_dans(tmp_path, None, arret_anormal=False) == 0
+    assert len(essais) == 4 and p.lire_reglage()["decalage_gpu_mhz"] == 60
+
+    def absente(_):
+        raise OSError("nvml.dll absente")
+
+    vues = []
+    monkeypatch.setattr(sv, "ouvrir_pilote", absente)  # jamais prête : dit par une notification, profil gardé
+    assert demarrage_dans(tmp_path, None, arret_anormal=False, notifier=lambda t, x: vues.append(x)) == 1
+    assert "n'a pas pu être remis" in vues[0] and resultats.reglage_applique(tmp_path)
+
+
 # ---------------------------------------------------------------- fichiers
 def test_fichiers_gardes_jamais_a_moitie_ecrits(tmp_path, monkeypatch):
     from gpu_tuner import fichiers
@@ -328,6 +356,27 @@ def test_recherche_interrompue_avant_la_mesure_de_depart(app, tmp_path):
     f, _ = fenetre(tmp_path)
     f.afficher_resultats()  # rien à montrer, pas d'erreur
     assert f.panneau_pause is None
+    f.close()
+
+
+def test_rien_n_est_applicable_pendant_une_recherche(app, tmp_path):
+    """Ctrl+Tab ouvrait « Mes résultats » pendant une recherche, avec des boutons « Appliquer » actifs."""
+    from PySide6.QtCore import QThread
+
+    f, _ = fenetre(tmp_path)
+
+    class EnCours(QThread):
+        def isRunning(self):  # noqa: N802 - nom imposé par Qt
+            return True
+
+    f.fil, f.resultat = EnCours(), None
+    f.onglets.setCurrentIndex(1)
+    assert f.onglets.currentWidget() is f.pages
+    ok, motif = f._ecrire(lambda p: (True, ""))
+    assert not ok and "en cours" in motif
+    f.fil = None
+    f.onglets.setCurrentIndex(1)
+    assert f.onglets.currentWidget() is not f.pages
     f.close()
 
 

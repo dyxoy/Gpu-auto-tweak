@@ -147,7 +147,7 @@ Aucun avantage concret de B n'a été trouvé. Chaque marque a son **module mat�
 
 - Code repris de projets MIT (gputune, aiup, afterglow) : permis, avec mention du copyright d'origine dans `NOTICE`. Code des suites GPL-3.0 (markbench-tests) : permis grâce au choix GPL-3.0. Projets sans licence (Anarrikot/Benchmark, ffxiv-benchmark-launcher, XIVBench) : **aucune réutilisation de code**, seulement des faits techniques.
 - **Outils externes** : jamais copiés dans le dépôt ni dans l'installateur ; téléchargés chez l'éditeur et lancés comme programmes séparés ; chacun garde sa licence (`OUTILS_EXTERNES.md`).
-- **Publication** : GitHub Actions (`windows-latest`) compile sur un tag `v*` : tests, PyInstaller (mode dossier), Inno Setup, puis publie `gpu-tuner-setup-X.Y.Z.exe` et `SHA256SUMS.txt`. **Pas de signature de code** : le README explique l'avertissement SmartScreen et comment vérifier l'empreinte (`Get-FileHash`).
+- **Publication** : GitHub Actions (`windows-latest`) compile sur un tag `v*` : tests, PyInstaller (mode dossier), Inno Setup, puis publie `Gpu-auto-tweak-setup-X.Y.Z.exe` et `SHA256SUMS.txt`. **Pas de signature de code** : le README explique l'avertissement SmartScreen et comment vérifier l'empreinte (`Get-FileHash`).
 - **Aucune donnée envoyée sans clic** (partage volontaire des gains : §15 bis, « Résultats de la communauté ») : le logiciel ne contacte Internet que pour télécharger les outils listés et pour demander à GitHub, une fois par ouverture de la fenêtre, la liste des versions publiées et les résultats partagés (aucune information sur le PC n'est envoyée). Rapport exportable anonymisé (§13).
 - Fichiers du dépôt : `README.md`, `LICENSE`, `NOTICE`, `OUTILS_EXTERNES.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/rapport_bug.yml`, `.github/ISSUE_TEMPLATE/carte_validee.yml`.
 
@@ -469,11 +469,11 @@ télécharger soi-même)** — remplace l'écran des outils ci-dessous pour les 
   puis ceux des tests sur PC (`C:\Outils`, `Program Files\Geeks3D`) ;
 - les licences sont résumées dans `LICENCES_OUTILS.txt` (installé avec gpu-tuner) ; aucune case à cocher ;
 - `gpu-tuner.exe` demande les droits administrateur à l'ouverture (`uac_admin`) : l'interface règle la carte ;
-- menu Démarrer : « gpu-tuner » et « Désinstaller » ; les raccourcis de test sont rangés dans « Tests avancés ».
+- menu Démarrer : « Gpu-auto-tweak » et « Désinstaller Gpu-auto-tweak » ; les raccourcis de test sont rangés dans « Tests avancés ».
 
 Téléchargements et installations réels : à tester sur le PC.
 
-- **Un seul fichier** `gpu-tuner-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
+- **Un seul fichier** `Gpu-auto-tweak-setup-X.Y.Z.exe` (Inno Setup) : installe gpu-tuner, puis ouvre l'écran des outils.
 - **Écran des outils** : pour chaque outil, rôle, éditeur, source, taille, licence (lien), case cochée par défaut (outils facultatifs décochables), taille totale affichée ; **un bouton « Tout accepter et installer »**. Par défaut, rien ne demande d'étape à la main : un outil facultatif dont la licence s'accepte dans l'outil lui-même est **décoché** (`coche_par_defaut = false` dans `outils.toml`). Aujourd'hui, aucun outil n'est dans ce cas : Cinebench 2026, le seul, a été retiré le 20/12/2026, car l'utilisateur veut une installation entièrement automatique. Un outil nécessaire ne peut pas être décoché par défaut (manifeste refusé).
 - **Téléchargement** : winget seulement si l'URL du manifeste est chez l'éditeur (`winget download` vers un dossier temporaire, puis vérification par gpu-tuner, puis installation silencieuse du fichier vérifié) ; sinon, téléchargement HTTPS direct depuis l'URL officielle de `outils.toml`.
 - **Vérification avant exécution** : SHA-256 identique à `outils.toml` ET signature Authenticode valide au nom de l'éditeur quand `signataire` est renseigné. En cas d'écart : fichier supprimé, installation de cet outil arrêtée, message clair (« L'empreinte du fichier ne correspond pas à la version testée. Rien n'a été installé. »).
@@ -497,6 +497,15 @@ Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par l
 8. Les profils existants ne sont jamais écrasés sans sauvegarde et accord.
 9. Outils externes : seulement depuis les sources de `outils.toml`, après accord et vérification.
 10. Toute décision de sécurité est écrite dans le journal et visible dans le rapport.
+
+**Chasse aux bugs avant la v0.1.0 (22/12/2026)**, tout vérifié sur des cartes simulées et des imitations ; sur une vraie carte : à tester sur le PC.
+- **La v0.1.0 ne règle que les cartes NVIDIA** ; AMD (B8) attend un testeur.
+- **Pilote qui plante** : il ne répond plus pendant quelques secondes. L'origine est remise (jusqu'à 5 tentatives), la carte est réinterrogée (10 s) ; si elle répond, l'essai est instable (événement Windows) ou refait, et la recherche continue. Si elle reste muette : arrêt de sécurité (point 4). Un à-coup isolé des relevés est toléré ; des relevés trop rares, ou 5 s sans relevé, ne le sont pas.
+- **Ancien plafond de fréquence** : NVML ne sait pas dire s'il y en a un. Il est enlevé avant la mesure de référence, et toute première écriture l'écrit. Ordre des écritures : le décalage monte après la baisse du plafond, et descend avant sa hausse.
+- **Une seule recherche ou écriture à la fois**, tous processus confondus : verrou du système sur le fichier `verrou` (`systeme/verrou.py`), rendu même si le processus est tué.
+- **Tâche de démarrage** : la carte à rouvrir (`materiel.json`) et l'origine (`origine.json`) sont notées dès qu'un réglage est appliqué, même sans recherche. Un arrêt anormal plus ancien que l'application du réglage (`applique_le`) est ignoré : avec le « démarrage rapide » de Windows, il était retrouvé à chaque ouverture. Si le pilote n'est pas prêt, elle réessaie pendant 30 s.
+- **Recherche coupée net** : montrée dans « Mes résultats » (« Recherche interrompue »). Appliquer un réglage la transforme d'abord en pause propre (origine remise, essai ouvert marqué instable). Une revalidation coupée reprend comme revalidation.
+- **Signal de vie** gardé pendant les lectures lentes de Windows (journal d'événements) et la fermeture d'un outil bloqué.
 
 ## 13. Architecture
 
