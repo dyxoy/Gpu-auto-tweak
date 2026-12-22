@@ -35,7 +35,8 @@ SOURCE, SECOURS = "fr", "en"
 MUI_NOMS, MUI_REPLIS = 0x8, 0x30  # GetUserPreferredUILanguages : noms « fr-FR » ; + langues de repli de Windows
 # Sens d'écriture (Unicode, UAX 9) : bout de texte à part, à part et de gauche à droite, fin ; marque « vers la gauche ».
 ISOLE, ISOLE_LATIN, FIN_ISOLE, VERS_LA_GAUCHE = "\u2068", "\u2066", "\u2069", "\u200f"
-MESURE = re.compile(r"(?:\{\w+\}|[+−]?\d[\d.,]*)(?:–(?:\{\w+\}|\d+))?[ \u00a0]?(?:%|°C|MHz\b|GB\b|W\b|\{unite\})")
+MESURE = re.compile(r"(?:\{\w+\}|[+−]?\d[\d.,]*)(?:–(?:\{\w+\}|\d+))?[ \u00a0]?(?:%|°C|MHz\b|GB\b|W\b|\{unite\})"
+                    r"|[+−]\d+")
 OUI = ("o", "oui", "y", "yes")  # réponses acceptées dans la console, dans toutes les langues
 MOIS_ANGLAIS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
