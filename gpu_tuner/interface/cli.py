@@ -1,4 +1,5 @@
-"""Interface en ligne de commande (français).
+"""Interface en ligne de commande, pour les tests et le développement. Les messages suivent la langue de Windows :
+français, sinon anglais ; l'aide (--help) et les essais sur la vraie carte de TESTS_PC.md restent en français.
 
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
 (lancé par l'utilisateur uniquement) : recherche sur la vraie carte NVIDIA (B6, interface/materiel.py),
@@ -20,17 +21,18 @@ import sys
 import time
 from pathlib import Path
 
-from .. import EDITION_PUBLIEE, __version__
+from .. import EDITION_PUBLIEE, __version__, langue
 from ..config import Options, Temperatures
 from ..journal import Journal, lire_journal
+from ..langue import OUI, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..materiel.simulation import SCENARIOS, creer_scenario, pilote_pour
 from ..materiel.simulation.carte import CarteSimulee, RedemarrageSimule
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
 from ..outils.simules import banc_simule
+from ..rapport.rapport import PHASES, exporter_anonyme, resume_console, statut_court
 from ..rapport.rapport import ecrire as ecrire_rapport
-from ..rapport.rapport import exporter_anonyme, resume_console
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
@@ -49,6 +51,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
         "Par défaut : mode SIMULÉ, aucun matériel n'est touché."))
     p.add_argument("--version", action="version", version=f"Gpu-auto-tweak {__version__}")
     p.add_argument("--dossier", type=Path, default=None, help="dossier des données (journal, profil, rapports)")
+    p.add_argument("--langue", default=None, help=argparse.SUPPRESS)  # « de », « pt-BR »… ; sinon celle de Windows
     p.add_argument("--hardware", action="store_true",
                    help="utiliser le VRAI matériel (confirmation tapée obligatoire)")
     sp = p.add_subparsers(dest="commande", required=True)
@@ -134,11 +137,11 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
 
 # ---------------------------------------------------------------- matériel réel : confirmation
 def confirmer_materiel(entree=input) -> bool:
-    print("\n⚠  MODE MATÉRIEL RÉEL")
-    print("Gpu-auto-tweak va modifier les réglages de votre carte graphique, dans les limites du pilote.")
-    print("Enregistrez votre travail et fermez les autres applications : un réglage instable peut faire")
-    print("planter un jeu, le pilote ou le PC (les réglages d'origine sont alors rétablis).")
-    print(f"Pour continuer, tapez exactement : {PHRASE_CONFIRMATION}")
+    print("\n⚠  " + trt("MODE MATÉRIEL RÉEL"))
+    print(trt("Gpu-auto-tweak va modifier les réglages de votre carte graphique, dans les limites du pilote.\n"
+              "Enregistrez votre travail et fermez les autres applications : un réglage instable peut faire\n"
+              "planter un jeu, le pilote ou le PC (les réglages d'origine sont alors rétablis).\n"
+              "Pour continuer, tapez exactement : {phrase}", phrase=PHRASE_CONFIRMATION))
     try:
         return entree("> ").strip() == PHRASE_CONFIRMATION
     except EOFError:
@@ -159,11 +162,11 @@ def mode_materiel(a: argparse.Namespace, dossier: Path, entree=input, materiel: 
     if a.commande == "reprendre" and getattr(a, "automatique", False):
         return reel.reprendre_automatique(a, dossier, materiel)  # type: ignore[arg-type]
     if a.commande not in ("rechercher", "reprendre"):
-        print(f"« {a.commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre, "
-              "restaurer et demarrage seulement). Rien n'a été modifié.")
+        print(trt("« {commande} » n'existe pas encore sur la vraie carte (diagnostic, rechercher, reprendre, "
+                  "restaurer et demarrage seulement). Rien n'a été modifié.", commande=a.commande))
         return 2
     if not confirmer_materiel(entree):
-        print("Confirmation non reçue : rien n'a été modifié.")
+        print(trt("Confirmation non reçue : rien n'a été modifié."))
         return 1
     if a.commande == "reprendre":
         return reel.reprendre(a, dossier, materiel)  # type: ignore[arg-type]
@@ -185,7 +188,7 @@ def carte_pour(dossier: Path, scenario: str | None, graine: int | None) -> Carte
         if voulu["scenario"] is None or ancien == voulu:
             return CarteSimulee.charger(etat)
     if voulu["scenario"] is None:
-        raise SystemExit("Aucune simulation en cours dans ce dossier.")
+        raise SystemExit(trt("Aucune simulation en cours dans ce dossier."))
     carte = creer_scenario(voulu["scenario"], voulu["graine"])
     carte.chemin = str(etat)
     carte.sauvegarder()
@@ -193,13 +196,22 @@ def carte_pour(dossier: Path, scenario: str | None, graine: int | None) -> Carte
     return carte
 
 
+def _etape(francais: str) -> str:
+    """Les étapes du moteur (la fenêtre les dit autrement : ETAPES_SIMPLES)."""
+    return {"Recherche à gros pas puis à pas fins": trt("Recherche à gros pas puis à pas fins"),
+            "Marges de sécurité, validation longue et mesure finale":
+                trt("Marges de sécurité, validation longue et mesure finale")}.get(francais) or tr(francais)
+
+
 def afficher(evt: str, d: object) -> None:
     if evt == "etape":
-        print(f"\n== {d}")
+        print(f"\n== {_etape(str(d))}")
     elif evt == "verdict":
         r = d  # type: ignore[assignment]
         motif = f" — {r.motifs[0]}" if r.motifs else ""  # type: ignore[attr-defined]
-        print(f"  essai {r.numero:3d} [{r.phase:10}] {r.reglage.cle():70} → {r.verdict.value}{motif}")  # type: ignore[attr-defined]
+        phase = tr(PHASES.get(r.phase, r.phase))  # type: ignore[attr-defined]
+        ligne = f"{trt('essai')} {r.numero:3d} [{phase}] {r.reglage.cle():70}"  # type: ignore[attr-defined]
+        print(f"  {ligne} → {r.verdict.libelle}{motif}")  # type: ignore[attr-defined]
 
 
 def verifier_choix_carte(a: argparse.Namespace, carte: CarteSimulee) -> str | None:
@@ -227,17 +239,19 @@ def cmd_diagnostic(a: argparse.Namespace, dossier: Path) -> int:
                           "outils_manquants": d.outils_manquants, "charges_impossibles": d.charges_impossibles},
                          ensure_ascii=False, indent=2))
     else:
-        print(f"Carte : {d.info.nom} ({d.info.generation}) — pilote {d.info.pilote_version}  [SIMULÉE]")
-        print("Prise en charge : " + ("oui (expérimental)" if d.info.prise_en_charge else "NON"))
+        print(trt("Carte : {carte} ({generation}) — pilote {pilote}  [SIMULÉE]", carte=d.info.nom,
+                  generation=d.info.generation, pilote=d.info.pilote_version))
+        print(trt("Prise en charge : oui (expérimental)") if d.info.prise_en_charge else trt("Prise en charge : NON"))
         for b in d.bloquants:
             print(f"  ✖ {b}")
         for w in d.avertissements:
             print(f"  ⚠ {w}")
         for o in d.outils_manquants:
-            print(f"  ✖ Outil manquant : {o}")
+            print("  ✖ " + trt("Outil manquant : {outil}", outil=o))
         if d.charges_impossibles:
-            print("  Tests impossibles faute d'outil : " + ", ".join(d.charges_impossibles))
-        print("Recherche possible." if d.possible else "Recherche impossible : voir ci-dessus. Rien n'a été modifié.")
+            print("  " + trt("Tests impossibles faute d'outil : {tests}", tests=", ".join(d.charges_impossibles)))
+        print(trt("Recherche possible.") if d.possible
+              else trt("Recherche impossible : voir ci-dessus. Rien n'a été modifié."))
     assert not carte.appels_ecriture  # le diagnostic ne modifie jamais rien
     return 0 if d.possible else 3
 
@@ -248,7 +262,8 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
     try:
         d = lecture_pc.diagnostic_gpu_tuner()
     except Exception as e:  # noqa: BLE001 - bibliothèque absente, pas de carte NVIDIA, pilote muet…
-        print(f"Lecture de la carte NVIDIA impossible : {type(e).__name__}: {e}. Rien n'a été modifié.")
+        print(trt("Lecture de la carte NVIDIA impossible : {erreur}. Rien n'a été modifié.",
+                  erreur=f"{type(e).__name__}: {e}"))
         return 3
     try:
         d["tension_nvapi_mV"] = lecture_pc.lire_tension_nvapi()
@@ -263,19 +278,18 @@ def cmd_diagnostic_reel(a: argparse.Namespace) -> int:
         print(json.dumps(d, ensure_ascii=False, indent=2))
     else:
         c = d["carte"]
-        print(f"Carte : {c['nom']} ({c['generation']}) — pilote {c['pilote']}  [RÉELLE, lecture seule]")
-        print("Prise en charge : " + ("oui (expérimental)" if d["prise_en_charge"] else f"NON — {d['raison']}"))
-        print("Fonctions de décalage : " + (", ".join(f"{k} → {v}" for k, v in d["fonctions_decalage"].items())
-                                            or "aucune"))
+        print(trt("Carte : {carte} ({generation}) — pilote {pilote}  [RÉELLE, lecture seule]", carte=c["nom"],
+                  generation=c["generation"], pilote=c["pilote"]))
+        print(trt("Prise en charge : oui (expérimental)") if d["prise_en_charge"]
+              else trt("Prise en charge : NON — {raison}", raison=d["raison"]))
+        decalages = ", ".join(f"{k} → {v}" for k, v in d["fonctions_decalage"].items())
+        print(trt("Fonctions de décalage : {fonctions}", fonctions=decalages or "—"))
         for cle, etat in d["capacites"].items():
-            print(f"  {cle} : {etat}")
-        print(f"Tension (NVAPI) : {d['tension_nvapi_mV']}")
+            print(f"  {cle}: {etat}")
+        print(trt("Tension (NVAPI) : {tension}", tension=d["tension_nvapi_mV"]))
         w = d["windows"]
-        if isinstance(w, dict):
-            print("Windows : " + " ; ".join(f"{k} = {v}" for k, v in w.items()))
-        else:
-            print(f"Windows : {w}")
-        print("Rien n'a été modifié.")
+        print("Windows: " + (" ; ".join(f"{k} = {v}" for k, v in w.items()) if isinstance(w, dict) else str(w)))
+        print(trt("Rien n'a été modifié."))
     return 0 if d["prise_en_charge"] else 3
 
 
@@ -351,26 +365,26 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
         if redemarrage_simule[0]:
             # Démonstration : le « redémarrage » a lieu pendant cette même commande, que l'utilisateur vient de
             # lancer ; la relance simulée vaut confirmation. Une vraie relance demande toujours.
-            print("(simulation : reprise après le redémarrage simulé)")
+            print(trt("(simulation : reprise après le redémarrage simulé)"))
             return True
         if not sys.stdin.isatty():
             # §12.7 : la reprise exige une confirmation ; sans terminal, personne ne peut la donner.
-            print("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
-                  "Les réglages d'origine sont remis. Pour reprendre sans terminal : --oui.")
+            print(trt("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
+                      "Les réglages d'origine sont remis. Pour reprendre sans terminal : --oui."))
             return False
-        rep = input("Une recherche a été interrompue (plantage ou redémarrage) ou mise en pause. Un essai "
-                    "interrompu sera marqué instable. Reprendre ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        rep = input(trt("Une recherche a été interrompue (plantage ou redémarrage) ou mise en pause. Un essai "
+                        "interrompu sera marqué instable. Reprendre ? [o/N]") + " ")
+        return rep.strip().lower() in OUI
 
     def proposer_usine(actuel: Reglage, usine: Reglage) -> bool:
         if getattr(a, "usine", False):
             return True
         if not sys.stdin.isatty():
             return False
-        ecarts = ", ".join(f"{k} = {actuel[k]} (usine {usine[k]})" for k in actuel if actuel[k] != usine.get(k))
-        rep = input(f"Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
-                    "Partir des réglages d'usine ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        ecarts = ", ".join(f"{k} = {actuel[k]} ≠ {usine[k]}" for k in actuel if actuel[k] != usine.get(k))
+        rep = input(trt("Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
+                        "Partir des réglages d'usine ? [o/N]", ecarts=ecarts) + " ")
+        return rep.strip().lower() in OUI
 
     res = None
     try:
@@ -384,7 +398,7 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
                 res = session.rechercher()
                 break
             except RedemarrageSimule:
-                print("\n!! Le PC simulé a redémarré : le logiciel est relancé et reprend depuis le journal.")
+                print("\n!! " + trt("Le PC simulé a redémarré : le logiciel est relancé et reprend depuis le journal."))
                 reprise = False  # la relance reprend d'elle-même la recherche interrompue
                 redemarrage_simule[0] = True
     finally:
@@ -393,15 +407,16 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
             # « Fin normale » seulement si l'origine a été relue ; sinon le surveillant reste et réessaie.
             lien.terminer(res is not None and res.origine_remise)
     j, h = ecrire_rapport(res, dossier)
-    print(f"\nRésultat : {res.statut} — {res.motif}" if res.motif else f"\nRésultat : {res.statut}")
+    print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
+          + (f" — {res.motif}" if res.motif else ""))
     for w in res.avertissements:
         print(f"  ⚠ {w}")
     if res.final is not None:
-        print("Meilleur réglage validé : " + res.final.cle())
-        print("(réglages d'origine remis ; le profil est enregistré dans profil.json)")
+        print(trt("Meilleur réglage validé : {reglage}", reglage=res.final.cle()))
+        print(trt("(réglages d'origine remis ; le profil est enregistré dans profil.json)"))
     for ligne in resume_console(res):
         print(ligne)
-    print(f"Rapport : {h}")
+    print(trt("Rapport : {fichier}", fichier=h))
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
@@ -410,7 +425,7 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
 def cmd_reprendre(a: argparse.Namespace, dossier: Path) -> int:
     contenu = lire_journal(dossier / "essais.jsonl")
     if not contenu.recherche_en_cours():
-        print("Aucune recherche interrompue ou en pause à reprendre.")
+        print(trt("Aucune recherche interrompue ou en pause à reprendre."))
         return 1
     d = contenu.chaine_de_reprise()[-1][0]
     options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
@@ -422,13 +437,13 @@ def cmd_restaurer(a: argparse.Namespace, dossier: Path) -> int:
     from ..securite.surveillant import restaurer
     ok = restaurer(dossier, "demande de l'utilisateur")
     if ok is None:
-        print("Rien à restaurer (aucune simulation dans ce dossier).")
+        print(trt("Rien à restaurer (aucune simulation dans ce dossier)."))
         return 1
     if not ok:
-        print("ÉCHEC : les réglages d'origine n'ont pas pu être remis (relecture différente ou pilote muet). "
-              "Redémarrez le PC ; sur une carte AMD, remettez aussi les réglages par défaut dans le logiciel AMD.")
+        print(trt("ÉCHEC : les réglages d'origine n'ont pas pu être remis (relecture différente ou pilote muet). "
+                  "Redémarrez le PC ; sur une carte AMD, remettez aussi les réglages par défaut dans le logiciel AMD."))
         return 5
-    print("Réglages d'origine remis (relecture confirmée).")
+    print(trt("Réglages d'origine remis (relecture confirmée)."))
     return 0
 
 
@@ -501,15 +516,15 @@ def cmd_installer_outils(dossier: Path) -> int:
 def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
     """Tests 1 à 5 de TESTS_PC.md en lecture seule (raccourci « Tester mon PC » de l'installateur)."""
     from ..materiel import lecture_pc
-    print("Tests du PC en LECTURE SEULE : aucun réglage de la carte n'est modifié. Environ une minute.")
+    print(trt("Tests du PC en LECTURE SEULE : aucun réglage de la carte n'est modifié. Environ une minute."))
     fichier = lecture_pc.tests_pc(a.sortie or lecture_pc.dossier_resultats_defaut())
-    print("\nTerminé. Aucun réglage de la carte n'a été modifié.")
-    print(f"Ouvrez ce fichier, faites Ctrl+A puis Ctrl+C, et collez tout dans la conversation :\n    {fichier}")
+    print("\n" + trt("Terminé. Aucun réglage de la carte n'a été modifié."))
+    print(trt("Ouvrez ce fichier, faites Ctrl+A puis Ctrl+C, et collez tout dans votre message :") + f"\n    {fichier}")
     if not a.sans_bloc_notes and os.name == "nt":
         os.startfile(fichier)  # type: ignore[attr-defined]  # Bloc-notes (éditeur .txt par défaut)
     if getattr(sys, "frozen", False) and sys.stdin is not None and sys.stdin.isatty():
         try:  # lancé par le raccourci : la fenêtre se fermerait aussitôt
-            input("\nAppuyez sur Entrée pour fermer cette fenêtre.")
+            input("\n" + trt("Appuyez sur Entrée pour fermer cette fenêtre."))
         except EOFError:
             pass
     return 0
@@ -577,13 +592,13 @@ def cmd_essai_outils(a: argparse.Namespace, nvml: object = None, **options: obje
 
 def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     if not (dossier / "rapport.json").exists():
-        print("Aucun rapport : lancez d'abord une recherche.")
+        print(trt("Aucun rapport : lancez d'abord une recherche."))
         return 1
     if a.anonyme:
         j, h = exporter_anonyme(dossier)
-        print(f"Rapport anonymisé : {h}")
+        print(trt("Rapport anonymisé : {fichier}", fichier=h))
     else:
-        print(f"Rapport : {dossier / 'rapport.html'}")
+        print(trt("Rapport : {fichier}", fichier=dossier / "rapport.html"))
     return 0
 
 
@@ -602,6 +617,7 @@ def sortie_utf8() -> None:
 def main(argv: list[str] | None = None, entree=input) -> int:
     sortie_utf8()
     a = analyser(argv)
+    langue.activer(a.langue)
     dossier = a.dossier or dossier_defaut()
     dossier.mkdir(parents=True, exist_ok=True)
     if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation
@@ -617,7 +633,7 @@ def main(argv: list[str] | None = None, entree=input) -> int:
     if a.commande == "essai-outils":  # vraie carte LUE, vrais outils aux réglages d'origine, avec --confirme
         return cmd_essai_outils(a)
     if not EDITION_PUBLIEE:
-        print("[mode simulé — développement : aucune carte réelle n'est touchée]")
+        print("[" + trt("mode simulé — développement : aucune carte réelle n'est touchée") + "]")
     commandes = {"diagnostic": cmd_diagnostic, "rechercher": cmd_rechercher, "reprendre": cmd_reprendre,
                  "restaurer": cmd_restaurer, "rapport": cmd_rapport, "desinstallation": cmd_desinstallation,
                  "demarrage": cmd_demarrage}

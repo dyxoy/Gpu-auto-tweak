@@ -20,6 +20,7 @@ from typing import Any
 from .config import Options
 from .fichiers import ecrire_json
 from .journal import FIN_SESSION, PAUSE, RECUPERATION, ContenuJournal, Journal, lire_journal
+from .langue import a_traduire, date, joindre, liste, nombre, tr, trn
 from .materiel.base import PiloteGPU
 from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
@@ -30,35 +31,43 @@ FICHIER_PERSONNALISE = "personnalise.json"  # dernières valeurs saisies (propos
 A_JOUR, PILOTE_CHANGE, AUTRE_CARTE = "a_jour", "pilote_change", "autre_carte"
 
 # SPEC.md §8.4 : durée totale typique, avant toute mesure sur le PC de l'utilisateur.
-DUREES_TYPIQUES = {Duree.RAPIDE: "1 h 30 à 2 h 30", Duree.NORMALE: "3 à 5 h", Duree.APPROFONDIE: "7 à 12 h"}
+DUREES_TYPIQUES = {Duree.RAPIDE: a_traduire("environ 1 h 30 à 2 h 30"),
+                   Duree.NORMALE: a_traduire("environ 3 à 5 h"), Duree.APPROFONDIE: a_traduire("environ 7 à 12 h")}
 DUREE_ACCUEIL = Options().duree  # la durée par défaut : l'écran d'accueil ne propose pas de choix
 
-# Les mots de l'écran d'accueil (SPEC.md §15 bis) : pas de jargon.
+# Les mots de l'écran d'accueil (SPEC.md §15 bis) : pas de jargon. Traduits à l'affichage (`tr`).
 TITRES = {
-    Mode.OC: "Plus de performances",
-    Mode.OC_UV: "Un peu plus de performances, sans chauffer plus",
-    Mode.UV: "Un peu moins de chaleur et de bruit",
+    Mode.OC: a_traduire("Plus de performances"),
+    Mode.OC_UV: a_traduire("Un peu plus de performances, sans chauffer plus"),
+    Mode.UV: a_traduire("Un peu moins de chaleur et de bruit"),
 }
-NOMS_TECHNIQUES = {Mode.OC: "Overclocking", Mode.OC_UV: "Overclocking + undervolting", Mode.UV: "Undervolting"}
+NOMS_TECHNIQUES = {Mode.OC: a_traduire("Overclocking"), Mode.OC_UV: a_traduire("Overclocking + undervolting"),
+                   Mode.UV: a_traduire("Undervolting")}
 EXPLICATIONS = {
-    Mode.OC: "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance "
-             "passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. "
-             "En échange, la carte chauffe, fait plus de bruit et consomme plus.",
-    Mode.OC_UV: "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni "
-                "chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.",
-    Mode.UV: "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les "
-             "performances restent à peu près les mêmes. L'écart dépend de la carte.",
+    Mode.OC: a_traduire(
+        "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au "
+        "maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En "
+        "échange, la carte chauffe, fait plus de bruit et consomme plus."),
+    Mode.OC_UV: a_traduire(
+        "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer "
+        "beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul."),
+    Mode.UV: a_traduire(
+        "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les "
+        "performances restent à peu près les mêmes. L'écart dépend de la carte."),
 }
 # Ce qui change, en quatre lignes (performances, chaleur, bruit, consommation).
 # Volontairement prudent et approximatif (demande de l'utilisateur, 20/12/2026) : mieux vaut une bonne surprise
 # qu'une promesse. Les chiffres réels dépendent de la carte : seule la recherche les mesure.
 EFFETS = {
-    Mode.OC: ("Un peu plus, souvent +3 à +6\u00a0% environ", "Plus chaude, de plusieurs degrés",
-              "Ventilateurs plus audibles", "Nettement plus, jusqu'au maximum du fabricant"),
-    Mode.OC_UV: ("Un peu plus, souvent +1 à +4\u00a0% environ", "À peu près la même, parfois un peu plus",
-                 "À peu près le même", "À peu près la même"),
-    Mode.UV: ("À peu près les mêmes, parfois jusqu'à 2\u00a0% de moins", "Un peu plus fraîche, quelques degrés",
-              "Parfois un peu plus silencieuse", "Un peu moins"),
+    Mode.OC: (a_traduire("Un peu plus, souvent +3 à +6\u00a0% environ"),
+              a_traduire("Plus chaude, de plusieurs degrés"), a_traduire("Ventilateurs plus audibles"),
+              a_traduire("Nettement plus, jusqu'au maximum du fabricant")),
+    Mode.OC_UV: (a_traduire("Un peu plus, souvent +1 à +4\u00a0% environ"),
+                 a_traduire("À peu près la même, parfois un peu plus"), a_traduire("À peu près le même"),
+                 a_traduire("À peu près la même")),
+    Mode.UV: (a_traduire("À peu près les mêmes, parfois jusqu'à 2\u00a0% de moins"),
+              a_traduire("Un peu plus fraîche, quelques degrés"), a_traduire("Parfois un peu plus silencieuse"),
+              a_traduire("Un peu moins")),
 }
 
 
@@ -93,32 +102,34 @@ class ResultatMode:
                             Reglage(d["origine"]), Reglage(d["reglage"]), Duree(d["duree"]), d.get("duree_s"),
                             list(d.get("mesures") or []))
 
-    def _mesure(self, debut: str) -> dict[str, Any] | None:
-        return next((m for m in self.mesures if m["mesure"].startswith(debut)), None)
+    def _mesure(self, cle: str) -> dict[str, Any] | None:
+        """Par sa clé ; les résultats enregistrés avant les traductions n'ont que le nom français."""
+        debut = {"score": "Score", "puissance": "Puissance", "temperature": "Température"}[cle]
+        return next((m for m in self.mesures if m.get("cle", "") == cle
+                     or "cle" not in m and m["mesure"].startswith(debut)), None)
 
     def gains(self) -> str:
         """En mots simples et volontairement pessimistes : les performances arrondies vers le bas, la
         consommation (par 5 W) et la température arrondies vers le haut ; le bruit, non mesuré, déduit de la
         consommation. Exemple : « environ +6 % de performances, environ +15 W, environ +3 °C, ventilateurs
         sans doute plus audibles »."""
-        score = self._mesure("Score")
-        perf = score.get("ecart_pct") if score else None
-        return texte_gains(perf, self._ecart("Puissance"), self._ecart("Température"))
+        perf, degres, watts = self.chiffres()
+        return texte_gains(perf, watts, degres)
 
     def chiffres(self) -> tuple[float | None, float | None, float | None]:
         """(performances en %, température en °C, consommation en W), tels que mesurés."""
-        score = self._mesure("Score")
-        return (score.get("ecart_pct") if score else None), self._ecart("Température"), self._ecart("Puissance")
+        score = self._mesure("score")
+        return (score.get("ecart_pct") if score else None), self._ecart("temperature"), self._ecart("puissance")
 
-    def _ecart(self, debut: str) -> float | None:
-        m = self._mesure(debut)
+    def _ecart(self, cle: str) -> float | None:
+        m = self._mesure(cle)
         if m and m.get("avant") is not None and m.get("apres") is not None:
             return float(m["apres"] - m["avant"])
         return None
 
     def date_lisible(self) -> str:
         try:
-            return datetime.fromisoformat(self.date).strftime("%d/%m/%Y")
+            return date(datetime.fromisoformat(self.date))
         except ValueError:
             return self.date
 
@@ -131,18 +142,21 @@ def texte_gains(perf_pct: float | None, watts: float | None, degres: float | Non
     morceaux = []
     if perf_pct is not None:
         p = math.floor(perf_pct)
-        morceaux.append("à peu près les mêmes performances" if p == 0 else f"environ {_signe(p)}\u00a0% de performances")
+        morceaux.append(tr("à peu près les mêmes performances") if p == 0
+                        else tr("environ {gain}\u00a0% de performances", gain=_signe(p)))
     if watts is not None:
         w = 5 * math.ceil(watts / 5)
-        morceaux.append("à peu près la même consommation" if w == 0 else f"environ {_signe(w)}\u00a0W")
+        morceaux.append(tr("à peu près la même consommation") if w == 0
+                        else tr("environ {ecart}\u00a0W", ecart=_signe(w)))
     if degres is not None:
         c = math.ceil(degres)
-        morceaux.append("à peu près la même température" if c == 0 else f"environ {_signe(c)}\u00a0°C")
+        morceaux.append(tr("à peu près la même température") if c == 0
+                        else tr("environ {ecart}\u00a0°C", ecart=_signe(c)))
     if watts is not None:
-        morceaux.append("ventilateurs sans doute plus audibles" if watts >= 5
-                        else "peut-être un peu plus silencieuse" if watts <= -15
-                        else "bruit à peu près le même")
-    return ", ".join(morceaux) if morceaux else "gains non mesurés"
+        morceaux.append(tr("ventilateurs sans doute plus audibles") if watts >= 5
+                        else tr("peut-être un peu plus silencieuse") if watts <= -15
+                        else tr("bruit à peu près le même"))
+    return liste(morceaux) if morceaux else tr("gains non mesurés")
 
 
 def _signe(x: float) -> str:
@@ -195,23 +209,23 @@ def duree_estimee(mode: Mode, dossier: Path, duree: Duree = DUREE_ACCUEIL) -> st
     """SPEC.md §8.4, corrigée par la durée mesurée sur ce PC quand ce mode y a déjà été cherché."""
     r = lire(dossier).get(mode)
     if r is not None and r.duree == duree and r.duree_s:
-        return f"environ {_heures(r.duree_s)} (mesuré sur ce PC)"
-    return f"environ {DUREES_TYPIQUES[duree]}"
+        return tr("environ {duree} (mesuré sur ce PC)", duree=_heures(r.duree_s))
+    return tr(DUREES_TYPIQUES[duree])
 
 
 def duree_revalidation(r: ResultatMode) -> str:
     """Validation longue de la durée du test d'origine, plus la référence et la mesure (environ 15 min)."""
     from .config import DUREES
 
-    return f"environ {_heures(DUREES[r.duree]['validation'] + 15 * 60)}"
+    return tr("environ {duree}", duree=_heures(DUREES[r.duree]["validation"] + 15 * 60))
 
 
 def _heures(s: float) -> str:
     minutes = max(5, round(s / 60 / 5) * 5)
     h, m = divmod(minutes, 60)
     if h == 0:
-        return f"{m} min"
-    return f"{h} h" if m == 0 else f"{h} h {m:02d}"
+        return tr("{m} min", m=m)
+    return tr("{h} h", h=h) if m == 0 else tr("{h} h {m}", h=h, m=f"{m:02d}")
 
 
 # ---------------------------------------------------------------- appliquer / revenir à l'origine
@@ -269,6 +283,8 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     """Une recherche coupée net (PC planté, logiciel fermé de force) empêchait d'appliquer quoi que ce soit avant
     d'avoir tout repris. Elle devient une recherche en pause, comme si la reprise commençait : origine remise et
     relue par la garde, essai coupé marqué instable. Renvoie « » si tout va bien, sinon la raison."""
+    from .moteur import MOTIF_COUPE
+
     j = lire_journal(dossier / "essais.jsonl")
     etat_ = j.etat_derniere_session()
     chaine = j.chaine_de_reprise()
@@ -280,11 +296,10 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     origine = Reglage(e["reglage"]) if e is not None and meme_carte else _origine(pilote, dossier, info)
     journal = Journal(dossier / "essais.jsonl")
     if not _garde(pilote, Mode.OC_UV, origine, journal).restaurer("recherche interrompue : mise en pause"):
-        return "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
+        return tr("Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC.")
     for essai in ContenuJournal.essais_ouverts(chaine):
         journal.ecrire(RECUPERATION, essai=essai["essai"], reglage=essai["reglage"],
-                       verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""),
-                       motif="essai interrompu par un arrêt brutal ou un redémarrage : marqué instable")
+                       verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""), motif=tr(MOTIF_COUPE))
     reprenable = etat_ == "interrompue" and e is not None
     journal.ecrire(PAUSE if reprenable else FIN_SESSION, origine_remise=True,
                    motif="recherche interrompue : réglages d'origine remis, avancée gardée")
@@ -301,14 +316,18 @@ def _garde(pilote: PiloteGPU, mode: Mode | str, origine: Reglage, journal: Journ
     return Garde(pilote, bornes, journal, non_relisibles=nr)
 
 
+REFUSE = a_traduire("Réglage refusé par les sécurités ({raison}) : rien n'a été modifié.")
+NON_APPLIQUE = a_traduire("Le réglage n'a pas pu être appliqué ({raison}) : réglages d'origine remis.")
+
+
 def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = False) -> tuple[bool, str]:
     """Applique un résultat validé, par la garde. Après une mise à jour du pilote, seulement si ``forcer``."""
     info = pilote.identifier()
     e = etat(r, info)
     if e == AUTRE_CARTE:
-        return False, "Ce résultat a été trouvé sur une autre carte graphique : il n'est pas appliqué."
+        return False, tr("Ce résultat a été trouvé sur une autre carte graphique : il n'est pas appliqué.")
     if e == PILOTE_CHANGE and not forcer:
-        return False, "Le pilote a changé depuis le test : une confirmation est demandée."
+        return False, tr("Le pilote a changé depuis le test : une confirmation est demandée.")
     raison = clore_interruption(pilote, dossier)
     if raison:
         return False, raison
@@ -317,9 +336,9 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
     try:
         res = _garde(pilote, r.mode, r.origine).appliquer(r.reglage)
     except RefusReglage as ex:
-        return False, f"Réglage refusé par les sécurités ({ex}) : rien n'a été modifié."
+        return False, tr(REFUSE, raison=ex)
     if not res.conforme:
-        return False, f"Le réglage n'a pas pu être appliqué ({res.motif}) : réglages d'origine remis."
+        return False, tr(NON_APPLIQUE, raison=res.motif)
     ancien = _profil(dossier) or {}
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": r.mode.value, "reglage": r.reglage.en_dict(), "origine": r.origine.en_dict(),
@@ -327,7 +346,7 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
               "au_demarrage": bool(ancien.get("au_demarrage")),
               "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
     _noter_applique(dossier, profil)
-    return True, "Réglage appliqué et vérifié."
+    return True, tr("Réglage appliqué et vérifié.")
 
 
 @dataclass
@@ -451,7 +470,7 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
 
     info = pilote.identifier()
     if not info.prise_en_charge:
-        return False, f"Cette carte ne peut pas être réglée : {info.raison}"
+        return False, tr("Cette carte ne peut pas être réglée : {raison}", raison=info.raison)
     raison = clore_interruption(pilote, dossier)
     if raison:
         return False, raison
@@ -459,13 +478,13 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
     try:
         reglage = Reglage({**origine.en_dict(), **{k: int(v) for k, v in valeurs.items()}})
     except (TypeError, ValueError):
-        return False, "Valeurs non entières : rien n'a été modifié."
+        return False, tr("Valeurs non entières : rien n'a été modifié.")
     try:
         res = _garde(pilote, PERSONNALISE, origine).appliquer(reglage)
     except RefusReglage as ex:
-        return False, f"Réglage refusé par les sécurités ({ex}) : rien n'a été modifié."
+        return False, tr(REFUSE, raison=ex)
     if not res.conforme:
-        return False, f"Le réglage n'a pas pu être appliqué ({res.motif}) : réglages d'origine remis."
+        return False, tr(NON_APPLIQUE, raison=res.motif)
     ancien = _profil(dossier) or {}
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": PERSONNALISE, "reglage": reglage.en_dict(), "origine": origine.en_dict(),
@@ -476,7 +495,7 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
     ecrire_json(dossier / DOSSIER / FICHIER_PERSONNALISE,
                 {"carte_id": carte_id(info), "date": datetime.now().isoformat(timespec="minutes"),
                  "reglage": reglage.en_dict()})
-    return True, "Réglage personnalisé appliqué et vérifié."
+    return True, tr("Réglage personnalisé appliqué et vérifié.")
 
 
 def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = False) -> tuple[bool, str]:
@@ -499,8 +518,8 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = F
             p["au_demarrage"] = p["garder_maj_pilote"] = False
         ecrire_json(dossier / "profil.json", p)
     if ok:
-        return True, "Réglages d'origine remis et vérifiés."
-    return False, "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
+        return True, tr("Réglages d'origine remis et vérifiés.")
+    return False, tr("Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC.")
 
 
 # ====================================================================== recherche en pause (bouton « Pause »)
@@ -530,35 +549,34 @@ class EtapeTrouvee:
         · 2 essais »."""
         morceaux = []
         if self.score is not None:
-            ecart = f", {signe_precis(self.perf_pct)} %" if self.perf_pct is not None else ""
-            origine = f" (origine {_nombre(self.score_origine)}{ecart})" if self.score_origine else ""
-            morceaux.append(f"score {_nombre(self.score)}{origine}")
+            score, origine = _nombre(self.score), _nombre(self.score_origine)
+            if not self.score_origine:
+                morceaux.append(tr("score {score}", score=score))
+            elif self.perf_pct is None:
+                morceaux.append(tr("score {score} (origine {origine})", score=score, origine=origine))
+            else:
+                morceaux.append(tr("score {score} (origine {origine}, {ecart} %)", score=score, origine=origine,
+                                   ecart=signe_precis(self.perf_pct)))
         if self.puissance_w is not None:
-            ecart = f" ({signe_precis(self.watts, 0)} W)" if self.watts is not None else ""
-            morceaux.append(f"{self.puissance_w:.0f} W{ecart}")
+            ecart = f" ({signe_precis(self.watts, 0)}\u00a0W)" if self.watts is not None else ""
+            morceaux.append(f"{self.puissance_w:.0f}\u00a0W{ecart}")
         if self.temp_max is not None:
-            ecart = f" ({signe_precis(self.degres, 0)} °C)" if self.degres is not None else ""
-            morceaux.append(f"{self.temp_max:.0f} °C{ecart}")
-        morceaux.append(f"{self.essais} essai{'s' if self.essais > 1 else ''}")
-        return " · ".join(morceaux)
+            ecart = f" ({signe_precis(self.degres, 0)}\u00a0°C)" if self.degres is not None else ""
+            morceaux.append(f"{self.temp_max:.0f}\u00a0°C{ecart}")
+        morceaux.append(trn("{n} essai", "{n} essais", self.essais))
+        return joindre(morceaux, " · ")
 
 
 def _nombre(x: float | None) -> str:
-    """Un score lisible : espaces entre les milliers, une décimale (virgule) sous 100."""
-    if x is None:
-        return "?"
-    if abs(x) >= 100:
-        return f"{x:,.0f}".replace(",", "\u202f")
-    return f"{x:.1f}".replace(".", ",")
+    """Un score lisible : espaces entre les milliers, une décimale sous 100."""
+    return "?" if x is None else nombre(x, 0 if abs(x) >= 100 else 1)
 
 
 def signe_precis(x: float | None, decimales: int = 1) -> str:
     if x is None:
         return "?"
-    texte = f"{abs(x):.{decimales}f}".replace(".", ",")
-    if float(texte.replace(",", ".")) == 0:
-        return "±" + texte
-    return ("+" if x >= 0 else "−") + texte
+    signe = "±" if round(abs(x), decimales) == 0 else "+" if x >= 0 else "−"
+    return signe + nombre(abs(x), decimales)
 
 
 @dataclass
@@ -659,7 +677,8 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     p_ref = ref.get("puissance_w")
     temp_ref = ref.get("temp_max_gpu")
     instables = {Reglage(e["reglage"]).cle() for e in verdicts
-                 if e.get("reglage") and (e.get("type") == "recuperation" or e.get("verdict") == Verdict.INSTABLE.value)}
+                 if e.get("reglage") and (e.get("type") == "recuperation"
+                                         or e.get("verdict") == Verdict.INSTABLE.value)}
     cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
     seuil_uv = score_ref * (1 - Options().perte_max)
 

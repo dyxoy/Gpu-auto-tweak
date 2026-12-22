@@ -1,16 +1,18 @@
 # CLAUDE.md — gpu-tuner
 
 ## Commandes
-- Installation (une fois) : `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (Linux : `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` pour Qt)
+- Installation (une fois) : `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (Linux : `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 fonts-noto-core fonts-noto-cjk` pour Qt)
 - Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~1 min 30, dont 100 GPU simulés par marque et par mode ; ~25 s en lançant les fichiers de `tests/` en 4 processus)
 - Lint : `.venv/bin/ruff check .`
 - Contrôles : `.venv/bin/python scripts/verifier_ecritures.py && .venv/bin/python scripts/verifier_depot.py --ci`
 - Démo : `.venv/bin/python -m gpu_tuner --dossier /tmp/demo rechercher --simulation nvidia --mode oc-uv --duree rapide`
+- Traductions : `python scripts/traductions.py` (contrôle), `--manquants de` (ce qui reste) ; images de toutes les fenêtres : `.venv/bin/python -m tests.galerie dossier de ar`
 
 ## Règles absolues
 - **Jamais de vrai matériel depuis Claude.** Ni outil de stress ou de réglage, ni écriture NVML/NVAPI/ADLX, ni installation d'outil externe, ni `--hardware`. Le hook `.claude/hooks/garde_materiel.py` bloque ces commandes Bash ; il bloque aussi toute commande dont le *texte* contient ces mots (heredoc, `python -c`, **message de commit** compris). Pour écrire un fichier qui en contient, utiliser Write/Edit ; pour un script d'édition, l'écrire dans un fichier puis le lancer.
 - Toute écriture de réglage passe par `gpu_tuner/securite/garde.py` (méthodes `ecrire_reglage` / `restaurer_origine` des pilotes). `scripts/verifier_ecritures.py` échoue sinon.
 - Ne rien inventer sur les outils réels (formats de fichier, options) : partie A = interface commune + simulation seulement.
+- Tout texte montré à l'utilisateur est écrit en français dans `tr("…")` (`trn`, `trt`, `a_traduire` : voir `gpu_tuner/langue.py`), en phrase entière, puis traduit dans chaque `donnees/langues/*.json` (docs/TRADUCTIONS.md). `tests/test_langues.py` échoue sinon.
 - Ne jamais prétendre avoir testé ce qui demande Windows ou une vraie carte : écrire « à tester sur le PC ».
 
 ## Pièges non évidents
@@ -21,6 +23,12 @@
 - Décalages NVIDIA : fonctions R555+ (`…ClockOffsets`, par pointeur + `byref` + `_nvmlCheckReturn`) d'abord, `…VfOffset` en secours ; sur la RTX 5070 de l'utilisateur, les anciennes disent « Not Supported » (SPEC §9.5). Scénario simulé `nvidia-rtx50` ; dans `appels_ecriture`, l'écriture R555+ est notée `nvmlDeviceSetClockOffsets:gpu` / `:vram`.
 - NVML ne relit pas le plafond de fréquence : déclaré « non relisible », vérifié par la fréquence en charge légère.
 - Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les noms de fonctions des vraies bibliothèques. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
+- Aucune décision sur un texte traduit : comparer les valeurs (`Verdict`, `Mode`, type de ligne du journal), jamais une raison affichée (les raisons du journal sont dans la langue du moment). Seule exception, écrite en français et jamais traduite : la raison « désinstallation de Gpu-auto-tweak », relue par `journal._derniere_ligne`.
+- `langue.code_actif` change à l'exécution : lire `langue.code_actif` ou `langue.active()`, jamais `from … import code_actif`. Les tests tournent en français (`GPU_TUNER_LANGUE=fr`, `tests/__init__.py`).
+- Les libellés français du modèle de ticket `resultat_communaute.yml` sont lus par le logiciel, anciennes versions comprises : ne pas les traduire.
+- README.md est en anglais, README.fr.md en français : modifier les deux.
+- Largeur des textes : elle dépend des polices. `tests/test_langues.py` les mesure avec Noto sous Linux et avec les vraies polices de Windows sur GitHub (`tests/galerie.py`) ; sans Noto, une police trop large le fait échouer.
+- Journaux GitHub Actions illisibles depuis le cloud : les tests ratés sont aussi écrits en annotations (`tests/conftest.py`), lisibles par `gh api …/check-runs/<id>/annotations`.
 - QComboBox renvoie les `StrEnum` en `str` : reconvertir (`Duree(...)`).
 - Les graines textuelles (`random.Random("…")`) sont déterministes ; `hash()` ne l'est pas d'un processus à l'autre.
 - Le moteur refuse un écart entre échantillons plus grand que `pas_echantillon_s` (1 s pour les vrais outils) : la simulation passe `PAS_SIMULATION_S` (15 s) ; un test qui crée une `Session` simulée à la main doit le passer aussi.

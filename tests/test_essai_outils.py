@@ -125,7 +125,7 @@ def test_partie5_outil_inutilisable_signale_et_suite(tmp_path):
         "NVIDIA GeForce RTX 5070", "AMD Radeon(TM) Graphics"))
     ok, texte = lancer(tmp_path, outils, pilote)
     assert not ok
-    assert texte.count("outil inutilisable : Blender a calculé sur AMD Radeon(TM) Graphics") == 2
+    assert texte.count("outil inutilisable : Blender a fait travailler une autre carte (AMD Radeon(TM) Graphics)") == 2
     assert "0 erreur(s) de VRAM" in texte  # la suite a continué
     assert carte.appels_ecriture == []
 

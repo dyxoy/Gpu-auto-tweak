@@ -7,6 +7,7 @@ travaille qu'en écarts par rapport à l'origine.
 from __future__ import annotations
 
 from .. import config
+from ..langue import tr
 from ..modeles import Marque, Mode, Reglage
 from .base import Strategie, arrondir_bas
 
@@ -86,8 +87,8 @@ class StrategieAmd(Strategie):
             f -= self._p(F, 10)  # plus de watts qu'à l'origine : fréquence max redescendue
             e = self.s.essai(self._r(f=f, v=v))
         if not self.meme_chaleur(e.puissance_w):
-            self.explication = ("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : "
-                                "aucun gain possible à chaleur égale sur cette carte.")
+            self.explication = tr("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : aucun "
+                                  "gain possible à chaleur égale sur cette carte.")
             return None
         if e.score is not None and e.score < self.ref.score * (1 - self.ref.t):
             f = o[F]  # performances insuffisantes avec la fréquence relevée : on garde la fréquence d'origine

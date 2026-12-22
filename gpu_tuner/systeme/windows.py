@@ -300,7 +300,7 @@ def diagnostic_systeme(systeme: SystemeWindows | None = None) -> dict[str, Any]:
         time.sleep(1.0)  # un pourcentage se calcule entre deux relevés
         usages = lues.lire()
         d["applications_sur_la_carte"] = sorted(
-            {f"{PureWindowsPath(nom_processus_windows(pid, s.k) or f'processus {pid}').name} ({pct:.0f} %)"
+            {f"{PureWindowsPath(nom_processus_windows(pid, s.k) or f'PID {pid}').name} ({pct:.0f} %)"
              for pid, pct in usages.items() if pct > 0.5})
     except Exception as e:  # noqa: BLE001 - diagnostic : on dit ce qui ne marche pas
         d["applications_sur_la_carte"] = f"compteurs « GPU Engine » illisibles ({type(e).__name__}: {e})"

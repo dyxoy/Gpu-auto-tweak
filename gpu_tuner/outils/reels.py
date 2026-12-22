@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..langue import liste, tr, trt
 from ..modeles import TypeCharge
 from .base import Banc, Contexte, DescriptionOutil, Fin, OutilDeTest, OutilInutilisable, Tic
 from .processus import Lanceur, Temps, fermer, lancer_reel, lire_depuis, pause, suivre, taille
@@ -97,6 +98,24 @@ class JournalFurmark:
                 if (_nombre(ligne.get("gpu_usage")) or 0) >= CHARGE_MIN_PCT}
 
 
+def _introuvable(outil: str, exe: Path) -> str:
+    return trt("{outil} introuvable ({fichier})", outil=outil, fichier=exe)
+
+
+def _mauvais_emploi(outil: str, charge: TypeCharge) -> str:
+    return trt("{outil} ne sert pas pour la charge « {charge} ».", outil=outil, charge=charge.libelle)
+
+
+def _code(outil: str, code: int | None) -> str:
+    return tr("{outil} s'est arrêté avec le code {code}", outil=outil, code=code)
+
+
+def _autre_carte(outil: str, vues: list[str], voulue: str) -> str:
+    """Un PC à plusieurs cartes : l'utilisateur doit pouvoir comprendre pourquoi la recherche s'arrête."""
+    return tr("{outil} a fait travailler une autre carte ({vues}) que celle à régler ({voulue}).", outil=outil,
+              vues=liste(vues), voulue=voulue)
+
+
 def _nombre(texte: str | None) -> float | None:
     try:
         return float(texte) if texte not in (None, "", "NA") else None
@@ -132,7 +151,7 @@ class ChargeFurmark(OutilDeTest):
     def disponible(self) -> tuple[bool, str]:
         if self.exe.is_file():
             return True, ""
-        return False, f"FurMark 2 introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+        return False, _introuvable(self.description.nom, self.exe)
 
     def arguments(self, charge: TypeCharge, duree_s: float, journal: Path) -> list[str]:
         largeur, hauteur = FURMARK_TAILLES[charge]
@@ -142,7 +161,7 @@ class ChargeFurmark(OutilDeTest):
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge not in FURMARK_TAILLES:
-            raise OutilInutilisable(f"FurMark ne sert pas pour la charge « {charge.value} ».")
+            raise OutilInutilisable(_mauvais_emploi(self.description.nom, charge))
         self.dossier.mkdir(parents=True, exist_ok=True)
         if charge != T.CRENEAUX:
             fin = yield from self._passage(charge, duree_s, contexte, 0.0, duree_s)
@@ -196,7 +215,7 @@ class ChargeFurmark(OutilDeTest):
         self.journal_lignes = len(journal.de(self.carte))
         self._verifier_carte(journal)
         if code not in (0, None):
-            return Fin(code_sortie=code, message=f"FurMark s'est arrêté avec le code {code}")
+            return Fin(code_sortie=code, message=_code("FurMark", code))
         if ecoule < FRACTION_DUREE_MIN * duree_s:
             return None  # fermé trop tôt sans erreur : « arrêté sans résultat » pour le moteur
         return Fin(images_par_seconde=journal.images_par_seconde(self.carte))
@@ -208,9 +227,7 @@ class ChargeFurmark(OutilDeTest):
             return  # journal absent : rien à vérifier ici (le moteur voit la charge par les capteurs)
         chargees = journal.cartes_chargees()
         if chargees and self.carte not in chargees:
-            raise OutilInutilisable(
-                f"FurMark a fait travailler une autre carte ({', '.join(sorted(chargees))}) que celle réglée "
-                f"({self.carte}).")
+            raise OutilInutilisable(_autre_carte("FurMark", sorted(chargees), self.carte))
 
 
 # ====================================================================== Blender Benchmark
@@ -276,9 +293,10 @@ class ScoreBlender(OutilDeTest):
 
     def disponible(self) -> tuple[bool, str]:
         if not self.exe.is_file():
-            return False, f"Blender Benchmark introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+            return False, _introuvable("Blender Benchmark", self.exe)
         if not self.version or self.appareil not in TYPES_APPAREIL:
-            return False, "Blender Benchmark : version de Blender ou type d'appareil inconnu (installation à refaire)."
+            return False, trt("Blender Benchmark : version de Blender ou type d'appareil inconnu (installation à "
+                              "refaire).")
         return True, ""
 
     def arguments(self) -> list[str]:
@@ -287,7 +305,7 @@ class ScoreBlender(OutilDeTest):
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge != T.SCORE:
-            raise OutilInutilisable(f"Blender ne sert que pour le score, pas pour « {charge.value} ».")
+            raise OutilInutilisable(_mauvais_emploi("Blender Benchmark", charge))
         self.dossier.mkdir(parents=True, exist_ok=True)
         self._n += 1
         sortie = self.dossier / f"blender_{self._n}.json"
@@ -301,19 +319,19 @@ class ScoreBlender(OutilDeTest):
         texte = _lire(sortie)
         messages = _lire(erreurs)
         if LANCEUR_PERIME in texte or LANCEUR_PERIME in messages:
-            raise OutilInutilisable("le serveur de Blender refuse ce lanceur (« no longer supported ») : une mise "
-                                    "à jour de Gpu-auto-tweak est nécessaire.")
+            raise OutilInutilisable(tr("Le serveur de Blender refuse cette version du test (« no longer supported ») "
+                                       ": une mise à jour de Gpu-auto-tweak est nécessaire."))
         if code not in (0, None):
             derniere = next((ligne for ligne in reversed(messages.splitlines()) if ligne.strip()), "")
-            yield Fin(code_sortie=code, message=f"Blender s'est arrêté avec le code {code} {derniere[-200:]}".strip())
+            yield Fin(code_sortie=code, message=f"{_code('Blender', code)} {derniere[-200:]}".strip())
             return
         lu = score_blender(texte)
         if lu is None:
-            yield Fin(message="aucun score dans la sortie de Blender")  # « non concluant » pour le moteur
+            yield Fin(message=trt("aucun score dans la sortie de Blender"))  # « non concluant » pour le moteur
             return
         score, cartes = lu
         if self.carte is not None and cartes and self.carte not in cartes:
-            raise OutilInutilisable(f"Blender a calculé sur {', '.join(cartes)}, pas sur la carte réglée ({self.carte}).")
+            raise OutilInutilisable(_autre_carte("Blender", cartes, self.carte))
         yield Fin(score=score)
 
 
@@ -373,11 +391,11 @@ class ControleVram(OutilDeTest):
     def disponible(self) -> tuple[bool, str]:
         if self.exe.is_file():
             return True, ""
-        return False, f"memtest_vulkan introuvable ({self.exe}) : installez-le depuis l'écran des outils."
+        return False, _introuvable("memtest_vulkan", self.exe)
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge != T.VRAM:
-            raise OutilInutilisable(f"memtest_vulkan ne sert que pour la VRAM, pas pour « {charge.value} ».")
+            raise OutilInutilisable(_mauvais_emploi("memtest_vulkan", charge))
         if self.verifie:
             self.numeros_essayes = [self.appareil]
             yield from self._lancer(self.appareil, duree_s, contexte, 0.0)
@@ -397,9 +415,9 @@ class ControleVram(OutilDeTest):
                 if rang == 0:
                     raise
                 break  # numéro sans carte (rien écrit) : les suivants n'existent pas non plus
-        raise OutilInutilisable(
-            f"memtest_vulkan ne fait travailler la carte réglée avec aucun des numéros essayés "
-            f"({', '.join(self.numeros_essayes)}) : la VRAM testée serait celle d'une autre carte.")
+        raise OutilInutilisable(trt(
+            "memtest_vulkan ne fait travailler la carte réglée avec aucun des numéros essayés ({numeros}) : la VRAM "
+            "testée serait celle d'une autre carte.", numeros=", ".join(self.numeros_essayes)))
 
     def _lancer(self, numero: str, duree_s: float, contexte: Contexte, plancher: float) -> Iterator[Tic | Fin]:
         journal = self.exe.parent / MEMTEST_JOURNAL
@@ -421,8 +439,8 @@ class ControleVram(OutilDeTest):
             lire()
             n = len(MEMTEST_PASSE.findall(lu))
             if n == 0 and ecoule > MEMTEST_PREMIERE_LIGNE_S:
-                raise OutilInutilisable(f"memtest_vulkan n'écrit rien dans {journal} : erreurs de VRAM "
-                                        "impossibles à voir.")
+                raise OutilInutilisable(trt("memtest_vulkan n'écrit rien dans {fichier} : erreurs de VRAM impossibles "
+                                            "à voir.", fichier=journal))
             if not verifie and n > 0:
                 t_premiere = ecoule if t_premiere is None else t_premiere
                 c = self.charge_carte() if self.charge_carte is not None else None
@@ -455,13 +473,13 @@ class ControleVram(OutilDeTest):
             if charges and statistics.median(charges) < MEMTEST_CHARGE_MIN_PCT:
                 raise _AutreCarte(numero)  # erreurs éventuelles : celles d'une autre carte
             if plancher > 0 and not erreurs:  # numéro suivant arrêté tout seul : pas de carte à ce numéro
-                raise OutilInutilisable(f"memtest_vulkan s'est arrêté avec le numéro {numero}")
+                raise OutilInutilisable(trt("memtest_vulkan s'est arrêté avec le numéro {numero}", numero=numero))
         if erreurs:
             yield Fin(erreurs_memoire=erreurs, message="Error found")
             return
         if code is not None:  # arrêté tout seul : il ne s'arrête jamais de lui-même normalement
             if code != 0:
-                yield Fin(code_sortie=code, message=f"memtest_vulkan s'est arrêté avec le code {code}")
+                yield Fin(code_sortie=code, message=_code("memtest_vulkan", code))
             elif MEMTEST_REUSSI in lu or self.temps.maintenant() - t0 >= FRACTION_DUREE_MIN * duree_s:
                 yield Fin()
             return  # sinon : arrêté trop tôt sans résultat
@@ -511,21 +529,21 @@ class JeuSuperTuxKart(OutilDeTest):
         self.dossier = Path(dossier)
         self.lanceur = lanceur
         self.temps = temps or Temps()
-        self.description = DescriptionOutil("supertuxkart", "SuperTuxKart (course de référence)", (T.JEU,), jeu=True,
+        self.description = DescriptionOutil("supertuxkart", "SuperTuxKart", (T.JEU,), jeu=True,
                                             infos={"circuit": "black_forest"})
         self._n = 0
 
     def disponible(self) -> tuple[bool, str]:
         if self.exe.is_file():
             return True, ""
-        return False, f"SuperTuxKart introuvable ({self.exe}) : la charge de jeu ne sera pas testée."
+        return False, _introuvable("SuperTuxKart", self.exe)
 
     def arguments(self) -> list[str]:
         return [str(self.exe), *STK_OPTIONS]
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge != T.JEU:
-            raise OutilInutilisable(f"SuperTuxKart ne sert que pour la charge de jeu, pas pour « {charge.value} ».")
+            raise OutilInutilisable(_mauvais_emploi("SuperTuxKart", charge))
         fait = 0.0
         mesures: list[float] = []
         while True:
@@ -571,7 +589,7 @@ class JeuSuperTuxKart(OutilDeTest):
         finally:
             fermer(p)
         if code not in (0, None):
-            return Fin(code_sortie=code, message=f"SuperTuxKart s'est arrêté avec le code {code}")
+            return Fin(code_sortie=code, message=_code("SuperTuxKart", code))
         texte = _lire(rapport)
         if not texte:
             return None  # fermé sans rapport ni code d'erreur : « arrêté sans résultat » pour le moteur

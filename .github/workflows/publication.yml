@@ -99,17 +99,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --prerelease --target "${{ github.sha }}"
-          --title "Gpu-auto-tweak $env:VERSION — pré-version d'essai"
-          --notes "PRÉ-VERSION D'ESSAI, tout compris (Python inclus, rien d'autre à installer).
-          Ouvrez « Gpu-auto-tweak » : il cherche et applique le réglage de votre
-          VRAIE carte NVIDIA (trois modes, réglages d'origine remis en cas de problème). Rien d'autre à
-          installer : memtest_vulkan est inclus ; FurMark 2, Blender Benchmark et SuperTuxKart (charge de jeu)
-          sont téléchargés chez leur éditeur et vérifiés pendant l'installation (environ 1 Go ; licences :
-          LICENCES_OUTILS.txt). Les raccourcis de test
-          sont rangés dans « Tests avancés ». Pré-version : peu essayée sur de vrais PC. Version non signée :
-          Windows
-          SmartScreen peut avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez
-          l'empreinte avec Get-FileHash et SHA256SUMS.txt."
+          --title "Gpu-auto-tweak $env:VERSION — pre-release / pré-version d'essai"
+          --notes-file .github/notes/demo.md
       - name: Publication
         if: env.DEMO != 'true'
         env:
@@ -117,12 +108,4 @@ jobs:
         run: >-
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --target "${{ github.sha }}"
           --title "Gpu-auto-tweak $env:VERSION"
-          --notes "Première version. Réglage automatique des cartes graphiques NVIDIA (GeForce GTX 16, RTX 20 et plus récentes), en un
-          bouton, sous Windows. Trois modes : moins de chaleur à performances égales, plus de performances à
-          chaleur égale, ou plus de performances. Chaque réglage est testé longuement (charges lourde, légère,
-          en créneaux, de jeu, mémoire vidéo) ; en cas de problème, les réglages d'origine sont remis. Tout est
-          inclus ou téléchargé seul chez les éditeurs des outils de test (environ 1 Go ; licences :
-          LICENCES_OUTILS.txt). Cartes AMD et Intel : pas encore prises en charge. Mis au point sur une RTX 5070 :
-          un problème sur une autre carte ? Ouvrez un ticket. Version non signée : Windows SmartScreen peut
-          avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez l'empreinte avec
-          Get-FileHash et SHA256SUMS.txt (voir README)."
+          --notes-file .github/notes/version.md

@@ -6,6 +6,7 @@ import statistics
 from dataclasses import dataclass, field
 
 from .. import config
+from ..langue import liste, phrases, tr, trn
 from ..modeles import Echantillon, Marque, TypeCharge, Verdict
 
 # Charges où la carte monte au plus haut de sa courbe quand rien ne la bride : elles éprouvent le point visé.
@@ -95,46 +96,48 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
     environnement = False
     revenu = False
     for c in charges:
-        nom = f"{c.outil} ({c.charge.value})"
         if c.surchauffe:
-            instable.append(f"{nom} : {c.surchauffe}")
+            instable.append(_motif(c, c.surchauffe))
             thermique = True
         if c.plantage:
-            instable.append(f"{nom} : plantage de l'outil (code {c.code_sortie})")
+            instable.append(_motif(c, tr("plantage de l'outil (code {code})", code=c.code_sortie)))
         elif c.code_sortie != 0 and not c.erreurs_memoire:
             # §10.2 : un code de sortie anormal compte comme un plantage, même sans message d'erreur.
-            instable.append(f"{nom} : l'outil s'est terminé anormalement (code {c.code_sortie})")
+            instable.append(_motif(c, tr("l'outil s'est terminé anormalement (code {code})", code=c.code_sortie)))
         if c.sans_fin:
-            instable.append(f"{nom} : l'outil s'est arrêté sans résultat")
+            instable.append(_motif(c, tr("l'outil s'est arrêté sans résultat")))
         if c.bloque:
-            instable.append(f"{nom} : test bloqué (aucune progression)")
+            instable.append(_motif(c, tr("test bloqué (aucune progression)")))
         if c.artefacts:
-            instable.append(f"{nom} : {c.artefacts} artefact(s) détecté(s)")
+            instable.append(_motif(c, trn("{n} artefact détecté", "{n} artefacts détectés", c.artefacts)))
         if c.erreurs_memoire:
-            instable.append(f"{nom} : {c.erreurs_memoire} erreur(s) de VRAM")
+            instable.append(_motif(c, trn("{n} erreur de VRAM", "{n} erreurs de VRAM", c.erreurs_memoire)))
         for e in c.evenements:
-            instable.append(f"{nom} : {e}")
+            instable.append(_motif(c, e))
         if c.reglage_revenu:
             if c.evenements:
-                instable.append(f"{nom} : réglages revenus à l'origine après une réinitialisation du pilote")
+                instable.append(_motif(c, tr("réglages revenus à l'origine après une réinitialisation du pilote")))
             else:
-                non_concluant.append(f"{nom} : réglages revenus à l'origine sans événement")
+                non_concluant.append(_motif(c, tr("réglages revenus à l'origine sans événement")))
                 revenu = True
         if c.activite:
-            non_concluant.append(f"{nom} : activité au clavier ou à la souris pendant le test")
+            non_concluant.append(_motif(c, tr("activité au clavier ou à la souris pendant le test")))
             environnement = True
         if c.autre_processus:
-            qui = f" ({', '.join(c.autres_applications)})" if c.autres_applications else ""
-            non_concluant.append(f"{nom} : une autre application a été ouverte ou a utilisé la carte pendant le "
-                                 f"test{qui}")
+            texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test")
+            if c.autres_applications:
+                texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test ({noms})",
+                           noms=liste(c.autres_applications))
+            non_concluant.append(_motif(c, texte))
             environnement = True
         total = len(c.echantillons) + c.lectures_muettes
         if total and c.lectures_muettes / total > config.FRACTION_MUETTE_MAX:
-            non_concluant.append(f"{nom} : {c.lectures_muettes} mesures de capteurs manquantes")
+            non_concluant.append(_motif(c, trn("{n} mesure de capteurs manquante",
+                                               "{n} mesures de capteurs manquantes", c.lectures_muettes)))
             environnement = True
         if c.charge == TypeCharge.SCORE and not c.plantage and not c.sans_fin and c.code_sortie == 0 \
                 and not c.surchauffe and not c.bloque and c.score is None:
-            non_concluant.append(f"{nom} : aucun score n'a pu être lu")
+            non_concluant.append(_motif(c, tr("aucun score n'a pu être lu")))
             environnement = True
     if instable:
         return Jugement(Verdict.INSTABLE, instable, thermique)
@@ -145,19 +148,22 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
         moyenne = statistics.fmean(scores)
         seuil = score_attendu * (1 - max(config.BAISSE_ANORMALE_MIN, 3 * t))
         if moyenne < seuil:
-            return Jugement(Verdict.INSTABLE, [f"score anormalement bas ({moyenne:.0f} < {seuil:.0f})"])
+            return Jugement(Verdict.INSTABLE, [tr("score anormalement bas ({score} < {minimum})",
+                                                  score=f"{moyenne:.0f}", minimum=f"{seuil:.0f}")])
     if scores and score_minimum is not None:
         moyenne = statistics.fmean(scores)
         if moyenne < score_minimum:
-            return Jugement(Verdict.INSTABLE, [
-                f"le score baisse ({moyenne:.0f} < {score_minimum:.0f}) : performances perdues sans plantage "
-                "(VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)"])
+            return Jugement(Verdict.INSTABLE, [tr(
+                "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des "
+                "erreurs, ou carte trop sous-alimentée qui ralentit)",
+                score=f"{moyenne:.0f}", minimum=f"{score_minimum:.0f}")])
     temp = [c.median("temp_gpu") for c in charges if c.charge == TypeCharge.SCORE]
     temp = [x for x in temp if x is not None]
     if len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
         # Pas une cause « environnement » : refaire ne change rien si la carte chauffe pendant la série.
         # Après 3 essais, le réglage reste « non concluant » et n'est pas retenu (prudence).
-        non_concluant.append(f"température instable pendant la série de mesures ({min(temp):.0f}–{max(temp):.0f} °C)")
+        non_concluant.append(tr("température instable pendant la série de mesures ({mini}–{maxi} °C)",
+                                mini=f"{min(temp):.0f}", maxi=f"{max(temp):.0f}"))
 
     # Charges « haute fréquence » : celles où la carte monte au plus haut de sa courbe si rien ne la bride
     # (charge légère, score). Ce sont elles qui éprouvent le point visé d'un undervolt (SPEC.md §9.2).
@@ -170,9 +176,9 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             freqs = [e.freq_gpu for e in c.echantillons if e.freq_gpu is not None]
             if freqs and statistics.median(freqs) > plafond + config.TOLERANCE_POINT_MHZ:
                 plafond_ko = True
-                non_concluant.append(
-                    f"{nom_charge(c)} : {statistics.median(freqs):.0f} MHz mesurés pour un plafond de "
-                    f"{plafond:.0f} MHz : le plafond n'est pas appliqué par le pilote")
+                non_concluant.append(_motif(c, tr(
+                    "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le "
+                    "pilote", mesure=f"{statistics.median(freqs):.0f}", plafond=f"{plafond:.0f}")))
 
     # Point visé : prouvé si AU MOINS UNE charge haute fréquence, non bridée, l'a atteint. Une charge bridée
     # par la puissance ou la chaleur (plus de 25 % des mesures, §10.3) ne prouve rien pour ce point : sous
@@ -186,9 +192,8 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
         for c in candidates:
             visee = visees[c.charge]
             if c.fraction_bridee() > config.FRACTION_BRIDEE_MAX:
-                raisons.append(
-                    f"{nom_charge(c)} : {100 * c.fraction_bridee():.0f} % des mesures bridées par la puissance "
-                    "ou la température")
+                raisons.append(_motif(c, tr("{part} % des mesures bridées par la puissance ou la température",
+                                            part=f"{100 * c.fraction_bridee():.0f}")))
                 continue
             freqs = [e.freq_gpu for e in c.echantillons
                      if e.freq_gpu is not None and not (e.bride_puissance or e.bride_thermique)]
@@ -202,12 +207,12 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             if ok:
                 prouve = True
             else:
-                raisons.append(f"{nom_charge(c)} : {statistics.median(freqs):.0f} MHz mesurés pour "
-                               f"{visee:.0f} MHz visés")
+                raisons.append(_motif(c, tr("{mesure} MHz mesurés pour {visee} MHz visés",
+                                            mesure=f"{statistics.median(freqs):.0f}", visee=f"{visee:.0f}")))
         if not prouve and raisons:
             point_ko = True
-            non_concluant.append("fréquence visée non atteinte par une charge non bridée (" + " ; ".join(raisons)
-                                 + ") : le test ne prouve rien pour ce point")
+            non_concluant.append(tr("fréquence visée non atteinte par une charge non bridée ({raisons}) : le test "
+                                    "ne prouve rien pour ce point", raisons=phrases(raisons)))
     if non_concluant:
         return Jugement(Verdict.NON_CONCLUANT, non_concluant, point_non_atteint=point_ko,
                         environnement=environnement, revenu=revenu, plafond_depasse=plafond_ko)
@@ -223,5 +228,5 @@ def _visees(frequence_visee: float | dict[TypeCharge, float] | None) -> dict[Typ
     return {TypeCharge.LEGERE: float(frequence_visee)}
 
 
-def nom_charge(c: ResultatCharge) -> str:
-    return f"{c.outil} ({c.charge.value})"
+def _motif(c: ResultatCharge, texte: str) -> str:
+    return tr("{nom} : {texte}", nom=f"{c.outil} ({c.charge.libelle})", texte=texte)

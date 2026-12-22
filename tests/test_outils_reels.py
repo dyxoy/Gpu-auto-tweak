@@ -323,7 +323,7 @@ def test_blender_sans_score_lisible(tmp_path):
 
 def test_blender_sur_une_autre_carte_inutilisable(tmp_path):
     outil, _ = blender(tmp_path, fabrique_blender(lire("blender_benchmark.json")), carte="NVIDIA GeForce RTX 4090")
-    with pytest.raises(OutilInutilisable, match="pas sur la carte réglée"):
+    with pytest.raises(OutilInutilisable, match="autre carte .* que celle à régler"):
         derouler(outil.executer(T.SCORE, 0, CONTEXTE))
 
 

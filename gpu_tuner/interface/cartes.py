@@ -21,6 +21,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 
 from ..config import Options
+from ..langue import tr
 from ..materiel.simulation import pilote_pour
 from .cli import carte_pour
 from .gui import Travailleur
@@ -120,8 +121,8 @@ class TravailleurReel(QObject):
         m.observateur = lambda e, d: self.evenement.emit(e, d)
         m.sur_session = self._noter
         m.resultat, m.motif = None, ""
-        arrete = ResultatRecherche(statut="arret", motif="Arrêté avant de commencer : rien n'a été modifié sur la "
-                                                         "carte.")
+        arrete = ResultatRecherche(statut="arret", motif=tr("Arrêté avant de commencer : rien n'a été modifié sur la "
+                                                            "carte."))
         reseau.ARRET.clear()
         if self._arret or self._pause:  # demandé juste avant que ce fil démarre
             self.termine.emit(arrete)
@@ -140,9 +141,10 @@ class TravailleurReel(QObject):
         try:
             code = reel.rechercher(a, self.carte.dossier.parent, self.options, self.reprise, m)
             res = m.resultat or ResultatRecherche(statut="arret", motif=m.motif or (
-                f"La recherche n'a pas pu démarrer (code {code}) : rien n'a été modifié."))
+                tr("La recherche n'a pas pu démarrer (code {code}) : rien n'a été modifié.", code=code)))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
-            res = ResultatRecherche(statut="arret", motif=f"Erreur interne : {e}", origine_remise=False)
+            res = ResultatRecherche(statut="arret", motif=tr("Erreur interne : "
+                                                             "{erreur}", erreur=e), origine_remise=False)
         finally:
             self.carte._pilote = None  # la recherche ferme NVML à la fin : la carte sera rouverte
         self.termine.emit(res)

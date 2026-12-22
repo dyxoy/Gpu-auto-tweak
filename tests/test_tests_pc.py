@@ -149,8 +149,9 @@ def test_installateur_propose_tester_mon_pc():
     iss = (racine / "installateur" / "gpu-tuner.iss").read_bytes()
     assert iss.startswith(b"\xef\xbb\xbf"), "Inno Setup lit les accents correctement avec un BOM UTF-8"
     texte = iss.decode("utf-8-sig")
-    assert re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tester mon PC[^"]*"; Filename: "\{app\}\\gpu-tuner-cli\.exe"; '
-                     r'Parameters: "tests-pc"', texte)
+    assert ('Name: "{group}\\{cm:TestsAvances}\\{cm:TesterMonPC}"; Filename: "{app}\\gpu-tuner-cli.exe"; '
+            'Parameters: "tests-pc"') in texte
+    assert "\nfr.TestsAvances=Tests avancés" in texte and "\nfr.TesterMonPC=Tester mon PC (lecture seule)" in texte
     spec = (racine / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
     assert '"pynvml"' in spec
 

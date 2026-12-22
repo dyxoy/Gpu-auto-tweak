@@ -87,7 +87,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 - Une carte dédiée NVIDIA ou AMD prise en charge (§4). S'il y en a plusieurs, l'utilisateur choisit ; les GPU intégrés sont ignorés.
 - Les 3 modes (§7), une recherche automatique déterministe, une validation finale automatique, une validation guidée facultative.
 - Un installateur unique qui installe aussi les outils externes manquants (§11).
-- Une interface en ligne de commande, puis une interface graphique, en français.
+- Une interface en ligne de commande, puis une interface graphique, dans la langue de Windows (28 langues, §15 ter).
 - Rapport avant/après, export anonymisé.
 - Deux GPU simulés (NVIDIA, AMD) pour développer et tester sans matériel.
 - Une couche IA facultative, **locale uniquement**, désactivée par défaut (§14).
@@ -510,7 +510,7 @@ Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par l
 ## 13. Architecture
 
 - **Langage : Python 3.12** (wheels officiels `amd-adlx` et `nvidia-ml-py`, développement rapide, tests faciles). Aucun autre langage n'est nettement meilleur pour ADLX (le binding Python est officiel) ni pour l'installation (PyInstaller + Inno Setup).
-- **Interface** : CLI en français d'abord (`argparse`), puis interface graphique PySide6 : choix du mode, réglages, progression en direct, graphique température/fréquence, **bouton d'arrêt d'urgence** toujours visible.
+- **Interface** : CLI d'abord (`argparse`), puis interface graphique PySide6, dans la langue de Windows (§15 ter) : choix du mode, réglages, progression en direct, graphique température/fréquence, **bouton d'arrêt d'urgence** toujours visible.
 
 ```
 gpu_tuner/
@@ -634,7 +634,7 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     un plantage). Un seul réglage actif à la fois.
 
 **Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
-restent dans « Détails » et le rapport). Tout en français simple, sans jargon.
+restent dans « Détails » et le rapport). Tout en mots simples, sans jargon, dans chaque langue (§15 ter).
 
 **Avancement** :
 - Phase 1 (démonstration) : `gpu_tuner/interface/accueil.py` (accueil à 3 cartes, onglets « Réglage
@@ -653,6 +653,31 @@ restent dans « Détails » et le rapport). Tout en français simple, sans jargo
 - Outils de test installés tout seuls (B5, §11.3) : plus besoin des raccourcis de test du menu Démarrer.
 - Reste : valeurs pour Afterburner (bouton grisé tant que les unités ne sont pas vérifiées). Tout ce qui
   touche la vraie carte et Windows : à tester sur le PC.
+
+## 15 ter. Langues
+
+Demande de l'utilisateur, 22/12/2026 : le logiciel parle toutes les grandes langues d'Europe et du monde, garde
+les mots universellement anglais (« undervolting »…) sauf là où la communauté du pays en dit un autre, et suit
+la langue de Windows au lancement. Définition d'une grande langue, chiffres, mots choisis et sources :
+docs/TRADUCTIONS.md.
+
+- **28 langues** : français (écrit dans le code), anglais, allemand, espagnol, italien, portugais (Brésil et
+  Portugal), néerlandais, polonais, russe, ukrainien, tchèque, hongrois, roumain, grec, suédois, turc, arabe,
+  ourdou, hindi, bengali, chinois simplifié et traditionnel, japonais, coréen, thaï, vietnamien, indonésien.
+- **Choix** (`gpu_tuner/langue.py`) : la première langue d'affichage de Windows qui soit traduite, sinon
+  l'anglais. Relue à chaque lancement, rien n'est enregistré. Option cachée `--langue`, variable
+  `GPU_TUNER_LANGUE` (transmise au surveillant et aux fenêtres de console ouvertes par le logiciel).
+- **Fenêtre et rapport** : 28 langues. **Console et pannes rares** : français et anglais. **Journal** : les raisons
+  y sont écrites dans la langue du moment ; types de ligne, verdicts et modes ne sont jamais traduits, et aucune
+  décision ne dépend d'un texte traduit.
+- **Mise en page** : boutons et textes ne sont jamais coupés, dans chaque langue et sur un petit écran ; arabe et
+  ourdou de droite à gauche ; polices de Windows pour les écritures que les polices du logiciel n'ont pas
+  (`tests/test_langues.py`, images par `tests/galerie.py`).
+- **Installateur** : mêmes 28 langues, choisies par Inno Setup d'après la langue d'affichage de Windows, sans
+  question.
+- Les traductions ont été écrites par une IA et n'ont pas été relues par des personnes dont c'est la langue.
+- À tester sur le PC : l'aspect réel des fenêtres et de l'installateur dans un Windows en français, puis dans une
+  autre langue (surtout chinois, japonais, arabe), et la notification de Windows.
 
 ## 16. Cas limites
 
@@ -726,7 +751,7 @@ GPU simulés, module de sécurité, journal des essais, moteur de recherche, int
 
 ### Partie B — nécessite les résultats de TESTS_PC.md (NVIDIA d'abord)
 
-La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée** sur les GPU simulés. Elle comprend : adaptateurs réels (NVML, puis NVAPI en option, ADLX, outils de test), analyseurs de résultats testés sur de vrais fichiers de sortie, installateur réel et branchement de la couche IA sur un vrai modèle local. **Si un résultat de TESTS_PC.md contredit SPEC.md, le travail s'arrête et une correction est proposée avant de coder.** À la fin : README en français et TEST_MATERIEL.md (procédure progressive du premier essai réel, NVIDIA et AMD). Les tests sur le PC se font alors dans l'ordre de TESTS_PC.md : lecture seule d'abord, puis un seul pas minime et réversible.
+La partie B ne commence qu'une fois **toute la partie A terminée et vérifiée** sur les GPU simulés. Elle comprend : adaptateurs réels (NVML, puis NVAPI en option, ADLX, outils de test), analyseurs de résultats testés sur de vrais fichiers de sortie, installateur réel et branchement de la couche IA sur un vrai modèle local. **Si un résultat de TESTS_PC.md contredit SPEC.md, le travail s'arrête et une correction est proposée avant de coder.** À la fin : README (anglais et français) et TEST_MATERIEL.md (procédure progressive du premier essai réel, NVIDIA et AMD). Les tests sur le PC se font alors dans l'ordre de TESTS_PC.md : lecture seule d'abord, puis un seul pas minime et réversible.
 
 | # | Étape | Prérequis | Commande de preuve (sur le PC) |
 |---|---|---|---|

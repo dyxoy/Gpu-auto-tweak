@@ -13,7 +13,8 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-REQUIS = ["README.md", "LICENSE", "NOTICE", "OUTILS_EXTERNES.md", "CONTRIBUTING.md", "SPEC.md", "TESTS_PC.md",
+REQUIS = ["README.md", "README.fr.md", "docs/TRADUCTIONS.md", "installateur/langues/LICENCE-InnoSetup.txt",
+          ".github/notes/demo.md", ".github/notes/version.md", "LICENSE", "NOTICE", "OUTILS_EXTERNES.md", "CONTRIBUTING.md", "SPEC.md", "TESTS_PC.md",
           "CLAUDE.md", ".claude/settings.json", ".claude/hooks/garde_materiel.py", "donnees/outils.toml",
           "donnees/validations.toml", ".github/ISSUE_TEMPLATE/rapport_bug.yml",
           ".github/ISSUE_TEMPLATE/carte_validee.yml", "installateur/gpu-tuner.iss", "installateur/gpu-tuner.spec",

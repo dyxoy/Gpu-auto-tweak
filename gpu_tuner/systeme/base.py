@@ -10,22 +10,25 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from ..langue import a_traduire, tr
+
 # Sources et identifiants qui signalent une instabilité (SPEC.md §10.2).
 EVENEMENTS_INSTABLES = {
-    ("Display", 4101): "réinitialisation du pilote graphique (Display 4101)",
-    ("nvlddmkm", None): "erreur du pilote NVIDIA (nvlddmkm)",
-    ("amdkmdag", None): "erreur du pilote AMD (amdkmdag)",
-    ("amdwddmg", None): "erreur du pilote AMD (amdwddmg)",
-    ("Microsoft-Windows-WHEA-Logger", 17): "erreur matérielle WHEA 17 (peut venir d'autre chose que le GPU)",
-    ("Microsoft-Windows-WHEA-Logger", 18): "erreur matérielle WHEA 18 (peut venir d'autre chose que le GPU)",
-    ("Microsoft-Windows-WHEA-Logger", 19): "erreur matérielle WHEA 19 (peut venir d'autre chose que le GPU)",
-    ("Microsoft-Windows-WHEA-Logger", 47): "erreur matérielle WHEA 47 (peut venir d'autre chose que le GPU)",
-    ("Microsoft-Windows-Kernel-Power", 41): "redémarrage inattendu (Kernel-Power 41)",
+    ("Display", 4101): a_traduire("réinitialisation du pilote graphique ({source})"),
+    ("nvlddmkm", None): a_traduire("erreur du pilote de la carte ({source})"),
+    ("amdkmdag", None): a_traduire("erreur du pilote de la carte ({source})"),
+    ("amdwddmg", None): a_traduire("erreur du pilote de la carte ({source})"),
+    **{("Microsoft-Windows-WHEA-Logger", n): a_traduire("erreur matérielle {source} (peut venir d'autre chose que le "
+                                                        "GPU)")
+       for n in (17, 18, 19, 47)},
+    ("Microsoft-Windows-Kernel-Power", 41): a_traduire("redémarrage inattendu ({source})"),
 }
+NOMS_SOURCES = {"Microsoft-Windows-WHEA-Logger": "WHEA", "Microsoft-Windows-Kernel-Power": "Kernel-Power"}
 
 
 def motif_evenement(source: str, id_: int) -> str | None:
-    return EVENEMENTS_INSTABLES.get((source, id_)) or EVENEMENTS_INSTABLES.get((source, None))
+    texte = EVENEMENTS_INSTABLES.get((source, id_)) or EVENEMENTS_INSTABLES.get((source, None))
+    return tr(texte, source=f"{NOMS_SOURCES.get(source, source)} {id_}") if texte else None
 
 
 @dataclass

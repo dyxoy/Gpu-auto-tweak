@@ -205,7 +205,7 @@ def test_fenetre_overclocking_bornee(app, tmp_path):
     valeurs, vu = saisir_dans_la_fenetre(tmp_path, PLAGES_NVIDIA, {"limite_puissance_w": 250}, gestes)
     assert vu["uv_ouvert"] is False and vu["max"] == vu["curseur"] == 500 and vu["texte"] == "+500 MHz"
     assert "CORE CLOCK (MHz)" in vu["textes"] and "POWER LIMIT (W)" in vu["textes"]
-    assert "80 % de l'origine" in vu["textes"]
+    assert "80\u00a0% de l'origine" in vu["textes"]
     assert valeurs == {"decalage_gpu_mhz": 500, "plafond_gpu_mhz": 0, "decalage_vram_mhz": 150,
                        "limite_puissance_w": 200}
 

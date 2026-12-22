@@ -16,7 +16,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
@@ -41,12 +41,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import EDITION_PUBLIEE
+from .. import EDITION_PUBLIEE, langue
 from ..config import Options, Temperatures
 from ..journal import lire_journal
+from ..langue import a_traduire, active, tr
 from ..materiel.simulation import SCENARIOS
 from ..modeles import LIBELLES, Duree, Mode
 from ..rapport.rapport import ecrire as ecrire_rapport
+from ..resultats import DUREES_TYPIQUES
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import rechercher_en_simulation
 from .cli import carte_pour, dossier_defaut
@@ -58,11 +60,10 @@ DESCRIPTIONS = {
                 "gardée à celle d'origine.",
     Mode.UV: "Mêmes performances (perte max réglable), moins de chaleur : la tension la plus basse possible.",
 }
-AVANT_DE_COMMENCER = (
-    "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire "
-    "perdre votre travail.\n\n• Enregistrez vos fichiers ouverts.\n• Fermez les autres applications.\n"
-    "• La mise en veille est bloquée pendant la recherche.\n\nDurée estimée : {duree}.\n\nCommencer ?")
-DUREES_ESTIMEES = {Duree.RAPIDE: "1 h 30 à 2 h 30", Duree.NORMALE: "3 à 5 h", Duree.APPROFONDIE: "7 à 12 h"}
+AVANT_DE_COMMENCER = a_traduire(
+    "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire perdre "
+    "votre travail.\n\n• Enregistrez vos fichiers ouverts.\n• Fermez les autres applications.\n• La mise en veille "
+    "est bloquée pendant la recherche.\n\nDurée estimée : {duree}.\n\nCommencer ?")
 
 
 class Travailleur(QObject):
@@ -109,7 +110,8 @@ class Travailleur(QObject):
             lien = None
             res = ResultatRecherche(statut="arret", motif=str(e))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
-            res = ResultatRecherche(statut="arret", motif=f"Erreur interne : {e}", origine_remise=False)
+            res = ResultatRecherche(statut="arret", motif=tr("Erreur interne : {erreur}", erreur=e),
+                                    origine_remise=False)
         finally:
             if self.carte is not None:
                 self.carte.sauvegarder()
@@ -258,7 +260,7 @@ class FenetrePrincipale(QMainWindow):
 
     def demarrer(self) -> None:
         opts = self.options()
-        if not self.confirmer(AVANT_DE_COMMENCER.format(duree=DUREES_ESTIMEES[opts.duree])):
+        if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=tr(DUREES_TYPIQUES[opts.duree]))):
             return
         self.journal.clear()
         self.tableau.setRowCount(0)
@@ -307,7 +309,7 @@ class FenetrePrincipale(QMainWindow):
     # ------------------------------------------------------------------ événements du moteur
     def sur_evenement(self, evt: str, d: Any) -> None:
         if evt == "etape":
-            self.etape.setText(str(d))
+            self.etape.setText(tr(str(d)))
         elif evt == "essai":
             self.dernier.setText(f"Essai n° {d['numero']} ({d['phase']}) en cours…")
         elif evt == "ecriture":
@@ -372,13 +374,12 @@ def texte_carte_inaccessible(e: Exception) -> str:
     from ..materiel.choix import ChoixImpossible
 
     if isinstance(e, ChoixImpossible):
-        return ("Votre PC a plusieurs cartes graphiques NVIDIA : cette version ne sait en régler qu'une seule à la "
-                "fois et ne choisit pas à votre place. Rien n'a été modifié.")
-    return ("Aucune carte graphique NVIDIA n'a répondu. Rien n'a été modifié.\n\n"
-            "• Votre carte est une GeForce : installez ou réinstallez le pilote NVIDIA, redémarrez le PC, puis "
-            "rouvrez Gpu-auto-tweak.\n"
-            "• Votre carte est une AMD Radeon ou une Intel : cette version ne règle que les cartes NVIDIA.\n\n"
-            f"Détail technique : {type(e).__name__} : {e}")
+        return tr("Votre PC a plusieurs cartes graphiques NVIDIA : cette version ne sait en régler qu'une seule à la "
+                  "fois et ne choisit pas à votre place. Rien n'a été modifié.")
+    return tr("Aucune carte graphique NVIDIA n'a répondu. Rien n'a été modifié.\n\n• Votre carte est une GeForce : "
+              "installez ou réinstallez le pilote NVIDIA, redémarrez le PC, puis rouvrez Gpu-auto-tweak.\n• Votre "
+              "carte est une AMD Radeon ou une Intel : cette version ne règle que les cartes NVIDIA.\n\nDétail "
+              "technique : {detail}", detail=f"{type(e).__name__}: {e}")
 
 
 FICHIER_ERREURS = "erreurs.txt"
@@ -395,9 +396,16 @@ def erreur_imprevue(dossier: Any, type_: Any, valeur: Any, trace: Any) -> str:
                     + "\n")
     except OSError:
         pass
-    return (f"Une erreur imprévue s'est produite : {valeur or type_.__name__}\n\nRéessayez, ou fermez et rouvrez "
-            "Gpu-auto-tweak. Si elle revient, signalez-la sur la page GitHub du projet avec le fichier :\n"
-            f"{fichier}")
+    return tr("Une erreur imprévue s'est produite : {erreur}\n\nRéessayez, ou fermez et rouvrez Gpu-auto-tweak. Si "
+              "elle revient, signalez-la sur la page GitHub du projet avec le fichier :\n{fichier}",
+              erreur=str(valeur) or type_.__name__, fichier=fichier)
+
+
+def montrer(parent: Any, icone: QMessageBox.Icon, titre: str, texte: str) -> None:
+    """Un message et son bouton, dans la langue du logiciel (les boutons de Qt, eux, resteraient en anglais)."""
+    boite = QMessageBox(icone, titre, texte, parent=parent)
+    boite.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+    boite.exec()
 
 
 def _montrer_erreurs(dossier: Any) -> None:
@@ -409,7 +417,7 @@ def _montrer_erreurs(dossier: Any) -> None:
             return  # une seule boîte à la fois, et jamais hors du fil de l'interface
         ouverte.append(True)
         try:
-            QMessageBox.warning(None, "Gpu-auto-tweak", texte)
+            montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte)
         finally:
             ouverte.clear()
 
@@ -431,7 +439,7 @@ def _vraie_carte(app: QApplication) -> int:
     try:
         carte.pilote()
     except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
-        QMessageBox.warning(None, "Gpu-auto-tweak", texte_carte_inaccessible(e))
+        montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire)
     f.show()
@@ -455,12 +463,15 @@ def demarrage_sans_fenetre(argv: list[str]) -> int:
 
 
 def main() -> int:
+    langue.activer()  # avant le premier texte : la langue de Windows
     if "--demarrage" in sys.argv[1:]:  # avant tout écran : la tâche de démarrage ne montre aucune fenêtre
         return demarrage_sans_fenetre(sys.argv[1:])
     app = QApplication.instance() or QApplication(sys.argv)
+    app.setLayoutDirection(Qt.LayoutDirection.RightToLeft if active().droite_a_gauche
+                           else Qt.LayoutDirection.LeftToRight)
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
-        QMessageBox.information(None, "Gpu-auto-tweak", "L'écran d'installation des outils de test arrive en partie B. "
-                                "Rien n'a été installé.")
+        montrer(None, QMessageBox.Icon.Information, "Gpu-auto-tweak",
+                "L'écran d'installation des outils de test arrive en partie B. Rien n'a été installé.")
         return 0
     if EDITION_PUBLIEE:  # pas d'avertissement à l'ouverture (21/12/2026) : celui qui installe sait ce que fait
         return _vraie_carte(app)  # le logiciel ; « Avant de commencer » reste avant chaque recherche

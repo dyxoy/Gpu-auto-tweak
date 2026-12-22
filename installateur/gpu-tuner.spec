@@ -6,7 +6,7 @@ import os
 # Chemins absolus : un chemin relatif de `pathex` se lit depuis le dossier où PyInstaller est lancé, pas
 # depuis ce fichier (le .exe ne trouvait pas le paquet gpu_tuner).
 RACINE = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 - SPECPATH fourni par PyInstaller
-DONNEES = [(os.path.join(RACINE, "donnees"), "donnees")]
+DONNEES = [(os.path.join(RACINE, "donnees"), "donnees")]  # polices, icônes, outils et traductions (langues/)
 
 # pynvml : l'interface règle la vraie carte (édition publiée), comme la ligne de commande.
 a = Analysis([os.path.join(SPECPATH, "lanceur_gui.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821
@@ -25,7 +25,7 @@ pyz_b = PYZ(b.pure)  # noqa: F821
 cli = EXE(pyz_b, b.scripts, [], exclude_binaries=True, name="gpu-tuner-cli", console=True)  # noqa: F821
 
 # pynvml : le surveillant ouvre sa propre connexion NVML pendant une recherche sur la vraie carte.
-c = Analysis([os.path.join(SPECPATH, "lanceur_surveillant.py")], pathex=[RACINE],  # noqa: F821
+c = Analysis([os.path.join(SPECPATH, "lanceur_surveillant.py")], pathex=[RACINE], datas=DONNEES,  # noqa: F821
              hiddenimports=["pynvml"])
 pyz_c = PYZ(c.pure)  # noqa: F821
 surveillant = EXE(pyz_c, c.scripts, [], exclude_binaries=True, name="gpu-tuner-surveillant",  # noqa: F821

@@ -26,6 +26,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
+from ..langue import trt
 from .manifeste import OutilExterne, domaine_autorise, github
 
 TAILLE_MAX_PROGRAMME = 512 * 1024 * 1024  # un fichier d'archive plus gros n'est pas décompressé
@@ -117,6 +118,11 @@ def signataire_conforme(sujet: str, attendu: str) -> bool:
     return cn.strip().strip('"').casefold() == attendu.strip().casefold()
 
 
+def _mauvaise_empreinte(o: OutilExterne, attendue: str) -> str:
+    return trt("L'empreinte du fichier de {outil} ne correspond pas à la version testée (attendue : {attendue}…). "
+               "Le fichier a été supprimé et rien n'a été installé.", outil=o.nom, attendue=attendue[:12])
+
+
 def sha256(fichier: Path) -> str:
     h = hashlib.sha256()
     with open(fichier, "rb") as f:
@@ -161,26 +167,29 @@ class GestionnaireOutils:
         present = self.det.version_installee(o)
         if present is not None:
             if present == o.version:
-                return Ligne(o, Etat.REUTILISE, f"{o.nom} {present} est déjà installé : il est réutilisé.")
+                return Ligne(o, Etat.REUTILISE, trt("{outil} {version} est déjà installé : il est réutilisé.",
+                                                 outil=o.nom, version=present))
             if o.id not in remplacer:
-                return Ligne(o, Etat.VERSION_DIFFERENTE,
-                             f"{o.nom} {present} est installé ; la version testée est {o.version}. "
-                             "Il n'est pas remplacé sans votre accord.")
+                return Ligne(o, Etat.VERSION_DIFFERENTE, trt(
+                    "{outil} {version} est installé ; la version testée est {testee}. Il n'est pas remplacé sans "
+                    "votre accord.", outil=o.nom, version=present, testee=o.version))
         if o.type_source == "steam":
             self.ex.ouvrir(f"steam://install/{o.valeur_source}")
-            return Ligne(o, Etat.ACTION_STEAM, "La page d'installation officielle s'ouvre dans Steam : Steam "
-                         "télécharge et vérifie les fichiers. Gpu-auto-tweak ne demande jamais vos identifiants Steam.")
+            return Ligne(o, Etat.ACTION_STEAM, trt(
+                "La page d'installation officielle s'ouvre dans Steam : Steam télécharge et vérifie les fichiers. "
+                "Gpu-auto-tweak ne demande jamais vos identifiants Steam."))
         if o.type_source == "page":
-            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "téléchargement depuis la page officielle"))
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("téléchargement depuis la page officielle")))
         if not (o.sha256 or o.sha256_programme):
             return Ligne(o, Etat.MANUEL, self._message_manuel(
-                o, "l'empreinte de la version testée n'a pas encore été relevée"))
+                o, trt("l'empreinte de la version testée n'a pas encore été relevée")))
         try:
             fichier = self._telecharger(o)
         except HorsLigne:
-            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "pas de connexion à Internet"))
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("pas de connexion à Internet")))
         except ErreurTelechargement as e:
-            return Ligne(o, Etat.MANUEL, self._message_manuel(o, f"le téléchargement a échoué ({e})"))
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("le téléchargement a échoué ({erreur})",
+                                                                      erreur=e)))
         return self._verifier_et_installer(o, fichier)
 
     def _telecharger(self, o: OutilExterne) -> Path:
@@ -193,8 +202,8 @@ class GestionnaireOutils:
                 if adresse and domaine_autorise(adresse, o.domaines_editeur):
                     return self.w.telecharger(o.valeur_source, o.version, tmp)
             if not o.url_editeur:
-                raise ErreurTelechargement("winget est absent ou télécharge ailleurs que chez l'éditeur, et aucune "
-                                           "adresse de l'éditeur n'est connue")
+                raise ErreurTelechargement(trt("winget est absent ou télécharge ailleurs que chez l'éditeur, et "
+                                               "aucune adresse de l'éditeur n'est connue"))
             url = o.url_editeur  # même fichier, directement chez l'éditeur
         elif o.type_source == "github":
             url = self._fichier_github(o)
@@ -207,17 +216,18 @@ class GestionnaireOutils:
     def _fichier_github(self, o: OutilExterne) -> str:
         """Le fichier de la version publiée, lu dans la liste officielle de GitHub (pas de nom supposé)."""
         if self.gh is None:
-            raise ErreurTelechargement("liste des fichiers GitHub indisponible")
+            raise ErreurTelechargement(trt("liste des fichiers GitHub indisponible"))
         compte, depot, tag = github(o.valeur_source)
         fichiers = self.gh.fichiers_version(compte, depot, tag)
         candidats = [(n, u) for n, u in fichiers if re.search(o.motif_fichier, n)]
         if len(candidats) != 1:
-            raise ErreurTelechargement(f"{len(candidats)} fichier(s) correspondent dans la version {tag} "
-                                       f"(un seul attendu ; fichiers de la version : "
-                                       f"{', '.join(n for n, _ in fichiers) or 'aucun'})")
+            raise ErreurTelechargement(trt(
+                "un seul fichier attendu dans la version {version}, trouvés : {n} (tous les fichiers : {fichiers})",
+                version=tag, n=len(candidats), fichiers=", ".join(n for n, _ in fichiers) or "-"))
         nom, url = candidats[0]
         if not domaine_autorise(url, o.domaines_editeur):
-            raise ErreurTelechargement(f"adresse de {nom} hors du compte de l'éditeur ({url})")
+            raise ErreurTelechargement(trt("adresse de {fichier} hors du compte de l'éditeur ({adresse})",
+                                           fichier=nom, adresse=url))
         return url
 
     def _programme(self, o: OutilExterne, fichier: Path) -> Path | None:
@@ -248,47 +258,44 @@ class GestionnaireOutils:
         if o.sha256_programme:
             if o.sha256 and sha256(fichier) != o.sha256.upper():
                 fichier.unlink(missing_ok=True)
-                return Ligne(o, Etat.REFUSE, f"L'empreinte du fichier de {o.nom} ne correspond pas à la version "
-                             "testée. Le fichier a été supprimé et rien n'a été installé.")
+                return Ligne(o, Etat.REFUSE, _mauvaise_empreinte(o, o.sha256))
             programme = self._programme(o, fichier)
             if programme is None:
                 fichier.unlink(missing_ok=True)
-                return Ligne(o, Etat.REFUSE, f"Aucun programme du fichier de {o.nom} n'a l'empreinte de la version "
-                             f"testée (attendue {o.sha256_programme[:12]}…). Le fichier a été supprimé et rien "
-                             "n'a été installé.")
+                return Ligne(o, Etat.REFUSE, _mauvaise_empreinte(o, o.sha256_programme))
             fichier = programme
             obtenue = attendue = o.sha256_programme.upper()
         else:
             obtenue, attendue = sha256(fichier), o.sha256.upper()
         if obtenue != attendue:
             fichier.unlink(missing_ok=True)
-            return Ligne(o, Etat.REFUSE, f"L'empreinte du fichier de {o.nom} ne correspond pas à la version testée "
-                         f"(attendue {o.sha256[:12]}…, obtenue {obtenue[:12]}…). Le fichier a été supprimé et "
-                         "rien n'a été installé.")
+            return Ligne(o, Etat.REFUSE, _mauvaise_empreinte(o, o.sha256))
         if o.signataire:
             s = self.sig.signataire(fichier)
             if s is None or not signataire_conforme(s, o.signataire):
                 fichier.unlink(missing_ok=True)
-                return Ligne(o, Etat.REFUSE, f"La signature numérique de {o.nom} n'est pas celle de {o.signataire} "
-                             f"({s or 'absente ou invalide'}). Le fichier a été supprimé et rien n'a été installé.")
+                return Ligne(o, Etat.REFUSE, trt(
+                    "La signature numérique de {outil} n'est pas celle de {attendu} ({trouve}). Le fichier a été "
+                    "supprimé et rien n'a été installé.", outil=o.nom, attendu=o.signataire,
+                    trouve=s or trt("absente ou invalide")))
         code = self.ex.installer(fichier, o.options_silencieuses)
         if code != 0:
-            return Ligne(o, Etat.ECHEC, f"L'installateur de {o.nom} a renvoyé le code {code}.")
+            return Ligne(o, Etat.ECHEC, trt("L'installateur de {outil} a renvoyé le code {code}.", outil=o.nom,
+                                            code=code))
         self._noter_installe(o)
-        return Ligne(o, Etat.INSTALLE, f"{o.nom} {o.version} installé et vérifié.")
+        return Ligne(o, Etat.INSTALLE, trt("{outil} {version} installé et vérifié.", outil=o.nom, version=o.version))
 
     def installer_fichier_local(self, outil_id: str, fichier: Path) -> Ligne:
         """Sans Internet : l'utilisateur choisit un fichier déjà téléchargé, vérifié de la même façon."""
         o = next(x for x in self.outils if x.id == outil_id)
         if not (o.sha256 or o.sha256_programme):
-            return Ligne(o, Etat.MANUEL, self._message_manuel(o, "empreinte de référence pas encore relevée"))
+            return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("empreinte de référence pas encore relevée")))
         copie = Path(tempfile.mkdtemp(dir=self.dossier)) / fichier.name
         copie.write_bytes(fichier.read_bytes())
         return self._verifier_et_installer(o, copie)
 
     def _message_manuel(self, o: OutilExterne, raison: str) -> str:
-        return (f"{o.nom} : {raison}. Lien officiel : {o.lien_officiel} — vous pouvez aussi choisir un fichier "
-                "déjà téléchargé, puis reprendre l'installation.")
+        return trt("{outil} : {raison}. Lien officiel : {lien}", outil=o.nom, raison=raison, lien=o.lien_officiel)
 
     # ------------------------------------------------------------------ registre et désinstallation
     def _registre(self) -> Path:

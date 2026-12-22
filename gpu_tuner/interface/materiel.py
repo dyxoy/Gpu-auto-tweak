@@ -30,6 +30,7 @@ from ..config import Options
 from ..fichiers import ecrire_json
 from ..horloge import Horloge, HorlogeReelle
 from ..journal import Journal, lire_journal
+from ..langue import OUI, a_traduire, suite, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
@@ -37,7 +38,7 @@ from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
-from ..rapport.rapport import resume_console
+from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..systeme import reprise_auto, verrou
 from ..systeme.base import Systeme
@@ -151,13 +152,13 @@ def _confirmer_reprise(a: argparse.Namespace) -> Callable[[], bool]:
         if getattr(a, "oui", False):
             return True
         if sys.stdin is None or not sys.stdin.isatty():
-            print("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
-                  "Les réglages d'origine sont remis.")
+            print(trt("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
+                      "Les réglages d'origine sont remis."))
             return False
-        rep = input("Une recherche sur la vraie carte a été interrompue (plantage ou redémarrage) ou mise en "
-                    "pause. Après un plantage, l'essai interrompu sera marqué instable ; après une pause, il sera "
-                    "refait. Reprendre ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        rep = input(trt("Une recherche sur la vraie carte a été interrompue (plantage ou redémarrage) ou mise en "
+                        "pause. Après un plantage, l'essai interrompu sera marqué instable ; après une pause, il "
+                        "sera refait. Reprendre ? [o/N]") + " ")
+        return rep.strip().lower() in OUI
     return confirmer
 
 
@@ -167,10 +168,10 @@ def _proposer_usine(a: argparse.Namespace) -> Callable[[Reglage, Reglage], bool]
             return True
         if sys.stdin is None or not sys.stdin.isatty():
             return False
-        ecarts = ", ".join(f"{k} = {actuel[k]} (usine {usine[k]})" for k in actuel if actuel[k] != usine.get(k))
-        rep = input(f"Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
-                    "Partir des réglages d'usine ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        ecarts = ", ".join(f"{k} = {actuel[k]} ≠ {usine[k]}" for k in actuel if actuel[k] != usine.get(k))
+        rep = input(trt("Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
+                        "Partir des réglages d'usine ? [o/N]", ecarts=ecarts) + " ")
+        return rep.strip().lower() in OUI
     return proposer
 
 
@@ -217,7 +218,7 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
     m = materiel or Materiel()
     cle = verrou.Verrou(dossier)
     if not cle.prendre():  # une autre recherche tourne : ni son journal, ni sa sortie, ni sa tâche ne sont touchés
-        m.refuser(verrou.OCCUPE)
+        m.refuser(tr(verrou.OCCUPE))
         return 7
     try:
         return _rechercher_seul(a, dossier, options, reprise, m)
@@ -228,9 +229,9 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
 def _rechercher_seul(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel) -> int:
     ecran = sys.stdout
     # Une recherche en pause ou interrompue peut être reprise : on garde alors ce qui a déjà été affiché.
-    suite = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
-    with (dossier / FICHIER_SORTIE).open("a" if suite else "w", encoding="utf-8") as f:
-        if suite and f.tell() > 0:
+    garder = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
+    with (dossier / FICHIER_SORTIE).open("a" if garder else "w", encoding="utf-8") as f:
+        if garder and f.tell() > 0:
             f.write("\n" + "=" * 70 + "\n")
         sys.stdout = _Copie(ecran, f)  # type: ignore[assignment]
         try:
@@ -260,11 +261,11 @@ def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils,
                                   None if copie is None else str(copie))
     raison = reprise_auto.creer_tache(dossier.parent, m.taches)
     if raison:
-        print(f"Reprise automatique après un plantage indisponible ({raison}) : après un redémarrage, "
-              "relancez le raccourci.")
+        print(trt("Reprise automatique après un plantage indisponible ({raison}) : après un redémarrage, rouvrez "
+                  "Gpu-auto-tweak.", raison=raison))
     else:
-        print("Reprise automatique : si le PC plante ou redémarre, Gpu-auto-tweak reprendra seul une minute après "
-              "l'ouverture de la session Windows (au plus 5 fois).")
+        print(trt("Reprise automatique : si le PC plante ou redémarre, Gpu-auto-tweak reprendra seul une minute "
+                  "après l'ouverture de la session Windows (au plus {n} fois).", n=reprise_auto.REPRISES_MAX))
 
 
 def _desarmer_reprise(dossier: Path, m: Materiel) -> None:
@@ -280,12 +281,13 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     from ..materiel.nvidia_nvml import PiloteNvml
     from .cli import afficher
 
-    print(f"Gpu-auto-tweak : recherche sur la vraie carte, mode {options.mode.value}, durée {options.duree.value}"
-          + (" (reprise)" if reprise else ""))
+    print(trt("Gpu-auto-tweak : recherche sur la vraie carte, mode {mode}, durée {duree}", mode=options.mode.value,
+              duree=options.duree.value) + (f" ({trt('reprise')})" if reprise else ""))
     try:
         m.ouvrir()
     except Exception as e:  # noqa: BLE001 - pynvml absent, pas Windows…
-        m.refuser(f"Carte NVIDIA ou Windows inaccessibles ({type(e).__name__}: {e}). Rien n'a été modifié.")
+        m.refuser(tr("Carte NVIDIA ou Windows inaccessibles ({erreur}). Rien n'a été modifié.",
+                     erreur=f"{type(e).__name__}: {e}"))
         return 3
     n = m.nvml
     n.nvmlInit()
@@ -293,13 +295,14 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         try:
             index = choisir_index(n, getattr(a, "carte", None))
         except ChoixImpossible as e:
-            m.refuser(f"{e} Rien n'a été modifié.")
+            m.refuser(suite(str(e), tr("Rien n'a été modifié.")))
             return 3
         assert m.tension is not None
         tension = m.tension(n.nvmlDeviceGetCount())
         pilote = PiloteNvml(n, index, tension=tension)
         info = pilote.identifier()
-        print(f"Carte : {info.nom} (pilote {info.pilote_version}) — VRAIE carte, réglages par la garde.")
+        print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
+                  pilote=info.pilote_version))
 
         chemins = CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
                                 memtest=getattr(a, "memtest", None), jeu=getattr(a, "jeu", None))
@@ -310,7 +313,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             noter_chemins_outils(dossier, {k: str(c) for k, c in donnes.items()},
                                  jeu_essaye="jeu" in donnes or jeu_deja_essaye(dossier))
         if chemins.blender is not None and Path(chemins.blender).is_file():
-            print("\nPréparation de Blender Benchmark (téléchargements la première fois)…")
+            print("\n" + trt("Préparation de Blender Benchmark (téléchargements la première fois)…"))
             prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
             if prepare is not None:
                 chemins.blender_version, chemins.blender_appareil = prepare
@@ -371,15 +374,16 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         except Exception:  # noqa: BLE001
             pass
     j, h = ecrire_rapport(res, dossier)
-    print(f"\nRésultat : {res.statut} — {res.motif}" if res.motif else f"\nRésultat : {res.statut}")
+    print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
+          + (f" — {res.motif}" if res.motif else ""))
     for w in res.avertissements:
         print(f"  ⚠ {w}")
     if res.final is not None:
-        print("Meilleur réglage validé : " + res.final.cle())
-        print("(réglages d'origine remis ; le profil est enregistré dans profil.json)")
+        print(trt("Meilleur réglage validé : {reglage}", reglage=res.final.cle()))
+        print(trt("(réglages d'origine remis ; le profil est enregistré dans profil.json)"))
     for ligne in resume_console(res):
         print(ligne)
-    print(f"Rapport : {h}")
+    print(trt("Rapport : {fichier}", fichier=h))
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
@@ -387,19 +391,16 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
 
 def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = None) -> int:
     contenu = lire_journal(dossier_materiel(base) / "essais.jsonl")
-    if not contenu.recherche_en_cours():
-        print("Aucune recherche sur la vraie carte à reprendre.")
-        return 1
-    chaine = contenu.chaine_de_reprise()
+    chaine = contenu.chaine_de_reprise() if contenu.recherche_en_cours() else []
     if not chaine:
-        print("Aucune recherche sur la vraie carte à reprendre.")
+        print(trt("Aucune recherche sur la vraie carte à reprendre."))
         return 1
     d = chaine[-1][0]
     options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
     if d.get("revalidation"):  # sinon une simple revalidation (1 h) deviendrait une recherche complète
         r = resultats.lire(dossier_materiel(base)).get(options.mode)
         if r is None:
-            print("Le résultat à revalider n'existe plus : rien n'est repris.")
+            print(trt("Le résultat à revalider n'existe plus : rien n'est repris."))
             return 1
         options.revalider = r.reglage.en_dict()
     return rechercher(a, base, options, reprise=True, materiel=materiel)
@@ -410,27 +411,28 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
     autorisée, seulement si elle a été INTERROMPUE (jamais une pause), au plus `REPRISES_MAX` fois."""
     m = materiel or Materiel()
     dossier = dossier_materiel(base)
-    print("Gpu-auto-tweak : relance automatique après un redémarrage du PC")
+    print(trt("Gpu-auto-tweak : relance automatique après un redémarrage du PC"))
     if verrou.occupe(dossier):  # l'utilisateur a déjà relancé : l'accord et la tâche sont ceux de SA recherche
-        print(verrou.OCCUPE)
+        print(tr(verrou.OCCUPE))
         return 7
     mort = False  # vrai seulement pendant la recherche reprise (BaseException maison = mort du processus)
     try:
         accord = reprise_auto.lire_accord(dossier)
         if accord is None:
-            print("Aucune recherche n'a autorisé la reprise automatique : rien n'est fait.")
+            print(trt("Aucune recherche n'a autorisé la reprise automatique : rien n'est fait."))
             return 1
         etat = lire_journal(dossier / "essais.jsonl").etat_derniere_session()
         if etat != "interrompue":
-            print(f"Pas de recherche interrompue par un plantage (dernière session : {etat}) : rien n'est fait.")
+            print(trt("Pas de recherche interrompue par un plantage (dernière session : {etat}) : rien n'est fait.",
+                      etat=etat))
             return 1
         n = reprise_auto.compter_reprise(dossier, accord)
         if n > reprise_auto.REPRISES_MAX:
-            print(f"Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. "
-                  "Les réglages NVIDIA reviennent à l'origine au redémarrage. Pour continuer quand même : "
-                  "relancez le raccourci.")
+            print(trt("Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. "
+                      "Les réglages NVIDIA reviennent à l'origine au redémarrage. Pour continuer quand même, ouvrez "
+                      "Gpu-auto-tweak.", n=n))
             return 4
-        print(f"Reprise automatique n° {n} (au plus {reprise_auto.REPRISES_MAX}).")
+        print(trt("Reprise automatique n° {n} (au plus {maxi}).", n=n, maxi=reprise_auto.REPRISES_MAX))
         chemins = accord.get("chemins") or {}
 
         def depuis_accord(donne: Path | None, valeur: object) -> Path | None:
@@ -465,23 +467,25 @@ def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None,
     return demarrage_dans(dossier_materiel(base), pilote, arret_anormal, notifier)
 
 
-TITRE_RETIRE = "Gpu-auto-tweak : réglage retiré"
-OUVRIR = " Cliquez ici pour ouvrir Gpu-auto-tweak."
+# Windows coupe une notification à 255 caractères (63 pour le titre) : scripts/traductions.py le contrôle.
+TITRE_RETIRE = a_traduire("Gpu-auto-tweak : réglage retiré")
+OUVRIR = a_traduire("Cliquez ici pour ouvrir Gpu-auto-tweak.")
 NOTIFICATIONS = {
-    "pilote": ("Le pilote de la carte graphique a été mis à jour : par sécurité, votre réglage n'a pas été "
-               "remis (réglages d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
-    "plantage": ("Le PC s'est arrêté anormalement : par sécurité, votre réglage n'a pas été remis (réglages "
-                 "d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
-    "carte": ("La carte graphique a changé : votre réglage n'a pas été remis (réglages d'origine). Ouvrez "
-              "Gpu-auto-tweak pour chercher un réglage pour cette carte."),
-    "recherche": ("Une recherche a été interrompue : réglages d'origine. Ouvrez Gpu-auto-tweak pour la reprendre."),
-    "refus": ("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez Gpu-auto-tweak, « Mes "
-              "résultats », pour le remettre."),
+    "pilote": a_traduire("Le pilote de la carte graphique a été mis à jour : par sécurité, votre réglage n'a pas été "
+                         "remis (réglages d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
+    "plantage": a_traduire("Le PC s'est arrêté anormalement : par sécurité, votre réglage n'a pas été remis (réglages "
+                           "d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
+    "carte": a_traduire("La carte graphique a changé : votre réglage n'a pas été remis (réglages d'origine). Ouvrez "
+                        "Gpu-auto-tweak pour chercher un réglage pour cette carte."),
+    "recherche": a_traduire("Une recherche a été interrompue : réglages d'origine. Ouvrez Gpu-auto-tweak pour la "
+                            "reprendre."),
+    "refus": a_traduire("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez Gpu-auto-tweak, « Mes "
+                        "résultats », pour le remettre."),
 }
-TITRE_REMIS = "Gpu-auto-tweak : réglage remis"
-NOTIFICATION_REMIS = ("Le pilote de la carte graphique a été mis à jour. Votre réglage a été remis quand même "
-                      "(option « Même après une mise à jour du pilote » cochée). En cas de souci dans un jeu : "
-                      "ouvrez Gpu-auto-tweak, « Revenir aux réglages d'origine ».")
+TITRE_REMIS = a_traduire("Gpu-auto-tweak : réglage remis")
+NOTIFICATION_REMIS = a_traduire("Le pilote de la carte graphique a été mis à jour. Votre réglage a été remis quand "
+                                "même (option « Même après une mise à jour du pilote » cochée). En cas de souci dans "
+                                "un jeu : ouvrez Gpu-auto-tweak, « Revenir aux réglages d'origine ».")
 
 
 def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
@@ -518,7 +522,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         except Exception as e:  # noqa: BLE001 - pilote absent ou en cours de mise à jour, carte retirée…
             print(f"La carte ne répond pas ({type(e).__name__}: {e}) : rien n'a été modifié.")
             if notifier is not None:
-                notifier(TITRE_RETIRE, NOTIFICATIONS["refus"] + OUVRIR)
+                notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
             return 1
         if pilote is None:
             print("Carte introuvable : rien n'a été modifié.")
@@ -534,12 +538,12 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
             profil["empreinte"] = pilote.identifier().empreinte()
             ecrire_json(chemin, profil)
             if notifier is not None:
-                notifier(TITRE_REMIS, NOTIFICATION_REMIS)
+                notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
         return 0
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
     ecrire_json(chemin, profil)
     if notifier is not None and d.cause in NOTIFICATIONS:
-        notifier(TITRE_RETIRE, NOTIFICATIONS[d.cause] + OUVRIR)
+        notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS[d.cause]), tr(OUVRIR)))
     return 3
 
 

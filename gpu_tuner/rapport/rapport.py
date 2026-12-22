@@ -12,15 +12,32 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from ..modeles import LIBELLES, Mode
+from .. import langue
+from ..langue import a_traduire, active, phrases, tr, trt
+from ..modeles import LIBELLES, Mode, Verdict
 from ..moteur import ResultatRecherche
 
 STATUTS = {
-    "valide": "Meilleur réglage validé trouvé",
-    "aucun": "Aucun réglage meilleur que l'origine",
-    "arret": "Recherche arrêtée par sécurité",
-    "pause": "Recherche en pause",
-    "pilote_change": "Pilote modifié pendant la recherche",
+    "valide": a_traduire("Meilleur réglage validé trouvé"),
+    "aucun": a_traduire("Aucun réglage meilleur que l'origine"),
+    "arret": a_traduire("Recherche arrêtée par sécurité"),
+    "pause": a_traduire("Recherche en pause"),
+    "pilote_change": a_traduire("Pilote modifié pendant la recherche"),
+    "restauration_echouee": a_traduire("Les réglages d'origine n'ont pas pu être remis"),
+}
+
+
+def statut_court(statut: str) -> str:
+    """Le mot de la console (« Résultat : valide »)."""
+    return {"valide": trt("valide"), "aucun": trt("aucun"), "arret": trt("arret"), "pause": trt("pause"),
+            "pilote_change": trt("pilote_change"),
+            "restauration_echouee": trt("restauration_echouee")}.get(statut, statut)
+
+
+PHASES = {  # étapes d'une recherche (moteur.py)
+    "gros": a_traduire("recherche à gros pas"), "fin": a_traduire("recherche à pas fins"), "vram": "VRAM",
+    "validation": a_traduire("validation longue"), "mesure": a_traduire("mesure finale"),
+    "calibration_vram": a_traduire("mesure de l'unité de la VRAM"), "reprise": a_traduire("reprise"),
 }
 
 
@@ -30,8 +47,8 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     fin = res.mesure_finale
     tension_dispo = bool(ref and ref.tension_mv is not None)
 
-    def mesure(nom: str, avant: float | None, apres: float | None, unite: str) -> dict[str, Any]:
-        d: dict[str, Any] = {"mesure": nom, "avant": avant, "apres": apres, "unite": unite}
+    def mesure(cle: str, nom: str, avant: float | None, apres: float | None, unite: str) -> dict[str, Any]:
+        d: dict[str, Any] = {"cle": cle, "mesure": nom, "avant": avant, "apres": apres, "unite": unite}
         if avant and apres is not None:
             d["ecart_pct"] = round(100 * (apres - avant) / avant, 1)
         return d
@@ -39,19 +56,24 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     mesures = []
     if ref:
         mesures = [
-            mesure("Score (moyenne)", round(ref.score), round(fin.score) if fin and fin.score else None, ""),
-            mesure("Puissance en charge de score", _r(ref.puissance_w), _r(fin.puissance_w if fin else None), "W"),
-            mesure("Température GPU max", _r(ref.temp_max_gpu), _r(fin.temp_max if fin else None), "°C"),
-            mesure("Fréquence GPU en charge de score", _r(ref.f_score), _r(fin.freq_score if fin else None), "MHz"),
-            mesure("Fréquence GPU en charge légère", _r(ref.f_legere), _r(fin.freq_legere if fin else None), "MHz"),
+            mesure("score", tr("Score (moyenne)"), round(ref.score),
+                   round(fin.score) if fin and fin.score else None, ""),
+            mesure("puissance", tr("Puissance en charge de score"), _r(ref.puissance_w),
+                   _r(fin.puissance_w if fin else None), "W"),
+            mesure("temperature", tr("Température GPU max"), _r(ref.temp_max_gpu),
+                   _r(fin.temp_max if fin else None), "°C"),
+            mesure("frequence_score", tr("Fréquence GPU en charge de score"), _r(ref.f_score),
+                   _r(fin.freq_score if fin else None), "MHz"),
+            mesure("frequence_legere", tr("Fréquence GPU en charge légère"), _r(ref.f_legere),
+                   _r(fin.freq_legere if fin else None), "MHz"),
         ]
         if tension_dispo:
-            mesures.append(mesure("Tension en charge de score", _r(ref.tension_mv),
+            mesures.append(mesure("tension", tr("Tension en charge de score"), _r(ref.tension_mv),
                                   _r(fin.tension_mv if fin else None), "mV"))
     niveau = None
     if res.statut == "valide":
-        niveau = "Validé automatiquement et aussi en charge de jeu" if res.charge_de_jeu else \
-            "Validé automatiquement — non testé en charge de jeu"
+        niveau = (tr("Validé automatiquement et aussi en charge de jeu") if res.charge_de_jeu
+                  else tr("Validé automatiquement — non testé en charge de jeu"))
     return {
         "logiciel": "Gpu-auto-tweak",
         "date": datetime.now().isoformat(timespec="minutes"),
@@ -63,14 +85,14 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
         "mode": res.mode.value if res.mode else None,
         "mode_libelle": Mode(res.mode).libelle if res.mode else None,
         "statut": res.statut,
-        "statut_libelle": STATUTS.get(res.statut, res.statut),
+        "statut_libelle": tr(STATUTS.get(res.statut, res.statut)),
         "motif": res.motif,
         "niveau_validation": niveau,
         "origine": res.origine.en_dict() if res.origine else None,
         "meilleur_reglage_valide": res.final.en_dict() if res.final else None,
         "mesures": mesures,
-        "tension": None if tension_dispo else
-        "Tension non disponible par l'interface du pilote : le gain est jugé par les watts et les performances.",
+        "tension": None if tension_dispo else tr("Tension non disponible par l'interface du pilote : le gain est jugé "
+                                                 "par les watts et les performances."),
         "avertissements": res.avertissements,
         "historique": [{"essai": e.numero, "phase": e.phase, "reglage": e.reglage.en_dict(),
                         "verdict": e.verdict.value, "motifs": e.motifs,
@@ -84,7 +106,7 @@ def resume_console(res: ResultatRecherche) -> list[str]:
     mesures = construire(res)["mesures"]
     if not mesures or res.final is None:
         return []
-    lignes = ["Avant / après (origine → meilleur réglage validé) :"]
+    lignes = [trt("Avant / après (origine → meilleur réglage validé) :")]
     for m in mesures:
         ecart = f"  ({m['ecart_pct']:+.1f} %)" if m.get("ecart_pct") is not None else ""
         unite = f" {m['unite']}" if m["unite"] else ""
@@ -135,47 +157,57 @@ def anonymiser(donnees: Any, secrets: list[str] | None = None) -> Any:
 def en_html(d: dict[str, Any]) -> str:
     e = html.escape
 
+    def tableau(titres: list[str], lignes: str) -> str:
+        return "<table><tr>" + "".join(f"<th>{e(t)}</th>" for t in titres) + f"</tr>{lignes}</table>"
+
     def tableau_reglages() -> str:
         o, f = d.get("origine") or {}, d.get("meilleur_reglage_valide") or {}
-        lignes = "".join(f"<tr><td>{e(LIBELLES.get(k, k))}</td><td>{o.get(k)}</td><td><b>{f.get(k, '—')}</b></td></tr>"
-                         for k in o)
-        return f"<table><tr><th>Réglage</th><th>Origine</th><th>Meilleur réglage validé</th></tr>{lignes}</table>"
+        return tableau([tr("Réglage"), tr("Origine"), tr("Meilleur réglage validé")], "".join(
+            f"<tr><td>{e(tr(LIBELLES.get(k, k)))}</td><td>{o.get(k)}</td><td><b>{f.get(k, '—')}</b></td></tr>"
+            for k in o))
+
+    def valeur(x: Any, unite: str) -> str:
+        return f"<td><bdi>{_v(x)}{' ' + e(unite) if x is not None and unite else ''}</bdi></td>"
 
     def tableau_mesures() -> str:
-        lignes = "".join(
-            f"<tr><td>{e(m['mesure'])}</td><td>{_v(m['avant'])} {e(m['unite'])}</td>"
-            f"<td>{_v(m['apres'])} {e(m['unite'])}</td><td>{_v(m.get('ecart_pct'))}{' %' if m.get('ecart_pct') is not None else ''}</td></tr>"
-            for m in d["mesures"])
-        return f"<table><tr><th>Mesure</th><th>Avant</th><th>Après</th><th>Écart</th></tr>{lignes}</table>"
+        return tableau([tr("Mesure"), tr("Avant"), tr("Après"), tr("Écart")], "".join(
+            f"<tr><td>{e(m['mesure'])}</td>{valeur(m['avant'], m['unite'])}{valeur(m['apres'], m['unite'])}"
+            f"{valeur(m.get('ecart_pct'), '%')}</tr>" for m in d["mesures"]))
 
     def historique() -> str:
-        lignes = "".join(
-            f"<tr class='{e(h['verdict'].replace(' ', '-'))}'><td>{h['essai']}</td><td>{e(h['phase'])}</td>"
-            f"<td><code>{e(', '.join(f'{k}={v}' for k, v in h['reglage'].items()))}</code></td>"
-            f"<td>{e(h['verdict'])}</td><td>{e('; '.join(h['motifs']))}</td></tr>" for h in d["historique"])
-        return ("<table><tr><th>N°</th><th>Phase</th><th>Réglage</th><th>Verdict</th><th>Raison</th></tr>"
-                f"{lignes}</table>")
+        return tableau([tr("N°"), tr("Étape"), tr("Réglage"), tr("Verdict"), tr("Raison")], "".join(
+            f"<tr class='{e(h['verdict'].replace(' ', '-'))}'><td>{h['essai']}</td>"
+            f"<td>{e(tr(PHASES.get(h['phase'], h['phase'])))}</td>"
+            f"<td><code><bdi>{e(', '.join(f'{k}={v}' for k, v in h['reglage'].items()))}</bdi></code></td>"
+            f"<td>{e(Verdict(h['verdict']).libelle)}</td><td>{e(phrases(h['motifs']))}</td></tr>"
+            for h in d["historique"]))
 
-    bandeau = ("<p class='exp'>⚠ Génération de carte <b>expérimentale</b> : pas encore validée sur du vrai "
-               "matériel par la communauté.</p>") if d.get("experimental") else ""
+    bandeau = ("<p class='exp'>⚠ " + e(tr("Génération de carte expérimentale : pas encore validée sur du vrai "
+                                          "matériel par la communauté.")) + "</p>") if d.get("experimental") else ""
     avert = "".join(f"<li>{e(a)}</li>" for a in d.get("avertissements", []))
+    entete = [tr("Carte : {carte} — pilote {pilote}", carte=d.get("carte"), pilote=d.get("pilote")),
+              tr("Mode : {mode}", mode=d.get("mode_libelle")),
+              tr("Résultat : {resultat}", resultat=d["statut_libelle"])]
+    if d.get("niveau_validation"):
+        entete.append(tr("Validation : {niveau}", niveau=d["niveau_validation"]))
+    if d.get("motif"):
+        entete.append(d["motif"])
+    titre = e(tr("Rapport Gpu-auto-tweak"))
+    sens = "rtl" if active().droite_a_gauche else "ltr"
     return f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Rapport Gpu-auto-tweak</title>
+<html lang="{langue.code_actif}" dir="{sens}"><head><meta charset="utf-8"><title>{titre}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:980px;margin:2em auto;color:#222}}
-table{{border-collapse:collapse;width:100%;margin:1em 0}}td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}
+table{{border-collapse:collapse;width:100%;margin:1em 0}}td,th{{border:1px solid #ccc;padding:4px 8px;text-align:start}}
 th{{background:#f2f2f2}}.exp{{background:#fff3cd;padding:.6em;border-radius:6px}}
 tr.instable td{{background:#fde2e2}}tr.non-concluant td{{background:#eef}}code{{font-size:.85em}}</style></head>
-<body><h1>Rapport Gpu-auto-tweak</h1>{bandeau}
-<p><b>Carte :</b> {e(str(d.get('carte')))} — pilote {e(str(d.get('pilote')))}<br>
-<b>Mode :</b> {e(str(d.get('mode_libelle')))}<br><b>Résultat :</b> {e(d['statut_libelle'])}
-{('<br><b>Validation :</b> ' + e(d['niveau_validation'])) if d.get('niveau_validation') else ''}
-{('<br>' + e(d['motif'])) if d.get('motif') else ''}</p>
-<p><i>« Meilleur réglage validé » ne veut pas dire « réglage parfait » : aucun test ne garantit la stabilité
-dans tous les jeux.</i></p>
-<h2>Réglages</h2>{tableau_reglages()}
-<h2>Avant / après</h2>{tableau_mesures()}{('<p>' + e(d['tension']) + '</p>') if d.get('tension') else ''}
-{('<h2>Avertissements</h2><ul>' + avert + '</ul>') if avert else ''}
-<h2>Historique des essais</h2>{historique()}
+<body><h1>{titre}</h1>{bandeau}
+<p>{"<br>".join(e(x) for x in entete)}</p>
+<p><i>{e(tr("« Meilleur réglage validé » ne veut pas dire « réglage parfait » : aucun test ne garantit la stabilité "
+            "dans tous les jeux."))}</i></p>
+<h2>{e(tr("Réglages"))}</h2>{tableau_reglages()}
+<h2>{e(tr("Avant / après"))}</h2>{tableau_mesures()}{('<p>' + e(d['tension']) + '</p>') if d.get('tension') else ''}
+{('<h2>' + e(tr("Avertissements")) + '</h2><ul>' + avert + '</ul>') if avert else ''}
+<h2>{e(tr("Historique des essais"))}</h2>{historique()}
 </body></html>"""
 
 

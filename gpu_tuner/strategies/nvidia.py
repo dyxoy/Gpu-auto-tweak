@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import config
+from ..langue import tr
 from ..modeles import Marque, Mode, Reglage
 from .base import Strategie, arrondir_bas
 
@@ -47,10 +48,10 @@ class StrategieNvidia(Strategie):
         d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax) or 0
         # Après la marge, il doit rester au moins 2 pas de décalage : de quoi reculer d'un pas sans perdre l'OC.
         if d < config.MARGES[Marque.NVIDIA]["gpu_mhz"] + 2 * PAS:
-            self.explication = (
-                f"Cette carte a trop peu de marge (décalage stable maximal {d} MHz) pour baisser la tension "
-                "en gagnant des performances à chaleur égale. Essayez le mode « undervolting seul », qui garde "
-                "les performances avec moins de chaleur.")
+            self.explication = tr(
+                "Cette carte a trop peu de marge (décalage stable maximal {decalage} MHz) pour baisser la tension en "
+                "gagnant des performances à chaleur égale. Essayez le mode 3 (undervolting), qui garde les "
+                "performances avec moins de chaleur.", decalage=d)
             return None
         r = self._r(d, f_haut)
         e = self.s.essai(r)
@@ -62,14 +63,14 @@ class StrategieNvidia(Strategie):
 
             depart = min(max(arrondir_bas(self.ref.f_score, PAS), pl_f.min), f_haut)
             if not tient(depart, "gros"):
-                self.explication = ("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : "
-                                    "aucun gain possible à chaleur égale sur cette carte.")
+                self.explication = tr("Même avec la fréquence d'origine, la consommation dépasse celle d'origine : "
+                                      "aucun gain possible à chaleur égale sur cette carte.")
                 return None
             f = self.chercher_max(lambda x: self._r(d, x), depart, 60, PAS, f_haut, test=tient)
             r = self._r(d, f if f is not None else depart)
             e = self.s.essai(r)
         if not e.stable or (e.score is not None and e.score < self.ref.score * (1 - self.ref.t)):
-            self.explication = "Aucun réglage plus performant à chaleur égale n'a tenu les essais."
+            self.explication = tr("Aucun réglage plus performant à chaleur égale n'a tenu les essais.")
             return None
         return r
 
@@ -155,9 +156,9 @@ class StrategieNvidia(Strategie):
         if r["decalage_gpu_mhz"] >= PAS:
             if self.s.options.mode == Mode.OC_UV and r["decalage_gpu_mhz"] - PAS < PAS:
                 # Mode 2 sans décalage = un simple plafond : moins de performances, pas le but du mode.
-                self.explication = (
-                    "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez "
-                    "de marge pour gagner des performances à chaleur égale. Essayez le mode « undervolting seul ».")
+                self.explication = tr(
+                    "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez de "
+                    "marge pour gagner des performances à chaleur égale. Essayez le mode 3 (undervolting).")
                 return None
             # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
