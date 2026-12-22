@@ -22,6 +22,7 @@ import ctypes
 from collections.abc import Callable
 from typing import Any
 
+from ..langue import tr, trt
 from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
 from ..securite.garde import verifier_jeton
 from .base import CapteursMuets, ErreurPilote, PiloteGPU
@@ -99,7 +100,7 @@ class PiloteNvml(PiloteGPU):
         info = InfoGPU(
             marque=Marque.NVIDIA, nom=nom.decode() if isinstance(nom, bytes) else str(nom),
             pci_id=f"10de:{(pci.pciDeviceId >> 16) & 0xFFFF:04x}",
-            generation=ARCHITECTURES.get(arch, "inconnue"), pilote_version=self.version_pilote(),
+            generation=ARCHITECTURES.get(arch, "?"), pilote_version=self.version_pilote(),
             vram_mo=n.nvmlDeviceGetMemoryInfo(h).total // 2**20, portable=self.portable,
             sous_systeme=f"{sous & 0xFFFF:04x}:{(sous >> 16) & 0xFFFF:04x}" if sous else "",
             bios=self._texte("nvmlDeviceGetVbiosVersion"),
@@ -107,12 +108,13 @@ class PiloteNvml(PiloteGPU):
         )
         if arch < ARCH_MIN_PRISE_EN_CHARGE:
             info.prise_en_charge = False
-            info.raison = (f"Génération {info.generation} non prise en charge : Gpu-auto-tweak gère les GeForce "
-                           "GTX 16 / RTX 20 (Turing) et plus récentes, encore suivies par les pilotes actuels.")
+            info.raison = tr("Génération {generation} non prise en charge : Gpu-auto-tweak gère les GeForce GTX 16 / "
+                             "RTX 20 (Turing) et plus récentes, encore suivies par les pilotes actuels.",
+                             generation=info.generation)
         elif not self.capacites().disponible("decalage_gpu_mhz"):
             info.prise_en_charge = False
-            info.raison = ("Le pilote n'autorise aucun réglage de fréquence sur cette carte "
-                           "(souvent un GPU de portable verrouillé par le fabricant). Rien ne sera modifié.")
+            info.raison = tr("Le pilote n'autorise aucun réglage de fréquence sur cette carte (souvent un GPU de "
+                             "portable verrouillé par le fabricant).")
         return info
 
     def version_pilote(self) -> str:
@@ -185,8 +187,8 @@ class PiloteNvml(PiloteGPU):
             motifs.append(f"R555+ : {e}")
             absentes = [f for f in ANCIENNES[param] if not self._a(f)]
             if absentes:
-                return Capacite(False, "fonctions de décalage absentes du pilote ou de la bibliothèque "
-                                       f"({'; '.join(motifs)} ; ancienne : {', '.join(absentes)}) : option désactivée")
+                return Capacite(False, trt("fonctions absentes du pilote ou de la bibliothèque ({fonctions}) : "
+                                           "option désactivée", fonctions="; ".join([*motifs, *absentes])))
             self.voies[param] = ANCIENNE
             try:
                 _, _, mx = self._lire_decalage(param)
@@ -194,10 +196,10 @@ class PiloteNvml(PiloteGPU):
                 self.voies.pop(param, None)
                 if self._passagere(e2):
                     raise
-                return Capacite(False, f"le pilote refuse de donner la plage ({'; '.join(motifs)} ; "
-                                       f"ancienne : {e2})")
+                return Capacite(False, trt("le pilote refuse de donner la plage ({erreurs})",
+                                           erreurs="; ".join([*motifs, f"VfOffset : {e2}"])))
         if mx <= 0:
-            return Capacite(False, "plage autorisée nulle (réglage verrouillé)")
+            return Capacite(False, trt("plage autorisée nulle (réglage verrouillé)"))
         return Capacite(True)
 
     def capacites(self) -> Capacites:
@@ -211,8 +213,9 @@ class PiloteNvml(PiloteGPU):
         for param, fonctions in FONCTIONS_REQUISES.items():
             absentes = [f for f in fonctions if not self._a(f)]
             if absentes:
-                cap.parametres[param] = Capacite(False, "fonction absente du pilote ou de la bibliothèque "
-                                                        f"({', '.join(absentes)}) : option désactivée")
+                cap.parametres[param] = Capacite(False, trt(
+                    "fonctions absentes du pilote ou de la bibliothèque ({fonctions}) : option désactivée",
+                    fonctions=", ".join(absentes)))
                 continue
             cap.parametres[param] = Capacite(True)
         if cap.disponible("limite_puissance_w"):
@@ -223,13 +226,11 @@ class PiloteNvml(PiloteGPU):
                 if not 300.0 <= v <= 1500.0:
                     raise ValueError(f"valeur impossible : {v} mV")
                 cap.tension_lisible = True
-                cap.parametres["tension"] = Capacite(True, "lue par NVAPI (lecture seule, non documentée)")
+                cap.parametres["tension"] = Capacite(True, trt("lue par NVAPI (lecture seule, non documentée)"))
             except Exception as e:  # noqa: BLE001 - la tension est accessoire : jamais bloquante
                 self._tension = None
-                cap.parametres["tension"] = Capacite(False, f"NVAPI ne donne pas la tension ({e}) : « tension "
-                                                            "non disponible » dans le rapport")
-        cap.parametres.setdefault("tension", Capacite(False, "NVML ne donne pas la tension : "
-                                                             "« tension non disponible » dans le rapport"))
+                cap.parametres["tension"] = Capacite(False, trt("NVAPI ne donne pas la tension ({erreur})", erreur=e))
+        cap.parametres.setdefault("tension", Capacite(False, trt("NVML ne donne pas la tension")))
         self._capacites = cap
         return cap
 
@@ -244,10 +245,10 @@ class PiloteNvml(PiloteGPU):
         except n.NVMLError as e:
             if self._passagere(e):
                 raise
-            return Capacite(False, f"la carte ne laisse pas régler sa limite de puissance ({e}) : elle reste celle "
-                                   "du fabricant")
+            return Capacite(False, trt("la carte ne laisse pas régler sa limite de puissance ({erreur}) : elle reste "
+                                       "celle du fabricant", erreur=e))
         if mx <= 0 or mn > mx:
-            return Capacite(False, "limite de puissance illisible : elle reste celle du fabricant")
+            return Capacite(False, trt("limite de puissance illisible : elle reste celle du fabricant"))
         return Capacite(True)
 
     def _plage_puissance(self) -> Plage:
@@ -354,7 +355,7 @@ class PiloteNvml(PiloteGPU):
         try:
             actuel = self.lire_reglage()
         except n.NVMLError as e:
-            raise ErreurPilote("lecture", f"la carte ne répond pas ({e})") from e
+            raise ErreurPilote(trt("lecture"), trt("la carte ne répond pas ({erreur})", erreur=e)) from e
         # Un grand décalage n'est sûr qu'avec son plafond. S'il baisse, il baisse AVANT que le plafond bouge ; s'il
         # monte, le plafond est posé avant : jamais, même un instant, l'ancien grand décalage sans son plafond.
         ordre = ("decalage_gpu_mhz", "plafond_gpu_mhz")
@@ -376,9 +377,10 @@ class PiloteNvml(PiloteGPU):
                         n.nvmlDeviceSetGpuLockedClocks(h, 0, v)
                         self._plafond = v
             except n.NVMLError as e:
-                raise ErreurPilote(cle, f"NVML a refusé la valeur {v} (code {getattr(e, 'value', '?')})") from e
+                raise ErreurPilote(cle, trt("NVML a refusé la valeur {valeur} (code {code})", valeur=v,
+                                            code=getattr(e, "value", "?"))) from e
             except AttributeError as e:
-                raise ErreurPilote(cle, f"fonction absente ({e})") from e
+                raise ErreurPilote(cle, trt("fonction absente ({erreur})", erreur=e)) from e
 
     def _enlever_plafond(self) -> None:
         """Une carte qui ne sait pas plafonner sa fréquence n'a pas de plafond à enlever : pas une erreur."""
@@ -409,4 +411,4 @@ class PiloteNvml(PiloteGPU):
             except Exception as e:  # noqa: BLE001
                 erreurs.append(f"{cle} : {e}")
         if erreurs:
-            raise ErreurPilote("restauration", "; ".join(erreurs))
+            raise ErreurPilote(trt("restauration"), "; ".join(erreurs))

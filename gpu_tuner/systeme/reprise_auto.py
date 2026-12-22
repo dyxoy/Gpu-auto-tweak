@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ..fichiers import ecrire_atomique
+from ..langue import trt
 
 NOM_TACHE = "gpu-tuner - reprise apres redemarrage"
 FICHIER = "reprise_auto.json"
@@ -62,12 +63,16 @@ def commande_relance(base: Path) -> str:
 
 def creer_tache(base: Path, executer: Executer = executer_reel) -> str:
     """Crée (ou remplace) la tâche. Renvoie « » si c'est fait, sinon la raison."""
-    tr = commande_relance(base)
-    if len(tr) > LONGUEUR_MAX_TR:
-        return f"commande trop longue pour une tâche planifiée ({len(tr)} caractères)"
-    code = executer(["schtasks", "/Create", "/TN", NOM_TACHE, "/TR", tr, "/SC", "ONLOGON",
-                     "/DELAY", DELAI_OUVERTURE, "/RL", "HIGHEST", "/F"])
-    return "" if code == 0 else f"schtasks a répondu {code}"
+    return planifier(NOM_TACHE, commande_relance(base), DELAI_OUVERTURE, executer)
+
+
+def planifier(nom: str, commande: str, delai: str, executer: Executer) -> str:
+    """Tâche « à l'ouverture de session », droits administrateur. Renvoie « » si c'est fait, sinon la raison."""
+    if len(commande) > LONGUEUR_MAX_TR:
+        return trt("commande trop longue pour une tâche planifiée : {n} caractères", n=len(commande))
+    code = executer(["schtasks", "/Create", "/TN", nom, "/TR", commande, "/SC", "ONLOGON",
+                     "/DELAY", delai, "/RL", "HIGHEST", "/F"])
+    return "" if code == 0 else trt("schtasks a répondu {code}", code=code)
 
 
 def supprimer_tache(executer: Executer = executer_reel) -> None:

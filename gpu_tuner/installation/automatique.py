@@ -26,6 +26,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from ..langue import liste, tr
 from .gestionnaire import Etat, GestionnaireOutils
 from .manifeste import OutilExterne, charger
 from .reseau import ARRET
@@ -119,8 +120,8 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
     manquants = [k for k, c in chemins.items() if c is None]
     messages: list[str] = []
     if manquants:
-        afficher("Installation des outils de test : " + ", ".join(NOMS[k] for k in manquants)
-                 + " (une seule fois, quelques minutes)…")
+        afficher(tr("Installation des outils de test : {outils} (une seule fois, quelques minutes)…",
+                    outils=liste(NOMS[k] for k in manquants)))
         par_id = {o.id: o for o in charger()}
         dossier_outils.mkdir(parents=True, exist_ok=True)
         g = fabrique([par_id[IDS[k]] for k in manquants], dossier_outils)
@@ -131,17 +132,16 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
         trouves_apres = trouver(dossier_outils, programme, programmes, ancien)
         chemins = {k: chemins[k] or trouves_apres[k] for k in chemins}
         if ARRET.is_set():  # ne pas noter « essayé » un outil dont le téléchargement a été coupé
-            raise OutilsIndisponibles("Installation des outils arrêtée à votre demande : elle reprendra au prochain "
-                                      "lancement. Rien n'a été modifié sur la carte.")
+            raise OutilsIndisponibles(tr("Installation des outils arrêtée à votre demande : elle reprendra au "
+                                         "prochain lancement. Rien n'a été modifié sur la carte."))
     absents = [k for k in NECESSAIRES if chemins.get(k) is None]
     if absents:
-        raise OutilsIndisponibles(
-            "Les outils de test n'ont pas pu être installés (" + ", ".join(NOMS[k] for k in absents) + "). "
-            "Vérifiez la connexion à Internet, puis relancez : rien n'a été modifié sur la carte."
-            + ("\n" + "\n".join(messages) if messages else ""))
+        raise OutilsIndisponibles("\n".join([
+            tr("Les outils de test n'ont pas pu être installés ({outils}). Vérifiez la connexion à Internet, puis "
+               "relancez : rien n'a été modifié sur la carte.", outils=liste(NOMS[k] for k in absents)), *messages]))
     if chemins.get("jeu") is None:
-        afficher("SuperTuxKart n'a pas pu être installé : la recherche se fait sans la charge de jeu "
-                 "(le rapport l'indique).")
+        afficher(tr("SuperTuxKart n'a pas pu être installé : la recherche se fait sans la charge de jeu (le rapport "
+                    "l'indique)."))
     trouves = {k: c for k, c in chemins.items() if c is not None}
     noter_chemins_outils(dossier, {k: str(c) for k, c in trouves.items()}, jeu_essaye=True)
     return trouves

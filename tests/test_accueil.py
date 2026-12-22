@@ -379,7 +379,7 @@ def test_memoire_video_du_fabricant():
 def test_polices_embarquees(app):
     from gpu_tuner.interface.accueil import charger_polices
 
-    assert charger_polices() == ("Titillium Web", "Chakra Petch")
+    assert charger_polices() == ('"Titillium Web", "Segoe UI"', '"Chakra Petch", "Titillium Web", "Segoe UI"')
 
 
 def test_case_garder_apres_redemarrage(app, tmp_path):

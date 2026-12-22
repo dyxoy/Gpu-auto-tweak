@@ -14,6 +14,7 @@ import weakref
 from dataclasses import dataclass, field
 
 from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
+from ..langue import liste, trt
 from ..materiel.base import ErreurPilote, PiloteGPU
 from ..modeles import Reglage
 from .bornes import Bornes
@@ -73,7 +74,7 @@ class Garde:
             try:
                 reglage = Reglage(reglage)  # type: ignore[arg-type]
             except Exception as e:  # noqa: BLE001
-                motif = f"réglage illisible : {e}"
+                motif = trt("réglage illisible : {erreur}", erreur=e)
         if motif is None:
             assert isinstance(reglage, Reglage)
             motif = self.bornes.verifier(reglage)
@@ -94,21 +95,23 @@ class Garde:
             self.pilote.ecrire_reglage(self._jeton, r)
         except ErreurPilote as e:
             self.restaurer(f"refus du pilote ({e})")
-            res = ResultatEcriture(r, None, self.origine, False, f"le pilote a refusé : {e}")
+            res = ResultatEcriture(r, None, self.origine, False, trt("le pilote a refusé : {erreur}", erreur=e))
             self._noter(res, essai)
             return res
         try:
             relu = self.pilote.lire_reglage()
         except Exception as e:  # noqa: BLE001 - erreur propre à la bibliothèque du fabricant (pilote qui redémarre)
             self.restaurer(f"relecture impossible ({e})")
-            res = ResultatEcriture(r, None, self.origine, False, f"relecture impossible : {e}")
+            res = ResultatEcriture(r, None, self.origine, False, trt("relecture impossible : {erreur}", erreur=e))
             self._noter(res, essai)
             return res
         ecarts = [k for k in r if k not in self.non_relisibles and relu[k] != r[k]]
         if ecarts:
             details = ", ".join(f"{k} demandé {r[k]}, relu {relu[k]}" for k in ecarts)
             self.restaurer(f"relecture différente ({details})")
-            res = ResultatEcriture(r, relu, self.origine, False, f"relecture différente : {details}",
+            res = ResultatEcriture(r, relu, self.origine, False, trt(
+                "relecture différente : {ecarts}", ecarts=liste(
+                    trt("{cle} demandé {demande}, relu {relu}", cle=k, demande=r[k], relu=relu[k]) for k in ecarts)),
                                    list(self.non_relisibles))
         else:
             applique = Reglage({k: (r[k] if k in self.non_relisibles else relu[k]) for k in r})

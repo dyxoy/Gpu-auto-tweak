@@ -6,6 +6,8 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from .langue import a_traduire, tr
+
 
 class Marque(StrEnum):
     NVIDIA = "nvidia"
@@ -19,11 +21,11 @@ class Mode(StrEnum):
 
     @property
     def libelle(self) -> str:
-        return {
-            Mode.OC: "Overclocking seul",
-            Mode.OC_UV: "Overclocking + undervolting",
-            Mode.UV: "Undervolting seul",
-        }[self]
+        return tr({
+            Mode.OC: a_traduire("Overclocking seul"),
+            Mode.OC_UV: a_traduire("Overclocking + undervolting"),
+            Mode.UV: a_traduire("Undervolting seul"),
+        }[self])
 
 
 class Duree(StrEnum):
@@ -37,6 +39,14 @@ class Verdict(StrEnum):
     INSTABLE = "instable"
     NON_CONCLUANT = "non concluant"
 
+    @property
+    def libelle(self) -> str:
+        return tr({
+            Verdict.STABLE: a_traduire("stable"),
+            Verdict.INSTABLE: a_traduire("instable"),
+            Verdict.NON_CONCLUANT: a_traduire("non concluant"),
+        }[self])
+
 
 class TypeCharge(StrEnum):
     SCORE = "score"  # benchmark de score (Blender, jeu)
@@ -46,6 +56,17 @@ class TypeCharge(StrEnum):
     JEU = "jeu"  # benchmark de jeu
     VRAM = "vram"  # test mémoire (memtest_vulkan)
 
+    @property
+    def libelle(self) -> str:
+        return tr({
+            TypeCharge.SCORE: a_traduire("score"),
+            TypeCharge.LOURDE: a_traduire("charge lourde"),
+            TypeCharge.LEGERE: a_traduire("charge légère"),
+            TypeCharge.CRENEAUX: a_traduire("charge en créneaux"),
+            TypeCharge.JEU: a_traduire("jeu"),
+            TypeCharge.VRAM: "VRAM",
+        }[self])
+
 
 # Noms des paramètres réglables, par marque.
 PARAM_NVIDIA = ("decalage_gpu_mhz", "plafond_gpu_mhz", "decalage_vram_mhz", "limite_puissance_w")
@@ -53,14 +74,14 @@ PARAM_AMD = ("freq_max_gpu", "tension_gpu", "freq_max_vram", "limite_puissance_p
 PARAMETRES = {Marque.NVIDIA: PARAM_NVIDIA, Marque.AMD: PARAM_AMD}
 
 LIBELLES = {
-    "decalage_gpu_mhz": "Décalage fréquence GPU (MHz)",
-    "plafond_gpu_mhz": "Plafond fréquence GPU (MHz, 0 = aucun)",
-    "decalage_vram_mhz": "Décalage VRAM (unité du pilote)",
-    "limite_puissance_w": "Limite de puissance (W)",
-    "freq_max_gpu": "Fréquence max GPU",
-    "tension_gpu": "Tension GPU",
-    "freq_max_vram": "Fréquence max VRAM (MHz)",
-    "limite_puissance_pct": "Limite de puissance (%)",
+    "decalage_gpu_mhz": a_traduire("Décalage fréquence GPU (MHz)"),
+    "plafond_gpu_mhz": a_traduire("Plafond fréquence GPU (MHz, 0 = aucun)"),
+    "decalage_vram_mhz": a_traduire("Décalage VRAM (unité du pilote)"),
+    "limite_puissance_w": a_traduire("Limite de puissance (W)"),
+    "freq_max_gpu": a_traduire("Fréquence max GPU"),
+    "tension_gpu": a_traduire("Tension GPU"),
+    "freq_max_vram": a_traduire("Fréquence max VRAM (MHz)"),
+    "limite_puissance_pct": a_traduire("Limite de puissance (%)"),
 }
 
 
@@ -169,8 +190,8 @@ class Capacites:
         return bool(c and c.disponible)
 
     def explications(self) -> list[str]:
-        return [f"{LIBELLES.get(p, p)} : {c.explication}" for p, c in self.parametres.items()
-                if not c.disponible]
+        return [tr("{nom} : {texte}", nom=tr(LIBELLES.get(p, p)), texte=c.explication)
+                for p, c in self.parametres.items() if not c.disponible]
 
 
 @dataclass(slots=True)

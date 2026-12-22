@@ -43,27 +43,28 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, resultats
 from ..config import Options
+from ..langue import a_traduire, active, joindre, liste, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
-from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil
+from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, montrer
 
-RAPPEL = ("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
-          "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
+RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
+                    "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
 ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
-    "Recherche à gros pas puis à pas fins": "Recherche du meilleur réglage…",
-    "Marges de sécurité, validation longue et mesure finale": "Vérification longue du réglage trouvé…",
+    "Recherche à gros pas puis à pas fins": a_traduire("Recherche du meilleur réglage…"),
+    "Marges de sécurité, validation longue et mesure finale": a_traduire("Vérification longue du réglage trouvé…"),
 }
-REGLAGE_EFFACE = "réglage effacé (redémarrage du PC ?)"
+REGLAGE_EFFACE = a_traduire("Réglage effacé (redémarrage du PC ?)")
 REVALIDER, FORCER = 0, 1
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
-SOUS_TITRES = {Mode.OC: "MODE 1 · OVERCLOCKING", Mode.OC_UV: "MODE 2 · OC + UNDERVOLTING",
-               Mode.UV: "MODE 3 · UNDERVOLTING"}
-LIGNES_EFFETS = ("Performances", "Chaleur", "Bruit", "Consommation")
+SOUS_TITRES = {Mode.OC: a_traduire("MODE 1 · OVERCLOCKING"), Mode.OC_UV: a_traduire("MODE 2 · OC + UNDERVOLTING"),
+               Mode.UV: a_traduire("MODE 3 · UNDERVOLTING")}
+LIGNES_EFFETS = (a_traduire("Performances"), a_traduire("Chaleur"), a_traduire("Bruit"), a_traduire("Consommation"))
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
 ICONES = POLICES.parent / "icones"  # flèches des cases à chiffres (le thème sombre remplace celles du système)
 POLICE_TEXTE, POLICE_TITRES = "Titillium Web", "Chakra Petch"
@@ -75,7 +76,8 @@ TAILLES_VRAM_GO = (1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 20, 24, 32, 48, 64, 96, 
 def vram_fabricant(mo: int) -> str:
     """La mémoire vidéo du fabricant : la plus petite taille vendue qui contient celle lue dans le pilote."""
     go = next((t for t in TAILLES_VRAM_GO if mo <= t * 1024), None)
-    return f"{go} Go" if go else f"{round(mo / 1024)} Go"
+    return tr("{n} Go", n=go or round(mo / 1024))
+
 
 Choisir = Callable[[str, str, list[str]], int | None]
 Informer = Callable[[str, str], None]
@@ -88,25 +90,31 @@ Saisir = Callable[[dict[str, Any], dict[str, int]], dict[str, int] | None]
 # Par bloc : clé -> (nom, unité, phrase d'aide). Une clé absente de la carte (ou non réglable) n'est pas montrée.
 CASES_PERSONNALISE: dict[str, dict[str, tuple[str, str, str]]] = {
     "oc": {
-        "decalage_gpu_mhz": ("Core Clock", "MHz", "Fréquence du GPU. Plus haut = plus rapide, mais plus de chaleur."),
-        "freq_max_gpu": ("Core Clock", "MHz", "Fréquence max du GPU. Plus haut = plus rapide, mais plus de chaleur."),
-        "decalage_vram_mhz": ("Memory Clock", "MHz", "Fréquence de la mémoire. Valeur de Gpu-auto-tweak : elle peut ne pas\n"
-                                                     "être la même que dans Afterburner (pas encore vérifié)."),
-        "freq_max_vram": ("Memory Clock", "MHz", "Fréquence de la mémoire. Plus haut = plus rapide."),
-        "limite_puissance_w": ("Power Limit", "W", "Plus haut = la carte peut consommer et chauffer plus."),
-        "limite_puissance_pct": ("Power Limit", "%", "Plus haut = la carte peut consommer et chauffer plus."),
+        "decalage_gpu_mhz": ("Core Clock", "MHz", a_traduire("Fréquence du GPU. Plus haut = plus rapide, mais plus de "
+                                                             "chaleur.")),
+        "freq_max_gpu": ("Core Clock", "MHz", a_traduire("Fréquence max du GPU. Plus haut = plus rapide, mais plus de "
+                                                         "chaleur.")),
+        "decalage_vram_mhz": ("Memory Clock", "MHz", a_traduire("Fréquence de la mémoire. Valeur de Gpu-auto-tweak : "
+                                                                "elle peut ne pas\nêtre la même que dans Afterburner "
+                                                                "(pas encore vérifié).")),
+        "freq_max_vram": ("Memory Clock", "MHz", a_traduire("Fréquence de la mémoire. Plus haut = plus rapide.")),
+        "limite_puissance_w": ("Power Limit", "W", a_traduire("Plus haut = la carte peut consommer et chauffer plus.")),
+        "limite_puissance_pct": ("Power Limit", "%", a_traduire("Plus haut = la carte peut consommer et chauffer "
+                                                                "plus.")),
     },
     "uv": {
-        "plafond_gpu_mhz": ("Fréquence maximale", "MHz", "La carte ne dépassera jamais cette fréquence."),
-        "tension_gpu": ("Tension maximale", "mV", "Plus bas = moins de chaleur. Jamais au-dessus de l'origine."),
+        "plafond_gpu_mhz": (a_traduire("Fréquence maximale"), "MHz", a_traduire("La carte ne dépassera jamais cette "
+                                                                                "fréquence.")),
+        "tension_gpu": (a_traduire("Tension maximale"), "mV", a_traduire("Plus bas = moins de chaleur. Jamais "
+                                                                         "au-dessus de l'origine.")),
     },
 }
-EXPLICATION_UV_NVIDIA = (
-    "Undervolting : montez Core Clock (au-dessus) et fixez une fréquence maximale.\n"
-    "Exemple pour comprendre (pas à copier) : Core Clock +150 MHz et fréquence maximale 2600 MHz.\n"
-    "La carte s'arrête à 2600 MHz et y arrive avec moins de tension, donc elle chauffe moins.")
-EXPLICATION_UV_AMD = "Undervolting : baissez la tension maximale. La carte chauffe moins."
-CONSEIL_UV = "Vous ne connaissez pas vos valeurs ? Le mode 3 les trouve et les teste tout seul."
+EXPLICATION_UV_NVIDIA = a_traduire("Undervolting : montez Core Clock (au-dessus) et fixez une fréquence maximale.\n"
+                                   "Exemple pour comprendre (pas à copier) : Core Clock +150 MHz et fréquence "
+                                   "maximale 2600 MHz.\nLa carte s'arrête à 2600 MHz et y arrive avec moins de "
+                                   "tension, donc elle chauffe moins.")
+EXPLICATION_UV_AMD = a_traduire("Undervolting : baissez la tension maximale. La carte chauffe moins.")
+CONSEIL_UV = a_traduire("Vous ne connaissez pas vos valeurs ? Le mode 3 les trouve et les teste tout seul.")
 
 
 def choix_propose(plages: dict[str, Any], proposees: dict[str, int]) -> str:
@@ -143,16 +151,15 @@ class CaseReglage(QSpinBox):
         return f"+{valeur}" if self._signe and valeur > 0 else str(valeur)
 
 
-TEXTE_FIN_PAUSE = ("Recherche en pause : votre avancée est sauvegardée et les réglages d'origine sont remis.\n\n"
-                   "Dans « Mes résultats » : « Appliquer ce qui est déjà trouvé », ou « Reprendre la recherche » "
-                   "pour repartir de là où elle s'est arrêtée et aller plus loin.")
-ATTENTION_TROUVE = (
-    "Ce réglage a tenu les essais courts de la recherche, mais pas encore le test long (la validation), qui "
-    "attrape les plantages rares.\n\n"
-    "Il peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais "
-    "au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\n"
-    "Pour un réglage validé : « Reprendre la recherche » jusqu'au bout. En cas de souci : « Revenir aux "
-    "réglages d'origine », ou redémarrez le PC.")
+TEXTE_FIN_PAUSE = a_traduire("Recherche en pause : votre avancée est sauvegardée et les réglages d'origine sont "
+                             "remis.\n\nDans « Mes résultats » : « Appliquer ce qui est déjà trouvé », ou « Reprendre "
+                             "la recherche » pour repartir de là où elle s'est arrêtée et aller plus loin.")
+ATTENTION_TROUVE = a_traduire("Ce réglage a tenu les essais courts de la recherche, mais pas encore le test long (la "
+                              "validation), qui attrape les plantages rares.\n\nIl peut donc faire planter un jeu, de "
+                              "temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, "
+                              "limites du fabricant, valeurs relues après l'écriture.\n\nPour un réglage validé : « "
+                              "Reprendre la recherche » jusqu'au bout. En cas de souci : « Revenir aux réglages "
+                              "d'origine », ou redémarrez le PC.")
 
 
 def resume_reglage(r: Reglage) -> str:
@@ -163,8 +170,9 @@ def resume_reglage(r: Reglage) -> str:
         if cle not in noms or (v == 0 and (cle == "plafond_gpu_mhz" or cle.startswith("decalage"))):
             continue
         nom, unite, _ = noms[cle]
-        morceaux.append(f"{nom} {'+' if cle.startswith('decalage') and v > 0 else ''}{v} {unite}")
-    return " · ".join(morceaux)
+        valeur = f"{'+' if cle.startswith('decalage') and v > 0 else ''}{v} {unite}"
+        morceaux.append(joindre([tr(nom), valeur], " "))
+    return joindre(morceaux, " · ")
 
 
 def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
@@ -180,10 +188,10 @@ def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
         if mode == Mode.UV:
             morceaux = [f"{resultats._signe(5 * math.ceil(e.watts / 5))} W" if e.watts else "",
                         f"{resultats._signe(math.ceil(e.degres))} °C" if e.degres else ""]
-            mesure = ", ".join(m for m in morceaux if m and not m.startswith("0"))
+            mesure = liste(m for m in morceaux if m and not m.startswith("0"))
         else:
             mesure = f"{resultats._signe(math.floor(e.perf_pct))} %" if e.perf_pct and e.perf_pct >= 1 else ""
-        textes.append(f"{nom} ({mesure})" if mesure else nom)
+        textes.append(joindre([nom, f"({mesure})"], " ") if mesure else nom)
     return textes
 
 
@@ -193,73 +201,80 @@ STABLES_MONTRES = 6  # les derniers réglages stables listés sur l'écran de re
 def texte_stables(avancee: Any) -> str:
     """Les réglages stables de la recherche, un par ligne, avec les chiffres exacts mesurés (score, watts,
     degrés, nombre d'essais) ; le dernier est le plus poussé qui a tenu."""
-    essais = f"{avancee.essais} essai{'s' if avancee.essais > 1 else ''} fait{'s' if avancee.essais > 1 else ''}"
+    essais = trn("{n} essai fait", "{n} essais faits", avancee.essais)
     if not avancee.etapes:
-        return f"Aucun pour l'instant ({essais})."
+        return tr("Aucun pour l'instant ({essais}).", essais=essais)
     lignes = []
     cache = len(avancee.etapes) - STABLES_MONTRES
     if cache > 0:
-        lignes.append(f"… {cache} réglage{'s' if cache > 1 else ''} stable{'s' if cache > 1 else ''} plus tôt")
+        lignes.append(trn("… {n} réglage stable plus tôt", "… {n} réglages stables plus tôt", cache))
     for i, e in enumerate(avancee.etapes[-STABLES_MONTRES:]):
         dernier = i == min(STABLES_MONTRES, len(avancee.etapes)) - 1
-        note = ("   (test long réussi : le réglage retenu)" if dernier and e.test_long
-                else "   (test long réussi)" if e.test_long else "   (le dernier trouvé, le plus poussé)" if dernier
+        note = (tr("(test long réussi : le réglage retenu)") if dernier and e.test_long
+                else tr("(test long réussi)") if e.test_long else tr("(le dernier trouvé, le plus poussé)") if dernier
                 else "")
-        lignes.append(f"{'➜' if dernier else '✔'} {resume_reglage(e.mesure) or 'réglage d’origine'} — {e.precis()}"
-                      + note)
-    lignes.append(f"({len(avancee.etapes)} réglage{'s' if len(avancee.etapes) > 1 else ''} "
-                  f"stable{'s' if len(avancee.etapes) > 1 else ''}, {essais}.)")
+        marque = "✔" if not dernier else "⬅" if active().droite_a_gauche else "➜"
+        lignes.append(f"{marque} " + joindre([resume_reglage(e.mesure) or tr("réglage d'origine"), e.precis()], " — ")
+                      + (f"   {note}" if note else ""))
+    lignes.append(tr("({stables}, {essais}.)", essais=essais, stables=trn(
+        "{n} réglage stable", "{n} réglages stables", len(avancee.etapes))))
     return "\n".join(lignes)
 
 
-TEXTE_CASE_DEMARRAGE = "Garder mon réglage après un redémarrage du PC"
-AIDE_CASE_DEMARRAGE = ("Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après "
-                       "un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.")
+TEXTE_CASE_DEMARRAGE = a_traduire("Garder mon réglage après un redémarrage du PC")
+AIDE_CASE_DEMARRAGE = a_traduire("Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows "
+                                 "(sauf après un plantage ou une mise à jour du pilote). Décochée : il disparaît au "
+                                 "redémarrage.")
 
-TEXTE_CASE_PILOTE = "Même après une mise à jour du pilote"
-AIDE_CASE_PILOTE = ("Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même carte "
-                    "seulement). Décochée : il est retiré par sécurité, et une notification vous le dit.")
-ATTENTION_PILOTE = (
-    "Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec l'ancien pilote peut "
-    "ne plus l'être tout à fait.\n\n"
-    "Par défaut, Gpu-auto-tweak retire donc le réglage après une mise à jour et vous propose de le revalider. Si vous "
-    "cochez cette case, il le remettra quand même (toujours avec les sécurités : limites du nouveau pilote, "
-    "valeurs relues, rien après un plantage), et une notification vous le dira.\n\n"
-    "En cas de souci dans un jeu : « Revenir aux réglages d'origine », ou relancez un test.")
+TEXTE_CASE_PILOTE = a_traduire("Même après une mise à jour du pilote")
+AIDE_CASE_PILOTE = a_traduire("Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même "
+                              "carte seulement). Décochée : il est retiré par sécurité, et une notification vous le "
+                              "dit.")
+ATTENTION_PILOTE = a_traduire("Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec "
+                              "l'ancien pilote peut ne plus l'être tout à fait.\n\nPar défaut, Gpu-auto-tweak retire "
+                              "donc le réglage après une mise à jour et vous propose de le revalider. Si vous cochez "
+                              "cette case, il le remettra quand même (toujours avec les sécurités : limites du "
+                              "nouveau pilote, valeurs relues, rien après un plantage), et une notification vous le "
+                              "dira.\n\nEn cas de souci dans un jeu : « Revenir aux réglages d'origine », ou relancez "
+                              "un test.")
 
-TEXTE_PERSONNALISE = ("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne recherche, un "
-                      "réglage fait ailleurs) ? "
-                      "Entrez-les vous-même : elles sont appliquées sans test.")
-ATTENTION_PERSONNALISE = (
-    "Ce réglage n'a pas été testé par Gpu-auto-tweak sur votre carte.\n\n"
-    "Trop poussé, il peut faire planter un jeu, afficher un écran noir quelques secondes ou redémarrer le "
-    "pilote graphique. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du "
-    "fabricant, valeurs relues après l'écriture.\n\n"
-    "En cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.")
+TEXTE_PERSONNALISE = a_traduire("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne "
+                                "recherche, un réglage fait ailleurs) ? Entrez-les vous-même : elles sont appliquées "
+                                "sans test.")
+ATTENTION_PERSONNALISE = a_traduire("Ce réglage n'a pas été testé par Gpu-auto-tweak sur votre carte.\n\nTrop poussé, "
+                                    "il peut faire planter un jeu, afficher un écran noir quelques secondes ou "
+                                    "redémarrer le pilote graphique. Les sécurités restent actives : tension jamais "
+                                    "au-dessus de l'origine, limites du fabricant, valeurs relues après "
+                                    "l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou "
+                                    "redémarrez le PC.")
 APPLIQUER_QUAND_MEME = 0
 MODIFIER_AVANT = 1
 
 
 def charger_polices() -> tuple[str, str]:
-    """(texte, titres) : Titillium Web et Chakra Petch (licence OFL, donnees/polices) ; à défaut, celle du système."""
+    """(texte, titres), en listes de polices pour le thème : Titillium Web et Chakra Petch (licence OFL,
+    donnees/polices), ou la police de Windows de la langue quand elles n'ont pas son écriture."""
     familles: list[str] = []
     for f in sorted(POLICES.glob("*.ttf")):
         i = QFontDatabase.addApplicationFont(str(f))
         if i >= 0:
             familles += QFontDatabase.applicationFontFamilies(i)
-    texte = POLICE_TEXTE if POLICE_TEXTE in familles else "Segoe UI"
-    return texte, POLICE_TITRES if POLICE_TITRES in familles else texte
+    systeme = active().polices
+    texte = [*systeme, *([POLICE_TEXTE] if POLICE_TEXTE in familles else []), "Segoe UI"]
+    titres = [*([POLICE_TITRES] if POLICE_TITRES in familles else []), *texte]
+    return tuple(", ".join(f'"{f}"' for f in dict.fromkeys(x)) for x in (texte, titres))  # type: ignore[return-value]
 
 
 def theme(polices: tuple[str, str]) -> str:
     police, titres = polices
+    espace = 0 if active().lettres_liees else 1
     t = f"""
     QMainWindow, QWidget#fond {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
         stop:0 #0d0816, stop:0.55 #160c26, stop:1 #200b1c); }}
-    QWidget {{ color: #ece6ff; font-family: "{police}"; font-size: 15px; }}
+    QWidget {{ color: #ece6ff; font-family: {police}; font-size: 15px; }}
     QStackedWidget, QTabWidget > QWidget, QWidget#page {{ background: transparent; }}
     QLabel#carte_gpu, QLabel#question, QLabel#titre, QLabel#sous_titre, QLabel#titre_mode, QLabel#gains,
-    QPushButton#lancer, QTabBar::tab {{ font-family: "{titres}"; }}
+    QPushButton#lancer, QTabBar::tab {{ font-family: {titres}; }}
     QLabel#carte_gpu {{ font-size: 26px; font-weight: 700; color: #ffffff; }}
     QLabel#info {{ color: #9a8fb8; }}
     QLabel#question, QLabel#titre {{ font-size: 21px; font-weight: 700; color: #c07bff; }}
@@ -306,7 +321,7 @@ def theme(polices: tuple[str, str]) -> str:
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
     QToolTip {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }}
-    QLabel#nom_reglage {{ color: #c9bfe6; font-size: 13px; font-weight: 700; letter-spacing: 1px; }}
+    QLabel#nom_reglage {{ color: #c9bfe6; font-size: 13px; font-weight: 700; letter-spacing: {espace}px; }}
     QSlider::groove:horizontal {{ height: 6px; background: #2a2238; border-radius: 3px; }}
     QSlider::sub-page:horizontal {{ border-radius: 3px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:1 #ff8a1f); }}
@@ -321,7 +336,8 @@ def theme(polices: tuple[str, str]) -> str:
     for m, (c1, c2) in COULEURS.items():
         t += f"""
     QFrame#carte[mode="{m.value}"] {{ border-color: {c1}; }}
-    QLabel#sous_titre[mode="{m.value}"] {{ color: {c2}; font-size: 13px; font-weight: 700; letter-spacing: 2px; }}
+    QLabel#sous_titre[mode="{m.value}"] {{ color: {c2}; font-size: 13px; font-weight: 700;
+        letter-spacing: {2 * espace}px; }}
     QLabel#titre_mode[mode="{m.value}"], QLabel#titre[mode="{m.value}"] {{ color: {c1}; font-size: 22px;
         font-weight: 700; }}
     QPushButton#lancer[mode="{m.value}"] {{ border: none; color: white; font-size: 17px; font-weight: 700;
@@ -351,8 +367,8 @@ def _carte_mode(mode: Mode) -> tuple[QFrame, QVBoxLayout]:
     v = QVBoxLayout(cadre)
     v.setContentsMargins(20, 18, 20, 18)
     v.setSpacing(10)
-    v.addWidget(_label(SOUS_TITRES[mode], "sous_titre", mode))
-    v.addWidget(_label(resultats.TITRES[mode], "titre_mode", mode))
+    v.addWidget(_label(tr(SOUS_TITRES[mode]), "sous_titre", mode))
+    v.addWidget(_label(tr(resultats.TITRES[mode]), "titre_mode", mode))
     return cadre, v
 
 
@@ -385,24 +401,26 @@ def _vider(lay: Any) -> None:
             _vider(item.layout())
 
 
-TEXTE_PARTAGE = ("La page GitHub s'ouvre dans votre navigateur, déjà remplie. Connectez-vous à GitHub (compte gratuit), "
-                 "puis validez avec le bouton vert en bas de la page.\n\nSeuls la carte, le mode, ces chiffres et la "
-                 "version du logiciel sont partagés. Ils seront publics, avec votre pseudo GitHub.")
+TEXTE_PARTAGE = a_traduire("La page GitHub s'ouvre dans votre navigateur, déjà remplie. Connectez-vous à GitHub "
+                           "(compte gratuit), puis validez avec le bouton vert en bas de la page.\n\nSeuls la carte, "
+                           "le mode, ces chiffres et la version du logiciel sont partagés. Ils seront publics, avec "
+                           "votre pseudo GitHub.")
 
 
 def _chiffres(r: communaute.Resume) -> str:
-    t = f"{resultats.signe_precis(r.performances)}\u00a0% de performances"
+    t = [tr("{gain}\u00a0% de performances", gain=resultats.signe_precis(r.performances))]
     if r.temperature is not None:
-        t += f", {resultats.signe_precis(r.temperature)}\u00a0°C"
+        t.append(f"{resultats.signe_precis(r.temperature)}\u00a0°C")
     if r.consommation is not None:
-        t += f", {resultats.signe_precis(r.consommation, 0)}\u00a0W"
-    return t
+        t.append(f"{resultats.signe_precis(r.consommation, 0)}\u00a0W")
+    return liste(t)
 
 
 def texte_communaute(r: communaute.Resume | None) -> str:
     if r is None:
-        return "Communauté : aucun partage pour cette carte."
-    return f"Communauté ({r.nombre} partage{'s' if r.nombre > 1 else ''}, même carte) : {_chiffres(r)}"
+        return tr("Communauté : aucun partage pour cette carte.")
+    return trn("Communauté ({n} partage, même carte) : {chiffres}",
+               "Communauté ({n} partages, même carte) : {chiffres}", r.nombre, chiffres=_chiffres(r))
 
 
 class _Verification(QObject):
@@ -468,10 +486,11 @@ class FenetreAccueil(QMainWindow):
         """Une action qui écrit un réglage : jamais pendant une recherche, ici ou dans une autre fenêtre (reprise
         automatique)."""
         if self._en_cours():
-            return False, "Une recherche est en cours : mettez-la en pause ou attendez la fin. Rien n'a été modifié."
+            return False, tr("Une recherche est en cours : mettez-la en pause ou attendez la fin. Rien n'a été "
+                             "modifié.")
         cle = verrou.Verrou(self.dossier)
         if not cle.prendre():
-            return False, verrou.OCCUPE
+            return False, tr(verrou.OCCUPE)
         try:
             return self._avec_pilote(action)
         finally:
@@ -485,7 +504,7 @@ class FenetreAccueil(QMainWindow):
     # ------------------------------------------------------------------ à l'ouverture (une seule fois)
     def ouverture(self, verifier: Callable[[], tuple[bool, Any]] | None = None) -> None:
         """Appelée une fois, fenêtre affichée : cherche une nouvelle version, puis retrouve les paramètres."""
-        self.version.setText(f"Version {__version__}")
+        self.version.setText(tr("Version {version}", version=__version__))
         self._verification = _Verification()
         self._verification.fini.connect(self._version_verifiee)
         self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
@@ -494,23 +513,24 @@ class FenetreAccueil(QMainWindow):
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
         self.nouvelle = nouvelle
         if nouvelle is not None:
-            self.b_version.setText(f"Nouvelle version {nouvelle.nom} : télécharger")
+            self.b_version.setText(tr("Nouvelle version {version} : télécharger", version=nouvelle.nom))
             self.b_version.show()
             self.version.hide()
         elif repondu:
-            self.version.setText(f"Version {__version__} · à jour")
+            self.version.setText(tr("Version {version} · à jour", version=__version__))
 
     def telecharger_version(self) -> None:
         if self.nouvelle is None:
             return
         if self.fil is not None and self.fil.isRunning():
-            self.informer("Nouvelle version", "Une recherche est en cours : mettez-la en pause ou attendez la fin "
-                                              "avant d'installer la nouvelle version.")
+            self.informer(tr("Nouvelle version"), tr("Une recherche est en cours : mettez-la en pause ou attendez la "
+                                                     "fin avant d'installer la nouvelle version."))
             return
         self._ouvrir_adresse(self.nouvelle.installateur)
-        self.informer("Nouvelle version", "Le téléchargement s'ouvre dans votre navigateur. Fermez Gpu-auto-tweak, "
-                      "puis lancez le fichier téléchargé : il remplace l'ancienne version, sans rien désinstaller. "
-                      "Vos résultats, votre réglage et vos cases cochées sont gardés.")
+        self.informer(tr("Nouvelle version"), tr("Le téléchargement s'ouvre dans votre navigateur. Fermez "
+                                                 "Gpu-auto-tweak, puis lancez le fichier téléchargé : il remplace "
+                                                 "l'ancienne version, sans rien désinstaller. Vos résultats, votre "
+                                                 "réglage et vos cases cochées sont gardés."))
 
     # ------------------------------------------------------------------ résultats de la communauté
     def _demander_communaute(self) -> None:
@@ -548,8 +568,9 @@ class FenetreAccueil(QMainWindow):
         if perf is None:
             return
         chiffres = communaute.Resume(1, perf, degres, watts)
-        if self.choisir("Partager mon résultat", f"{r.carte}, mode {NUMEROS[r.mode]} : {_chiffres(chiffres)}.\n\n"
-                        + TEXTE_PARTAGE, ["Ouvrir GitHub"]) != 0:
+        if self.choisir(tr("Partager mon résultat"), tr(
+                "{carte}, mode {numero} : {chiffres}.", carte=r.carte, numero=NUMEROS[r.mode],
+                chiffres=_chiffres(chiffres)) + "\n\n" + tr(TEXTE_PARTAGE), [tr("Ouvrir GitHub")]) != 0:
             return
         self._ouvrir_adresse(communaute.adresse_partage(r.carte, r.mode, perf, degres, watts, __version__))
 
@@ -570,24 +591,26 @@ class FenetreAccueil(QMainWindow):
         if t is None:
             return
         if t.applique:
-            texte = f"Avant la désinstallation, ce réglage était appliqué :\n{resume_reglage(t.reglage)}\n\n"
+            textes = [tr("Avant la désinstallation, ce réglage était appliqué :\n{reglage}",
+                         reglage=resume_reglage(t.reglage))]
             if t.demarrage:
-                texte += "Il était remis à chaque démarrage de Windows : ce sera de nouveau le cas.\n\n"
+                textes.append(tr("Il était remis à chaque démarrage de Windows : ce sera de nouveau le cas."))
             if not t.meme_pilote:
-                texte += ("Attention : le pilote de la carte a changé depuis. Le réglage peut être devenu instable "
-                          "(jeu qui plante, écran noir).\n\n")
-            if self.choisir("Votre réglage a été retrouvé", texte + "Le remettre ?", ["Remettre mon réglage"]) != 0:
+                textes.append(tr("Attention : le pilote de la carte a changé depuis. Le réglage peut être devenu "
+                                 "instable (jeu qui plante, écran noir)."))
+            textes.append(tr("Le remettre ?"))
+            if self.choisir(tr("Votre réglage a été retrouvé"), "\n\n".join(textes), [tr("Remettre mon réglage")]) != 0:
                 return
             ok, motif = self._ecrire(lambda p: resultats.remettre(p, self.dossier, t))
             if not ok:
-                self.informer("Non appliqué", motif)
+                self.informer(tr("Non appliqué"), motif)
                 return
         if t.demarrage:
-            suite = self._activer_demarrage()
+            message = self._activer_demarrage()
             if resultats.preference_demarrage(self.dossier):
                 resultats.noter_maj_pilote(self.dossier, t.maj_pilote)
             elif t.applique:
-                self.informer("Garder après un redémarrage", suite)
+                self.informer(tr("Garder après un redémarrage"), message)
         self._maj_barre()
 
     # ------------------------------------------------------------------ construction
@@ -641,9 +664,9 @@ class FenetreAccueil(QMainWindow):
         self.grille_carte.setVerticalSpacing(10)
         lc.addWidget(panneau)
         lc.addStretch(1)
-        self.onglets.addTab(self.pages, "Réglage automatique")
-        self.onglets.addTab(self._defilant(self.page_resultats), "Mes résultats")
-        self.onglets.addTab(self._defilant(self.page_carte), "Ma carte")
+        self.onglets.addTab(self.pages, tr("Réglage automatique"))
+        self.onglets.addTab(self._defilant(self.page_resultats), tr("Mes résultats"))
+        self.onglets.addTab(self._defilant(self.page_carte), tr("Ma carte"))
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 
@@ -651,16 +674,16 @@ class FenetreAccueil(QMainWindow):
         bas_cadre.setObjectName("barre_bas")
         bas = QHBoxLayout(bas_cadre)
         bas.setContentsMargins(24, 10, 24, 10)
-        self.b_origine = _bouton("Revenir aux réglages d'origine")
+        self.b_origine = _bouton(tr("Revenir aux réglages d'origine"))
         self.b_origine.clicked.connect(self.revenir_origine)
-        self.case_demarrage = QCheckBox(TEXTE_CASE_DEMARRAGE)
+        self.case_demarrage = QCheckBox(tr(TEXTE_CASE_DEMARRAGE))
         self.case_demarrage.setObjectName("case_demarrage")
         self.case_demarrage.clicked.connect(self.garder_au_demarrage)
-        self.case_pilote = QCheckBox(TEXTE_CASE_PILOTE)
+        self.case_pilote = QCheckBox(tr(TEXTE_CASE_PILOTE))
         self.case_pilote.setObjectName("case_demarrage")
-        self.case_pilote.setToolTip(AIDE_CASE_PILOTE)
+        self.case_pilote.setToolTip(tr(AIDE_CASE_PILOTE))
         self.case_pilote.clicked.connect(self.garder_maj_pilote)
-        self.b_details = _bouton("Détails techniques", "lien")
+        self.b_details = _bouton(tr("Détails techniques"), "lien")
         self.b_details.clicked.connect(self.ouvrir_details)
         bas.addWidget(self.b_origine)
         bas.addSpacing(18)
@@ -690,26 +713,26 @@ class FenetreAccueil(QMainWindow):
         v = QVBoxLayout(page)
         v.setContentsMargins(24, 16, 24, 16)
         v.setSpacing(14)
-        v.addWidget(_label("Que voulez-vous obtenir ?", "question"))
+        v.addWidget(_label(tr("Que voulez-vous obtenir ?"), "question"))
         rangee = QHBoxLayout()
         rangee.setSpacing(18)
         self.boutons_mode: dict[Mode, QPushButton] = {}
         self.durees: dict[Mode, QLabel] = {}
         for m in MODES:
             cadre, c = _carte_mode(m)
-            c.addWidget(_label(resultats.EXPLICATIONS[m]))
+            c.addWidget(_label(tr(resultats.EXPLICATIONS[m])))
             grille = QGridLayout()
             grille.setHorizontalSpacing(14)
             grille.setVerticalSpacing(4)
             for i, (nom, valeur) in enumerate(zip(LIGNES_EFFETS, resultats.EFFETS[m], strict=True)):
-                grille.addWidget(_label(nom, "effet_nom", retour=False), i, 0, Qt.AlignmentFlag.AlignTop)
-                grille.addWidget(_label(valeur, "effet"), i, 1)
+                grille.addWidget(_label(tr(nom), "effet_nom", retour=False), i, 0, Qt.AlignmentFlag.AlignTop)
+                grille.addWidget(_label(tr(valeur), "effet"), i, 1)
             grille.setColumnStretch(1, 1)
             c.addSpacing(4)
             c.addLayout(grille)
             c.addStretch(1)
             duree = _label("", "discret")
-            b = _bouton("LANCER", "lancer", m)
+            b = _bouton(tr("LANCER"), "lancer", m)
             b.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
             c.addWidget(duree)
             c.addWidget(b)
@@ -717,7 +740,7 @@ class FenetreAccueil(QMainWindow):
             self.durees[m] = duree
             rangee.addWidget(cadre, 1)
         v.addLayout(rangee, 1)
-        v.addWidget(_label(RAPPEL, "discret"))
+        v.addWidget(_label(tr(RAPPEL), "discret"))
         return page
 
     def _page_recherche(self) -> QWidget:
@@ -735,22 +758,22 @@ class FenetreAccueil(QMainWindow):
         self.cadre_stables.setObjectName("panneau")
         cs = QVBoxLayout(self.cadre_stables)
         cs.setContentsMargins(18, 12, 18, 12)
-        self.titre_stables = _label("RÉGLAGES STABLES TROUVÉS", "effet_nom")
+        self.titre_stables = _label(tr("RÉGLAGES STABLES TROUVÉS"), "effet_nom")
         self.stables = _label("", "effet")
         cs.addWidget(self.titre_stables)
         cs.addWidget(self.stables)
         self.cadre_stables.setVisible(False)
         h = QHBoxLayout()
-        self.b_pause = _bouton("Pause (sauvegarder et reprendre plus tard)")
-        self.b_arreter = _bouton("Arrêter", "arret")
+        self.b_pause = _bouton(tr("Pause (sauvegarder et reprendre plus tard)"))
+        self.b_arreter = _bouton(tr("Arrêter"), "arret")
         self.b_pause.clicked.connect(self.pause)
         self.b_arreter.clicked.connect(self.arreter)
         h.addWidget(self.b_pause)
         h.addWidget(self.b_arreter)
         h.addStretch(1)
-        self.b_retour = _bouton("Retour")
+        self.b_retour = _bouton(tr("Retour"))
         self.b_retour.clicked.connect(self.afficher_accueil)
-        self.b_voir = _bouton("Mes résultats")
+        self.b_voir = _bouton(tr("Mes résultats"))
         self.b_voir.clicked.connect(self.afficher_resultats)
         h.addWidget(self.b_voir)
         h.addWidget(self.b_retour)
@@ -781,13 +804,16 @@ class FenetreAccueil(QMainWindow):
         _vider(self.grille_carte)
         info = self._identifier()
         actif = resultats.actif(self.dossier)
-        en_cours = (f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
-                    else "Réglage personnalisé" if resultats.personnalise_actif(self.dossier) else "Réglages d'origine")
+        en_cours = (tr("{technique} (mode {numero})", technique=tr(resultats.NOMS_TECHNIQUES[actif]),
+                       numero=NUMEROS[actif]) if actif
+                    else tr("Réglage personnalisé") if resultats.personnalise_actif(self.dossier)
+                    else tr("Réglages d'origine"))
         if not self._toujours_en_place():
-            en_cours = REGLAGE_EFFACE.capitalize()
-        lignes = [("Carte graphique", info.nom.replace(" (simulée)", "")), ("Fabricant de la puce", str(info.marque).upper()),
-                  ("Génération", info.generation), ("Mémoire vidéo (fabricant)", vram_fabricant(info.vram_mo)),
-                  ("Pilote", info.pilote_version), ("Réglage en cours", en_cours)]
+            en_cours = tr(REGLAGE_EFFACE)
+        lignes = [(tr("Carte graphique"), info.nom.replace(" (simulée)", "")),
+                  (tr("Fabricant de la puce"), str(info.marque).upper()), (tr("Génération"), info.generation),
+                  (tr("Mémoire vidéo (fabricant)"), vram_fabricant(info.vram_mo)),
+                  (tr("Pilote"), info.pilote_version), (tr("Réglage en cours"), en_cours)]
         for i, (nom, valeur) in enumerate(lignes):
             self.grille_carte.addWidget(_label(nom, "effet_nom", retour=False), i, 0)
             self.grille_carte.addWidget(_label(valeur, "effet", retour=False), i, 1)
@@ -801,8 +827,8 @@ class FenetreAccueil(QMainWindow):
         self.case_demarrage.setChecked(resultats.preference_demarrage(self.dossier))
         self.case_demarrage.blockSignals(False)
         self.case_demarrage.setEnabled(libre and (applique or self.case_demarrage.isChecked()))
-        self.case_demarrage.setToolTip(AIDE_CASE_DEMARRAGE if applique or self.case_demarrage.isChecked()
-                                       else "Appliquez d'abord un réglage (« Mes résultats »).")
+        self.case_demarrage.setToolTip(tr(AIDE_CASE_DEMARRAGE) if applique or self.case_demarrage.isChecked()
+                                       else tr("Appliquez d'abord un réglage (« Mes résultats »)."))
         self.case_pilote.blockSignals(True)
         self.case_pilote.setChecked(resultats.garder_maj_pilote(self.dossier))
         self.case_pilote.blockSignals(False)
@@ -817,10 +843,11 @@ class FenetreAccueil(QMainWindow):
         self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
         self.en_place = self._toujours_en_place()
         actif = resultats.actif(self.dossier)
-        etat = (REGLAGE_EFFACE if not self.en_place else f"mode {NUMEROS[actif]} appliqué" if actif
-                else "réglage personnalisé appliqué" if resultats.personnalise_actif(self.dossier)
-                else "réglages d'origine")
-        self.info.setText(f"Pilote {info.pilote_version}   ·   {etat}")
+        etat = (tr(REGLAGE_EFFACE) if not self.en_place
+                else tr("mode {numero} appliqué", numero=NUMEROS[actif]) if actif
+                else tr("réglage personnalisé appliqué") if resultats.personnalise_actif(self.dossier)
+                else tr("réglages d'origine"))
+        self.info.setText(joindre([tr("Pilote {pilote}", pilote=info.pilote_version), etat], "   ·   "))
 
     def _toujours_en_place(self) -> bool:
         """Faux si le réglage appliqué n'est plus sur la carte (redémarrage du PC, plantage du pilote). Lecture
@@ -832,7 +859,7 @@ class FenetreAccueil(QMainWindow):
     def afficher_accueil(self) -> None:
         self._maj_barre()
         for m, lab in self.durees.items():
-            lab.setText("Durée estimée : " + resultats.duree_estimee(m, self.dossier))
+            lab.setText(tr("Durée estimée : {duree}", duree=resultats.duree_estimee(m, self.dossier)))
         self.pages.setCurrentWidget(self._defil[self.page_accueil])
         self.onglets.setCurrentWidget(self.pages)
 
@@ -846,7 +873,7 @@ class FenetreAccueil(QMainWindow):
         self.cartes_resultat = {}
         self.labels_communaute = {}
         if not connus:
-            lay.addWidget(_label("Aucun résultat pour l'instant : lancez un mode depuis « Réglage automatique ».",
+            lay.addWidget(_label(tr("Aucun résultat pour l'instant : lancez un mode depuis « Réglage automatique »."),
                                  "discret"))
         rangee = QHBoxLayout()
         rangee.setSpacing(18)
@@ -855,14 +882,14 @@ class FenetreAccueil(QMainWindow):
                 rangee.addWidget(self._cadre_resultat(connus[m], m == actif, info), 1)
             else:
                 cadre, c = _carte_mode(m)
-                c.addWidget(_label("Pas encore cherché.", "discret"))
+                c.addWidget(_label(tr("Pas encore cherché."), "discret"))
                 c.addWidget(self._label_communaute(m))
                 c.addStretch(1)
                 rangee.addWidget(cadre, 1)
         pause = resultats.recherche_en_pause(self.dossier)
         self.panneau_pause: QWidget | None = None
         if verrou.occupe(self.dossier):
-            lay.addWidget(_label(verrou.OCCUPE, "alerte"))
+            lay.addWidget(_label(tr(verrou.OCCUPE), "alerte"))
         elif pause is not None and pause.empreinte == info.empreinte():
             self.panneau_pause = self._panneau_pause(pause)
             lay.addWidget(self.panneau_pause)
@@ -880,21 +907,21 @@ class FenetreAccueil(QMainWindow):
         h = QHBoxLayout(panneau)
         h.setContentsMargins(20, 14, 20, 14)
         v = QVBoxLayout()
-        v.addWidget(_label("RÉGLAGE PERSONNALISÉ", "effet_nom"))
+        v.addWidget(_label(tr("RÉGLAGE PERSONNALISÉ"), "effet_nom"))
         self.etat_personnalise = _label(self._texte_applique() if resultats.personnalise_actif(self.dossier) else "",
                                         "alerte")
         self.etat_personnalise.setVisible(bool(self.etat_personnalise.text()))
         v.addWidget(self.etat_personnalise)
-        v.addWidget(_label(TEXTE_PERSONNALISE, "discret"))
+        v.addWidget(_label(tr(TEXTE_PERSONNALISE), "discret"))
         h.addLayout(v, 1)
-        self.b_personnalise = _bouton("Entrer mes valeurs…")
+        self.b_personnalise = _bouton(tr("Entrer mes valeurs…"))
         self.b_personnalise.setEnabled(bool(info.prise_en_charge))
         self.b_personnalise.clicked.connect(self.reglage_personnalise)
         h.addWidget(self.b_personnalise)
         return panneau
 
     def _texte_applique(self) -> str:
-        return "✔ Appliqué" if self.en_place else REGLAGE_EFFACE.capitalize() + " : à réappliquer"
+        return tr("✔ Appliqué") if self.en_place else tr("Réglage effacé (redémarrage du PC ?) : à réappliquer")
 
     def _panneau_pause(self, pause: resultats.RechercheEnPause) -> QWidget:
         """Recherche arrêtée par « Pause » : le dernier réglage stable et ses gains mesurés, les étapes réussies
@@ -904,37 +931,37 @@ class FenetreAccueil(QMainWindow):
         h = QHBoxLayout(panneau)
         h.setContentsMargins(20, 14, 20, 14)
         v = QVBoxLayout()
-        v.addWidget(_label("RECHERCHE INTERROMPUE" if pause.interrompue else "RECHERCHE EN PAUSE", "effet_nom"))
+        v.addWidget(_label(tr("RECHERCHE INTERROMPUE") if pause.interrompue else tr("RECHERCHE EN PAUSE"), "effet_nom"))
         if pause.interrompue:
-            v.addWidget(_label("Le PC a redémarré ou le logiciel a été fermé pendant la recherche.", "discret"))
-        v.addWidget(_label(f"{resultats.TITRES[pause.mode]} ({resultats.NOMS_TECHNIQUES[pause.mode].lower()}) : "
-                           f"{pause.essais} essai{'s' if pause.essais > 1 else ''} déjà fait"
-                           f"{'s' if pause.essais > 1 else ''}, avancée sauvegardée.", "effet"))
+            v.addWidget(_label(tr("Le PC a redémarré ou le logiciel a été fermé pendant la recherche."), "discret"))
+        v.addWidget(_label(trn("{mode} ({technique}) : {n} essai déjà fait, avancée sauvegardée.",
+                               "{mode} ({technique}) : {n} essais déjà faits, avancée sauvegardée.", pause.essais,
+                               mode=tr(resultats.TITRES[pause.mode]),
+                               technique=tr(resultats.NOMS_TECHNIQUES[pause.mode])), "effet"))
         trouve = pause.trouve
         if trouve is None:
-            v.addWidget(_label("Pas encore de réglage stable meilleur que l'origine : reprenez la recherche.",
+            v.addWidget(_label(tr("Pas encore de réglage stable meilleur que l'origine : reprenez la recherche."),
                                "discret"))
         else:
-            v.addWidget(_label("Dernier réglage stable : " + resume_reglage(trouve.mesure), "effet"))
-            self.gains_pause = _label(f"Mesuré pendant {trouve.essais} essai{'s' if trouve.essais > 1 else ''} : "
-                                      + trouve.gains() + ".", "gains")
+            v.addWidget(_label(tr("Dernier réglage stable : "
+                                  "{reglage}", reglage=resume_reglage(trouve.mesure)), "effet"))
+            self.gains_pause = _label(trn("Mesuré pendant {n} essai : {gains}.", "Mesuré pendant {n} essais : {gains}.",
+                                          trouve.essais, gains=trouve.gains()), "gains")
             v.addWidget(self.gains_pause)
-            v.addWidget(_label("Chiffres mesurés : " + trouve.precis() + ".", "discret"))
-            details = []
-            if trouve.reglage != trouve.mesure:
-                details.append("Appliqué avec une petite marge de sécurité : " + resume_reglage(trouve.reglage)
-                               + ".")
-            details.append("Pas encore passé le test long (la validation) : « Reprendre la recherche » pour aller "
-                           "plus loin et le valider.")
-            v.addWidget(_label(" ".join(details), "discret"))
+            v.addWidget(_label(tr("Chiffres mesurés : {chiffres}.", chiffres=trouve.precis()), "discret"))
+            marge = "" if trouve.reglage == trouve.mesure else tr(
+                "Appliqué avec une petite marge de sécurité : {reglage}.", reglage=resume_reglage(trouve.reglage))
+            v.addWidget(_label(suite(marge, tr(
+                "Pas encore passé le test long (la validation) : « Reprendre la recherche » pour aller plus loin et "
+                "le valider.")), "discret"))
             courtes = etapes_courtes(pause.etapes, pause.mode)[-4:-1]
             if courtes:
-                v.addWidget(_label("Étapes réussies avant : " + " → ".join(courtes) + ".", "discret"))
+                v.addWidget(_label(tr("Étapes réussies avant : {etapes}.", etapes=joindre(courtes, " → ")), "discret"))
         h.addLayout(v, 1)
-        self.b_appliquer_trouve = _bouton("Appliquer ce qui est déjà trouvé")
+        self.b_appliquer_trouve = _bouton(tr("Appliquer ce qui est déjà trouvé"))
         self.b_appliquer_trouve.setEnabled(trouve is not None)
         self.b_appliquer_trouve.clicked.connect(lambda _=False, p=pause: self.appliquer_trouve(p))
-        self.b_reprendre = _bouton("REPRENDRE LA RECHERCHE", "lancer", pause.mode)
+        self.b_reprendre = _bouton(tr("REPRENDRE LA RECHERCHE"), "lancer", pause.mode)
         self.b_reprendre.clicked.connect(lambda _=False, p=pause: self.reprendre(p))
         colonne = QVBoxLayout()
         colonne.addWidget(self.b_reprendre)
@@ -954,16 +981,17 @@ class FenetreAccueil(QMainWindow):
         trouve = pause.trouve
         if self.fil is not None and self.fil.isRunning() or trouve is None:
             return
-        texte = (f"Réglage : {resume_reglage(trouve.reglage)}\n"
-                 f"Mesuré pendant les essais : {trouve.gains()}.\n\n" + ATTENTION_TROUVE)
-        choix = self.choisir("Attention : test long pas encore fait", texte,
-                             ["Appliquer ce réglage", "Modifier les valeurs avant…"])
+        texte = (tr("Réglage : {reglage}", reglage=resume_reglage(trouve.reglage)) + "\n"
+                 + tr("Mesuré pendant les essais : {gains}.", gains=trouve.gains()) + "\n\n" + tr(ATTENTION_TROUVE))
+        choix = self.choisir(tr("Attention : test long pas encore fait"), texte,
+                             [tr("Appliquer ce réglage"), tr("Modifier les valeurs avant…")])
         if choix == MODIFIER_AVANT:
             lu: list[Any] = []
             ok, motif = self._avec_pilote(
                 lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
             if not lu:
-                self.informer("Appliquer ce qui est déjà trouvé", motif or "Carte introuvable : rien n'a été modifié.")
+                self.informer(tr("Appliquer ce qui est déjà trouvé"),
+                              motif or tr("Carte introuvable : rien n'a été modifié."))
                 return
             plages, proposees = lu[0]
             r = trouve.reglage.en_dict()
@@ -978,10 +1006,10 @@ class FenetreAccueil(QMainWindow):
             return
         ok, motif = self._ecrire(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         if ok:
-            motif = ("Réglage déjà trouvé appliqué et vérifié. « Reprendre la recherche » remet d'abord les "
-                     "réglages d'origine, puis repart de là où elle s'était arrêtée.")
-        self.informer("Appliquer ce qui est déjà trouvé" if ok else "Non appliqué",
-                      self._apres_application(ok, motif, "« Appliquer ce qui est déjà trouvé »"))
+            motif = tr("Réglage déjà trouvé appliqué et vérifié. « Reprendre la recherche » remet d'abord les "
+                       "réglages d'origine, puis repart de là où elle s'était arrêtée.")
+        self.informer(tr("Appliquer ce qui est déjà trouvé") if ok else tr("Non appliqué"),
+                      self._apres_application(ok, motif, tr("Appliquer ce qui est déjà trouvé")))
         self.afficher_resultats()
 
     def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
@@ -989,26 +1017,27 @@ class FenetreAccueil(QMainWindow):
         applique = _label(self._texte_applique(), "alerte")
         applique.setVisible(est_actif)
         gains = _label(r.gains(), "gains")
-        quand = _label(f"Testé le {r.date_lisible()}, pilote {r.pilote}", "discret")
+        quand = _label(tr("Testé le {date}, pilote {pilote}", date=r.date_lisible(), pilote=r.pilote), "discret")
         e = resultats.etat(r, info)
         etat = _label({resultats.A_JOUR: "",
-                       resultats.PILOTE_CHANGE: "Le pilote a été mis à jour depuis ce test.",
-                       resultats.AUTRE_CARTE: "Trouvé sur une autre carte graphique : non applicable."}[e], "alerte")
+                       resultats.PILOTE_CHANGE: tr("Le pilote a été mis à jour depuis ce test."),
+                       resultats.AUTRE_CARTE: tr("Trouvé sur une autre carte graphique : non applicable.")}[e],
+                      "alerte")
         etat.setVisible(bool(etat.text()))
-        b_appliquer = _bouton("RÉAPPLIQUER" if est_actif else "APPLIQUER", "lancer", r.mode)
+        b_appliquer = _bouton(tr("RÉAPPLIQUER") if est_actif else tr("APPLIQUER"), "lancer", r.mode)
         b_appliquer.setEnabled(e != resultats.AUTRE_CARTE)
         b_appliquer.clicked.connect(lambda _=False, res=r: self.appliquer(res))
-        b_ab = _bouton("Valeurs pour MSI Afterburner")
+        b_ab = _bouton(tr("Valeurs pour MSI Afterburner"))
         b_ab.setEnabled(False)  # unités à vérifier sur le PC avant de les afficher (SPEC.md §15 bis)
-        b_ab.setToolTip("Bientôt : les valeurs doivent d'abord être vérifiées sur un vrai PC.")
-        b_rapport = _bouton("Rapport complet")
+        b_ab.setToolTip(tr("Bientôt : les valeurs doivent d'abord être vérifiées sur un vrai PC."))
+        b_rapport = _bouton(tr("Rapport complet"))
         chemin = resultats.rapport(self.dossier, r.mode)
         b_rapport.setEnabled(chemin is not None)
         b_rapport.clicked.connect(lambda _=False, c=chemin: QDesktopServices.openUrl(QUrl.fromLocalFile(str(c))))
         for w in (applique, gains, self._label_communaute(r.mode), quand, etat):
             v.addWidget(w)
         v.addStretch(1)
-        b_partager = _bouton("Partager mon résultat")
+        b_partager = _bouton(tr("Partager mon résultat"))
         b_partager.setVisible(self.lire_communaute is not None and r.chiffres()[0] is not None)
         b_partager.clicked.connect(lambda _=False, res=r: self.partager(res))
         for b in (b_appliquer, b_partager, b_ab, b_rapport):
@@ -1025,36 +1054,38 @@ class FenetreAccueil(QMainWindow):
             return
         info = self._identifier()
         if not info.prise_en_charge:  # avant la question et le gigaoctet d'outils à télécharger
-            self.informer("Carte non prise en charge", f"{info.nom} : {info.raison or 'carte trop ancienne'}. "
-                                                       "Rien n'a été modifié.")
+            self.informer(tr("Carte non prise en charge"), suite(
+                tr("{nom} : {texte}", nom=info.nom, texte=info.raison or tr("carte trop ancienne.")),
+                tr("Rien n'a été modifié.")))
             return
         if verrou.occupe(self.dossier):
-            self.informer("Recherche déjà en cours", verrou.OCCUPE)
+            self.informer(tr("Recherche déjà en cours"), tr(verrou.OCCUPE))
             return
         manque = self.carte.outils_manquants()
         if manque:
-            self.informer("Outils de test", manque)
+            self.informer(tr("Outils de test"), manque)
             return
         estimee = (resultats.duree_revalidation(revalider) if revalider is not None
                    else resultats.duree_estimee(mode, self.dossier, duree or resultats.DUREE_ACCUEIL))
         if reprise:
-            estimee = "moins que " + estimee + " (les essais déjà faits ne sont pas refaits)"
-        if not self.confirmer(AVANT_DE_COMMENCER.format(duree=estimee)):
+            estimee = tr("{duree} au plus (les essais déjà faits ne sont pas refaits)", duree=estimee)
+        if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=estimee)):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
             ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier, garder_demarrage=True))
             if not ok:
-                self.informer("Impossible de commencer", motif)
+                self.informer(tr("Impossible de commencer"), motif)
                 return
         self.mode_en_cours, self.resultat = mode, None
         self.revalidation = revalider is not None
-        self.titre_recherche.setText(("Revalidation : " if revalider is not None else "Reprise : " if reprise
-                                      else "") + resultats.TITRES[mode])
+        titre = tr(resultats.TITRES[mode])
+        self.titre_recherche.setText(tr("Revalidation : {mode}", mode=titre) if revalider is not None
+                                     else tr("Reprise : {mode}", mode=titre) if reprise else titre)
         self.titre_recherche.setProperty("mode", mode.value)
         self.titre_recherche.style().unpolish(self.titre_recherche)
         self.titre_recherche.style().polish(self.titre_recherche)
         self.choisir_mode(mode)
-        self.etape.setText("Préparation…")
+        self.etape.setText(tr("Préparation…"))
         self.fin.setText("")
         self.progression.setVisible(True)
         for b in (self.b_pause, self.b_arreter):
@@ -1068,8 +1099,9 @@ class FenetreAccueil(QMainWindow):
         self.verdicts_vus = False
         deja = resultats.recherche_en_pause(self.dossier) if reprise and revalider is None else None
         self._montrer_stables(deja if deja is not None and deja.mode == mode else None,
-                              "RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT "
-                              + ("L'INTERRUPTION" if deja is not None and deja.interrompue else "LA PAUSE"))
+                              tr("RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT L'INTERRUPTION")
+                              if deja is not None and deja.interrompue
+                              else tr("RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE"))
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
                    if revalider is not None else Options(mode=mode, duree=duree or resultats.DUREE_ACCUEIL))
         self.travailleur = self.carte.travailleur(options, reprise)
@@ -1080,10 +1112,10 @@ class FenetreAccueil(QMainWindow):
 
     def _evenement(self, type_: str, donnee: Any) -> None:
         if type_ == "etape":
-            self.etape.setText(ETAPES_SIMPLES.get(str(donnee), str(donnee)))
+            self.etape.setText(tr(ETAPES_SIMPLES.get(str(donnee), str(donnee))))
         elif type_ == "verdict" and not self.revalidation:
             self.verdicts_vus = True
-            self._maj_stables("RÉGLAGES STABLES TROUVÉS (EN DIRECT)")
+            self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
 
     def _maj_stables(self, titre: str) -> None:
         """Relit le journal : les réglages stables de la recherche en cours, avec leurs chiffres exacts."""
@@ -1111,46 +1143,47 @@ class FenetreAccueil(QMainWindow):
         self.b_voir.setEnabled(res.statut in ("valide", "pause"))
         if res.statut == "valide":
             r = resultats.lire(self.dossier).get(Mode(res.mode))
-            texte = "Revalidé avec ce pilote ! " if self.revalidation else "Terminé ! "
-            texte += (r.gains() if r else "") + (
-                ".\n\nRéglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
+            gains = r.gains() if r else ""
+            texte = (tr("Revalidé avec ce pilote ! {gains}.", gains=gains) if self.revalidation
+                     else tr("Terminé ! {gains}.", gains=gains)) + "\n\n" + tr(
+                "Réglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
         elif res.statut == "pause":
-            texte = ("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer »."
-                     if self.revalidation else TEXTE_FIN_PAUSE)
+            texte = (tr("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer ».")
+                     if self.revalidation else tr(TEXTE_FIN_PAUSE))
         elif res.statut == "aucun" and self.revalidation:
             texte = res.motif
         elif res.statut == "aucun":
-            texte = "Aucun réglage meilleur que celui d'origine n'a été trouvé. " + res.motif
+            texte = suite(tr("Aucun réglage meilleur que celui d'origine n'a été trouvé."), res.motif)
         else:
-            texte = "Recherche arrêtée. " + res.motif
+            texte = suite(tr("Recherche arrêtée."), res.motif)
         if not res.origine_remise:
-            texte += "\n\nLes réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC."
+            texte += "\n\n" + tr("Les réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC.")
         self.etape.setText("")
         self.fin.setText(texte)
         if self.verdicts_vus and not self.revalidation:
-            self._maj_stables("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE")
+            self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE"))
 
     def pause(self) -> None:
         if self.travailleur is not None:
             self.travailleur.pause()
-            self.etape.setText("Pause : sauvegarde de l'avancée et remise des réglages d'origine…")
+            self.etape.setText(tr("Pause : sauvegarde de l'avancée et remise des réglages d'origine…"))
 
     def arreter(self) -> None:
         if self.travailleur is not None:
             self.travailleur.urgence()
-            self.etape.setText("Arrêt : remise des réglages d'origine…")
+            self.etape.setText(tr("Arrêt : remise des réglages d'origine…"))
 
     def appliquer(self, r: resultats.ResultatMode) -> None:
         info = self._identifier()
         forcer = False
         if resultats.etat(r, info) == resultats.PILOTE_CHANGE:
             choix = self.choisir(
-                "Le pilote a été mis à jour",
-                f"Ce réglage a été testé avec le pilote {r.pilote} ; vous avez maintenant le pilote "
-                f"{info.pilote_version}. Un nouveau pilote peut rendre le réglage instable (jeu qui plante, écran "
-                "noir).",
-                [f"Revalider avec ce pilote (conseillé, {resultats.duree_revalidation(r)})",
-                 "Réappliquer quand même"])
+                tr("Le pilote a été mis à jour"),
+                tr("Ce réglage a été testé avec le pilote {avant} ; vous avez maintenant le pilote {apres}. Un "
+                   "nouveau pilote peut rendre le réglage instable (jeu qui plante, écran noir).",
+                   avant=r.pilote, apres=info.pilote_version),
+                [tr("Revalider avec ce pilote (conseillé, {duree})", duree=resultats.duree_revalidation(r)),
+                 tr("Réappliquer quand même")])
             if choix == REVALIDER:
                 self.lancer(r.mode, revalider=r)
                 return
@@ -1158,7 +1191,7 @@ class FenetreAccueil(QMainWindow):
                 return
             forcer = True
         ok, motif = self._ecrire(lambda p: resultats.appliquer(p, self.dossier, r, forcer=forcer))
-        self.informer("Appliquer" if ok else "Non appliqué", self._apres_application(ok, motif))
+        self.informer(tr("Appliquer") if ok else tr("Non appliqué"), self._apres_application(ok, motif))
         self.afficher_resultats()
 
     def reglage_personnalise(self) -> None:
@@ -1169,37 +1202,40 @@ class FenetreAccueil(QMainWindow):
         ok, motif = self._avec_pilote(
             lambda p: (lu.append(resultats.plages_personnalisees(p, self.dossier)), (True, ""))[1])
         if not lu:
-            self.informer("Réglage personnalisé", motif or "Carte introuvable : rien n'a été modifié.")
+            self.informer(tr("Réglage personnalisé"), motif or tr("Carte introuvable : rien n'a été modifié."))
             return
         plages, proposees = lu[0]
         valeurs = self.saisir(plages, proposees)
         if valeurs is None:
             return
-        if self.choisir("Attention : réglage non testé", ATTENTION_PERSONNALISE,
-                        ["Appliquer ce réglage"]) != APPLIQUER_QUAND_MEME:
+        if self.choisir(tr("Attention : réglage non testé"), tr(ATTENTION_PERSONNALISE),
+                        [tr("Appliquer ce réglage")]) != APPLIQUER_QUAND_MEME:
             return
         ok, motif = self._ecrire(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
-        self.informer("Réglage personnalisé" if ok else "Non appliqué",
-                      self._apres_application(ok, motif, "« Entrer mes valeurs » (elles sont gardées)"))
+        self.informer(tr("Réglage personnalisé") if ok else tr("Non appliqué"),
+                      self._apres_application(ok, motif, tr("Entrer mes valeurs…")))
         self.afficher_resultats()
 
-    def _apres_application(self, ok: bool, motif: str, bouton: str = "« Réappliquer »") -> str:
-        """Après un réglage appliqué : proposer de le remettre à chaque démarrage de Windows."""
+    def _apres_application(self, ok: bool, motif: str, bouton: str = "") -> str:
+        """Après un réglage appliqué : proposer de le remettre à chaque démarrage de Windows. ``bouton`` : celui
+        qui le remet, si l'utilisateur ne veut pas."""
         if ok and not resultats.au_demarrage(self.dossier):
             choix = self.choisir(
-                "Au démarrage de Windows",
-                "Les réglages de la carte s'effacent quand le PC redémarre. Gpu-auto-tweak peut remettre ce réglage "
-                "à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote : il vous "
-                "demandera alors de le revalider).",
-                ["Oui, à chaque démarrage", "Non, seulement maintenant"])
+                tr("Au démarrage de Windows"),
+                tr("Les réglages de la carte s'effacent quand le PC redémarre. Gpu-auto-tweak peut remettre ce "
+                   "réglage à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote : il "
+                   "vous demandera alors de le revalider)."),
+                [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")])
             if choix == 0:
-                motif += " " + self._activer_demarrage()
+                motif = suite(motif, self._activer_demarrage())
             else:
-                motif += (" Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur "
-                          f"{bouton}, ou cochez « {TEXTE_CASE_DEMARRAGE} » en bas de la fenêtre.")
+                motif = suite(motif, tr(
+                    "Il disparaîtra au prochain redémarrage du PC : revenez alors ici et cliquez sur « {bouton} », "
+                    "ou cochez « {case} » en bas de la fenêtre.", bouton=bouton or tr("RÉAPPLIQUER"),
+                    case=tr(TEXTE_CASE_DEMARRAGE)))
         elif ok:
-            motif += (f" Il est remis à chaque démarrage de Windows (case « {TEXTE_CASE_DEMARRAGE} » "
-                      "cochée en bas de la fenêtre).")
+            motif = suite(motif, tr("Il est remis à chaque démarrage de Windows (case « {case} » cochée en bas de "
+                                    "la fenêtre).", case=tr(TEXTE_CASE_DEMARRAGE)))
         self._maj_case_demarrage()
         return motif
 
@@ -1209,17 +1245,17 @@ class FenetreAccueil(QMainWindow):
         if self.fil is not None and self.fil.isRunning() or not resultats.preference_demarrage(self.dossier):
             self._maj_case_demarrage()
             return
-        if oui and self.choisir("Même après une mise à jour du pilote", ATTENTION_PILOTE,
-                                ["Le garder aussi après une mise à jour"]) != 0:
+        if oui and self.choisir(tr("Même après une mise à jour du pilote"), tr(ATTENTION_PILOTE),
+                                [tr("Le garder aussi après une mise à jour")]) != 0:
             self._maj_case_demarrage()
             return
         resultats.noter_maj_pilote(self.dossier, oui)
         self._maj_case_demarrage()
-        self.informer("Même après une mise à jour du pilote", (
-            "C'est noté : après une mise à jour du pilote, votre réglage sera remis quand même, et une "
-            "notification en bas à droite vous le dira." if oui else
-            "C'est noté : après une mise à jour du pilote, votre réglage ne sera plus remis. Une notification "
-            "en bas à droite vous le dira ; pour le remettre, revenez dans « Mes résultats »."))
+        self.informer(tr("Même après une mise à jour du pilote"), (
+            tr("C'est noté : après une mise à jour du pilote, votre réglage sera remis quand même, et une "
+               "notification en bas à droite vous le dira.") if oui else
+            tr("C'est noté : après une mise à jour du pilote, votre réglage ne sera plus remis. Une notification en "
+               "bas à droite vous le dira ; pour le remettre, revenez dans « Mes résultats ».")))
 
     def garder_au_demarrage(self, oui: bool) -> None:
         """La case en bas de la fenêtre : l'accord explicite pour remettre le réglage appliqué à chaque
@@ -1229,40 +1265,40 @@ class FenetreAccueil(QMainWindow):
             return
         if oui and not resultats.reglage_applique(self.dossier):
             self._maj_case_demarrage()
-            self.informer("Garder après un redémarrage", "Aucun réglage n'est appliqué : appliquez d'abord un "
-                                                          "résultat ou un réglage (« Mes résultats »).")
+            self.informer(tr("Garder après un redémarrage"), tr("Aucun réglage n'est appliqué : appliquez d'abord un "
+                                                                "résultat ou un réglage (« Mes résultats »)."))
             return
         if oui:
             texte = self._activer_demarrage()
             if resultats.au_demarrage(self.dossier):
-                texte = ("C'est noté : votre réglage sera remis tout seul à chaque démarrage de Windows. "
-                         "Sauf après un plantage ou une mise à jour du pilote : il sera alors laissé d'origine, "
-                         "et « Mes résultats » vous proposera de le revalider. Pour arrêter : décochez la case.")
+                texte = tr("C'est noté : votre réglage sera remis tout seul à chaque démarrage de Windows. Sauf après "
+                           "un plantage ou une mise à jour du pilote : il sera alors laissé d'origine, et « Mes "
+                           "résultats » vous proposera de le revalider. Pour arrêter : décochez la case.")
         else:
             resultats.noter_demarrage(self.dossier, False)
             if self.taches is not None:
                 tache_demarrage.supprimer_tache(self.taches)
-            texte = ("C'est noté : le réglage ne sera plus remis au démarrage. Il reste appliqué jusqu'au "
-                     "prochain redémarrage du PC.")
+            texte = tr("C'est noté : le réglage ne sera plus remis au démarrage. Il reste appliqué jusqu'au prochain "
+                       "redémarrage du PC.")
         self._maj_case_demarrage()
-        self.informer("Garder après un redémarrage", texte)
+        self.informer(tr("Garder après un redémarrage"), texte)
 
     def _activer_demarrage(self) -> str:
         if self.taches is not None:
             raison = tache_demarrage.creer_tache(self.dossier.parent, self.taches)
             if raison:
-                return f"La remise au démarrage n'a pas pu être programmée ({raison})."
+                return tr("La remise au démarrage n'a pas pu être programmée ({raison}).", raison=raison)
         resultats.noter_demarrage(self.dossier, True)
-        return "Il sera remis à chaque démarrage de Windows."
+        return tr("Il sera remis à chaque démarrage de Windows.")
 
     def revenir_origine(self) -> None:
         if verrou.occupe(self.dossier):  # avant de toucher à la tâche de démarrage
-            self.informer("Réglages d'origine", verrou.OCCUPE)
+            self.informer(tr("Réglages d'origine"), tr(verrou.OCCUPE))
             return
         ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier))
         if self.taches is not None:
             tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
-        self.informer("Réglages d'origine" if ok else "Attention", motif)
+        self.informer(tr("Réglages d'origine") if ok else tr("Attention"), motif)
         if self.onglets.currentWidget() is self._defil[self.page_resultats]:
             self.afficher_resultats()
         else:
@@ -1274,35 +1310,40 @@ class FenetreAccueil(QMainWindow):
             if rapport.exists():
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(rapport)))
             else:
-                self.informer("Détails", "Aucun rapport pour l'instant : il est écrit à la fin d'une recherche.")
+                self.informer(tr("Détails"), tr("Aucun rapport pour l'instant : il est écrit à la fin d'une "
+                                                "recherche."))
             return
         self.details = FenetrePrincipale(self.dossier)
         self.details.show()
 
     # ------------------------------------------------------------------ boîtes de dialogue
     def _confirmer_dialogue(self, texte: str) -> bool:
-        return QMessageBox.question(self, "Avant de commencer", texte) == QMessageBox.StandardButton.Yes
+        boite = QMessageBox(QMessageBox.Icon.Question, tr("Avant de commencer"), texte, parent=self)
+        oui = boite.addButton(tr("Oui"), QMessageBox.ButtonRole.YesRole)
+        boite.addButton(tr("Non"), QMessageBox.ButtonRole.NoRole)
+        boite.exec()
+        return boite.clickedButton() is oui
 
     def _choisir_dialogue(self, titre: str, texte: str, options: list[str]) -> int | None:
         boite = QMessageBox(self)
         boite.setWindowTitle(titre)
         boite.setText(texte)
         boutons = [boite.addButton(o, QMessageBox.ButtonRole.ActionRole) for o in options]
-        boite.addButton("Annuler", QMessageBox.ButtonRole.RejectRole)
+        boite.addButton(tr("Annuler"), QMessageBox.ButtonRole.RejectRole)
         boite.exec()
         return next((i for i, b in enumerate(boutons) if boite.clickedButton() is b), None)
 
     def _informer_dialogue(self, titre: str, texte: str) -> None:
-        QMessageBox.information(self, titre, texte)
+        montrer(self, QMessageBox.Icon.Information, titre, texte)
 
     def _saisir_dialogue(self, plages: dict[str, Any], proposees: dict[str, int]) -> dict[str, int] | None:
         """Overclocking : un curseur et une case par réglage (Core Clock, Memory Clock, Power Limit), limités aux
         bornes permises par les sécurités. Undervolting : une partie à ouvrir (fréquence maximale ou tension)."""
         boite = QDialog(self)
-        boite.setWindowTitle("Réglage personnalisé")
+        boite.setWindowTitle(tr("Réglage personnalisé"))
         boite.setMinimumWidth(720)
         v = QVBoxLayout(boite)
-        v.addWidget(_label("OVERCLOCKING", "titre"))
+        v.addWidget(_label(tr("OVERCLOCKING"), "titre"))
         cases: dict[str, dict[str, QSpinBox]] = {"oc": {}, "uv": {}}
         for ligne in self._lignes_reglage("oc", plages, proposees, cases):
             v.addWidget(ligne)
@@ -1317,16 +1358,16 @@ class FenetreAccueil(QMainWindow):
         zone_uv.setObjectName("panneau")
         lz = QVBoxLayout(zone_uv)
         lz.setContentsMargins(16, 12, 16, 12)
-        lz.addWidget(_label(EXPLICATION_UV_NVIDIA if "plafond_gpu_mhz" in plages else EXPLICATION_UV_AMD,
+        lz.addWidget(_label(tr(EXPLICATION_UV_NVIDIA) if "plafond_gpu_mhz" in plages else tr(EXPLICATION_UV_AMD),
                             "discret", retour=False))
         for ligne in self._lignes_reglage("uv", plages, proposees, cases):
             lz.addWidget(ligne)
-        lz.addWidget(_label(CONSEIL_UV, "alerte", retour=False))
+        lz.addWidget(_label(tr(CONSEIL_UV), "alerte", retour=False))
         v.addWidget(zone_uv)
 
         def ouvrir(ouvert: bool) -> None:
             zone_uv.setVisible(ouvert)
-            bouton_uv.setText("Undervolting  ▾" if ouvert else "Undervolting  ▸")
+            bouton_uv.setText(tr("Undervolting  ▾") if ouvert else tr("Undervolting  ▸"))
             boite.adjustSize()
 
         bouton_uv.toggled.connect(ouvrir)
@@ -1335,8 +1376,8 @@ class FenetreAccueil(QMainWindow):
         ouvrir(ouvert)
         bouton_uv.setVisible(bool(cases["uv"]))  # rien à baisser sur cette carte : pas de partie undervolting
         boutons = QDialogButtonBox()
-        boutons.addButton("Appliquer…", QDialogButtonBox.ButtonRole.AcceptRole)
-        boutons.addButton("Annuler", QDialogButtonBox.ButtonRole.RejectRole)
+        boutons.addButton(tr("Appliquer…"), QDialogButtonBox.ButtonRole.AcceptRole)
+        boutons.addButton(tr("Annuler"), QDialogButtonBox.ButtonRole.RejectRole)
         boutons.accepted.connect(boite.accept)
         boutons.rejected.connect(boite.reject)
         v.addWidget(boutons)
@@ -1362,7 +1403,7 @@ class FenetreAccueil(QMainWindow):
             lv = QVBoxLayout(ligne)
             lv.setContentsMargins(0, 6, 0, 6)
             lv.setSpacing(4)
-            lv.addWidget(_label(f"{nom.upper()} ({unite})", "nom_reglage", retour=False))
+            lv.addWidget(_label(joindre([tr_capitales(nom), f"({unite})"], " "), "nom_reglage", retour=False))
             h = QHBoxLayout()
             curseur = QSlider(Qt.Orientation.Horizontal)
             curseur.setObjectName(f"curseur:{bloc}:{cle}")
@@ -1379,13 +1420,14 @@ class FenetreAccueil(QMainWindow):
             h.addWidget(curseur, 1)
             h.addWidget(case)
             lv.addLayout(h)
-            origine = "aucune limite" if cle == "plafond_gpu_mhz" and p.defaut == 0 else f"{p.defaut} {unite}"
-            base = f"{aide}\nEntre {p.min} et {p.max} {unite} · origine : {origine}"
+            origine = tr("aucune limite") if cle == "plafond_gpu_mhz" and p.defaut == 0 else f"{p.defaut} {unite}"
+            base = tr(aide) + "\n" + tr("Entre {mini} et {maxi} {unite} · origine : {origine}", mini=p.min, maxi=p.max,
+                                        unite=unite, origine=origine)
             # Lignes courtes, sans retour automatique : un texte replié est mal mesuré dans la mise en page.
             info = _label(base, "discret", retour=False)
             if cle == "limite_puissance_w" and p.defaut > 0:
                 def pourcent(w: int, info: QLabel = info, base: str = base, d: int = p.defaut) -> None:
-                    info.setText(f"{base} · {round(w * 100 / d)} % de l'origine")
+                    info.setText(f"{base} · " + tr("{part} % de l'origine", part=round(w * 100 / d)))
                 case.valueChanged.connect(pourcent)
                 pourcent(valeur)
             lv.addWidget(info)
@@ -1400,7 +1442,7 @@ class FenetreAccueil(QMainWindow):
             if self.travailleur is not None:
                 self.travailleur.urgence()
             if not self.fil.wait(30_000):  # fermer maintenant couperait le fil en plein travail
-                self.etape.setText("Fermeture dès que l'étape en cours est finie…")
+                self.etape.setText(tr("Fermeture dès que l'étape en cours est finie…"))
                 self.fil.finished.connect(self.close)
                 ev.ignore()
                 return

@@ -14,9 +14,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+from ..langue import a_traduire
+
 FICHIER = "verrou"
-OCCUPE = ("Gpu-auto-tweak travaille déjà sur la carte dans une autre fenêtre (par exemple la reprise automatique "
-          "après un plantage). Attendez la fin, ou fermez l'autre fenêtre. Rien n'a été modifié.")
+OCCUPE = a_traduire("Gpu-auto-tweak travaille déjà sur la carte dans une autre fenêtre (par exemple la reprise "
+                    "automatique après un plantage). Attendez la fin, ou fermez l'autre fenêtre. Rien n'a été modifié.")
 
 
 def _bloquer(f: Any) -> None:

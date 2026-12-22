@@ -1,4 +1,5 @@
-"""Interface en ligne de commande (français).
+"""Interface en ligne de commande, pour les tests et le développement (français). Ce que voit un utilisateur
+ordinaire (la reprise automatique après un plantage, dans sa fenêtre) suit la langue de Windows.
 
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
 (lancé par l'utilisateur uniquement) : recherche sur la vraie carte NVIDIA (B6, interface/materiel.py),
@@ -20,17 +21,18 @@ import sys
 import time
 from pathlib import Path
 
-from .. import EDITION_PUBLIEE, __version__
+from .. import EDITION_PUBLIEE, __version__, langue
 from ..config import Options, Temperatures
 from ..journal import Journal, lire_journal
+from ..langue import tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..materiel.simulation import SCENARIOS, creer_scenario, pilote_pour
 from ..materiel.simulation.carte import CarteSimulee, RedemarrageSimule
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
 from ..outils.simules import banc_simule
+from ..rapport.rapport import PHASES, exporter_anonyme, resume_console
 from ..rapport.rapport import ecrire as ecrire_rapport
-from ..rapport.rapport import exporter_anonyme, resume_console
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
@@ -49,6 +51,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
         "Par défaut : mode SIMULÉ, aucun matériel n'est touché."))
     p.add_argument("--version", action="version", version=f"Gpu-auto-tweak {__version__}")
     p.add_argument("--dossier", type=Path, default=None, help="dossier des données (journal, profil, rapports)")
+    p.add_argument("--langue", default=None, help=argparse.SUPPRESS)  # « de », « pt-BR »… ; sinon celle de Windows
     p.add_argument("--hardware", action="store_true",
                    help="utiliser le VRAI matériel (confirmation tapée obligatoire)")
     sp = p.add_subparsers(dest="commande", required=True)
@@ -195,11 +198,13 @@ def carte_pour(dossier: Path, scenario: str | None, graine: int | None) -> Carte
 
 def afficher(evt: str, d: object) -> None:
     if evt == "etape":
-        print(f"\n== {d}")
+        print(f"\n== {tr(str(d))}")
     elif evt == "verdict":
         r = d  # type: ignore[assignment]
         motif = f" — {r.motifs[0]}" if r.motifs else ""  # type: ignore[attr-defined]
-        print(f"  essai {r.numero:3d} [{r.phase:10}] {r.reglage.cle():70} → {r.verdict.value}{motif}")  # type: ignore[attr-defined]
+        phase = tr(PHASES.get(r.phase, r.phase))  # type: ignore[attr-defined]
+        ligne = f"{trt('essai')} {r.numero:3d} [{phase}] {r.reglage.cle():70}"  # type: ignore[attr-defined]
+        print(f"  {ligne} → {r.verdict.libelle}{motif}")  # type: ignore[attr-defined]
 
 
 def verifier_choix_carte(a: argparse.Namespace, carte: CarteSimulee) -> str | None:
@@ -602,6 +607,7 @@ def sortie_utf8() -> None:
 def main(argv: list[str] | None = None, entree=input) -> int:
     sortie_utf8()
     a = analyser(argv)
+    langue.activer(a.langue)
     dossier = a.dossier or dossier_defaut()
     dossier.mkdir(parents=True, exist_ok=True)
     if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..langue import trt
 from ..modeles import Marque, Mode, Plage, Reglage
 
 PERSONNALISE = "personnalise"  # profil d'un réglage saisi par l'utilisateur (pas un mode de recherche)
@@ -27,35 +28,35 @@ class Bornes:
         """Renvoie le motif du refus, ou None si le réglage est acceptable."""
         attendus = set(self.plages)
         if set(reglage) != attendus:
-            return f"paramètres inattendus : {sorted(set(reglage) ^ attendus)}"
+            return trt("paramètres inattendus : {cles}", cles=sorted(set(reglage) ^ attendus))
         for cle, v in reglage.items():
             if type(v) is not int:  # refuse bool, float, texte, None
-                return f"{cle} : valeur non entière ({v!r})"
+                return trt("{cle} : valeur non entière ({valeur})", cle=cle, valeur=repr(v))
             p = self.plages[cle]
             if cle == "plafond_gpu_mhz" and v == 0:
                 continue  # 0 = aucun plafond
             if not p.contient(v):
-                return f"{cle} = {v} hors bornes [{p.min}, {p.max}]"
+                return trt("{cle} = {valeur} hors bornes [{mini}, {maxi}]", cle=cle, valeur=v, mini=p.min, maxi=p.max)
         return None if self.libre else self._regles_mode(reglage)
 
     def _regles_mode(self, r: Reglage) -> str | None:
         o = self.origine
         if self.marque == Marque.NVIDIA:
             if self.mode == Mode.OC and r["plafond_gpu_mhz"] != 0:
-                return "mode overclocking seul : pas de plafond de fréquence"
+                return trt("mode overclocking seul : pas de plafond de fréquence")
             if self.mode == Mode.UV and r["decalage_vram_mhz"] != o["decalage_vram_mhz"]:
-                return "mode undervolting seul : VRAM d'origine"
+                return trt("mode undervolting seul : VRAM d'origine")
             if (self.mode in (Mode.OC_UV, Mode.UV) and r["plafond_gpu_mhz"] == 0
                     and r["decalage_gpu_mhz"] > o["decalage_gpu_mhz"]):
                 # Sans plafond, un décalage n'est qu'un overclocking : jamais dans les modes d'undervolting.
-                return "modes d'undervolting : un décalage de fréquence exige un plafond"
+                return trt("modes d'undervolting : un décalage de fréquence exige un plafond")
         else:
             if self.mode == Mode.OC and r["tension_gpu"] != o["tension_gpu"]:
-                return "mode overclocking seul : tension d'origine"
+                return trt("mode overclocking seul : tension d'origine")
             if self.mode == Mode.UV and r["freq_max_vram"] != o["freq_max_vram"]:
-                return "mode undervolting seul : VRAM d'origine"
+                return trt("mode undervolting seul : VRAM d'origine")
             if self.mode == Mode.UV and r["freq_max_gpu"] > o["freq_max_gpu"]:
-                return "mode undervolting seul : fréquence max au plus celle d'origine"
+                return trt("mode undervolting seul : fréquence max au plus celle d'origine")
         return None
 
 

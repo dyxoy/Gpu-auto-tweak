@@ -3,7 +3,8 @@
 Les réglages NVIDIA s'effacent au redémarrage (vu sur le PC, B2). Si l'utilisateur l'accepte en appliquant un
 résultat (« Mes résultats »), une tâche planifiée « à l'ouverture de session » lance, avec les droits
 administrateur, `gpu-tuner.exe --demarrage` (version installée : l'exécutable sans fenêtre de terminal, qui
-montre une notification Windows si le réglage n'est pas remis) ou `python -m gpu_tuner --hardware demarrage`. Cette commande ne remet RIEN :
+montre une notification Windows si le réglage n'est pas remis) ou `python -m gpu_tuner --hardware demarrage`.
+Cette commande ne remet RIEN :
 - si le résultat n'est plus appliqué (« Revenir aux réglages d'origine ») ou sans l'accord noté ;
 - après un arrêt anormal du PC, si une recherche est interrompue, si le pilote ou la carte ont changé
   (`securite/demarrage.decider`) : l'origine est remise et une revalidation est demandée.
@@ -19,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .reprise_auto import LONGUEUR_MAX_TR, Executer, commande_gpu_tuner, executer_reel
+from .reprise_auto import Executer, commande_gpu_tuner, executer_reel, planifier
 
 ARGUMENT = "--demarrage"  # gpu-tuner.exe (interface) : remise au démarrage, sans fenêtre (interface/gui.main)
 
@@ -36,12 +37,7 @@ def commande(base: Path) -> str:
 
 def creer_tache(base: Path, executer: Executer = executer_reel) -> str:
     """Crée (ou remplace) la tâche. Renvoie « » si c'est fait, sinon la raison."""
-    tr = commande(base)
-    if len(tr) > LONGUEUR_MAX_TR:
-        return f"commande trop longue pour une tâche planifiée ({len(tr)} caractères)"
-    code = executer(["schtasks", "/Create", "/TN", NOM_TACHE, "/TR", tr, "/SC", "ONLOGON",
-                     "/DELAY", DELAI_OUVERTURE, "/RL", "HIGHEST", "/F"])
-    return "" if code == 0 else f"schtasks a répondu {code}"
+    return planifier(NOM_TACHE, commande(base), DELAI_OUVERTURE, executer)
 
 
 def supprimer_tache(executer: Executer = executer_reel) -> None:

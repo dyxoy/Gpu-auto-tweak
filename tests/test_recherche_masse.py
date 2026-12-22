@@ -38,7 +38,7 @@ def test_peu_de_marge_explique(tmp_path):
     carte = creer_carte("nvidia", 25, h_haut=35.0, h_bas=40.0)
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC_UV, duree=Duree.RAPIDE))
     assert res.statut == "aucun"
-    assert "trop peu de marge" in res.motif and "undervolting seul" in res.motif
+    assert "trop peu de marge" in res.motif and "mode 3 (undervolting)" in res.motif
     assert carte.reglage == carte.origine
 
 

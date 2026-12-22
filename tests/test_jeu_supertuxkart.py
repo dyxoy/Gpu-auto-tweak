@@ -152,7 +152,7 @@ def test_autre_charge_refusee_et_absent(tmp_path):
         derouler(outil.executer(T.LOURDE, 60, CONTEXTE))
     absent = JeuSuperTuxKart(tmp_path / "absent.exe", tmp_path)
     ok, pourquoi = absent.disponible()
-    assert not ok and "charge de jeu ne sera pas testée" in pourquoi
+    assert not ok and "introuvable" in pourquoi
 
 
 def test_banc_reel_avec_le_jeu(tmp_path):

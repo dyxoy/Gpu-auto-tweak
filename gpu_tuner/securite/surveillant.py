@@ -33,9 +33,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .. import config
+from .. import config, langue
 from ..fichiers import ecrire_atomique
 from ..journal import Journal
+from ..langue import tr
 from ..modeles import Reglage
 
 FICHIER_SIGNAL = "signal_de_vie"
@@ -181,7 +182,9 @@ def lire_temperature(dossier: Path) -> float | None:
 
 
 def _alerter(dossier: Path, motif: str, ok: bool | None) -> None:
-    etat = "origine remise" if ok else ("rien à restaurer" if ok is None else "ÉCHEC de la restauration")
+    """``motif`` : dans la langue du logiciel, comme l'alerte (c'est le logiciel principal qui la montre)."""
+    etat = (tr("réglages d'origine remis") if ok else tr("rien à remettre") if ok is None
+            else tr("ÉCHEC de la remise des réglages d'origine"))
     _ecrire_atomique(dossier / FICHIER_ALERTE, f"{motif} ({etat})")
 
 
@@ -206,8 +209,8 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
         except (OSError, ValueError):
             age = 0.0
         if age > delai and not fige:
-            motif = f"aucun signal de vie depuis {age:.0f} s (logiciel figé)"
-            _alerter(dossier, motif, restaurer(dossier, motif))
+            ok = restaurer(dossier, f"aucun signal de vie depuis {age:.0f} s (logiciel figé)")
+            _alerter(dossier, tr("aucun signal de vie depuis {duree} s : logiciel figé", duree=f"{age:.0f}"), ok)
             evenements.append("logiciel figé")
             fige = True
         elif age <= delai:
@@ -216,8 +219,9 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
         if t is not None and t > temp_max:
             chaud_depuis = chaud_depuis if chaud_depuis is not None else time.time()
             if time.time() - chaud_depuis >= duree_temp:
-                motif = f"température {t:.0f} °C au-delà de {temp_max:.0f} °C"
-                _alerter(dossier, motif, restaurer(dossier, motif))
+                ok = restaurer(dossier, f"température {t:.0f} °C au-delà de {temp_max:.0f} °C")
+                _alerter(dossier, tr("température de {degres} °C, au-delà de {limite} °C", degres=f"{t:.0f}",
+                                     limite=f"{temp_max:.0f}"), ok)
                 evenements.append("température trop haute")
                 chaud_depuis = None
         else:
@@ -261,8 +265,8 @@ class LienSurveillant:
         try:
             self.processus = self.lanceur(self.commande(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as e:
-            raise SurveillantAbsent(f"Le processus de surveillance n'a pas pu être lancé ({e}) : recherche refusée, "
-                                    "rien n'a été modifié.") from e
+            raise SurveillantAbsent(tr("Le processus de surveillance n'a pas pu être lancé ({erreur}) : recherche "
+                                       "refusée, rien n'a été modifié.", erreur=e)) from e
         t0 = time.time()
         pret = self.dossier / FICHIER_PRET
         while time.time() - t0 < self.attente_s:
@@ -272,8 +276,8 @@ class LienSurveillant:
                 break
             time.sleep(0.02)
         self._arreter_processus()
-        raise SurveillantAbsent("Le processus de surveillance n'a pas démarré : recherche refusée, rien n'a été "
-                                "modifié (sans lui, un logiciel figé laisserait un réglage d'essai actif).")
+        raise SurveillantAbsent(tr("Le processus de surveillance n'a pas démarré : recherche refusée, rien n'a été "
+                                   "modifié (sans lui, un logiciel figé laisserait un réglage d'essai actif)."))
 
     def battement(self) -> None:
         """À chaque tic du moteur. Lève ArretSecurite si le surveillant a agi ou s'est arrêté."""
@@ -285,10 +289,10 @@ class LienSurveillant:
 
         alerte = self.dossier / FICHIER_ALERTE
         if alerte.exists():
-            raise ArretSecurite("Le surveillant a remis les réglages d'origine ("
-                                + alerte.read_text(encoding="utf-8").strip() + ") : recherche arrêtée.")
+            raise ArretSecurite(tr("Recherche arrêtée par le surveillant : {motif}.",
+                                   motif=alerte.read_text(encoding="utf-8").strip()))
         if self.processus is not None and self.processus.poll() is not None:
-            raise ArretSecurite("Le processus de surveillance s'est arrêté : recherche arrêtée par prudence.")
+            raise ArretSecurite(tr("Le processus de surveillance s'est arrêté : recherche arrêtée par prudence."))
         self.avant_signal()
         ecrire_signal(self.dossier)
 
@@ -317,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--delai", type=float, default=config.SURVEILLANT_DELAI_S)
     p.add_argument("--temp-max", type=float, default=config.Temperatures().gpu + config.SURVEILLANT_MARGE_TEMP)
     a = p.parse_args(argv)
+    langue.activer()  # celle du logiciel principal, transmise avec les variables d'environnement
     resultat = surveiller(Path(a.dossier), a.pid, a.delai, temp_max=a.temp_max)
     try:  # sortie absente (exécutable sans console) ou encodage limité : le surveillant ne doit pas planter
         reconfigurer = getattr(sys.stdout, "reconfigure", None)

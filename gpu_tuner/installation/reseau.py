@@ -23,6 +23,7 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from ..langue import trt
 from .gestionnaire import ErreurTelechargement, HorsLigne
 
 TAILLE_MAX = 2 * 1024 ** 3  # aucun outil ne pèse autant : au-delà, le téléchargement est refusé
@@ -37,7 +38,7 @@ def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = Non
     try:
         return urllib.request.urlopen(requete, timeout=delai_s)  # noqa: S310 - adresses du manifeste, en https
     except urllib.error.HTTPError as e:
-        raise ErreurTelechargement(f"le serveur a répondu {e.code}") from e
+        raise ErreurTelechargement(trt("le serveur a répondu {code}", code=e.code)) from e
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise HorsLigne(str(e)) from e
 
@@ -45,17 +46,17 @@ def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = Non
 class TelechargeurHttps:
     def telecharger(self, url: str, destination: Path) -> None:
         if not url.startswith("https://"):
-            raise ErreurTelechargement(f"adresse non sécurisée refusée : {url}")
+            raise ErreurTelechargement(trt("adresse non sécurisée refusée : {adresse}", adresse=url))
         if ARRET.is_set():
-            raise ErreurTelechargement("téléchargement arrêté à votre demande")
+            raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
         recu = 0
         with _ouvrir(url) as reponse, open(destination, "wb") as f:
             while bloc := reponse.read(1 << 20):
                 recu += len(bloc)
                 if ARRET.is_set():
-                    raise ErreurTelechargement("téléchargement arrêté à votre demande")
+                    raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
                 if recu > TAILLE_MAX:
-                    raise ErreurTelechargement("fichier anormalement gros")
+                    raise ErreurTelechargement(trt("fichier anormalement gros"))
                 f.write(bloc)
 
 

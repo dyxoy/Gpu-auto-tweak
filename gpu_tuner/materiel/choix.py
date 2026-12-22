@@ -6,6 +6,7 @@ choisir une : rien n'est choisi à sa place, et les autres ne sont jamais modifi
 
 from __future__ import annotations
 
+from ..langue import trt
 from ..modeles import InfoGPU
 
 
@@ -18,12 +19,13 @@ def choisir_carte(infos: list[InfoGPU], index: int | None) -> int:
     dediees = [i for i, x in enumerate(infos) if not x.integree]
     liste = "; ".join(f"{i} : {infos[i].nom}" for i in dediees)
     if not dediees:
-        raise ChoixImpossible("Aucune carte graphique dédiée : Gpu-auto-tweak ne règle pas les GPU intégrés.")
+        raise ChoixImpossible(trt("Aucune carte graphique dédiée : Gpu-auto-tweak ne règle pas les GPU intégrés."))
     if index is None:
         if len(dediees) > 1:
-            raise ChoixImpossible(f"Plusieurs cartes dédiées ({liste}) : choisissez celle à régler avec "
-                                  "--carte N. Les autres ne seront jamais modifiées.")
+            raise ChoixImpossible(trt("Plusieurs cartes dédiées ({cartes}) : choisissez celle à régler avec --carte "
+                                      "N. Les autres ne seront jamais modifiées.", cartes=liste))
         return dediees[0]
     if index not in dediees:
-        raise ChoixImpossible(f"Carte {index} introuvable ou intégrée. Cartes dédiées : {liste}.")
+        raise ChoixImpossible(trt("Carte {index} introuvable ou intégrée. Cartes dédiées : {cartes}.", index=index,
+                                  cartes=liste))
     return index

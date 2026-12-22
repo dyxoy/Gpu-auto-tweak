@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..langue import trt
 from ..materiel.base import PiloteGPU
 from ..materiel.essai_reglages import Sortie
 from ..modeles import Echantillon, TypeCharge
@@ -74,23 +75,25 @@ def preparer_blender(exe: Path, commande: Commande, sortie: Sortie) -> tuple[str
     code, liste = commande([str(exe), "blender", "list"], dossier, DELAI_COMMANDE_S)
     version = version_la_plus_recente(liste)
     if version is None:
-        sortie(f"Blender : liste des versions illisible (code {code}) : {liste.strip()[-300:]}")
+        sortie(trt("Blender : liste des versions illisible (code {code}) : {texte}", code=code,
+                   texte=liste.strip()[-300:]))
         return None
-    sortie(f"Blender : version la plus récente {version}")
+    sortie(trt("Blender : version la plus récente {version}", version=version))
     for etape, arguments in (("Blender", [str(exe), "blender", "download", version]),
-                             ("scène classroom", [str(exe), "scenes", "download", "--blender-version", version,
-                                                  "classroom"])):
+                             ("classroom", [str(exe), "scenes", "download", "--blender-version", version,
+                                            "classroom"])):
         code, texte = commande(arguments, dossier, DELAI_TELECHARGEMENT_S)
-        sortie(f"Téléchargement de {etape} : code {code}")
+        sortie(trt("Téléchargement de {fichier} : code {code}", fichier=etape, code=code))
         if code != 0:
             sortie(f"  {texte.strip()[-300:]}")
     code, appareils = commande([str(exe), "devices", "-b", version], dossier, DELAI_COMMANDE_S)
     appareil = type_appareil(appareils)
-    sortie(f"Appareils (code {code}) : {' | '.join(ligne.strip() for ligne in appareils.splitlines() if ligne.strip())[:300]}")
+    sortie(trt("Appareils (code {code}) : {liste}", code=code, liste=" | ".join(
+        ligne.strip() for ligne in appareils.splitlines() if ligne.strip())[:300]))
     if appareil is None:
-        sortie("Ni OPTIX, ni CUDA, ni HIP : Blender sauté.")
+        sortie(trt("Ni OPTIX, ni CUDA, ni HIP : Blender sauté."))
         return None
-    sortie(f"Type d'appareil choisi : {appareil}")
+    sortie(trt("Type d'appareil choisi : {appareil}", appareil=appareil))
     return version, appareil
 
 

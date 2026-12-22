@@ -56,7 +56,7 @@ def test_r555_absente_et_ancienne_refusee_explique():
     info = pilote.identifier()
     assert not info.prise_en_charge and "aucun réglage de fréquence" in info.raison
     raison = pilote.capacites().parametres["decalage_gpu_mhz"].explication
-    assert "R555+" in raison and "ancienne" in raison  # les deux tentatives sont expliquées
+    assert "R555+" in raison and "VfOffset" in raison  # les deux tentatives sont expliquées
     assert carte.appels_ecriture == []
 
 
