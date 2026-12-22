@@ -237,6 +237,8 @@ def test_arabe_nombres_et_listes():
     langue.activer("ar")
     assert joindre(["a", "b"], " → ") == "\u200f\u2068a\u2069 ← \u2068b\u2069"
     assert accoler("Core Clock", "+150 MHz") == "Core Clock \u2066+150 MHz\u2069"
+    effet = tr("Un peu plus, souvent +3 à +6\u00a0% environ")  # sinon « 3+ » à l'écran
+    assert "\u2066+3\u2069" in effet and "\u2066+6%\u2069" in effet
     for t in TEXTES:
         if "{" not in t and " ¦ " not in t:
             texte = tr(t)
