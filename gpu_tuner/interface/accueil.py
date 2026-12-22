@@ -18,9 +18,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFontDatabase
+from PySide6.QtCore import QObject, QSize, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -303,10 +304,11 @@ def theme(polices: tuple[str, str]) -> str:
     QPushButton#arret:disabled {{ background: #2a1420; color: #6e5262; }}
     QScrollArea#defil, QWidget#page {{ background: transparent; }}
     QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-    QScrollBar::handle:vertical {{ background: #3a2c55; border-radius: 4px; min-height: 30px; }}
-    QScrollBar::handle:vertical:hover {{ background: #6b5a8f; }}
-    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
-    QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
+    QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 2px; }}
+    QScrollBar::handle {{ background: #3a2c55; border-radius: 3px; min-height: 30px; min-width: 30px; }}
+    QScrollBar::handle:hover {{ background: #6b5a8f; }}
+    QScrollBar::add-line, QScrollBar::sub-line {{ width: 0px; height: 0px; }}
+    QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
     QPushButton#lien {{ background: transparent; border: none; color: #c07bff; text-decoration: underline; }}
     QCheckBox#case_demarrage {{ color: #ece6ff; font-weight: 600; spacing: 10px; }}
     QCheckBox#case_demarrage:disabled {{ color: #5e5478; }}
@@ -348,6 +350,9 @@ def theme(polices: tuple[str, str]) -> str:
     return t
 
 
+LARGEUR_CONFORT = 1030  # aucune page n'est plus large que cela, dans aucune langue
+
+
 def taille_initiale() -> tuple[int, int]:
     """La fenêtre s'ouvre assez grande pour tout montrer sans défiler, sans dépasser l'écran (agrandissement de
     Windows à 125 ou 150 % compris)."""
@@ -379,6 +384,8 @@ def _label(texte: str, nom: str = "", mode: Mode | None = None, retour: bool = T
     if mode is not None:
         lab.setProperty("mode", mode.value)
     lab.setWordWrap(retour)
+    if active().droite_a_gauche:  # même un texte sans lettre arabe (« GeForce RTX 5070 »)
+        lab.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignAbsolute | Qt.AlignmentFlag.AlignVCenter)
     return lab
 
 
@@ -390,6 +397,49 @@ def _bouton(texte: str, nom: str = "", mode: Mode | None = None) -> QPushButton:
         b.setProperty("mode", mode.value)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
     return b
+
+
+class BarreBas(QFrame):
+    """Barre du bas, sur une ligne. Fenêtre trop étroite pour la langue (grec, russe, petit écran agrandi à 125 ou
+    150 %) : les cases passent l'une sous l'autre, au lieu d'empêcher la fenêtre de tenir dans l'écran."""
+
+    ECART = 18
+
+    def __init__(self, avant: QWidget, cases: list[QCheckBox], apres: QWidget) -> None:
+        super().__init__()
+        self.setObjectName("barre_bas")
+        self._bouts, self._cases = (avant, apres), cases
+        h = QHBoxLayout(self)
+        h.setContentsMargins(24, 10, 24, 10)
+        h.setSpacing(0)
+        self._rang = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        for c in cases:
+            self._rang.addWidget(c)
+        h.addWidget(avant)
+        h.addSpacing(self.ECART)
+        h.addLayout(self._rang)
+        h.addSpacing(self.ECART)
+        h.addStretch(1)
+        h.addWidget(apres)
+        self._ranger(True)
+
+    def _largeur(self, une_ligne: bool) -> int:
+        cases = [c.sizeHint().width() for c in self._cases]
+        milieu = sum(cases) + self.ECART * (len(cases) - 1) if une_ligne else max(cases)
+        return 48 + sum(w.sizeHint().width() for w in self._bouts) + 2 * self.ECART + milieu
+
+    def _ranger(self, une_ligne: bool) -> None:
+        sens = QBoxLayout.Direction.LeftToRight if une_ligne else QBoxLayout.Direction.TopToBottom
+        self._rang.setSpacing(self.ECART if une_ligne else 8)
+        if self._rang.direction() != sens:
+            self._rang.setDirection(sens)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 — nom imposé par Qt
+        return QSize(self._largeur(False), super().minimumSizeHint().height())
+
+    def resizeEvent(self, e: QResizeEvent) -> None:  # noqa: N802 — nom imposé par Qt
+        super().resizeEvent(e)
+        self._ranger(self.width() >= self._largeur(True))
 
 
 def _vider(lay: Any) -> None:
@@ -670,10 +720,6 @@ class FenetreAccueil(QMainWindow):
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 
-        bas_cadre = QFrame()
-        bas_cadre.setObjectName("barre_bas")
-        bas = QHBoxLayout(bas_cadre)
-        bas.setContentsMargins(24, 10, 24, 10)
         self.b_origine = _bouton(tr("Revenir aux réglages d'origine"))
         self.b_origine.clicked.connect(self.revenir_origine)
         self.case_demarrage = QCheckBox(tr(TEXTE_CASE_DEMARRAGE))
@@ -685,24 +731,19 @@ class FenetreAccueil(QMainWindow):
         self.case_pilote.clicked.connect(self.garder_maj_pilote)
         self.b_details = _bouton(tr("Détails techniques"), "lien")
         self.b_details.clicked.connect(self.ouvrir_details)
-        bas.addWidget(self.b_origine)
-        bas.addSpacing(18)
-        bas.addWidget(self.case_demarrage)
-        bas.addSpacing(12)
-        bas.addWidget(self.case_pilote)
-        bas.addStretch(1)
-        bas.addWidget(self.b_details)
-        v.addWidget(bas_cadre)
+        v.addWidget(BarreBas(self.b_origine, [self.case_demarrage, self.case_pilote], self.b_details))
         self.setCentralWidget(central)
         self.resize(*taille_initiale())
+        if self.width() >= LARGEUR_CONFORT:  # écran plus étroit : les pages défilent aussi de côté
+            v.addStrut(LARGEUR_CONFORT)
 
     def _defilant(self, page: QWidget) -> QScrollArea:
-        """La page dans une zone qui défile verticalement : les textes gardent toujours leur hauteur."""
+        """La page dans une zone qui défile : les textes gardent toujours leur hauteur, et rien n'est coupé à droite
+        sur un écran très étroit."""
         zone = QScrollArea()
         zone.setObjectName("defil")
         zone.setWidgetResizable(True)
         zone.setFrameShape(QFrame.Shape.NoFrame)
-        zone.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         page.setObjectName(page.objectName() or "page")
         zone.setWidget(page)
         self._defil[page] = zone
@@ -1406,6 +1447,7 @@ class FenetreAccueil(QMainWindow):
             lv.addWidget(_label(accoler(tr_capitales(nom), f"({unite})"), "nom_reglage", retour=False))
             h = QHBoxLayout()
             curseur = QSlider(Qt.Orientation.Horizontal)
+            curseur.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # le plus haut à droite, comme Afterburner
             curseur.setObjectName(f"curseur:{bloc}:{cle}")
             case = CaseReglage(signe=cle.startswith("decalage"))
             case.setObjectName(f"{bloc}:{cle}")

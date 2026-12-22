@@ -30,7 +30,7 @@ from ..config import Options
 from ..fichiers import ecrire_json
 from ..horloge import Horloge, HorlogeReelle
 from ..journal import Journal, lire_journal
-from ..langue import a_traduire, suite, tr, trt
+from ..langue import OUI, a_traduire, suite, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import Session
@@ -38,7 +38,7 @@ from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
-from ..rapport.rapport import resume_console
+from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..systeme import reprise_auto, verrou
 from ..systeme.base import Systeme
@@ -152,13 +152,13 @@ def _confirmer_reprise(a: argparse.Namespace) -> Callable[[], bool]:
         if getattr(a, "oui", False):
             return True
         if sys.stdin is None or not sys.stdin.isatty():
-            print("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
-                  "Les réglages d'origine sont remis.")
+            print(trt("Une recherche a été interrompue ou mise en pause : reprise NON confirmée (pas de terminal). "
+                      "Les réglages d'origine sont remis."))
             return False
-        rep = input("Une recherche sur la vraie carte a été interrompue (plantage ou redémarrage) ou mise en "
-                    "pause. Après un plantage, l'essai interrompu sera marqué instable ; après une pause, il sera "
-                    "refait. Reprendre ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        rep = input(trt("Une recherche sur la vraie carte a été interrompue (plantage ou redémarrage) ou mise en "
+                        "pause. Après un plantage, l'essai interrompu sera marqué instable ; après une pause, il "
+                        "sera refait. Reprendre ? [o/N]") + " ")
+        return rep.strip().lower() in OUI
     return confirmer
 
 
@@ -168,10 +168,10 @@ def _proposer_usine(a: argparse.Namespace) -> Callable[[Reglage, Reglage], bool]
             return True
         if sys.stdin is None or not sys.stdin.isatty():
             return False
-        ecarts = ", ".join(f"{k} = {actuel[k]} (usine {usine[k]})" for k in actuel if actuel[k] != usine.get(k))
-        rep = input(f"Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
-                    "Partir des réglages d'usine ? [o/N] ")
-        return rep.strip().lower() in ("o", "oui")
+        ecarts = ", ".join(f"{k} = {actuel[k]} ≠ {usine[k]}" for k in actuel if actuel[k] != usine.get(k))
+        rep = input(trt("Les réglages actuels de la carte ne sont pas ceux d'usine ({ecarts}). Ils sont sauvegardés. "
+                        "Partir des réglages d'usine ? [o/N]", ecarts=ecarts) + " ")
+        return rep.strip().lower() in OUI
     return proposer
 
 
@@ -374,7 +374,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         except Exception:  # noqa: BLE001
             pass
     j, h = ecrire_rapport(res, dossier)
-    print("\n" + trt("Résultat : {resultat}", resultat=res.statut) + (f" — {res.motif}" if res.motif else ""))
+    print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
+          + (f" — {res.motif}" if res.motif else ""))
     for w in res.avertissements:
         print(f"  ⚠ {w}")
     if res.final is not None:

@@ -25,6 +25,15 @@ STATUTS = {
     "pilote_change": a_traduire("Pilote modifié pendant la recherche"),
     "restauration_echouee": a_traduire("Les réglages d'origine n'ont pas pu être remis"),
 }
+
+
+def statut_court(statut: str) -> str:
+    """Le mot de la console (« Résultat : valide »)."""
+    return {"valide": trt("valide"), "aucun": trt("aucun"), "arret": trt("arret"), "pause": trt("pause"),
+            "pilote_change": trt("pilote_change"),
+            "restauration_echouee": trt("restauration_echouee")}.get(statut, statut)
+
+
 PHASES = {  # étapes d'une recherche (moteur.py)
     "gros": a_traduire("recherche à gros pas"), "fin": a_traduire("recherche à pas fins"), "vram": "VRAM",
     "validation": a_traduire("validation longue"), "mesure": a_traduire("mesure finale"),

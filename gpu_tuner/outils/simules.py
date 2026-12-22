@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator
 
+from ..langue import trt
 from ..materiel.simulation.carte import CarteSimulee
 from ..modeles import TypeCharge
 from .base import Banc, Contexte, DescriptionOutil, Fin, OutilDeTest, Tic
@@ -88,9 +89,9 @@ def banc_simule(carte: CarteSimulee, absents: tuple[str, ...] = ()) -> Banc:
     """Banc complet d'outils simulés, avec des noms de rôle (pas de vrais formats)."""
     T = TypeCharge
     descriptions = [
-        DescriptionOutil("score_rendu", "Benchmark de rendu (simulé)", (T.SCORE,)),
-        DescriptionOutil("stress", "Charge lourde (simulée)", (T.LOURDE, T.LEGERE, T.CRENEAUX)),
-        DescriptionOutil("memoire", "Test de VRAM (simulé)", (T.VRAM,)),
-        DescriptionOutil("jeu", "Benchmark de jeu (simulé)", (T.JEU,), jeu=True),
+        DescriptionOutil("score_rendu", trt("Benchmark de rendu (simulé)"), (T.SCORE,)),
+        DescriptionOutil("stress", trt("Charge lourde (simulée)"), (T.LOURDE, T.LEGERE, T.CRENEAUX)),
+        DescriptionOutil("memoire", trt("Test de VRAM (simulé)"), (T.VRAM,)),
+        DescriptionOutil("jeu", trt("Benchmark de jeu (simulé)"), (T.JEU,), jeu=True),
     ]
     return Banc([OutilSimule(carte, d, present=d.id not in absents) for d in descriptions])

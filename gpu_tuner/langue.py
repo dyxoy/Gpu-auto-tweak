@@ -36,6 +36,7 @@ MUI_NOMS, MUI_REPLIS = 0x8, 0x30  # GetUserPreferredUILanguages : noms « fr-FR 
 # Sens d'écriture (Unicode, UAX 9) : bout de texte à part, à part et de gauche à droite, fin ; marque « vers la gauche ».
 ISOLE, ISOLE_LATIN, FIN_ISOLE, VERS_LA_GAUCHE = "\u2068", "\u2066", "\u2069", "\u200f"
 MESURE = re.compile(r"(?:\{\w+\}|[+−]?\d[\d.,]*)(?:–(?:\{\w+\}|\d+))?[ \u00a0]?(?:%|°C|MHz\b|GB\b|W\b|\{unite\})")
+OUI = ("o", "oui", "y", "yes")  # réponses acceptées dans la console, dans toutes les langues
 MOIS_ANGLAIS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -53,25 +54,25 @@ class Langue:
 
 
 LANGUES = {
-    "fr": Langue("Français", "0-1", separateurs=(", ", " ; "), pourcent=" %"),
+    "fr": Langue("Français", "0-1", separateurs=(", ", " ; "), pourcent="\u00a0%"),
     "en": Langue("English", "1", ".", "%d {mois} %Y"),
-    "de": Langue("Deutsch", "1", ",", "%d.%m.%Y", pourcent=" %"),
-    "es": Langue("Español", "1", pourcent=" %"),
+    "de": Langue("Deutsch", "1", ",", "%d.%m.%Y", pourcent="\u00a0%"),
+    "es": Langue("Español", "1", pourcent="\u00a0%"),
     "it": Langue("Italiano", "1"),
     "pt-BR": Langue("Português (Brasil)", "0-1"),
     "pt-PT": Langue("Português (Portugal)", "1"),
     "nl": Langue("Nederlands", "1", ",", "%d-%m-%Y"),
     "pl": Langue("Polski", "pl", ",", "%d.%m.%Y"),
-    "cs": Langue("Čeština", "cs", ",", "%d. %m. %Y", pourcent=" %"),
+    "cs": Langue("Čeština", "cs", ",", "%d. %m. %Y", pourcent="\u00a0%"),
     "hu": Langue("Magyar", "1", ",", "%Y. %m. %d."),
     "ro": Langue("Română", "ro", ",", "%d.%m.%Y"),
-    "sv": Langue("Svenska", "1", ",", "%Y-%m-%d", pourcent=" %"),
+    "sv": Langue("Svenska", "1", ",", "%Y-%m-%d", pourcent="\u00a0%"),
     "tr": Langue("Türkçe", "1", ",", "%d.%m.%Y"),
     "id": Langue("Bahasa Indonesia", "aucun"),
     "vi": Langue("Tiếng Việt", "aucun", polices=("Segoe UI",)),
     "el": Langue("Ελληνικά", "1", polices=("Segoe UI",)),
-    "ru": Langue("Русский", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent=" %"),
-    "uk": Langue("Українська", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent=" %"),
+    "ru": Langue("Русский", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent="\u00a0%"),
+    "uk": Langue("Українська", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent="\u00a0%"),
     "zh-Hans": Langue("简体中文", "aucun", ".", "%Y/%m/%d", ("Microsoft YaHei UI",), ("、", "；")),
     "zh-Hant": Langue("繁體中文", "aucun", ".", "%Y/%m/%d", ("Microsoft JhengHei UI",), ("、", "；")),
     "ja": Langue("日本語", "aucun", ".", "%Y/%m/%d", ("Yu Gothic UI", "Meiryo UI"), ("、", "、")),
@@ -192,11 +193,18 @@ def _remplir(modele: str, francais: str, valeurs: dict[str, object]) -> str:
         valeurs = {k: f"{ISOLE}{v}{FIN_ISOLE}" for k, v in valeurs.items()}
         modele = _de_droite_a_gauche(modele)
     if not valeurs:
-        return modele
+        return _pourcent_turc(modele)
     try:
-        return modele.format(**valeurs)
+        return _pourcent_turc(modele.format(**valeurs))
     except (KeyError, IndexError, ValueError):  # traduction abîmée : jamais une raison d'arrêter le logiciel
         return francais.format(**valeurs)
+
+
+def _pourcent_turc(texte: str) -> str:
+    """Turc : le signe % va devant le nombre (« +%3 »), et la ligne n'est jamais coupée après le « + »."""
+    if code_actif != "tr":
+        return texte
+    return re.sub(r"([+−])%", "\\1\u2060%", re.sub(r"([+−]?)(\d[\d.,]*)%", r"\1%\2", texte))
 
 
 def _de_droite_a_gauche(modele: str) -> str:
@@ -240,7 +248,7 @@ def nombre(x: float, decimales: int = 0) -> str:
 
 
 def pourcent(valeur: str) -> str:
-    return valeur + active().pourcent
+    return _pourcent_turc(valeur + active().pourcent)
 
 
 def date(d: datetime) -> str:

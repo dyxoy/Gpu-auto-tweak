@@ -49,6 +49,29 @@ def textes(widget: Any) -> list[str]:
     return [t for t in lus if t]
 
 
+def afficher(largeur: int = 0, fenetre: Any = None) -> None:
+    """La mise en page finie, à cette largeur (une zone qui défile s'y prend en deux temps)."""
+    if largeur:
+        fenetre.resize(largeur, TAILLE[1])
+    for _ in range(4):
+        QtWidgets.QApplication.processEvents()
+
+
+def coupes(fenetre: Any) -> list[str]:
+    """Les textes que cette fenêtre ne montre pas en entier : coupés, écrasés, ou au-delà du bord."""
+    trouves = []
+    for w in fenetre.findChildren(QtWidgets.QWidget):
+        if not isinstance(w, QtWidgets.QLabel | QtWidgets.QAbstractButton) or not w.text() or not w.isVisible():
+            continue
+        plusieurs_lignes = isinstance(w, QtWidgets.QLabel) and w.wordWrap()
+        large = w.minimumSizeHint().width()
+        haut = w.heightForWidth(w.width()) if plusieurs_lignes else w.sizeHint().height()
+        x = w.mapTo(fenetre, QtCore.QPoint(0, 0)).x()
+        if w.width() < large or w.height() < haut or x < 0 or x + w.width() > fenetre.width():
+            trouves.append(f"{w.text()[:50]!r} : {w.width()}×{w.height()} au lieu de {large}×{haut}, à {x} px")
+    return trouves
+
+
 def rechercher(dossier: Path, mode: Mode, pause_a: int = 0) -> Any:
     carte = carte_pour(dossier, SCENARIO_DEMO, GRAINE_DEMO)
 
@@ -97,13 +120,20 @@ def ouvrir_boite(faire: Any) -> Any:
     return vues[-1]
 
 
-def fenetres(dossier: Path) -> Iterator[tuple[str, Any]]:
-    """(nom, fenêtre affichée) : les trois onglets, une recherche, et chaque boîte de dialogue."""
-    app = application()
+def preparer(dossier: Path) -> Any:
+    """Les recherches que montrent les fenêtres : modes 1 et 3 finis, mode 2 en pause. Rend celle du mode 1."""
     res = rechercher(dossier, Mode.OC)
     assert res.statut == "valide", res.motif
     rechercher(dossier, Mode.UV)
     assert rechercher(dossier, Mode.OC_UV, pause_a=5).statut == "pause"
+    return res
+
+
+def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
+    """(nom, fenêtre affichée) : les trois onglets, une recherche, et chaque boîte de dialogue. ``res`` : ce qu'a
+    rendu `preparer`, si le dossier est déjà prêt."""
+    app = application()
+    res = res or preparer(dossier)
     r = resultats.lire(dossier)[Mode.OC]
     partages = [communaute.Partage(nom, communaute.nom_carte(r.carte), Mode.OC, 4.5, 2.0, 12.0) for nom in "ab"]
     messages: list[tuple[str, str]] = []
@@ -156,11 +186,10 @@ def main(sortie: str, *codes: str) -> None:
     Path(sortie).mkdir(parents=True, exist_ok=True)
     for code in codes:
         langue.activer(code)
-        app = application()
+        application()
         with tempfile.TemporaryDirectory() as d:
             for nom, w in fenetres(Path(d)):
-                for _ in range(3):  # la mise en page d'une zone qui défile se fait en deux temps
-                    app.processEvents()
+                afficher()
                 w.grab().save(str(Path(sortie) / f"{code}_{nom}.png"))
 
 
