@@ -664,8 +664,9 @@ docs/TRADUCTIONS.md.
 - **28 langues** : français (écrit dans le code), anglais, allemand, espagnol, italien, portugais (Brésil et
   Portugal), néerlandais, polonais, russe, ukrainien, tchèque, hongrois, roumain, grec, suédois, turc, arabe,
   ourdou, hindi, bengali, chinois simplifié et traditionnel, japonais, coréen, thaï, vietnamien, indonésien.
-- **Choix** (`gpu_tuner/langue.py`) : la première langue d'affichage de Windows qui soit traduite, sinon
-  l'anglais. Relue à chaque lancement, rien n'est enregistré. Option cachée `--langue`, variable
+- **Choix** (`gpu_tuner/langue.py`) : celle de l'onglet « Options » (liste des 28 langues, chacune dans la sienne ;
+  demandé le 22/12/2026), gardée dans `langue.json` et appliquée aussitôt, sans relancer ; par défaut « Automatique » :
+  la première langue d'affichage de Windows qui soit traduite, sinon l'anglais. Option cachée `--langue`, variable
   `GPU_TUNER_LANGUE` (transmise au surveillant et aux fenêtres de console ouvertes par le logiciel).
 - **Fenêtre et rapport** : 28 langues. **Console et pannes rares** : français et anglais. **Journal** : les raisons
   y sont écrites dans la langue du moment ; types de ligne, verdicts et modes ne sont jamais traduits, et aucune

@@ -113,11 +113,12 @@ En **gras** : un mot du pays, et non l'anglais. Partout, « Core Clock », « Me
 
 ## Comment la langue est choisie
 
+0. Une langue choisie dans l'onglet « Options » passe avant tout : elle est gardée dans `langue.json`, dans le dossier des données (`%LOCALAPPDATA%\gpu-tuner`), et vaut aussi pour les notifications au démarrage de Windows. « Automatique, comme Windows » : la suite.
 1. Le logiciel lit la liste des langues d'affichage de Windows, dans l'ordre choisi par l'utilisateur.
 2. Il prend la première qui soit traduite. Les variantes suivent leur langue : français du Canada → français ; chinois de Taïwan ou de Hong Kong → traditionnel ; portugais du Brésil à part, les autres → Portugal.
 3. Aucune n'est traduite : anglais.
 
-L'installateur fait de même avec la langue d'affichage de Windows. Rien n'est enregistré : si la langue de Windows change, celle du logiciel aussi, au lancement suivant. Pour essayer une langue : `gpu-tuner-cli --langue de diagnostic`, ou la variable d'environnement `GPU_TUNER_LANGUE`. La lecture de la langue est vérifiée sur un vrai Windows en anglais à chaque modification (GitHub Actions) ; sur un Windows dans une autre langue : à tester sur le PC.
+L'installateur suit toujours la langue d'affichage de Windows (les raccourcis du menu Démarrer aussi). Sans choix dans « Options », si la langue de Windows change, celle du logiciel change aussi, au lancement suivant. En ligne de commande : `gpu-tuner-cli --langue de diagnostic`. La lecture de la langue est vérifiée sur un vrai Windows en anglais à chaque modification (GitHub Actions) ; sur un Windows dans une autre langue : à tester sur le PC.
 
 Ce qui reste en français ou en anglais :
 - les messages techniques (console, panne rare) existent en français et en anglais seulement ;

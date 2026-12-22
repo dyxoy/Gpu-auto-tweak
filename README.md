@@ -25,7 +25,7 @@ If the PC crashes or restarts during a search, that is expected: the settings th
 
 ## Languages
 
-The software and its installer follow the language of your Windows: there is nothing to choose. They speak 28 languages:
+The software and its installer follow the language of your Windows. To use another one, open the **Options** tab and pick it in the list: the window changes right away, and your choice is kept. They speak 28 languages:
 
 English, Français, Deutsch, Español, Italiano, Português (Brasil), Português (Portugal), Nederlands, Polski, Русский, Українська, Čeština, Magyar, Română, Ελληνικά, Svenska, Türkçe, العربية, اردو, हिन्दी, বাংলা, 简体中文, 繁體中文, 日本語, 한국어, ไทย, Tiếng Việt, Bahasa Indonesia.
 

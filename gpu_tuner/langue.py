@@ -1,4 +1,4 @@
-"""Langue du logiciel : celle de Windows, sans rien à régler (docs/TRADUCTIONS.md).
+"""Langue du logiciel : celle de Windows, ou celle choisie dans l'onglet « Options » (docs/TRADUCTIONS.md).
 
 Les textes sont écrits en français dans le code. Ce texte français est la clé de sa traduction dans
 ``donnees/langues/<code>.json``. Texte absent d'une langue : anglais, puis français.
@@ -29,9 +29,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .fichiers import ecrire_json
+
 DOSSIER = Path(__file__).resolve().parents[1] / "donnees" / "langues"
 VARIABLE = "GPU_TUNER_LANGUE"  # transmise aux processus lancés par le logiciel (surveillant)
 SOURCE, SECOURS = "fr", "en"
+FICHIER_CHOIX, AUTO = "langue.json", "auto"  # choix fait dans l'onglet « Options », gardé dans le dossier des données
 MUI_NOMS, MUI_REPLIS = 0x8, 0x30  # GetUserPreferredUILanguages : noms « fr-FR » ; + langues de repli de Windows
 # Sens d'écriture (Unicode, UAX 9) : bout de texte à part, à part et de gauche à droite, fin ; marque « vers la gauche ».
 ISOLE, ISOLE_LATIN, FIN_ISOLE, VERS_LA_GAUCHE = "\u2068", "\u2066", "\u2069", "\u200f"
@@ -124,13 +127,34 @@ def langues_windows(kernel32: Any = None) -> list[str]:
         return []
 
 
-def activer(code: str | None = None, systeme: str = os.name) -> str:
-    """Met le logiciel dans la langue ``code``, sinon celle du processus qui l'a lancé, sinon celle de Windows
-    (la première de sa liste qui soit traduite), sinon l'anglais. Hors de Windows (développement) : français."""
+def langue_systeme(systeme: str = os.name) -> str:
+    """La première langue de Windows qui soit traduite, sinon l'anglais. Hors de Windows (développement) : français."""
+    choix = [*langues_windows(), SECOURS] if systeme == "nt" else [SOURCE]
+    return next(c for x in choix if (c := code_pour(x)))
+
+
+def choix_garde(base: Path) -> str | None:
+    """Le code choisi dans « Options », ``AUTO`` (suivre Windows), ou None : rien n'a été choisi."""
+    try:
+        choix = json.loads((base / FICHIER_CHOIX).read_text(encoding="utf-8"))["langue"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return choix if isinstance(choix, str) and choix in (AUTO, *LANGUES) else None
+
+
+def garder_choix(base: Path, choix: str) -> None:
+    ecrire_json(base / FICHIER_CHOIX, {"langue": choix})
+
+
+def activer(code: str | None = None, systeme: str = os.name, base: Path | None = None) -> str:
+    """Met le logiciel dans la langue ``code``, sinon celle choisie dans « Options » (gardée dans ``base``), sinon
+    celle du processus qui l'a lancé, sinon celle de Windows."""
     global code_actif, _textes
-    choix = [code or "", os.environ.get(VARIABLE, "")]
-    choix += [*langues_windows(), SECOURS] if systeme == "nt" else [SOURCE]
-    code_actif = next(c for x in choix if x and (c := code_pour(x)))
+    garde = choix_garde(base) if base is not None else None
+    choix = [code or "", garde or ""]
+    if garde != AUTO:
+        choix.append(os.environ.get(VARIABLE, ""))
+    code_actif = next((c for x in choix if x and x != AUTO and (c := code_pour(x))), None) or langue_systeme(systeme)
     _textes = {} if code_actif == SOURCE else {**lire(SECOURS), **lire(code_actif)}
     os.environ[VARIABLE] = code_actif
     return code_actif

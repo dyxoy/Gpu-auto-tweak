@@ -447,28 +447,34 @@ def _vraie_carte(app: QApplication) -> int:
     return app.exec()
 
 
+def dossier_demande(argv: list[str]) -> Path:
+    if "--dossier" in argv and argv.index("--dossier") + 1 < len(argv):
+        return Path(argv[argv.index("--dossier") + 1])
+    return dossier_defaut()
+
+
+def appliquer_sens() -> None:
+    """Arabe et ourdou : toutes les fenêtres de droite à gauche."""
+    QApplication.setLayoutDirection(Qt.LayoutDirection.RightToLeft if active().droite_a_gauche
+                                    else Qt.LayoutDirection.LeftToRight)
+
+
 def demarrage_sans_fenetre(argv: list[str]) -> int:
     """`gpu-tuner.exe --dossier <base> --demarrage` (tâche de démarrage de Windows) : remet le réglage appliqué
     s'il est toujours valable, sans fenêtre ni terminal ; sinon, notification en bas à droite. À tester sur le
     PC."""
-    from pathlib import Path
-
     from ..systeme import notification
     from .materiel import demarrage
 
-    base = dossier_defaut()
-    if "--dossier" in argv and argv.index("--dossier") + 1 < len(argv):
-        base = Path(argv[argv.index("--dossier") + 1])
-    return demarrage(base, notifier=lambda titre, texte: notification.afficher(titre, texte))
+    return demarrage(dossier_demande(argv), notifier=lambda titre, texte: notification.afficher(titre, texte))
 
 
 def main() -> int:
-    langue.activer()  # avant le premier texte : la langue de Windows
+    langue.activer(base=dossier_demande(sys.argv[1:]))  # avant le premier texte : langue choisie, ou celle de Windows
     if "--demarrage" in sys.argv[1:]:  # avant tout écran : la tâche de démarrage ne montre aucune fenêtre
         return demarrage_sans_fenetre(sys.argv[1:])
     app = QApplication.instance() or QApplication(sys.argv)
-    app.setLayoutDirection(Qt.LayoutDirection.RightToLeft if active().droite_a_gauche
-                           else Qt.LayoutDirection.LeftToRight)
+    appliquer_sens()
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
         montrer(None, QMessageBox.Icon.Information, "Gpu-auto-tweak",
                 "L'écran d'installation des outils de test arrive en partie B. Rien n'a été installé.")

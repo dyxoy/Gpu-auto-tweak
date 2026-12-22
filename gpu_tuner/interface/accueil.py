@@ -19,10 +19,11 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, QSize, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent
+from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import (
     QBoxLayout,
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFrame,
@@ -42,7 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, resultats
+from .. import __version__, langue, resultats
 from ..config import Options
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
@@ -50,7 +51,7 @@ from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
-from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, montrer
+from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
@@ -334,6 +335,13 @@ def theme(polices: tuple[str, str]) -> str:
     QSpinBox::up-button, QSpinBox::down-button {{ width: 20px; border: none; }}
     QSpinBox::up-arrow {{ image: url("{ICONES.as_posix()}/fleche_haut.png"); width: 10px; height: 6px; }}
     QSpinBox::down-arrow {{ image: url("{ICONES.as_posix()}/fleche_bas.png"); width: 10px; height: 6px; }}
+    QComboBox {{ background: #1f1630; color: #ece6ff; border: 1px solid #3a2c55; border-radius: 8px;
+        padding: 8px 14px; font-weight: 600; combobox-popup: 0; }}
+    QComboBox:hover {{ border-color: #c07bff; }}
+    QComboBox::drop-down {{ width: 30px; border: none; }}
+    QComboBox::down-arrow {{ image: url("{ICONES.as_posix()}/fleche_bas.png"); width: 10px; height: 6px; }}
+    QComboBox QAbstractItemView {{ background: #1f1630; color: #ece6ff; border: 1px solid #3a2c55; outline: none;
+        padding: 4px; selection-background-color: #8f45ff; selection-color: white; }}
     """
     for m, (c1, c2) in COULEURS.items():
         t += f"""
@@ -442,6 +450,17 @@ class BarreBas(QFrame):
         self._ranger(self.width() >= self._largeur(True))
 
 
+class ListeLangues(QComboBox):
+    """La molette fait défiler la page, elle ne change pas la langue par surprise."""
+
+    def showPopup(self) -> None:  # noqa: N802 — nom imposé par Qt
+        super().showPopup()  # Qt y cache la barre de défilement : rien ne dirait qu'il y a d'autres langues plus bas
+        self.view().setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+
+    def wheelEvent(self, e: QWheelEvent) -> None:  # noqa: N802 — nom imposé par Qt
+        e.ignore()
+
+
 def _vider(lay: Any) -> None:
     while lay.count():
         item = lay.takeAt(0)
@@ -514,6 +533,7 @@ class FenetreAccueil(QMainWindow):
         self.communaute_demandee = False
         self.labels_communaute: dict[Mode, QLabel] = {}
         self.nouvelle: mise_a_jour.Version | None = None
+        self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
         self.verdicts_vus = False
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
@@ -521,6 +541,7 @@ class FenetreAccueil(QMainWindow):
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
         self.setStyleSheet(theme(charger_polices()))
+        self.resize(*taille_initiale())
         self._construire()
         self.choisir_mode(Mode.OC)
         self.afficher_accueil()
@@ -554,20 +575,23 @@ class FenetreAccueil(QMainWindow):
     # ------------------------------------------------------------------ à l'ouverture (une seule fois)
     def ouverture(self, verifier: Callable[[], tuple[bool, Any]] | None = None) -> None:
         """Appelée une fois, fenêtre affichée : cherche une nouvelle version, puis retrouve les paramètres."""
-        self.version.setText(tr("Version {version}", version=__version__))
         self._verification = _Verification()
         self._verification.fini.connect(self._version_verifiee)
         self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
         self.retrouver_parametres()
 
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
-        self.nouvelle = nouvelle
-        if nouvelle is not None:
-            self.b_version.setText(tr("Nouvelle version {version} : télécharger", version=nouvelle.nom))
-            self.b_version.show()
-            self.version.hide()
-        elif repondu:
-            self.version.setText(tr("Version {version} · à jour", version=__version__))
+        self.nouvelle, self.a_jour = nouvelle, repondu and nouvelle is None
+        self._maj_version()
+
+    def _maj_version(self) -> None:
+        self.version.setVisible(self.nouvelle is None)
+        self.b_version.setVisible(self.nouvelle is not None)
+        if self.nouvelle is not None:
+            self.b_version.setText(tr("Nouvelle version {version} : télécharger", version=self.nouvelle.nom))
+        else:
+            self.version.setText(tr("Version {version} · à jour", version=__version__) if self.a_jour
+                                 else tr("Version {version}", version=__version__))
 
     def telecharger_version(self) -> None:
         if self.nouvelle is None:
@@ -665,6 +689,7 @@ class FenetreAccueil(QMainWindow):
 
     # ------------------------------------------------------------------ construction
     def _construire(self) -> None:
+        self.cartes_resultat, self.labels_communaute = {}, {}  # ceux d'une fenêtre refaite n'existent plus
         central = QWidget()
         central.setObjectName("fond")
         v = QVBoxLayout(central)
@@ -684,7 +709,6 @@ class FenetreAccueil(QMainWindow):
         self.version = _label("", "info", retour=False)
         self.b_version = _bouton("", "nouvelle_version")
         self.b_version.clicked.connect(self.telecharger_version)
-        self.b_version.hide()
         h.addWidget(self.version)
         h.addWidget(self.b_version)
         v.addWidget(barre)
@@ -717,6 +741,8 @@ class FenetreAccueil(QMainWindow):
         self.onglets.addTab(self.pages, tr("Réglage automatique"))
         self.onglets.addTab(self._defilant(self.page_resultats), tr("Mes résultats"))
         self.onglets.addTab(self._defilant(self.page_carte), tr("Ma carte"))
+        self.page_options = self._page_options()
+        self.onglets.addTab(self._defilant(self.page_options), tr("Options"))
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 
@@ -733,7 +759,7 @@ class FenetreAccueil(QMainWindow):
         self.b_details.clicked.connect(self.ouvrir_details)
         v.addWidget(BarreBas(self.b_origine, [self.case_demarrage, self.case_pilote], self.b_details))
         self.setCentralWidget(central)
-        self.resize(*taille_initiale())
+        self._maj_version()
         if self.width() >= LARGEUR_CONFORT:  # écran plus étroit : les pages défilent aussi de côté
             v.addStrut(LARGEUR_CONFORT)
 
@@ -823,6 +849,46 @@ class FenetreAccueil(QMainWindow):
         v.addStretch(1)
         v.addLayout(h)
         return page
+
+    def _page_options(self) -> QWidget:
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.setContentsMargins(24, 20, 24, 20)
+        panneau = QFrame()
+        panneau.setObjectName("panneau")
+        c = QVBoxLayout(panneau)
+        c.setContentsMargins(24, 20, 24, 20)
+        c.setSpacing(10)
+        titre = tr("Langue du logiciel")
+        # « Language » aussi : pour s'y retrouver après avoir choisi par erreur une langue qu'on ne lit pas.
+        c.addWidget(_label(titre if langue.code_actif == langue.SECOURS else f"{titre}  ·  Language", "effet"))
+        self.choix_langue = ListeLangues()
+        systeme = langue.LANGUES[langue.langue_systeme()].nom
+        self.choix_langue.addItem(tr("Automatique, comme Windows ({langue})", langue=systeme), langue.AUTO)
+        for code, x in sorted(langue.LANGUES.items(), key=lambda paire: paire[1].nom.casefold()):
+            self.choix_langue.addItem(x.nom, code)
+        self.choix_langue.setMaxVisibleItems(16)
+        choix = langue.choix_garde(self.dossier.parent) or langue.AUTO
+        self.choix_langue.setCurrentIndex(self.choix_langue.findData(choix))
+        self.choix_langue.activated.connect(lambda i: self.changer_langue(self.choix_langue.itemData(i)))
+        c.addWidget(self.choix_langue, 0, Qt.AlignmentFlag.AlignLeft)
+        c.addWidget(_label(tr("Le changement est immédiat. Votre choix est gardé, même après une mise à jour du "
+                              "logiciel."), "discret"))
+        v.addWidget(panneau)
+        v.addStretch(1)
+        return page
+
+    def changer_langue(self, choix: str) -> None:
+        """La fenêtre est refaite dans la langue choisie ; la carte n'est pas touchée."""
+        if self._en_cours():
+            return
+        langue.garder_choix(self.dossier.parent, choix)
+        langue.activer(base=self.dossier.parent)
+        appliquer_sens()
+        self.setStyleSheet(theme(charger_polices()))
+        self._construire()
+        self.afficher_accueil()
+        self.onglets.setCurrentWidget(self._defil[self.page_options])
 
     # ------------------------------------------------------------------ pages
     def choisir_mode(self, m: Mode) -> None:

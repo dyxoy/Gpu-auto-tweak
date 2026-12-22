@@ -617,8 +617,8 @@ def sortie_utf8() -> None:
 def main(argv: list[str] | None = None, entree=input) -> int:
     sortie_utf8()
     a = analyser(argv)
-    langue.activer(a.langue)
     dossier = a.dossier or dossier_defaut()
+    langue.activer(a.langue, base=dossier)
     dossier.mkdir(parents=True, exist_ok=True)
     if a.hardware and a.commande == "diagnostic":  # lecture seule de la vraie carte : pas de confirmation
         return cmd_diagnostic_amd(a) if a.amd else cmd_diagnostic_reel(a)
