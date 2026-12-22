@@ -173,7 +173,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
 
     ok, plages = f._avec_pilote(lambda p: resultats.plages_personnalisees(p, dossier))
     boites = {
-        "avant_de_commencer": lambda: f._confirmer_dialogue(tr(gui.AVANT_DE_COMMENCER, duree="3 h")),
+        "avant_de_commencer": lambda: f._confirmer_dialogue(
+            tr(gui.AVANT_DE_COMMENCER, duree=resultats.duree_estimee(Mode.UV, dossier))),
         "non_teste": lambda: f._choisir_dialogue(tr("Attention : réglage non testé"),
                                                  tr(accueil.ATTENTION_PERSONNALISE), [tr("Appliquer ce réglage")]),
         "demarrage": lambda: f._choisir_dialogue(

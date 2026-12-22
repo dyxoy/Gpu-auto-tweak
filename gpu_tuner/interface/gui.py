@@ -48,6 +48,7 @@ from ..langue import a_traduire, active, tr
 from ..materiel.simulation import SCENARIOS
 from ..modeles import LIBELLES, Duree, Mode
 from ..rapport.rapport import ecrire as ecrire_rapport
+from ..resultats import DUREES_TYPIQUES
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import rechercher_en_simulation
 from .cli import carte_pour, dossier_defaut
@@ -63,7 +64,6 @@ AVANT_DE_COMMENCER = a_traduire(
     "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire perdre "
     "votre travail.\n\n• Enregistrez vos fichiers ouverts.\n• Fermez les autres applications.\n• La mise en veille "
     "est bloquée pendant la recherche.\n\nDurée estimée : {duree}.\n\nCommencer ?")
-DUREES_ESTIMEES = {Duree.RAPIDE: "1 h 30 à 2 h 30", Duree.NORMALE: "3 à 5 h", Duree.APPROFONDIE: "7 à 12 h"}
 
 
 class Travailleur(QObject):
@@ -260,7 +260,7 @@ class FenetrePrincipale(QMainWindow):
 
     def demarrer(self) -> None:
         opts = self.options()
-        if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=DUREES_ESTIMEES[opts.duree])):
+        if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=tr(DUREES_TYPIQUES[opts.duree]))):
             return
         self.journal.clear()
         self.tableau.setRowCount(0)
