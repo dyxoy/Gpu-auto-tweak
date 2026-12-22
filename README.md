@@ -8,7 +8,9 @@ Il règle la carte par l'interface officielle de NVIDIA, fournie avec le pilote 
 
 > **Cartes AMD et Intel : pas encore.** Cette version ne règle que les cartes NVIDIA. Le code pour AMD existe, mais il n'a été essayé sur aucune vraie carte : il n'est pas proposé dans le logiciel.
 >
-> **Première version, peu essayée.** Elle a été mise au point sur une seule vraie carte, une RTX 5070, et sur des centaines de cartes simulées. Ce qui reste à vérifier sur un vrai PC est noté dans [SPEC.md](SPEC.md) et [TESTS_PC.md](TESTS_PC.md). Un problème ? Dites-le dans un [ticket GitHub](../../issues/new/choose).
+> **Projet entièrement « vibe codé ».** Tout le code, les tests et la documentation ont été écrits par une IA (Claude), à partir des demandes de l'auteur. Gardez-le en tête, d'autant que le logiciel modifie les réglages de votre carte graphique.
+>
+> **Testé seulement sur une RTX 5070 pour le moment.** C'est la seule vraie carte sur laquelle il a été essayé. Pour les autres cartes NVIDIA, il n'a tourné que sur des cartes simulées. Toutes les fonctions et les dernières corrections n'ont pas non plus été revérifiées sur cette carte : ce qui reste à vérifier est noté dans [SPEC.md](SPEC.md) et [TESTS_PC.md](TESTS_PC.md). Un problème ? Dites-le dans un [ticket GitHub](../../issues/new/choose).
 
 ## Installer et utiliser
 
