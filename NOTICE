@@ -1,17 +1,54 @@
-gpu-tuner
-Copyright (C) 2026 les contributeurs de gpu-tuner
+Gpu-auto-tweak (ancien nom : gpu-tuner)
+Copyright (C) 2026 les contributeurs de Gpu-auto-tweak
 
 Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le
 modifier selon les termes de la GNU General Public License version 3,
-publiée par la Free Software Foundation (voir LICENSE).
+publiée par la Free Software Foundation (voir LICENSE). Il est fourni SANS
+AUCUNE GARANTIE (articles 15 et 16 de la licence).
 
-Connaissances techniques et code éventuellement repris (avec leur licence) :
+Code source : https://github.com/dyxoy/Gpu-auto-tweak
+(le code exact de chaque version publiée est à l'étiquette du même nom).
+
+Composants inclus dans l'installateur
+-------------------------------------
+Textes des licences : dossier « licences » du programme installé, ou
+donnees/licences et donnees/polices dans le dépôt.
+
+- Python (Python Software Foundation) : licence PSF. licences/Python.txt
+- Qt et PySide6 (The Qt Company) : LGPL-3.0. licences/LGPL-3.0.txt ; la
+  LGPL complète la GPL-3.0 (LICENSE). Bibliothèques non modifiées, gardées
+  dans des fichiers séparés : vous pouvez les remplacer par votre version.
+  Code source : https://code.qt.io
+- nvidia-ml-py (NVIDIA Corporation) : BSD. licences/nvidia-ml-py.txt
+- amd-adlx (Advanced Micro Devices, Inc.) : MIT. licences/amd-adlx.txt
+- Lanceur de PyInstaller (PyInstaller Development Team) : GPL-2.0 ou plus
+  récente, avec une exception qui permet de l'inclure dans tout programme.
+- Police Chakra Petch (The Chakra Petch Project Authors) : SIL Open Font
+  License 1.1. OFL-chakrapetch.txt
+- Police Titillium Web (Accademia di Belle Arti di Urbino) : SIL Open Font
+  License 1.1. OFL-titilliumweb.txt
+- memtest_vulkan (GpuZelenograd) : zlib. Programme séparé, non modifié, avec
+  sa licence dans son dossier (« outils »).
+
+Outils téléchargés chez leur éditeur, non inclus
+------------------------------------------------
+FurMark 2, Blender Benchmark et SuperTuxKart : voir
+donnees/LICENCES_OUTILS.txt et OUTILS_EXTERNES.md.
+
+Connaissances techniques et code éventuellement repris (avec leur licence)
+--------------------------------------------------------------------------
 - hekmon/aiup (MIT) : lecture de la courbe tension/fréquence par NVAPI.
 - minewefu/afterglow (MIT) : identifiants et structures NVML/NVAPI.
-- GPUOpen-LibrariesAndSDKs/ADLX (MIT, Advanced Micro Devices, Inc.) : interface ADLX.
-- LTTLabsOSS/markbench-tests (GPL-3.0) : pilotage de Cinebench, Blender Benchmark,
+- GPUOpen-LibrariesAndSDKs/ADLX (MIT, Advanced Micro Devices, Inc.) :
+  interface ADLX.
+- LTTLabsOSS/markbench-tests (GPL-3.0) : pilotage de Blender Benchmark et de
   benchmarks de jeu.
-Toute portion de code reprise conservera l'avis de copyright de son projet d'origine.
+Toute portion de code reprise conservera l'avis de copyright de son projet
+d'origine.
 
-Outils externes : voir OUTILS_EXTERNES.md. Aucun n'est inclus dans ce dépôt
-ni dans l'installateur.
+Marques
+-------
+NVIDIA, GeForce et RTX sont des marques de NVIDIA Corporation ; AMD et Radeon,
+d'Advanced Micro Devices, Inc. ; Windows, de Microsoft. Les autres noms
+appartiennent à leurs propriétaires. Gpu-auto-tweak est un projet indépendant :
+il n'est ni affilié à ces entreprises, ni approuvé par elles.
