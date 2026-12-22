@@ -69,16 +69,27 @@ class CarteReelle:
     def pilote(self) -> Any:
         if self._pilote is None:
             from ..materiel.nvidia_nvml import PiloteNvml
+            from ..securite.surveillant import ecrire_materiel
             from .materiel import choisir_index
 
             m = self.materiel
             m.ouvrir()
             m.nvml.nvmlInit()
             index = choisir_index(m.nvml, None)
+            ecrire_materiel(self.dossier, "nvidia", index)  # la tâche de démarrage rouvre cette carte-là
             self._pilote = PiloteNvml(m.nvml, index, tension=m.tension(m.nvml.nvmlDeviceGetCount()))
         return self._pilote
 
     def avec_pilote(self, action: Callable[[Any], Any]) -> Any:
+        if self._pilote is not None:
+            try:
+                self._pilote.identifier()
+            except Exception:  # noqa: BLE001 - pilote mis à jour ou redémarré, fenêtre ouverte : NVML est à rouvrir
+                self._pilote = None
+                try:
+                    self.materiel.nvml.nvmlShutdown()
+                except Exception:  # noqa: BLE001 - déjà fermé, ou ancienne connexion inutilisable
+                    pass
         return action(self.pilote())
 
     def outils_manquants(self) -> str:
@@ -98,26 +109,38 @@ class TravailleurReel(QObject):
         super().__init__()
         self.carte, self.options, self.reprise = carte, options, reprise
         self.session: Any = None
+        self._pause = self._arret = False  # demandés avant que la session existe : gardés pour elle
 
     def executer(self) -> None:
+        from ..installation import reseau
         from ..moteur import ResultatRecherche
         from . import materiel as reel
 
         m = self.carte.materiel
         m.observateur = lambda e, d: self.evenement.emit(e, d)
         m.sur_session = self._noter
-        m.resultat = None
+        m.resultat, m.motif = None, ""
+        arrete = ResultatRecherche(statut="arret", motif="Arrêté avant de commencer : rien n'a été modifié sur la "
+                                                         "carte.")
+        reseau.ARRET.clear()
+        if self._arret or self._pause:  # demandé juste avant que ce fil démarre
+            self.termine.emit(arrete)
+            return
         try:
             chemins = self.carte.outils(self.carte.dossier, lambda texte: self.evenement.emit("etape", texte))
         except Exception as e:  # noqa: BLE001 - OutilsIndisponibles, disque plein… : rien n'a été modifié
-            self.termine.emit(ResultatRecherche(statut="arret", motif=str(e)))
+            self.termine.emit(arrete if self._arret or self._pause
+                              else ResultatRecherche(statut="arret", motif=str(e)))
+            return
+        if self._arret or self._pause:  # demandé pendant l'installation des outils : la carte n'a pas été touchée
+            self.termine.emit(arrete)
             return
         a = argparse.Namespace(oui=True, usine=False, carte=None, copie=None, automatique=False,
                                sans_surveillant=self.carte.sans_surveillant, **chemins)
         try:
             code = reel.rechercher(a, self.carte.dossier.parent, self.options, self.reprise, m)
-            res = m.resultat or ResultatRecherche(statut="arret", motif=f"La recherche n'a pas pu démarrer "
-                                                                         f"(code {code}) : rien n'a été modifié.")
+            res = m.resultat or ResultatRecherche(statut="arret", motif=m.motif or (
+                f"La recherche n'a pas pu démarrer (code {code}) : rien n'a été modifié."))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
             res = ResultatRecherche(statut="arret", motif=f"Erreur interne : {e}", origine_remise=False)
         finally:
@@ -126,11 +149,23 @@ class TravailleurReel(QObject):
 
     def _noter(self, session: Any) -> None:
         self.session = session
+        if self._pause:
+            session.pause_demandee = True
+        if self._arret:
+            session.arret_urgence = True
 
     def pause(self) -> None:
-        if self.session is not None:
-            self.session.pause_demandee = True
+        self._pause = True
+        self._transmettre("pause_demandee")
 
     def urgence(self) -> None:
+        self._arret = True
+        self._transmettre("arret_urgence")
+
+    def _transmettre(self, demande: str) -> None:
+        from ..installation import reseau
+
         if self.session is not None:
-            self.session.arret_urgence = True
+            setattr(self.session, demande, True)
+        else:
+            reseau.ARRET.set()  # encore en train de télécharger les outils

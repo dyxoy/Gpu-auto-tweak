@@ -442,9 +442,10 @@ def cmd_demarrage(a: argparse.Namespace, dossier: Path) -> int:
 def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
     from ..securite.surveillant import restaurer
-    from ..systeme import tache_demarrage
+    from ..systeme import reprise_auto, tache_demarrage
 
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
+    reprise_auto.supprimer_tache()  # ni relance d'une recherche coupée par un plantage
     reel = dossier / "materiel" / "profil.json"
     if reel.exists():
         restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak")

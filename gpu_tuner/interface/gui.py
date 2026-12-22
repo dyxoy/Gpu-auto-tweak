@@ -10,7 +10,9 @@
 from __future__ import annotations
 
 import sys
+import threading
 import time
+import traceback
 from pathlib import Path
 from typing import Any
 
@@ -79,6 +81,7 @@ class Travailleur(QObject):
         self.reprise = reprise
         self.session: Any = None
         self.carte: Any = None
+        self._pause = self._arret = False  # demandés avant que la session existe : gardés pour elle
 
     def executer(self) -> None:
         from ..moteur import ResultatRecherche
@@ -116,12 +119,18 @@ class Travailleur(QObject):
 
     def _noter(self, session: Any) -> None:
         self.session = session
+        if self._pause:
+            session.pause_demandee = True
+        if self._arret:
+            session.arret_urgence = True
 
     def pause(self) -> None:
+        self._pause = True
         if self.session is not None:
             self.session.pause_demandee = True
 
     def urgence(self) -> None:
+        self._arret = True
         if self.session is not None:
             self.session.arret_urgence = True
 
@@ -359,6 +368,54 @@ class _Fil(QThread):
         self.travailleur.executer()
 
 
+def texte_carte_inaccessible(e: Exception) -> str:
+    from ..materiel.choix import ChoixImpossible
+
+    if isinstance(e, ChoixImpossible):
+        return ("Votre PC a plusieurs cartes graphiques NVIDIA : cette version ne sait en régler qu'une seule à la "
+                "fois et ne choisit pas à votre place. Rien n'a été modifié.")
+    return ("Aucune carte graphique NVIDIA n'a répondu. Rien n'a été modifié.\n\n"
+            "• Votre carte est une GeForce : installez ou réinstallez le pilote NVIDIA, redémarrez le PC, puis "
+            "rouvrez Gpu-auto-tweak.\n"
+            "• Votre carte est une AMD Radeon ou une Intel : cette version ne règle que les cartes NVIDIA.\n\n"
+            f"Détail technique : {type(e).__name__} : {e}")
+
+
+FICHIER_ERREURS = "erreurs.txt"
+
+
+def erreur_imprevue(dossier: Any, type_: Any, valeur: Any, trace: Any) -> str:
+    """Note une erreur imprévue de la fenêtre et renvoie le texte à montrer. Sans cela, un bouton en erreur ne fait
+    rien du tout (.exe sans console) : ni message, ni trace à envoyer."""
+    fichier = dossier / FICHIER_ERREURS
+    try:
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        with fichier.open("a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S\n") + "".join(traceback.format_exception(type_, valeur, trace))
+                    + "\n")
+    except OSError:
+        pass
+    return (f"Une erreur imprévue s'est produite : {valeur or type_.__name__}\n\nRéessayez, ou fermez et rouvrez "
+            "Gpu-auto-tweak. Si elle revient, signalez-la sur la page GitHub du projet avec le fichier :\n"
+            f"{fichier}")
+
+
+def _montrer_erreurs(dossier: Any) -> None:
+    ouverte: list[bool] = []
+
+    def crochet(type_: Any, valeur: Any, trace: Any) -> None:
+        texte = erreur_imprevue(dossier, type_, valeur, trace)
+        if ouverte or threading.current_thread() is not threading.main_thread():
+            return  # une seule boîte à la fois, et jamais hors du fil de l'interface
+        ouverte.append(True)
+        try:
+            QMessageBox.warning(None, "Gpu-auto-tweak", texte)
+        finally:
+            ouverte.clear()
+
+    sys.excepthook = crochet
+
+
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte NVIDIA. À tester sur le PC."""
     from ..systeme import communaute
@@ -369,12 +426,12 @@ def _vraie_carte(app: QApplication) -> int:
 
     dossier = dossier_materiel(dossier_defaut())
     dossier.mkdir(parents=True, exist_ok=True)
+    _montrer_erreurs(dossier)
     carte = CarteReelle(dossier)
     try:
         carte.pilote()
     except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
-        QMessageBox.warning(None, "Gpu-auto-tweak", f"Carte NVIDIA inaccessible ({e}). Rien n'a été modifié. Les "
-                            "cartes AMD arrivent plus tard.")
+        QMessageBox.warning(None, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire)
     f.show()

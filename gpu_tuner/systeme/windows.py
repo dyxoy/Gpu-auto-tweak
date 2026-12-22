@@ -114,12 +114,14 @@ def correspondants(noms: list[str], motifs: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def script_evenements(secondes: float) -> str:
+    """Tout le journal Système de la période, trié ensuite par source. Le filtre par source de `Get-WinEvent`
+    signale une erreur pour toute source absente du PC (`amdkmdag` sans carte AMD) : on n'en dépend pas."""
     sources = ", ".join(f"'{s}'" for s in SOURCES_SURVEILLEES)
     return ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
-            f"$f = @{{ LogName = 'System'; ProviderName = {sources}; "
-            f"StartTime = (Get-Date).AddSeconds(-{secondes:.0f}) }}; "
+            f"$s = @({sources}); "
+            f"$f = @{{ LogName = 'System'; StartTime = (Get-Date).AddSeconds(-{secondes:.0f}) }}; "
             "$e = @(Get-WinEvent -FilterHashtable $f -ErrorAction SilentlyContinue | "
-            "Select-Object ProviderName, Id); "
+            "Where-Object { $s -contains $_.ProviderName } | Select-Object ProviderName, Id); "
             "ConvertTo-Json -InputObject $e -Compress")
 
 
@@ -207,19 +209,29 @@ class SystemeWindows(Systeme):
             acces_a_distance=correspondants(noms, ACCES_DISTANCE),
         )
 
-    def arret_anormal_avant_demarrage(self) -> bool:
+    def arret_anormal_avant_demarrage(self, age_max_s: float | None = None) -> bool:
         """Le dernier arrêt du PC était-il anormal ? Windows note « Kernel-Power 41 » au démarrage qui suit un
-        arrêt brutal : on le cherche depuis le démarrage (GetTickCount64). Pour la tâche de démarrage."""
+        arrêt brutal : on le cherche depuis le démarrage (GetTickCount64). Pour la tâche de démarrage.
+
+        ``age_max_s`` : depuis quand le réglage est appliqué. Avec le « démarrage rapide » de Windows, éteindre le
+        PC ne remet pas ce compteur à zéro : un arrêt anormal d'AVANT serait retrouvé à chaque ouverture, et le
+        réglage réappliqué depuis serait refusé tous les jours."""
         self.k.GetTickCount64.restype = ctypes.c_ulonglong
         depuis_demarrage_s = self.k.GetTickCount64() / 1000.0
-        evenements = self.evenements_depuis(self.maintenant() - depuis_demarrage_s - 60)
+        periode = depuis_demarrage_s + 60
+        if age_max_s is not None:
+            periode = min(periode, age_max_s)
+        evenements = self.evenements_depuis(self.maintenant() - periode)
         return ("Microsoft-Windows-Kernel-Power", 41) in evenements
 
     # ------------------------------------------------------------------ pendant les tests
     def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
         commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_evenements(age)]
-        return analyser_evenements(self.executer(commande))
+        sortie = self.executer(commande)
+        if not sortie.strip():  # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé
+            sortie = self.executer(commande)
+        return analyser_evenements(sortie)
 
     def activite_utilisateur_depuis(self, t: float) -> bool:
         """Le clavier et la souris ne rendent plus un test non concluant (demande de l'utilisateur, partie 6 :

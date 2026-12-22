@@ -19,13 +19,15 @@ import argparse
 import os
 import shutil
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .. import config
+from .. import config, resultats
 from ..config import Options
+from ..fichiers import ecrire_json
 from ..horloge import Horloge, HorlogeReelle
 from ..journal import Journal, lire_journal
 from ..materiel.choix import ChoixImpossible, choisir_carte
@@ -37,7 +39,7 @@ from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
-from ..systeme import reprise_auto
+from ..systeme import reprise_auto, verrou
 from ..systeme.base import Systeme
 
 SOUS_DOSSIER = "materiel"
@@ -60,6 +62,11 @@ class Materiel:
     observateur: Callable[[str, Any], None] | None = None
     sur_session: Callable[[Any], None] | None = None
     resultat: Any = None
+    motif: str = ""  # pourquoi la recherche n'a pas pu démarrer (affiché par l'écran pour débutants)
+
+    def refuser(self, texte: str) -> None:
+        self.motif = texte.strip()
+        print(f"\n{self.motif}")
 
     def ouvrir(self) -> None:
         if self.nvml is None:
@@ -207,6 +214,18 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
                materiel: Materiel | None = None) -> int:
     dossier = dossier_materiel(base)
     dossier.mkdir(parents=True, exist_ok=True)
+    m = materiel or Materiel()
+    cle = verrou.Verrou(dossier)
+    if not cle.prendre():  # une autre recherche tourne : ni son journal, ni sa sortie, ni sa tâche ne sont touchés
+        m.refuser(verrou.OCCUPE)
+        return 7
+    try:
+        return _rechercher_seul(a, dossier, options, reprise, m)
+    finally:
+        cle.rendre()
+
+
+def _rechercher_seul(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel) -> int:
     ecran = sys.stdout
     # Une recherche en pause ou interrompue peut être reprise : on garde alors ce qui a déjà été affiché.
     suite = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
@@ -215,7 +234,7 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
             f.write("\n" + "=" * 70 + "\n")
         sys.stdout = _Copie(ecran, f)  # type: ignore[assignment]
         try:
-            return _rechercher(a, dossier, options, reprise, materiel)
+            return _rechercher(a, dossier, options, reprise, m)
         finally:
             sys.stdout = ecran
             _copier_sortie(a, dossier)
@@ -257,18 +276,16 @@ def _texte(chemin: object) -> str | None:
     return None if chemin is None else str(chemin)
 
 
-def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool,
-                materiel: Materiel | None) -> int:
+def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel) -> int:
     from ..materiel.nvidia_nvml import PiloteNvml
     from .cli import afficher
 
-    m = materiel or Materiel()
     print(f"Gpu-auto-tweak : recherche sur la vraie carte, mode {options.mode.value}, durée {options.duree.value}"
           + (" (reprise)" if reprise else ""))
     try:
         m.ouvrir()
     except Exception as e:  # noqa: BLE001 - pynvml absent, pas Windows…
-        print(f"Carte NVIDIA ou Windows inaccessibles ({type(e).__name__}: {e}). Rien n'a été modifié.")
+        m.refuser(f"Carte NVIDIA ou Windows inaccessibles ({type(e).__name__}: {e}). Rien n'a été modifié.")
         return 3
     n = m.nvml
     n.nvmlInit()
@@ -276,7 +293,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         try:
             index = choisir_index(n, getattr(a, "carte", None))
         except ChoixImpossible as e:
-            print(f"{e} Rien n'a été modifié.")
+            m.refuser(f"{e} Rien n'a été modifié.")
             return 3
         assert m.tension is not None
         tension = m.tension(n.nvmlDeviceGetCount())
@@ -301,6 +318,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
         banc = banc_reel(chemins, dossier / "outils", info.nom, lanceur=m.lanceur, temps=temps)
 
+        # Tâche planifiée AVANT le surveillant : elle peut être lente, et il croirait le logiciel figé.
+        _armer_reprise(a, dossier, chemins, m)
         # Le surveillant ouvre la même carte (sa propre connexion) : prêt AVANT la moindre écriture.
         ecrire_materiel(dossier, "nvidia", index)
         lien = None
@@ -309,7 +328,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             try:
                 lien.demarrer()
             except SurveillantAbsent as e:
-                print(f"\n{e}")
+                _desarmer_reprise(dossier, m)
+                m.refuser(str(e))
                 return 6
 
         def battement() -> None:
@@ -317,7 +337,6 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                 lien.battement()
 
         res = None
-        _armer_reprise(a, dossier, chemins, m)
         mort = True  # une BaseException maison imite la mort du processus (tests) : la tâche reste alors
         try:
             assert m.systeme is not None
@@ -371,9 +390,19 @@ def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = Non
     if not contenu.recherche_en_cours():
         print("Aucune recherche sur la vraie carte à reprendre.")
         return 1
-    d = contenu.chaine_de_reprise()[-1][0]
-    return rechercher(a, base, Options(mode=Mode(d["mode"]), duree=Duree(d["duree"])), reprise=True,
-                      materiel=materiel)
+    chaine = contenu.chaine_de_reprise()
+    if not chaine:
+        print("Aucune recherche sur la vraie carte à reprendre.")
+        return 1
+    d = chaine[-1][0]
+    options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
+    if d.get("revalidation"):  # sinon une simple revalidation (1 h) deviendrait une recherche complète
+        r = resultats.lire(dossier_materiel(base)).get(options.mode)
+        if r is None:
+            print("Le résultat à revalider n'existe plus : rien n'est repris.")
+            return 1
+        options.revalider = r.reglage.en_dict()
+    return rechercher(a, base, options, reprise=True, materiel=materiel)
 
 
 def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel | None = None) -> int:
@@ -382,6 +411,9 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
     m = materiel or Materiel()
     dossier = dossier_materiel(base)
     print("Gpu-auto-tweak : relance automatique après un redémarrage du PC")
+    if verrou.occupe(dossier):  # l'utilisateur a déjà relancé : l'accord et la tâche sont ceux de SA recherche
+        print(verrou.OCCUPE)
+        return 7
     mort = False  # vrai seulement pendant la recherche reprise (BaseException maison = mort du processus)
     try:
         accord = reprise_auto.lire_accord(dossier)
@@ -455,12 +487,24 @@ NOTIFICATION_REMIS = ("Le pilote de la carte graphique a été mis à jour. Votr
 def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
                    notifier: Callable[[str, str], Any] | None = None) -> int:
     """``notifier(titre, texte)`` : notification Windows en bas à droite (tâche lancée par gpu-tuner.exe)."""
+    chemin = dossier / "profil.json"
+    cle = verrou.Verrou(dossier)
+    if not cle.prendre():
+        print("Une recherche est en cours : rien n'est remis au démarrage.")
+        return 0
+    try:
+        return _demarrage_seul(dossier, chemin, pilote, arret_anormal, notifier)
+    finally:
+        cle.rendre()
+
+
+def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: bool | None,
+                    notifier: Callable[[str, str], Any] | None) -> int:
     import json
 
     from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
     from ..securite.surveillant import ouvrir_pilote
 
-    chemin = dossier / "profil.json"
     try:
         profil = json.loads(chemin.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -476,21 +520,29 @@ def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
     if arret_anormal is None:
         from ..systeme.windows import SystemeWindows
 
-        arret_anormal = SystemeWindows().arret_anormal_avant_demarrage()
+        arret_anormal = SystemeWindows().arret_anormal_avant_demarrage(_age(profil.get("applique_le")))
     d = executer_tache(pilote, dossier, arret_anormal, accord=True)
     print(d.motif)
     if d.reappliquer:
         if d.cause == REMIS_NOUVEAU_PILOTE:  # noté : la notification n'est montrée qu'une fois par pilote
             profil["empreinte"] = pilote.identifier().empreinte()
-            chemin.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+            ecrire_json(chemin, profil)
             if notifier is not None:
                 notifier(TITRE_REMIS, NOTIFICATION_REMIS)
         return 0
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
-    chemin.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    ecrire_json(chemin, profil)
     if notifier is not None and d.cause in NOTIFICATIONS:
         notifier(TITRE_RETIRE, NOTIFICATIONS[d.cause] + OUVRIR)
     return 3
+
+
+def _age(applique_le: object) -> float | None:
+    """Depuis combien de secondes le réglage a été appliqué par l'utilisateur (None : inconnu, ancien profil)."""
+    if not isinstance(applique_le, int | float):
+        return None
+    age = time.time() - applique_le
+    return age if age >= 0 else None  # horloge du PC reculée depuis : on ne sait pas
 
 
 def remettre_origine(base: Path) -> int:

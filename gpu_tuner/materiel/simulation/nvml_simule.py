@@ -18,6 +18,7 @@ NVML_ERROR_INVALID_ARGUMENT = 2
 NVML_ERROR_NOT_SUPPORTED = 3
 NVML_ERROR_NO_PERMISSION = 4
 NVML_ERROR_FUNCTION_NOT_FOUND = 13
+NVML_ERROR_GPU_IS_LOST = 15
 NVML_ERROR_ARGUMENT_VERSION_MISMATCH = 25
 NVML_ERROR_UNKNOWN = 999
 
@@ -106,7 +107,11 @@ class NvmlSimule:
     def _c(self, h: int) -> CarteSimulee:
         if not self._init:
             raise NVMLError(NVML_ERROR_UNKNOWN)
-        return self._cartes[h]
+        c = self._cartes[h]
+        if c.appels_muets > 0:  # le pilote vient de planter : Windows le redémarre
+            c.appels_muets -= 1
+            raise NVMLError(NVML_ERROR_GPU_IS_LOST)
+        return c
 
     def _lecture(self, c: CarteSimulee) -> None:
         c.lectures += 1
@@ -196,14 +201,21 @@ class NvmlSimule:
         return m
 
     # ------------------------------------------------------------------ puissance
+    def _puissance(self, h: int) -> CarteSimulee:
+        """« Not Supported » sur une carte de portable dont la puissance est gérée par le fabricant."""
+        c = self._c(h)
+        if c.params.get("puissance_verrouillee"):
+            raise NVMLError(NVML_ERROR_NOT_SUPPORTED)
+        return c
+
     def nvmlDeviceGetPowerManagementLimit(self, h: int) -> int:
-        return int(self._c(h).reglage["limite_puissance_w"] * 1000)
+        return int(self._puissance(h).reglage["limite_puissance_w"] * 1000)
 
     def nvmlDeviceGetPowerManagementDefaultLimit(self, h: int) -> int:
-        return int(self._c(h).params["puissance_defaut_w"] * 1000)
+        return int(self._puissance(h).params["puissance_defaut_w"] * 1000)
 
     def nvmlDeviceGetPowerManagementLimitConstraints(self, h: int) -> tuple[int, int]:
-        p = self._c(h).params
+        p = self._puissance(h).params
         return int(p["puissance_min_w"] * 1000), int(p["puissance_max_w"] * 1000)
 
     def nvmlDeviceSetPowerManagementLimit(self, h: int, limite_mw: int) -> None:

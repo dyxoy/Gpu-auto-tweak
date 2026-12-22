@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 from .. import __version__, resultats
 from ..config import Options
 from ..modeles import Duree, Mode, Reglage
-from ..systeme import communaute, mise_a_jour, tache_demarrage
+from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
@@ -56,6 +56,7 @@ ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
     "Recherche à gros pas puis à pas fins": "Recherche du meilleur réglage…",
     "Marges de sécurité, validation longue et mesure finale": "Vérification longue du réglage trouvé…",
 }
+REGLAGE_EFFACE = "réglage effacé (redémarrage du PC ?)"
 REVALIDER, FORCER = 0, 1
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
@@ -447,6 +448,7 @@ class FenetreAccueil(QMainWindow):
         self.nouvelle: mise_a_jour.Version | None = None
         self.revalidation = False
         self.verdicts_vus = False
+        self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
         self.details: FenetrePrincipale | None = None
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -458,6 +460,16 @@ class FenetreAccueil(QMainWindow):
     # ------------------------------------------------------------------ la carte (simulée ou vraie)
     def _avec_pilote(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
         return self.carte.avec_pilote(action)
+
+    def _ecrire(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
+        """Une action qui écrit un réglage : jamais pendant qu'une autre fenêtre (reprise automatique) cherche."""
+        cle = verrou.Verrou(self.dossier)
+        if not cle.prendre():
+            return False, verrou.OCCUPE
+        try:
+            return self._avec_pilote(action)
+        finally:
+            cle.rendre()
 
     def _identifier(self) -> Any:
         res: list[Any] = []
@@ -560,7 +572,7 @@ class FenetreAccueil(QMainWindow):
                           "(jeu qui plante, écran noir).\n\n")
             if self.choisir("Votre réglage a été retrouvé", texte + "Le remettre ?", ["Remettre mon réglage"]) != 0:
                 return
-            ok, motif = self._avec_pilote(lambda p: resultats.remettre(p, self.dossier, t))
+            ok, motif = self._ecrire(lambda p: resultats.remettre(p, self.dossier, t))
             if not ok:
                 self.informer("Non appliqué", motif)
                 return
@@ -762,6 +774,8 @@ class FenetreAccueil(QMainWindow):
         actif = resultats.actif(self.dossier)
         en_cours = (f"{resultats.NOMS_TECHNIQUES[actif]} (mode {NUMEROS[actif]})" if actif
                     else "Réglage personnalisé" if resultats.personnalise_actif(self.dossier) else "Réglages d'origine")
+        if not self._toujours_en_place():
+            en_cours = REGLAGE_EFFACE.capitalize()
         lignes = [("Carte graphique", info.nom.replace(" (simulée)", "")), ("Fabricant de la puce", str(info.marque).upper()),
                   ("Génération", info.generation), ("Mémoire vidéo (fabricant)", vram_fabricant(info.vram_mo)),
                   ("Pilote", info.pilote_version), ("Réglage en cours", en_cours)]
@@ -792,11 +806,19 @@ class FenetreAccueil(QMainWindow):
         except SystemExit:
             return
         self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
+        self.en_place = self._toujours_en_place()
         actif = resultats.actif(self.dossier)
-        etat = (f"mode {NUMEROS[actif]} appliqué" if actif
+        etat = (REGLAGE_EFFACE if not self.en_place else f"mode {NUMEROS[actif]} appliqué" if actif
                 else "réglage personnalisé appliqué" if resultats.personnalise_actif(self.dossier)
                 else "réglages d'origine")
         self.info.setText(f"Pilote {info.pilote_version}   ·   {etat}")
+
+    def _toujours_en_place(self) -> bool:
+        """Faux si le réglage appliqué n'est plus sur la carte (redémarrage du PC, plantage du pilote). Lecture
+        seule : la tâche de démarrage de Windows est peut-être sur le point de le remettre."""
+        lu: list[bool] = []
+        self._avec_pilote(lambda p: (lu.append(resultats.toujours_en_place(p, self.dossier)), (True, ""))[1])
+        return lu[0]
 
     def afficher_accueil(self) -> None:
         self._maj_barre()
@@ -830,7 +852,9 @@ class FenetreAccueil(QMainWindow):
                 rangee.addWidget(cadre, 1)
         pause = resultats.recherche_en_pause(self.dossier)
         self.panneau_pause: QWidget | None = None
-        if pause is not None and pause.empreinte == info.empreinte():
+        if verrou.occupe(self.dossier):
+            lay.addWidget(_label(verrou.OCCUPE, "alerte"))
+        elif pause is not None and pause.empreinte == info.empreinte():
             self.panneau_pause = self._panneau_pause(pause)
             lay.addWidget(self.panneau_pause)
             lay.addSpacing(14)
@@ -848,7 +872,8 @@ class FenetreAccueil(QMainWindow):
         h.setContentsMargins(20, 14, 20, 14)
         v = QVBoxLayout()
         v.addWidget(_label("RÉGLAGE PERSONNALISÉ", "effet_nom"))
-        self.etat_personnalise = _label("✔ Appliqué" if resultats.personnalise_actif(self.dossier) else "", "alerte")
+        self.etat_personnalise = _label(self._texte_applique() if resultats.personnalise_actif(self.dossier) else "",
+                                        "alerte")
         self.etat_personnalise.setVisible(bool(self.etat_personnalise.text()))
         v.addWidget(self.etat_personnalise)
         v.addWidget(_label(TEXTE_PERSONNALISE, "discret"))
@@ -859,6 +884,9 @@ class FenetreAccueil(QMainWindow):
         h.addWidget(self.b_personnalise)
         return panneau
 
+    def _texte_applique(self) -> str:
+        return "✔ Appliqué" if self.en_place else REGLAGE_EFFACE.capitalize() + " : à réappliquer"
+
     def _panneau_pause(self, pause: resultats.RechercheEnPause) -> QWidget:
         """Recherche arrêtée par « Pause » : le dernier réglage stable et ses gains mesurés, les étapes réussies
         avant lui ; appliquer ce qui est déjà trouvé, ou reprendre là où elle en était."""
@@ -867,7 +895,9 @@ class FenetreAccueil(QMainWindow):
         h = QHBoxLayout(panneau)
         h.setContentsMargins(20, 14, 20, 14)
         v = QVBoxLayout()
-        v.addWidget(_label("RECHERCHE EN PAUSE", "effet_nom"))
+        v.addWidget(_label("RECHERCHE INTERROMPUE" if pause.interrompue else "RECHERCHE EN PAUSE", "effet_nom"))
+        if pause.interrompue:
+            v.addWidget(_label("Le PC a redémarré ou le logiciel a été fermé pendant la recherche.", "discret"))
         v.addWidget(_label(f"{resultats.TITRES[pause.mode]} ({resultats.NOMS_TECHNIQUES[pause.mode].lower()}) : "
                            f"{pause.essais} essai{'s' if pause.essais > 1 else ''} déjà fait"
                            f"{'s' if pause.essais > 1 else ''}, avancée sauvegardée.", "effet"))
@@ -937,7 +967,7 @@ class FenetreAccueil(QMainWindow):
             valeurs = trouve.reglage.en_dict()
         else:
             return
-        ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
+        ok, motif = self._ecrire(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         if ok:
             motif = ("Réglage déjà trouvé appliqué et vérifié. « Reprendre la recherche » remet d'abord les "
                      "réglages d'origine, puis repart de là où elle s'était arrêtée.")
@@ -947,7 +977,7 @@ class FenetreAccueil(QMainWindow):
 
     def _cadre_resultat(self, r: resultats.ResultatMode, est_actif: bool, info: Any) -> QWidget:
         cadre, v = _carte_mode(r.mode)
-        applique = _label("✔ Appliqué", "alerte")
+        applique = _label(self._texte_applique(), "alerte")
         applique.setVisible(est_actif)
         gains = _label(r.gains(), "gains")
         quand = _label(f"Testé le {r.date_lisible()}, pilote {r.pilote}", "discret")
@@ -984,6 +1014,14 @@ class FenetreAccueil(QMainWindow):
                duree: Duree | None = None) -> None:
         if self.fil is not None and self.fil.isRunning():
             return
+        info = self._identifier()
+        if not info.prise_en_charge:  # avant la question et le gigaoctet d'outils à télécharger
+            self.informer("Carte non prise en charge", f"{info.nom} : {info.raison or 'carte trop ancienne'}. "
+                                                       "Rien n'a été modifié.")
+            return
+        if verrou.occupe(self.dossier):
+            self.informer("Recherche déjà en cours", verrou.OCCUPE)
+            return
         manque = self.carte.outils_manquants()
         if manque:
             self.informer("Outils de test", manque)
@@ -995,8 +1033,7 @@ class FenetreAccueil(QMainWindow):
         if not self.confirmer(AVANT_DE_COMMENCER.format(duree=estimee)):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
-            ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier,
-                                                                          garder_demarrage=True))
+            ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier, garder_demarrage=True))
             if not ok:
                 self.informer("Impossible de commencer", motif)
                 return
@@ -1022,7 +1059,8 @@ class FenetreAccueil(QMainWindow):
         self.verdicts_vus = False
         deja = resultats.recherche_en_pause(self.dossier) if reprise and revalider is None else None
         self._montrer_stables(deja if deja is not None and deja.mode == mode else None,
-                              "RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE")
+                              "RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT "
+                              + ("L'INTERRUPTION" if deja is not None and deja.interrompue else "LA PAUSE"))
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
                    if revalider is not None else Options(mode=mode, duree=duree or resultats.DUREE_ACCUEIL))
         self.travailleur = self.carte.travailleur(options, reprise)
@@ -1110,7 +1148,7 @@ class FenetreAccueil(QMainWindow):
             if choix != FORCER:
                 return
             forcer = True
-        ok, motif = self._avec_pilote(lambda p: resultats.appliquer(p, self.dossier, r, forcer=forcer))
+        ok, motif = self._ecrire(lambda p: resultats.appliquer(p, self.dossier, r, forcer=forcer))
         self.informer("Appliquer" if ok else "Non appliqué", self._apres_application(ok, motif))
         self.afficher_resultats()
 
@@ -1131,7 +1169,7 @@ class FenetreAccueil(QMainWindow):
         if self.choisir("Attention : réglage non testé", ATTENTION_PERSONNALISE,
                         ["Appliquer ce réglage"]) != APPLIQUER_QUAND_MEME:
             return
-        ok, motif = self._avec_pilote(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
+        ok, motif = self._ecrire(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         self.informer("Réglage personnalisé" if ok else "Non appliqué",
                       self._apres_application(ok, motif, "« Entrer mes valeurs » (elles sont gardées)"))
         self.afficher_resultats()
@@ -1209,7 +1247,10 @@ class FenetreAccueil(QMainWindow):
         return "Il sera remis à chaque démarrage de Windows."
 
     def revenir_origine(self) -> None:
-        ok, motif = self._avec_pilote(lambda p: resultats.revenir_origine(p, self.dossier))
+        if verrou.occupe(self.dossier):  # avant de toucher à la tâche de démarrage
+            self.informer("Réglages d'origine", verrou.OCCUPE)
+            return
+        ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier))
         if self.taches is not None:
             tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
         self.informer("Réglages d'origine" if ok else "Attention", motif)
@@ -1349,7 +1390,11 @@ class FenetreAccueil(QMainWindow):
         if self.fil is not None and self.fil.isRunning():
             if self.travailleur is not None:
                 self.travailleur.urgence()
-            self.fil.wait(30_000)
+            if not self.fil.wait(30_000):  # fermer maintenant couperait le fil en plein travail
+                self.etape.setText("Fermeture dès que l'étape en cours est finie…")
+                self.fil.finished.connect(self.close)
+                ev.ignore()
+                return
         super().closeEvent(ev)
 
 

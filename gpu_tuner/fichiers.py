@@ -11,18 +11,31 @@ Ce n'est pas le temps virtuel du moteur : la pause ne sert qu'à laisser l'autre
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
+from typing import Any
 
 ESSAIS_REMPLACEMENT = 50
 PAUSE_REMPLACEMENT_S = 0.01
 
 
-def ecrire_atomique(chemin: Path, texte: str) -> None:
+def ecrire_json(chemin: Path, donnees: Any) -> None:
+    """Un fichier gardé (profil, résultat) : jamais à moitié écrit, et vraiment sur le disque au retour (un PC qui
+    plante juste après laisserait sinon un fichier vide)."""
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    ecrire_atomique(chemin, json.dumps(donnees, ensure_ascii=False, indent=2), synchroniser=True)
+
+
+def ecrire_atomique(chemin: Path, texte: str, synchroniser: bool = False) -> None:
     """Écrit `texte` dans un fichier temporaire puis le met à la place de `chemin` (jamais à moitié écrit)."""
     tmp = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
-    tmp.write_text(texte, encoding="utf-8")
+    with tmp.open("w", encoding="utf-8") as f:
+        f.write(texte)
+        if synchroniser:
+            f.flush()
+            os.fsync(f.fileno())
     for essai in range(ESSAIS_REMPLACEMENT):
         try:
             os.replace(tmp, chemin)

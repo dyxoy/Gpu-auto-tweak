@@ -18,6 +18,9 @@ SCENARIOS = {
     "amd": {"marque": "amd"},
     "nvidia-ancienne": {"marque": "nvidia", "architecture": 4},  # Pascal : non prise en charge
     "nvidia-portable-verrouille": {"marque": "nvidia", "portable": True, "plage_gpu": [0, 0], "plage_vram": [0, 0]},
+    # Portable réglable, mais dont la limite de puissance est gérée par le fabricant (« Not Supported »).
+    "nvidia-portable": {"marque": "nvidia", "portable": True, "architecture": 8, "api_decalages": "r555",
+                        "puissance_verrouillee": True},
     "amd-ancienne": {"marque": "amd", "generation": "RDNA1", "prise_en_charge": False},
     "amd-rdna4": {"marque": "amd", "generation": "RDNA4"},
     "nvidia-surchauffe": {"marque": "nvidia", "surchauffe": True},
@@ -33,7 +36,7 @@ def creer_carte(marque: str, graine: int = 1, **surcharges: Any) -> CarteSimulee
         "fonctions_absentes", "refus", "applique_autre", "version_change_apres_ecritures",
         "capteurs_muets_apres_lectures", "outil_bloque", "surchauffe", "proba_redemarrage",
         "proba_plantage_outil_seul", "temperature_muette_apres_lectures", "verrou_sans_effet",
-        "plantage_silencieux")}
+        "plantage_silencieux", "muet_apres_plantage")}
     carte = creer_nvidia(graine, **surcharges) if marque == "nvidia" else creer_amd(graine, **surcharges)
     for k, v in pannes.items():
         setattr(carte.pannes, k, v)
