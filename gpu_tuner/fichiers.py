@@ -11,6 +11,7 @@ Ce n'est pas le temps virtuel du moteur : la pause ne sert qu'à laisser l'autre
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import threading
@@ -20,6 +21,28 @@ from typing import Any
 
 ESSAIS_REMPLACEMENT = 50
 PAUSE_REMPLACEMENT_S = 0.01
+
+
+def lire_json(chemin: Path) -> dict[str, Any] | None:
+    """Un fichier gardé (profil, résultat, accord…), ou None : absent, ou abîmé. Le PC plante exprès pendant les
+    recherches : un fichier peut rester vide, coupé ou rempli de zéros, et ne doit jamais empêcher le logiciel de
+    s'ouvrir. Le contenu, lui, reste à vérifier par l'appelant."""
+    for essai in range(ESSAIS_REMPLACEMENT):
+        try:
+            d = json.loads(chemin.read_text(encoding="utf-8"), parse_constant=_refuser)
+        except PermissionError:  # Windows : fichier tenu un instant par un autre programme (antivirus)
+            if essai == ESSAIS_REMPLACEMENT - 1:
+                return None
+            time.sleep(PAUSE_REMPLACEMENT_S)
+            continue
+        except (OSError, ValueError, RecursionError):
+            return None
+        return d if isinstance(d, dict) else None
+    return None
+
+
+def _refuser(texte: str) -> Any:
+    raise ValueError(f"nombre impossible : {texte}")  # NaN, Infinity : acceptés par Python, jamais écrits par nous
 
 
 def ecrire_json(chemin: Path, donnees: Any) -> None:
@@ -32,11 +55,16 @@ def ecrire_json(chemin: Path, donnees: Any) -> None:
 def ecrire_atomique(chemin: Path, texte: str, synchroniser: bool = False) -> None:
     """Écrit `texte` dans un fichier temporaire puis le met à la place de `chemin` (jamais à moitié écrit)."""
     tmp = chemin.with_name(chemin.name + f".{os.getpid()}-{threading.get_ident()}.tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        f.write(texte)
-        if synchroniser:
-            f.flush()
-            os.fsync(f.fileno())
+    try:
+        with tmp.open("w", encoding="utf-8") as f:
+            f.write(texte)
+            if synchroniser:
+                f.flush()
+                os.fsync(f.fileno())
+    except OSError:  # disque plein : `chemin` garde son ancien contenu, le fichier temporaire ne traîne pas
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
     for essai in range(ESSAIS_REMPLACEMENT):
         try:
             os.replace(tmp, chemin)

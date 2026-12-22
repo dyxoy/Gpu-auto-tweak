@@ -15,6 +15,8 @@ dependencies = []
 gui = ["PySide6-Essentials>=6.7"]
 nvidia = ["nvidia-ml-py==13.620.70"]
 amd = ["amd-adlx==1.0.4"]
+# Avec dev, gui, nvidia et amd : tout ce qui fabrique l'installateur, versions figées dans installateur/dependances.txt.
+compilation = ["pyinstaller>=6.22", "setuptools>=70.1"]
 dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "PySide6-Essentials>=6.7", "pyyaml>=6"]
 
 [project.scripts]

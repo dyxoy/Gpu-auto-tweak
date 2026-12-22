@@ -1,4 +1,4 @@
-# Publication d'une version Windows. À TESTER : ce workflow n'a jamais tourné (écrit en partie A).
+# Publication d'une version Windows, lancée par la personne qui tient le projet (jamais par Claude).
 # Étiquette « vX.Y.Z-demoN » : pré-version d'essai ; étiquette « vX.Y.Z » : version publiée. Les deux sont
 # des éditions publiées (vraie carte, depuis le 20/12/2026) et incluent memtest_vulkan (étape B5).
 #
@@ -39,25 +39,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-demo\d+)?$') { Write-Error "Version invalide : $env:VERSION"; exit 1 }
           # Numéro déjà publié : le dire tout de suite (sinon l'échec n'arrive qu'à la fin, après la compilation).
-          gh release view "$env:VERSION" --repo "${{ github.repository }}" *> $null
+          gh release view "$env:VERSION" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -eq 0) {
             Write-Error "La version $env:VERSION existe déjà : relancez avec le numéro suivant (par exemple demo18 après demo17)."; exit 1 }
           $global:LASTEXITCODE = 0
-          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-demo\d+)?$') { Write-Error "Version invalide : $env:VERSION"; exit 1 }
-          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$' -and
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:VERSION -notmatch '-demo\d+$' -and
               "$env:CONFIRMATION".Trim() -cne "PUBLIER $env:VERSION") {
             Write-Error "Vraie version : tapez exactement « PUBLIER $env:VERSION » dans « confirmation »."; exit 1 }
-          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ github.ref }}" -ne "refs/heads/main") {
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:GITHUB_REF -ne "refs/heads/main") {
             Write-Error "Le bouton se lance depuis la branche main."; exit 1 }
           $demo = if ($env:VERSION -match '-demo\d+$') { "true" } else { "false" }
           "DEMO=$demo" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # les paquets installés ensuite n'ont pas à connaître l'accès au dépôt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Versions et empreintes figées : un paquet piraté ou cassé le jour de la publication n'entre pas dans
+      # l'installateur (qui tourne en administrateur chez les utilisateurs). Pour les mettre à jour : CLAUDE.md.
       - name: Dépendances
-        run: pip install -e ".[dev,gui,nvidia,amd]" pyinstaller
+        shell: bash
+        run: |
+          pip install --require-hashes --only-binary :all: -r installateur/dependances.txt
+          pip install --no-deps --no-build-isolation -e .
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen

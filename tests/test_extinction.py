@@ -19,12 +19,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
 
-def test_commande(monkeypatch):
-    monkeypatch.setenv("SystemRoot", "W")
+def test_commande():
     appels: list[list[str]] = []
     assert extinction.eteindre(lambda a: appels.append(a) or 0, "nt") == ""
     # Délai 0 : au-delà, Windows forcerait la fermeture des documents non enregistrés (/f implicite).
-    assert appels == [[os.path.join("W", "System32", "shutdown.exe"), "/s", "/t", "0"]]
+    assert appels == [["shutdown", "/s", "/t", "0"]]
     assert "5" in extinction.eteindre(lambda a: 5, "nt")
     assert extinction.eteindre(lambda a: appels.append(a) or 0, "posix") and len(appels) == 1
 

@@ -61,6 +61,7 @@ The result is called **“best validated settings”**, never “perfect setting
 - A separate watchdog process restores the original settings if the software freezes.
 - After a PC crash, the test in progress is marked unstable and the PC restarts with the original settings.
 - Only one search at a time: a second window refuses to touch the card.
+- What comes from the Internet is checked: encrypted connections only, tools verified by their fingerprint. From the community results, the software only keeps numbers, within safe limits.
 
 Overclocking and undervolting remain at your own risk: unstable settings can crash a game or the driver. Save your work before a search.
 
@@ -70,7 +71,7 @@ Overclocking and undervolting remain at your own risk: unstable settings can cra
 
 **Community results**: in “My results”, each mode shows the gain obtained by people who have the same card. To add yours: “Share my result” opens a GitHub page that is already filled in, which you submit with your GitHub account (free). Only the card, the mode, the measured gains, the settings found and the software version are shared; they are public, with your GitHub name. Without this click, nothing is shared.
 
-Once two people have shared their settings for the same card and mode, a new search starts from there, so fewer tests are needed. Nothing is applied without testing: everything is checked on your card.
+Once two people have shared their settings for the same card and mode, a new search starts from one of the most cautious ones, so fewer tests are needed. Nothing is applied without testing: everything is checked on your card.
 
 The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown and when a search starts), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
 

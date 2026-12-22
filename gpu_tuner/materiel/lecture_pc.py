@@ -30,6 +30,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from ..systeme.commandes import complete
+
 Executer = Callable[[list[str]], str]
 
 # --------------------------------------------------------------------------- tests 1 à 4 (commandes)
@@ -65,7 +67,7 @@ def executer_systeme(commande: list[str]) -> str:
     """Lance une commande en LECTURE et rend sa sortie (erreurs comprises)."""
     codage = "utf-8" if commande[0] == "powershell" else _codage_console()
     try:
-        r = subprocess.run(commande, capture_output=True, timeout=180, check=False)
+        r = subprocess.run(complete(commande), capture_output=True, timeout=180, check=False)
     except (OSError, subprocess.TimeoutExpired) as e:
         return f"ERREUR : {type(e).__name__}: {e}"
     texte = (r.stdout + r.stderr).decode(codage, errors="replace").strip()

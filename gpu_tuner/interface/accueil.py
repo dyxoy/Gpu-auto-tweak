@@ -11,6 +11,7 @@ embarquées Chakra Petch (titres) et Titillium Web (texte). Sur le vrai matérie
 
 from __future__ import annotations
 
+import contextlib
 import math
 import sys
 import threading
@@ -47,9 +48,10 @@ from .. import __version__, langue, resultats
 from ..config import Options
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
+from ..moteur import DISQUE_PLEIN
 from ..systeme import communaute, extinction, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
-from .cartes import CarteDemo
+from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 
@@ -61,6 +63,7 @@ ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
         "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…"),
 }
 REGLAGE_EFFACE = a_traduire("Réglage effacé (redémarrage du PC ?)")
+SANS_REPONSE = a_traduire("La carte ne répond pas en ce moment")
 REVALIDER, FORCER = 0, 1
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
@@ -388,6 +391,7 @@ def _carte_mode(mode: Mode) -> tuple[QFrame, QVBoxLayout]:
 
 def _label(texte: str, nom: str = "", mode: Mode | None = None, retour: bool = True) -> QLabel:
     lab = QLabel(texte)
+    lab.setTextFormat(Qt.TextFormat.PlainText)  # nom de carte, raison d'un arrêt : affichés tels quels
     if nom:
         lab.setObjectName(nom)
     if mode is not None:
@@ -555,7 +559,13 @@ class FenetreAccueil(QMainWindow):
 
     # ------------------------------------------------------------------ la carte (simulée ou vraie)
     def _avec_pilote(self, action: Callable[[Any], tuple[bool, str]]) -> tuple[bool, str]:
-        return self.carte.avec_pilote(action)
+        """Une carte qui ne répond pas (son pilote redémarre), un disque plein : (Faux, la raison), comme un refus."""
+        try:
+            return self.carte.avec_pilote(action)
+        except CarteMuette as e:
+            return False, tr(MUETTE, erreur=e)
+        except OSError as e:
+            return False, tr(DISQUE_PLEIN, erreur=e)
 
     def _en_cours(self) -> bool:
         return self.fil is not None and self.fil.isRunning() and self.resultat is None
@@ -575,9 +585,7 @@ class FenetreAccueil(QMainWindow):
             cle.rendre()
 
     def _identifier(self) -> Any:
-        res: list[Any] = []
-        self._avec_pilote(lambda p: (res.append(p.identifier()), (True, ""))[1])
-        return res[0]
+        return self.carte.identifier()
 
     # ------------------------------------------------------------------ à l'ouverture (une seule fois)
     def ouverture(self, verifier: Callable[[], tuple[bool, Any]] | None = None) -> None:
@@ -938,8 +946,9 @@ class FenetreAccueil(QMainWindow):
                        numero=NUMEROS[actif]) if actif
                     else tr("Réglage personnalisé") if resultats.personnalise_actif(self.dossier)
                     else tr("Réglages d'origine"))
-        if not self._toujours_en_place():
-            en_cours = tr(REGLAGE_EFFACE)
+        en_place = self._toujours_en_place()
+        if not en_place:
+            en_cours = tr(SANS_REPONSE if en_place is None else REGLAGE_EFFACE)
         lignes = [(tr("Carte graphique"), info.nom.replace(" (simulée)", "")),
                   (tr("Fabricant de la puce"), str(info.marque).upper()), (tr("Génération"), info.generation),
                   (tr("Mémoire vidéo (fabricant)"), vram_fabricant(info.vram_mo)),
@@ -971,20 +980,21 @@ class FenetreAccueil(QMainWindow):
         except SystemExit:
             return
         self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
-        self.en_place = self._toujours_en_place()
+        en_place = self._toujours_en_place()
+        self.en_place = self.en_place if en_place is None else en_place
         actif = resultats.actif(self.dossier)
-        etat = (tr(REGLAGE_EFFACE) if not self.en_place
+        etat = (tr(SANS_REPONSE) if en_place is None else tr(REGLAGE_EFFACE) if not en_place
                 else tr("mode {numero} appliqué", numero=NUMEROS[actif]) if actif
                 else tr("réglage personnalisé appliqué") if resultats.personnalise_actif(self.dossier)
                 else tr("réglages d'origine"))
         self.info.setText(joindre([tr("Pilote {pilote}", pilote=info.pilote_version), etat], "   ·   "))
 
-    def _toujours_en_place(self) -> bool:
-        """Faux si le réglage appliqué n'est plus sur la carte (redémarrage du PC, plantage du pilote). Lecture
-        seule : la tâche de démarrage de Windows est peut-être sur le point de le remettre."""
+    def _toujours_en_place(self) -> bool | None:
+        """Faux si le réglage appliqué n'est plus sur la carte (redémarrage du PC, plantage du pilote). None : la
+        carte ne répond pas. Lecture seule : la tâche de démarrage de Windows va peut-être le remettre."""
         lu: list[bool] = []
         self._avec_pilote(lambda p: (lu.append(resultats.toujours_en_place(p, self.dossier)), (True, ""))[1])
-        return lu[0]
+        return lu[0] if lu else None
 
     def _choisir_rapide(self, oui: bool) -> None:
         self.rapide = oui
@@ -1287,7 +1297,6 @@ class FenetreAccueil(QMainWindow):
         self.onglets.tabBar().setEnabled(True)
         for b in (self.b_retour, self.b_origine, self.b_details):
             b.setEnabled(True)
-        self._maj_barre()
         self.b_voir.setEnabled(res.statut in ("valide", "pause"))
         if res.statut == "pause":  # l'origine a été remise : sinon le moteur dit « restauration_echouee »
             texte = (tr("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer ».")
@@ -1303,6 +1312,7 @@ class FenetreAccueil(QMainWindow):
         self.case_eteindre.setVisible(False)
         if eteindre:
             self._compter_avant_extinction(texte)
+        self._maj_barre()  # en dernier : seule cette ligne interroge la carte
 
     # ------------------------------------------------------------------ « Éteindre le PC quand c'est fini »
     def _compter_avant_extinction(self, texte: str) -> None:
@@ -1477,13 +1487,18 @@ class FenetreAccueil(QMainWindow):
             raison = tache_demarrage.creer_tache(self.dossier.parent, self.taches)
             if raison:
                 return tr("La remise au démarrage n'a pas pu être programmée ({raison}).", raison=raison)
-        resultats.noter_demarrage(self.dossier, True)
+        try:
+            resultats.noter_demarrage(self.dossier, True)
+        except OSError as e:
+            return tr("La remise au démarrage n'a pas pu être programmée ({raison}).", raison=e)
         return tr("Il sera remis à chaque démarrage de Windows.")
 
     def revenir_origine(self) -> None:
         if verrou.occupe(self.dossier):  # avant de toucher à la tâche de démarrage
             self.informer(tr("Réglages d'origine"), tr(verrou.OCCUPE))
             return
+        with contextlib.suppress(OSError):  # disque plein : ce bouton doit marcher quand même
+            resultats.noter_demarrage(self.dossier, False)  # d'abord : même si la carte ne répond pas
         ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier))
         if self.taches is not None:
             tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
@@ -1508,6 +1523,7 @@ class FenetreAccueil(QMainWindow):
     # ------------------------------------------------------------------ boîtes de dialogue
     def _confirmer_dialogue(self, texte: str) -> bool:
         boite = QMessageBox(QMessageBox.Icon.Question, tr("Avant de commencer"), texte, parent=self)
+        boite.setTextFormat(Qt.TextFormat.PlainText)
         oui = boite.addButton(tr("Oui"), QMessageBox.ButtonRole.YesRole)
         boite.addButton(tr("Non"), QMessageBox.ButtonRole.NoRole)
         boite.exec()
@@ -1515,6 +1531,7 @@ class FenetreAccueil(QMainWindow):
 
     def _choisir_dialogue(self, titre: str, texte: str, options: list[str]) -> int | None:
         boite = QMessageBox(self)
+        boite.setTextFormat(Qt.TextFormat.PlainText)
         boite.setWindowTitle(titre)
         boite.setText(texte)
         boutons = [boite.addButton(o, QMessageBox.ButtonRole.ActionRole) for o in options]

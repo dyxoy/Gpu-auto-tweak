@@ -10,6 +10,7 @@ Chaque écriture :
 
 from __future__ import annotations
 
+import contextlib
 import weakref
 from dataclasses import dataclass, field
 
@@ -133,7 +134,8 @@ class Garde:
         self.dernier_demande = self.dernier_applique = self.origine
         self.derniere_restauration_ok = ok
         if self.journal:
-            self.journal.ecrire(RESTAURATION, motif=motif, confirme=ok, origine=self.origine.en_dict())
+            with contextlib.suppress(OSError):  # disque plein : l'origine est remise, c'est ce qui compte
+                self.journal.ecrire(RESTAURATION, motif=motif, confirme=ok, origine=self.origine.en_dict())
         return ok
 
     def _noter(self, res: ResultatEcriture, essai: int | None) -> None:

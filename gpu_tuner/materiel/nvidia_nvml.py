@@ -51,6 +51,10 @@ FONCTIONS_REQUISES = {
 # remise à zéro nécessaire, système, versions différentes, occupé, pas prêt, carte introuvable, état invalide.
 CODES_PASSAGERS = {1, 9, 10, 11, 15, 16, 17, 18, 19, 27, 28, 29}
 CODE_INCONNU = 999
+CODES_PAS_REGLABLE = {3, 4}  # « Not Supported », « Insufficient Permissions »
+# Dans le nom d'une carte de portable. Sa limite de puissance est gérée par le fabricant du portable et bouge toute
+# seule (Dynamic Boost) : elle n'est ni changée, ni comparée.
+PORTABLES = ("laptop", "max-q")
 R555 = "R555+ (ClockOffsets)"
 ANCIENNE = "ancienne (VfOffset)"
 
@@ -70,6 +74,8 @@ class PiloteNvml(PiloteGPU):
         self._plafond: int | None = None
         self._capacites: Capacites | None = None
         self.voies: dict[str, str] = {}  # paramètre de décalage -> R555 ou ANCIENNE
+        self._puissance_ecrite = False  # la carte a déjà accepté une limite de puissance
+        self._puissance_figee = 0  # W : limite d'origine d'une carte qui se laisse lire, mais pas régler
 
     # ------------------------------------------------------------------ identification
     def _a(self, nom: str) -> bool:
@@ -89,6 +95,13 @@ class PiloteNvml(PiloteGPU):
             return ""
         return v.decode() if isinstance(v, bytes) else str(v)
 
+    def _nom(self) -> str:
+        nom = self.n.nvmlDeviceGetName(self.h)
+        return nom.decode() if isinstance(nom, bytes) else str(nom)
+
+    def _est_portable(self) -> bool:
+        return self.portable or any(m in self._nom().lower() for m in PORTABLES)
+
     def identifier(self) -> InfoGPU:
         n, h = self.n, self.h
         arch = n.nvmlDeviceGetArchitecture(h) if self._a("nvmlDeviceGetArchitecture") else -1
@@ -96,12 +109,11 @@ class PiloteNvml(PiloteGPU):
         # nvmlPciInfo_t : identifiant de l'appareil dans les 16 bits hauts, du fabricant dans les 16 bits bas
         # (vérifié sur la RTX 5070 : 0x2f0410de). Même disposition supposée pour le sous-système.
         sous = int(getattr(pci, "pciSubSystemId", 0) or 0)
-        nom = n.nvmlDeviceGetName(h)
         info = InfoGPU(
-            marque=Marque.NVIDIA, nom=nom.decode() if isinstance(nom, bytes) else str(nom),
+            marque=Marque.NVIDIA, nom=self._nom(),
             pci_id=f"10de:{(pci.pciDeviceId >> 16) & 0xFFFF:04x}",
             generation=ARCHITECTURES.get(arch, "?"), pilote_version=self.version_pilote(),
-            vram_mo=n.nvmlDeviceGetMemoryInfo(h).total // 2**20, portable=self.portable,
+            vram_mo=n.nvmlDeviceGetMemoryInfo(h).total // 2**20, portable=self._est_portable(),
             sous_systeme=f"{sous & 0xFFFF:04x}:{(sous >> 16) & 0xFFFF:04x}" if sous else "",
             bios=self._texte("nvmlDeviceGetVbiosVersion"),
             identifiant_unique=hacher_identifiant(self._texte("nvmlDeviceGetUUID")),
@@ -236,8 +248,12 @@ class PiloteNvml(PiloteGPU):
 
     # ------------------------------------------------------------------ limite de puissance (mW)
     def _capacite_puissance(self) -> Capacite:
-        """Beaucoup de portables ont les fonctions de puissance, mais la carte répond « Not Supported »."""
+        """Beaucoup de portables ont les fonctions de puissance, mais la carte répond « Not Supported », parfois
+        seulement quand on veut l'écrire (`_puissance_pas_reglable`)."""
         n, h = self.n, self.h
+        if self._est_portable():
+            return Capacite(False, trt("la limite de puissance d'un portable est gérée par son fabricant : elle n'est "
+                                       "pas changée"))
         try:
             mn, mx = n.nvmlDeviceGetPowerManagementLimitConstraints(h)
             n.nvmlDeviceGetPowerManagementDefaultLimit(h)
@@ -263,19 +279,28 @@ class PiloteNvml(PiloteGPU):
         return Plage(cur, cur, 1, cur)
 
     def _lire_puissance(self) -> int:
-        """Limite actuelle en watts ; 0 si la carte ne la donne pas (portable) : elle n'est alors jamais écrite."""
-        try:
-            return int(self.n.nvmlDeviceGetPowerManagementLimit(self.h) // 1000)
-        except (self.n.NVMLError, AttributeError):
-            if self.capacites().disponible("limite_puissance_w"):
-                raise
-            return 0
+        """Limite actuelle en watts. Une carte qui ne la laisse pas régler : toujours la même valeur (0 si elle ne la
+        donne pas, ou sur un portable), jamais écrite."""
+        if not self.capacites().disponible("limite_puissance_w"):
+            return self._puissance_figee
+        return int(self.n.nvmlDeviceGetPowerManagementLimit(self.h) // 1000)
 
     def _ecrire_puissance(self, watts: int) -> None:
         """La valeur par défaut est remise au milliwatt près (187 W lus pour une limite d'usine de 187,5 W)."""
         n, h = self.n, self.h
         defaut = n.nvmlDeviceGetPowerManagementDefaultLimit(h)
         n.nvmlDeviceSetPowerManagementLimit(h, defaut if defaut // 1000 == watts else watts * 1000)
+        self._puissance_ecrite = True
+
+    def _puissance_pas_reglable(self, e: Exception, origine_w: int) -> bool:
+        """La carte refuse sa limite de puissance d'origine, et elle n'en a jamais accepté d'autre : il n'y a rien à
+        remettre. Elle est désormais tenue pour non réglable (sinon : fausse alerte à chaque retour à l'origine)."""
+        if self._puissance_ecrite or getattr(e, "value", None) not in CODES_PAS_REGLABLE:
+            return False
+        self._puissance_figee = origine_w
+        self.capacites().parametres["limite_puissance_w"] = Capacite(False, trt(
+            "la carte ne laisse pas régler sa limite de puissance ({erreur}) : elle reste celle du fabricant", erreur=e))
+        return True
 
     # ------------------------------------------------------------------ plages
     def plages(self) -> dict[str, Plage]:
@@ -409,6 +434,9 @@ class PiloteNvml(PiloteGPU):
             try:
                 appel()
             except Exception as e:  # noqa: BLE001
+                # Les décalages, eux, viennent d'être acceptés : ce n'est pas un manque de droits administrateur.
+                if cle == "limite_puissance_w" and not erreurs and self._puissance_pas_reglable(e, origine[cle]):
+                    continue
                 erreurs.append(f"{cle} : {e}")
         if erreurs:
             raise ErreurPilote(trt("restauration"), "; ".join(erreurs))

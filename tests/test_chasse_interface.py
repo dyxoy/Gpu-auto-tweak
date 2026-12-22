@@ -283,9 +283,11 @@ def test_telechargement_coupe(tmp_path, monkeypatch):
     from gpu_tuner.installation import reseau
 
     class Reponse(io.BytesIO):
-        def read(self, n=-1):
+        headers: dict[str, str] = {}
+
+        def read1(self, n=-1):
             reseau.ARRET.set()  # l'utilisateur clique pendant le premier bloc
-            return super().read(n)
+            return super().read1(n)
 
     monkeypatch.setattr(reseau, "_ouvrir", lambda url: Reponse(b"x" * 10))
     try:
@@ -293,6 +295,38 @@ def test_telechargement_coupe(tmp_path, monkeypatch):
             reseau.TelechargeurHttps().telecharger("https://exemple.invalid/f", tmp_path / "f")
     finally:
         reseau.ARRET.clear()
+
+
+def test_textes_affiches_tels_quels(app, tmp_path, monkeypatch):
+    """Un nom de carte ou le texte d'une erreur peut contenir « <…> » : jamais pris pour une mise en forme."""
+    from PySide6.QtCore import Qt
+
+    from gpu_tuner.interface import accueil, gui
+
+    vus = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", lambda b: vus.append((b.textFormat(), b.text())))
+    piege, brut = "<a href='https://exemple.invalid'>cliquez</a>", Qt.TextFormat.PlainText
+    f, _ = fenetre(tmp_path)
+    gui.montrer(None, QtWidgets.QMessageBox.Icon.Warning, "titre", piege)
+    f._confirmer_dialogue(piege)
+    f._choisir_dialogue("titre", piege, ["a"])
+    assert vus == [(brut, piege)] * 3 and accueil._label(piege).textFormat() == brut
+    f.close()
+
+
+def test_rapport_sans_balise_venue_des_donnees(tmp_path):
+    from gpu_tuner.rapport.rapport import construire, en_html
+
+    res, _ = rechercher_en_simulation(creer_scenario("nvidia", 1), tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
+    d, piege = construire(res), "<script>x</script>"
+    d.update(carte=piege, pilote=piege, motif=piege, avertissements=[piege], tension=piege, statut_libelle=piege)
+    for cle in ("origine", "meilleur_reglage_valide"):
+        d[cle] = dict.fromkeys([*d[cle], piege], piege)
+    d["mesures"] = [dict.fromkeys(m, piege) for m in d["mesures"]]
+    d["historique"] = [{**h, "essai": piege, "phase": piege, "motifs": [piege], "reglage": {piege: piege}}
+                       for h in d["historique"]]
+    texte = en_html(d)
+    assert "<script" not in texte and texte.count("&lt;script&gt;") > 20
 
 
 def test_pause_demandee_avant_la_session(app, tmp_path):
@@ -328,8 +362,24 @@ def interrompre(dossier, mode=Mode.OC, apres=7):
     assert lire_journal(dossier / "essais.jsonl").etat_derniere_session() == "interrompue"
 
 
-def test_recherche_interrompue_montree_puis_appliquee_et_reprise(app, tmp_path):
+def test_reglage_qui_vient_de_planter_jamais_propose(app, tmp_path):
+    """Le test long d'un réglage fait planter le PC : à la réouverture, « Appliquer ce qui est déjà trouvé » proposait
+    justement ce réglage (le dernier stable des essais courts, sa marge prise)."""
     interrompre(tmp_path)
+    j = lire_journal(tmp_path / "essais.jsonl")
+    coupe = j.essai_en_cours()
+    assert coupe["phase"] == "validation"
+    stables = [e["reglage"]["decalage_gpu_mhz"] for e in j.entrees if e["type"] == VERDICT and e["verdict"] == "stable"]
+    assert max(stables) - 15 == coupe["reglage"]["decalage_gpu_mhz"]
+    f, _ = fenetre(tmp_path)
+    f.afficher_resultats()
+    assert "RECHERCHE INTERROMPUE" in textes(f.panneau_pause) and "reprenez la recherche" in textes(f.panneau_pause)
+    assert not f.b_appliquer_trouve.isEnabled() and f.b_reprendre.isEnabled()
+    f.close()
+
+
+def test_recherche_interrompue_montree_puis_appliquee_et_reprise(app, tmp_path):
+    interrompre(tmp_path, apres=3)
     f, messages = fenetre(tmp_path)
     f.afficher_resultats()
     assert "RECHERCHE INTERROMPUE" in textes(f.panneau_pause)

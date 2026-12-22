@@ -29,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .fichiers import ecrire_json
+from .fichiers import ecrire_json, lire_json
 
 DOSSIER = Path(__file__).resolve().parents[1] / "donnees" / "langues"
 VARIABLE = "GPU_TUNER_LANGUE"  # transmise aux processus lancés par le logiciel (surveillant)
@@ -135,10 +135,7 @@ def langue_systeme(systeme: str = os.name) -> str:
 
 def choix_garde(base: Path) -> str | None:
     """Le code choisi dans « Options », ``AUTO`` (suivre Windows), ou None : rien n'a été choisi."""
-    try:
-        choix = json.loads((base / FICHIER_CHOIX).read_text(encoding="utf-8"))["langue"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+    choix = (lire_json(base / FICHIER_CHOIX) or {}).get("langue")
     return choix if isinstance(choix, str) and choix in (AUTO, *LANGUES) else None
 
 

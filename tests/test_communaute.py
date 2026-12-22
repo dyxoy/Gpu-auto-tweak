@@ -67,8 +67,10 @@ def test_depart_prudent_et_a_partir_de_deux_comptes():
         tickets = [ticket(c, "+4", gpu=g, carte=carte, mode=mode) for c, g in valeurs]
         return co.depart(co.lire(lambda n: tickets)[1], CARTE, Mode.OC)
 
-    assert depart(("a", "300"), ("b", "270"), ("c", "330")) == (3, 300)
-    assert depart(("a", "300"), ("faux", "500")) == (2, 300)  # un seul faux partage ne relève pas le départ
+    assert depart(("a", "300"), ("b", "270"), ("c", "330")) == (3, 270)  # le plus prudent
+    assert depart(*zip("abcde", ("330", "270", "315", "285", "300"), strict=True)) == (5, 285)  # le quart le plus bas
+    assert depart(("a", "240"), ("faux1", "500"), ("faux2", "500")) == (3, 240)
+    assert depart(("faux1", "500"), ("faux2", "500")) == (2, co.DEPART_MAX)  # que des faux : plafonné
     assert depart(("a", "300"), ("a", "315"), ("b", "")) is None  # un seul compte ; ancien partage sans réglage
     assert depart(("a", "300"), ("b", "300"), carte="NVIDIA GeForce RTX 5080") is None
     assert depart(("a", "300"), ("b", "300"), mode="3") is None
@@ -147,6 +149,26 @@ def test_pages_et_pannes():
     assert len(co.lire(page)[1]) == 207 and vues == [1, 2, 3]
     assert co.lire(lambda n: {"message": "limite"}) == (False, [])
     assert co.lire(lambda n: 1 / 0) == (False, [])
+    ok, partages = co.lire(lambda n: page(n) if n < 3 else 1 / 0)  # coupure en route : ce qui est lu est gardé
+    assert ok and len(partages) == 200
+    ok, partages = co.lire(lambda n: None if n == 1 else page(4))  # page bourrée de tickets géants : la suivante est lue
+    assert ok and len(partages) == 7
+    assert co.lire(lambda n: None) == (False, [])
+
+
+def test_tickets_pieges_lus_vite(monkeypatch):
+    """N'importe qui peut écrire un ticket : un texte tordu ne doit ni bloquer le logiciel, ni cacher les vrais partages."""
+    enorme = 60_000
+    pieges = ["### " + " " * enorme + "x", "### Carte" + "\n" * enorme, "### Performances (%)\n" + "9" * enorme,
+              "### Mode\n" * (enorme // 9), "### Carte\n### Mode\n### Performances (%)", "\x00" * enorme, "#" * enorme]
+    tickets = [{"body": x, "user": {"login": f"p{i}"}} for i, x in enumerate(pieges * 14)] + [ticket("a", "+4")]
+    t0 = time.perf_counter()
+    ok, partages = co.lire(lambda n: tickets)
+    assert ok and [p.compte for p in partages] == ["a"] and time.perf_counter() - t0 < 2
+    # Connexion très lente : la recherche n'attend pas toutes les pages.
+    monkeypatch.setattr(co, "DUREE_MAX_S", -1.0)
+    vues: list = []
+    assert co.lire(lambda n: vues.append(n) or tickets + [None])[0] and vues == [1]
 
 
 # ---------------------------------------------------------------- la fenêtre

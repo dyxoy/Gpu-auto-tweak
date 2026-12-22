@@ -34,8 +34,7 @@ def eteindre(executer: Executer = executer_reel, systeme: str = os.name) -> str:
     """Éteint le PC. Renvoie « » si Windows a accepté, sinon la raison."""
     if systeme != "nt":
         return trt("Windows seulement")
-    commande = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "shutdown.exe")
-    code = executer([commande, "/s", "/t", "0"])
+    code = executer(["shutdown", "/s", "/t", "0"])
     return "" if code == 0 else trt("code {code}", code=code)
 
 

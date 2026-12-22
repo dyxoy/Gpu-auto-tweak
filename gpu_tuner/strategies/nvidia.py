@@ -169,22 +169,28 @@ class StrategieNvidia(Strategie):
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
         return None
 
-    def _pas_plus_lent(self, r: Reglage) -> Reglage:
+    def _pas_plus_lent(self, r: Reglage) -> Reglage | None:
         """Mode 2 : réglage final plus lent qu'à l'origine (au-delà du bruit de mesure) → un pas de décalage de moins est
         validé aussi, une seule fois, et le plus rapide des deux est gardé. La marge peut faire tomber la carte juste sous
         un cran de tension : bridée par la puissance, elle perd alors de la fréquence ; un pas plus bas, elle garde le cran
-        du dessus et gagne. Les deux réglages ont passé la validation longue."""
+        du dessus et gagne. Les deux réglages ont passé la validation longue. None : même le plus rapide est nettement
+        plus lent qu'à l'origine, ce n'est pas le but du mode."""
         e = self.s.essai(r, "mesure")
         if not e.stable or e.score is None:
             return r
+        score = e.score
         if self._plus_rapide is not None:
-            avant, score = self._plus_rapide
+            avant, score_avant = self._plus_rapide
             # Un recul de plus d'un pas : le réglage juste sous `avant` a échoué, `avant` n'est donc plus sûr.
             un_seul_pas = avant["decalage_gpu_mhz"] - r["decalage_gpu_mhz"] == PAS
-            return avant if un_seul_pas and e.score < score else r
-        if e.score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS:
-            self._plus_rapide = (r, e.score)
+            if un_seul_pas and score < score_avant:
+                r, score = avant, score_avant
+        elif score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS:
+            self._plus_rapide = (r, score)
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
+        if score < self.ref.score * (1 - self.ref.t) and self.s.options.revalider is None:
+            self.explication = tr("Aucun réglage plus performant à chaleur égale n'a tenu les essais.")
+            return None
         return r
 
     def verifier_final(self, r: Reglage) -> Reglage | None:

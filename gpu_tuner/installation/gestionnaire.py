@@ -184,13 +184,14 @@ class GestionnaireOutils:
             return Ligne(o, Etat.MANUEL, self._message_manuel(
                 o, trt("l'empreinte de la version testée n'a pas encore été relevée")))
         try:
-            fichier = self._telecharger(o)
+            return self._verifier_et_installer(o, self._telecharger(o))
         except HorsLigne:
             return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("pas de connexion à Internet")))
         except ErreurTelechargement as e:
             return Ligne(o, Etat.MANUEL, self._message_manuel(o, trt("le téléchargement a échoué ({erreur})",
                                                                       erreur=e)))
-        return self._verifier_et_installer(o, fichier)
+        except (OSError, ValueError, zipfile.BadZipFile) as e:  # disque plein, fichier retenu par l'antivirus…
+            return Ligne(o, Etat.ECHEC, trt("{outil} n'a pas pu être installé ({erreur}).", outil=o.nom, erreur=e))
 
     def _telecharger(self, o: OutilExterne) -> Path:
         tmp = Path(tempfile.mkdtemp(dir=self.dossier))
@@ -302,8 +303,11 @@ class GestionnaireOutils:
         return self.dossier / "installes.json"
 
     def installes_par_nous(self) -> list[str]:
-        r = self._registre()
-        return json.loads(r.read_text(encoding="utf-8")) if r.exists() else []
+        try:
+            ids = json.loads(self._registre().read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return []
+        return [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else []
 
     def _noter_installe(self, o: OutilExterne) -> None:
         ids = self.installes_par_nous()

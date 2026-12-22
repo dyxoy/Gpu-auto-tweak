@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from .modeles import Verdict
 
 # Types d'événements
 DEBUT_SESSION = "debut_session"
@@ -178,6 +181,52 @@ class ContenuJournal:
         return chaine
 
 
+# ---------------------------------------------------------------- lignes abîmées
+def _reglage(x: Any) -> bool:
+    return isinstance(x, dict) and bool(x) and all(type(v) is int for v in x.values())
+
+
+def _nombre(x: Any) -> bool:
+    return x is None or type(x) in (int, float) and abs(x) < 1e12  # faux aussi pour NaN et l'infini
+
+
+def _texte(x: Any) -> bool:
+    return isinstance(x, str)
+
+
+def _entier(x: Any) -> bool:
+    return x is None or type(x) is int
+
+
+def _reference(x: Any) -> bool:
+    if not isinstance(x, dict):
+        return False
+    scores, hautes = x.get("scores", []), x.get("f_hautes", {})
+    return (isinstance(scores, list) and isinstance(hautes, dict)
+            and all(_nombre(v) for v in (*scores, *hautes.values(), *(
+                v for k, v in x.items() if k not in ("scores", "f_hautes")))))
+
+
+# Ce que le logiciel relit, et la forme attendue. Une ligne qui n'a pas cette forme est ignorée, comme une ligne
+# tronquée : elle ne doit ni empêcher la fenêtre de s'ouvrir, ni fausser une reprise. Sans danger : un essai dont le
+# verdict est perdu compte comme interrompu, donc instable.
+_FORMES: dict[str, Callable[[Any], bool]] = {
+    "essai": _entier, "depart_gpu": _entier, "reglage": _reglage, "reference": _reference,
+    "applique": lambda x: x is None or _reglage(x), "verdict": lambda x: x in tuple(Verdict),
+    "motifs": lambda x: isinstance(x, list) and all(_texte(y) for y in x),
+    **dict.fromkeys(("motif", "phase", "mode", "duree", "empreinte", "marque"), _texte),
+    **dict.fromkeys(("score", "puissance_w", "temp_max", "freq_score", "freq_legere", "tension_mv"), _nombre)}
+_EXIGES = {ORIGINE: ("reglage",), REFERENCE: ("reference",), ESSAI_PREVU: ("essai", "reglage"),
+           VERDICT: ("essai", "reglage", "verdict"), RECUPERATION: ("essai", "reglage")}
+
+
+def _utilisable(e: Any) -> bool:
+    return (isinstance(e, dict) and type(e.get("n")) is int and _texte(e.get("type"))
+            and all(e.get(k) is not None for k in _EXIGES.get(e["type"], ()))
+            and all(forme(e[k]) for k, forme in _FORMES.items() if k in e)
+            and (e.get("cle") != "facteur_vram" or _nombre(e.get("valeur"))))
+
+
 def lire_journal(chemin: Path | str) -> ContenuJournal:
     chemin = Path(chemin)
     contenu = ContenuJournal()
@@ -189,8 +238,12 @@ def lire_journal(chemin: Path | str) -> ContenuJournal:
         if not ligne.strip():
             continue
         try:
-            contenu.entrees.append(json.loads(ligne.decode("utf-8")))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+            entree = json.loads(ligne.decode("utf-8"))
+        except (ValueError, RecursionError):
+            entree = None
+        if _utilisable(entree):
+            contenu.entrees.append(entree)
+        else:
             if i == len(lignes) - 1:
                 contenu.ligne_tronquee = True
             else:

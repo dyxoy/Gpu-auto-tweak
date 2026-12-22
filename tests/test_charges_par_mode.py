@@ -64,8 +64,12 @@ def test_rapide_essais_complets_autour_de_la_limite(tmp_path, mode):
     ({60: 998.0}, [], 60),  # écart plus petit que le bruit : gardé
     ({60: 990.0, 45: 1012.0}, [45], 45),  # un pas plus bas, il est plus rapide
     ({60: 990.0, 45: 980.0}, [45], 60),  # il est pire : retour au premier, déjà validé
-    ({60: 990.0, 45: None, 30: 980.0}, [45, 30], 30),  # 45 instable : jamais de retour à 60
-    ({15: 990.0}, [], 15)])  # plus rien à baisser
+    ({60: 990.0, 45: None, 30: 991.0}, [45, 30], 30),  # 45 instable : jamais de retour à 60
+    ({15: 990.0}, [], 15),  # plus rien à baisser
+    # Même le meilleur des deux perd plus que le bruit de mesure (1 %) : ce n'est pas « plus de performances ».
+    ({60: 989.0, 45: 980.0}, [45], None),
+    ({60: 990.0, 45: None, 30: 980.0}, [45, 30], None),
+    ({15: 985.0}, [], None)])
 def test_mode_2_jamais_plus_lent_si_possible(scores, suite, garde):
     from types import SimpleNamespace
 
@@ -73,13 +77,17 @@ def test_mode_2_jamais_plus_lent_si_possible(scores, suite, garde):
 
     strat = StrategieNvidia.__new__(StrategieNvidia)
     strat.ref = SimpleNamespace(score=1000.0, t=0.01)
-    strat.s = SimpleNamespace(essai=lambda r, phase: SimpleNamespace(stable=True, score=scores[r["decalage_gpu_mhz"]]))
+    strat.s = SimpleNamespace(essai=lambda r, phase: SimpleNamespace(stable=True, score=scores[r["decalage_gpu_mhz"]]),
+                              options=SimpleNamespace(revalider=None))
     r, vus = Reglage({"decalage_gpu_mhz": max(scores)}), []
     while True:
         d = r["decalage_gpu_mhz"]
         if scores[d] is None:  # échec de la validation longue : le moteur recule d'un pas
             r = r.avec(decalage_gpu_mhz=d - 15)
-        elif (suivant := strat._pas_plus_lent(r)) == r:
+        elif (suivant := strat._pas_plus_lent(r)) is None:
+            assert garde is None and vus == suite and strat.explication
+            return
+        elif suivant == r:
             break
         else:
             r = suivant
