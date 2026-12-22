@@ -43,6 +43,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Pause**: the “Pause” button stops right away and saves your progress. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
 
+**Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
+
 **Custom settings**: in “My results”, “Enter my values…” lets you apply values you already know, without a new search: one slider per setting (Core Clock, Memory Clock, Power Limit), as in well-known overclocking software, and an “Undervolting” part you can open. A warning is shown before anything is written: these settings are not tested by Gpu-auto-tweak. The safety rules stay the same (voltage never above the original, manufacturer's limits, values read back), and the settings can be restored at every startup.
 
 **Keep the settings after a restart**: the card's settings are cleared when the PC restarts. Tick “Keep my settings after a PC restart” at the bottom of the window: the applied settings are then restored by themselves each time Windows starts (except after a crash or a driver update). Nothing is kept without this click. Untick it to stop. After a driver update, the settings are removed for safety and a notification at the bottom right of the screen says so (one click opens Gpu-auto-tweak to restore them). To keep them anyway, also tick “Even after a driver update”.
@@ -62,9 +64,11 @@ Overclocking and undervolting remain at your own risk: unstable settings can cra
 
 **Update**: when a new version exists, a button appears at the top right. Download it, close Gpu-auto-tweak and run the file over the old version, without uninstalling: results, settings and ticked boxes are kept. If you uninstall then reinstall, the results remain and the software offers to restore your settings.
 
-**Community results**: in “My results”, each mode shows the gain obtained by people who have the same card. To add yours: “Share my result” opens a GitHub page that is already filled in, which you submit with your GitHub account (free). Only the card, the mode, the measured gains and the software version are shared; they are public, with your GitHub name. Without this click, nothing is shared.
+**Community results**: in “My results”, each mode shows the gain obtained by people who have the same card. To add yours: “Share my result” opens a GitHub page that is already filled in, which you submit with your GitHub account (free). Only the card, the mode, the measured gains, the settings found and the software version are shared; they are public, with your GitHub name. Without this click, nothing is shared.
 
-The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
+Once two people have shared their settings for the same card and mode, a new search starts from there, so fewer tests are needed. Nothing is applied without testing: everything is checked on your card.
+
+The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown and when a search starts), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
 
 ## Download and verification
 

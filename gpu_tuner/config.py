@@ -105,6 +105,9 @@ class Options:
     # Revalidation seule (après une mise à jour du pilote, SPEC.md §15 bis) : ce réglage déjà validé repasse
     # la validation longue et la mesure, sans nouvelle recherche ni nouvelle marge.
     revalider: dict[str, int] | None = None
+    # Décalage GPU stable chez d'autres joueurs avec la même carte (systeme/communaute.py) : d'où partent les essais,
+    # pour en faire moins. Jamais appliqué sans essai, jamais au-delà des bornes.
+    depart_gpu: int | None = None
 
     def puissance_pct(self) -> int:
         """Hausse permise de la limite de puissance pour ce mode (en %, bornée ensuite par le pilote)."""

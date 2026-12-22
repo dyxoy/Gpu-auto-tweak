@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QSize, Qt, QThread, QUrl, Signal
+from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import (
     QBoxLayout,
@@ -47,7 +47,7 @@ from .. import __version__, langue, resultats
 from ..config import Options
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
-from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
+from ..systeme import communaute, extinction, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
@@ -512,7 +512,8 @@ class FenetreAccueil(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Callable[[str], bool] | None = None,
                  choisir: Choisir | None = None, informer: Informer | None = None,
                  carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None,
-                 lire_communaute: Callable[[], tuple[bool, Any]] | None = None) -> None:
+                 lire_communaute: Callable[[], tuple[bool, Any]] | None = None,
+                 eteindre: extinction.Eteindre | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -532,6 +533,9 @@ class FenetreAccueil(QMainWindow):
         self.partages: list[communaute.Partage] | None = None
         self.communaute_demandee = False
         self.labels_communaute: dict[Mode, QLabel] = {}
+        # « Éteindre le PC quand c'est fini » : seulement sur la vraie carte (None : pas de case).
+        self.eteindre = eteindre
+        self.boite_extinction: QMessageBox | None = None
         self.nouvelle: mise_a_jour.Version | None = None
         self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
@@ -579,6 +583,9 @@ class FenetreAccueil(QMainWindow):
         self._verification.fini.connect(self._version_verifiee)
         self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
         self.retrouver_parametres()
+        texte = extinction.reprendre_fin(self.dossier)
+        if texte:
+            self.informer(tr("Recherche finie, puis PC éteint"), texte)
 
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
         self.nouvelle, self.a_jour = nouvelle, repondu and nouvelle is None
@@ -644,9 +651,10 @@ class FenetreAccueil(QMainWindow):
         chiffres = communaute.Resume(1, perf, degres, watts)
         if self.choisir(tr("Partager mon résultat"), tr(
                 "{carte}, mode {numero} : {chiffres}.", carte=r.carte, numero=NUMEROS[r.mode],
-                chiffres=_chiffres(chiffres)) + "\n\n" + tr(TEXTE_PARTAGE), [tr("Ouvrir GitHub")]) != 0:
+                chiffres=_chiffres(chiffres)) + "\n" + resume_reglage(r.reglage) + "\n\n" + tr(TEXTE_PARTAGE), [tr("Ouvrir GitHub")]) != 0:
             return
-        self._ouvrir_adresse(communaute.adresse_partage(r.carte, r.mode, perf, degres, watts, __version__))
+        self._ouvrir_adresse(communaute.adresse_partage(r.carte, r.mode, perf, degres, watts, __version__,
+                                                        r.reglage.en_dict()))
 
     def _ouvrir_adresse(self, adresse: str) -> None:
         QDesktopServices.openUrl(QUrl(adresse))
@@ -830,6 +838,10 @@ class FenetreAccueil(QMainWindow):
         cs.addWidget(self.titre_stables)
         cs.addWidget(self.stables)
         self.cadre_stables.setVisible(False)
+        self.case_eteindre = QCheckBox(tr("Éteindre le PC quand c'est fini"))
+        self.case_eteindre.setObjectName("case_demarrage")
+        self.case_eteindre.setVisible(False)
+        self.case_eteindre.toggled.connect(lambda oui: extinction.noter(self.dossier, oui))
         h = QHBoxLayout()
         self.b_pause = _bouton(tr("Pause (sauvegarder et reprendre plus tard)"))
         self.b_arreter = _bouton(tr("Arrêter"), "arret")
@@ -847,6 +859,7 @@ class FenetreAccueil(QMainWindow):
         for w in (self.titre_recherche, self.etape, self.progression, self.fin, self.cadre_stables):
             v.addWidget(w)
         v.addStretch(1)
+        v.addWidget(self.case_eteindre)
         v.addLayout(h)
         return page
 
@@ -1195,6 +1208,9 @@ class FenetreAccueil(QMainWindow):
         self.etape.setText(tr("Préparation…"))
         self.fin.setText("")
         self.progression.setVisible(True)
+        self.case_eteindre.setChecked(False)  # jamais gardée d'une recherche à l'autre
+        extinction.noter(self.dossier, False)
+        self.case_eteindre.setVisible(self.eteindre is not None)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
         self.onglets.tabBar().setEnabled(False)
@@ -1220,6 +1236,8 @@ class FenetreAccueil(QMainWindow):
     def _evenement(self, type_: str, donnee: Any) -> None:
         if type_ == "etape":
             self.etape.setText(tr(ETAPES_SIMPLES.get(str(donnee), str(donnee))))
+        elif type_ == "depart":
+            self.fin.setText(donnee)
         elif type_ == "verdict" and not self.revalidation:
             self.verdicts_vus = True
             self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
@@ -1248,34 +1266,75 @@ class FenetreAccueil(QMainWindow):
             b.setEnabled(True)
         self._maj_barre()
         self.b_voir.setEnabled(res.statut in ("valide", "pause"))
-        if res.statut == "valide":
-            r = resultats.lire(self.dossier).get(Mode(res.mode))
-            gains = r.gains() if r else ""
-            texte = (tr("Revalidé avec ce pilote ! {gains}.", gains=gains) if self.revalidation
-                     else tr("Terminé ! {gains}.", gains=gains)) + "\n\n" + tr(
-                "Réglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
-        elif res.statut == "pause":
+        if res.statut == "pause":  # l'origine a été remise : sinon le moteur dit « restauration_echouee »
             texte = (tr("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer ».")
                      if self.revalidation else tr(TEXTE_FIN_PAUSE))
-        elif res.statut == "aucun" and self.revalidation:
-            texte = res.motif
-        elif res.statut == "aucun":
-            texte = suite(tr("Aucun réglage meilleur que celui d'origine n'a été trouvé."), res.motif)
         else:
-            texte = suite(tr("Recherche arrêtée."), res.motif)
-        if not res.origine_remise:
-            texte += "\n\n" + tr("Les réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC.")
+            texte = resultats.texte_fin(self.dossier, res, self.revalidation)
         self.etape.setText("")
         self.fin.setText(texte)
         if self.verdicts_vus and not self.revalidation:
             self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE"))
+        eteindre = self.case_eteindre.isChecked() and res.statut != "pause"
+        self.case_eteindre.setChecked(False)
+        self.case_eteindre.setVisible(False)
+        if eteindre:
+            self._compter_avant_extinction(texte)
+
+    # ------------------------------------------------------------------ « Éteindre le PC quand c'est fini »
+    def _compter_avant_extinction(self, texte: str) -> None:
+        boite = QMessageBox(QMessageBox.Icon.Information, tr("Extinction du PC"), "", parent=self)
+        annuler = boite.addButton(tr("Annuler l'extinction"), QMessageBox.ButtonRole.RejectRole)
+        boite.setEscapeButton(annuler)
+        boite.setDefaultButton(annuler)  # Entrée ou Espace par mégarde : le PC reste allumé
+        tout_de_suite = boite.addButton(tr("Éteindre maintenant"), QMessageBox.ButtonRole.AcceptRole)
+        reste = [extinction.DELAI_S]
+        minuteur = QTimer(boite)
+
+        def afficher() -> None:
+            boite.setText(tr("La recherche est finie. Le PC s'éteint dans {n} s.\n\nVous retrouverez le résultat à la "
+                             "prochaine ouverture de Gpu-auto-tweak.", n=reste[0]))
+
+        def seconde() -> None:
+            reste[0] -= 1
+            afficher()
+            if reste[0] <= 0:
+                tout_de_suite.click()
+
+        def fini() -> None:
+            minuteur.stop()
+            self.boite_extinction = None
+            if boite.clickedButton() is tout_de_suite:
+                self._eteindre(texte)
+            boite.deleteLater()
+
+        afficher()
+        minuteur.timeout.connect(seconde)
+        boite.finished.connect(fini)
+        self.boite_extinction = boite
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.raise_()
+        self.activateWindow()
+        boite.open()
+        minuteur.start(1000)
+
+    def _eteindre(self, texte: str) -> None:
+        if self.eteindre is None:
+            return
+        extinction.noter_fin(self.dossier, texte)
+        raison = self.eteindre()
+        if raison:
+            extinction.reprendre_fin(self.dossier)
+            self.informer(tr("Extinction du PC"), tr("Windows n'a pas voulu éteindre le PC ({raison}).", raison=raison))
 
     def pause(self) -> None:
+        self.case_eteindre.setChecked(False)  # l'utilisateur est là
         if self.travailleur is not None:
             self.travailleur.pause()
             self.etape.setText(tr("Pause : sauvegarde de l'avancée et remise des réglages d'origine…"))
 
     def arreter(self) -> None:
+        self.case_eteindre.setChecked(False)
         if self.travailleur is not None:
             self.travailleur.urgence()
             self.etape.setText(tr("Arrêt : remise des réglages d'origine…"))
@@ -1547,6 +1606,7 @@ class FenetreAccueil(QMainWindow):
 
     def closeEvent(self, ev: Any) -> None:  # noqa: N802 - nom imposé par Qt
         if self.fil is not None and self.fil.isRunning():
+            self.case_eteindre.setChecked(False)
             if self.travailleur is not None:
                 self.travailleur.urgence()
             if not self.fil.wait(30_000):  # fermer maintenant couperait le fil en plein travail

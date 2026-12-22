@@ -20,7 +20,7 @@ from typing import Any
 from .config import Options
 from .fichiers import ecrire_json
 from .journal import FIN_SESSION, PAUSE, RECUPERATION, ContenuJournal, Journal, lire_journal
-from .langue import a_traduire, date, joindre, liste, nombre, tr, trn
+from .langue import a_traduire, date, joindre, liste, nombre, suite, tr, trn
 from .materiel.base import PiloteGPU
 from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
@@ -69,6 +69,25 @@ EFFETS = {
               a_traduire("Un peu plus fraîche, quelques degrés"), a_traduire("Parfois un peu plus silencieuse"),
               a_traduire("Un peu moins")),
 }
+
+
+def texte_fin(dossier: Path, res: Any, revalidation: bool = False) -> str:
+    """Fin d'une recherche en clair (hors pause) : dans la fenêtre, ou à la prochaine ouverture si le PC s'éteint."""
+    if res.statut == "valide":
+        r = lire(dossier).get(Mode(res.mode))
+        gains = r.gains() if r else ""
+        texte = (tr("Revalidé avec ce pilote ! {gains}.", gains=gains) if revalidation
+                 else tr("Terminé ! {gains}.", gains=gains)) + "\n\n" + tr(
+            "Réglages d'origine remis. Pour utiliser ce résultat : « Mes résultats », puis « Appliquer ».")
+    elif res.statut == "aucun" and revalidation:
+        texte = res.motif
+    elif res.statut == "aucun":
+        texte = suite(tr("Aucun réglage meilleur que celui d'origine n'a été trouvé."), res.motif)
+    else:
+        texte = suite(tr("Recherche arrêtée."), res.motif)
+    if not res.origine_remise:
+        texte += "\n\n" + tr("Les réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC.")
+    return texte
 
 
 def carte_id(info: InfoGPU) -> str:

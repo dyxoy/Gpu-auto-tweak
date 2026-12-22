@@ -56,6 +56,10 @@ class Systeme(ABC):
     @abstractmethod
     def activite_utilisateur_depuis(self, t: float) -> bool: ...
 
+    def entree_clavier_souris_depuis(self, t: float) -> bool:
+        """Pour information : quelqu'un est-il devant le PC ? (jamais pour juger un essai)"""
+        return False
+
     @abstractmethod
     def autre_processus_gpu_depuis(self, t: float) -> bool: ...
 

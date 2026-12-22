@@ -45,6 +45,21 @@ body:
       label: Consommation (W)
       description: Power consumption change
   - type: input
+    id: decalage_gpu_mhz
+    attributes:
+      label: Décalage GPU (MHz)
+      description: GPU core offset
+  - type: input
+    id: plafond_gpu_mhz
+    attributes:
+      label: Fréquence max GPU (MHz)
+      description: GPU maximum frequency
+  - type: input
+    id: decalage_vram_mhz
+    attributes:
+      label: Décalage mémoire (MHz)
+      description: Memory offset
+  - type: input
     id: version
     attributes:
       label: Version

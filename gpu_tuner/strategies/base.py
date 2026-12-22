@@ -73,11 +73,13 @@ class Strategie:
 
     def chercher_max(self, construire: Callable[[int], Reglage], debut: int, pas_gros: int, pas_fin: int,
                      borne: int, debut_stable: bool = True,
-                     test: Callable[[int, str], bool] | None = None) -> int | None:
+                     test: Callable[[int, str], bool] | None = None, depart: int | None = None) -> int | None:
         """Plus grande valeur stable de la grille debut + k·pas_fin dans [debut, borne].
 
         Montée par pas_gros jusqu'au premier échec, puis dichotomie à pas_fin.
         Renvoie None si `debut` lui-même n'est pas stable.
+        `depart` : valeur stable chez d'autres joueurs (même carte), essayée en premier ; la limite est ensuite
+        cherchée autour d'elle, à petits pas qui doublent. Rien n'est cru sans essai.
         """
         if test is None:
             def test(v: int, phase: str) -> bool:
@@ -87,15 +89,24 @@ class Strategie:
             return debut if debut_stable or test(debut, "gros") else None
         if not debut_stable and not test(debut, "gros"):
             return None
-        bas, haut = debut, None
-        v = debut
-        while v < borne:
-            v = min(v + pas_gros, borne)
+        bas, haut, pas = debut, None, pas_gros
+        if depart is not None:
+            depart = debut + (min(depart, borne) - debut) // pas_fin * pas_fin
+        if depart is not None and depart > debut:
+            pas = min(2 * pas_fin, pas_gros)
+            if test(depart, "gros"):
+                bas = depart
+            else:
+                haut = depart
+                while (v := haut - pas) > debut and not test(v, "gros"):
+                    haut, pas = v, min(2 * pas, pas_gros)
+                bas = max(v, debut)
+        while haut is None and bas < borne:
+            v = min(bas + pas, borne)
             if test(v, "gros"):
-                bas = v
+                bas, pas = v, min(2 * pas, pas_gros)
             else:
                 haut = v
-                break
         if haut is None:
             return bas
         while haut - bas > pas_fin:

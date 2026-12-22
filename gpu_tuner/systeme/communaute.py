@@ -4,6 +4,9 @@
   logiciel) ; c'est l'utilisateur qui le valide, avec son compte GitHub. Le logiciel n'envoie rien lui-même.
 - Voir : les tickets portant `ETIQUETTE` sont lus sans compte, une fois par ouverture de la fenêtre, quand « Mes
   résultats » s'affiche. L'étiquette est posée par le modèle `.github/ISSUE_TEMPLATE/resultat_communaute.yml`.
+- Départ de la recherche : le décalage GPU stable de la même carte et du même mode (`depart`), à partir de
+  `COMPTES_MIN` comptes différents. Ce n'est qu'un point de départ : chaque réglage est essayé et validé sur la carte.
+  La mémoire, trop différente d'une carte à l'autre, n'y gagnait rien en simulation : elle part toujours de l'origine.
 - Faux résultats : un seul partage par compte, carte et mode (le plus récent), valeurs impossibles écartées,
   médiane plutôt que moyenne. Pour écarter un ticket : lui retirer l'étiquette ou le supprimer.
 """
@@ -12,13 +15,15 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from statistics import median
+from statistics import median, median_low
 from typing import Any
 from urllib.parse import urlencode
 
+from ..langue import a_traduire
 from ..modeles import Mode
+from ..securite.bornes import BORNES_PROPRES_MAX
 from .mise_a_jour import DELAI_S, DEPOT, TAILLE_MAX
 
 ETIQUETTE = "resultat-communaute"
@@ -28,9 +33,17 @@ NOUVEAU = f"https://github.com/{DEPOT}/issues/new?"
 PAGES_MAX = 5
 MODES = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 # Au-delà, ce n'est pas un résultat de ce logiciel : le partage est ignoré.
-LIMITES = {"performances": (-15.0, 30.0), "temperature": (-40.0, 40.0), "consommation": (-300.0, 200.0)}
+LIMITES = {"performances": (-15.0, 30.0), "temperature": (-40.0, 40.0), "consommation": (-300.0, 200.0),
+           "decalage_gpu_mhz": (0.0, BORNES_PROPRES_MAX["decalage_gpu_mhz"])}
 CHAMPS = {"Carte": "carte", "Mode": "mode", "Performances (%)": "performances", "Température (°C)": "temperature",
-          "Consommation (W)": "consommation"}
+          "Consommation (W)": "consommation", "Décalage GPU (MHz)": "decalage_gpu_mhz"}
+# Écrits dans le ticket (absents des partages d'avant la démo 21) ; les deux derniers, pour les lecteurs seulement.
+REGLAGES = ("decalage_gpu_mhz", "plafond_gpu_mhz", "decalage_vram_mhz")
+# Recherche : la plus basse des deux valeurs du milieu (`median_low`). Dès 2 comptes, un seul faux partage trop
+# poussé ne peut donc pas relever le départ.
+COMPTES_MIN = 2
+TEXTE_DEPART = a_traduire("La recherche part de réglages stables partagés par d'autres joueurs qui ont la même carte, "
+                          "pour faire moins d'essais. Tout est quand même testé sur la vôtre.")
 
 
 @dataclass(frozen=True)
@@ -41,6 +54,7 @@ class Partage:
     performances: float
     temperature: float | None
     consommation: float | None
+    decalage_gpu: int | None = None
 
 
 @dataclass(frozen=True)
@@ -61,11 +75,12 @@ def _texte(x: float | None) -> str:
 
 
 def adresse_partage(carte: str, mode: Mode, performances: float, temperature: float | None,
-                    consommation: float | None, version: str) -> str:
+                    consommation: float | None, version: str, reglages: Mapping[str, int] | None = None) -> str:
+    valeurs = {c: str(v) if (v := (reglages or {}).get(c)) else "" for c in REGLAGES}  # 0 : pas de changement
     return NOUVEAU + urlencode({
         "template": MODELE, "title": f"[Résultat] {carte} · mode {MODES[mode]} · {_texte(performances)} %",
         "carte": carte, "mode": MODES[mode], "performances": _texte(performances),
-        "temperature": _texte(temperature), "consommation": _texte(consommation), "version": version})
+        "temperature": _texte(temperature), "consommation": _texte(consommation), **valeurs, "version": version})
 
 
 def _nombre(champ: str, texte: str) -> float | None:
@@ -90,7 +105,8 @@ def lire_ticket(ticket: Any) -> Partage | None:
             return None
         return Partage(str(ticket["user"]["login"]), nom_carte(lu["carte"]), mode, perf,
                        _nombre("temperature", lu.get("temperature", "")),
-                       _nombre("consommation", lu.get("consommation", "")))
+                       _nombre("consommation", lu.get("consommation", "")),
+                       None if (d := _nombre("decalage_gpu_mhz", lu.get("decalage_gpu_mhz", ""))) is None else round(d))
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -118,14 +134,24 @@ def lire(page: Callable[[int], Any] = lire_page) -> tuple[bool, list[Partage]]:
     return True, partages
 
 
-def resumer(partages: list[Partage], carte: str, mode: Mode) -> Resume | None:
+def _un_par_compte(partages: list[Partage], carte: str, mode: Mode) -> list[Partage]:
     par_compte: dict[str, Partage] = {}
     for p in partages:
         if p.carte == nom_carte(carte) and p.mode == mode:
             par_compte.setdefault(p.compte, p)  # le plus récent d'abord
-    if not par_compte:
+    return list(par_compte.values())
+
+
+def depart(partages: list[Partage], carte: str, mode: Mode) -> tuple[int, int] | None:
+    """(nombre de comptes, décalage GPU dont la recherche peut partir), ou None s'il n'y en a pas assez."""
+    connus = [p.decalage_gpu for p in _un_par_compte(partages, carte, mode) if p.decalage_gpu is not None]
+    return (len(connus), median_low(connus)) if len(connus) >= COMPTES_MIN else None
+
+
+def resumer(partages: list[Partage], carte: str, mode: Mode) -> Resume | None:
+    gardes = _un_par_compte(partages, carte, mode)
+    if not gardes:
         return None
-    gardes = list(par_compte.values())
 
     def milieu(valeurs: list[float | None]) -> float | None:
         connues = [v for v in valeurs if v is not None]

@@ -40,7 +40,7 @@ from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
-from ..systeme import reprise_auto, verrou
+from ..systeme import communaute, extinction, reprise_auto, verrou
 from ..systeme.base import Systeme
 
 SOUS_DOSSIER = "materiel"
@@ -59,6 +59,9 @@ class Materiel:
     tension: Callable[[int], Callable[[], float] | None] | None = None  # nb de cartes → lecture NVAPI
     taches: reprise_auto.Executer = reprise_auto.executer_reel  # schtasks (reprise après un plantage)
     ouvrir_fichier: Callable[[Path], None] | None = None  # Bloc-notes à la fin d'une reprise automatique
+    eteindre: extinction.Eteindre = extinction.eteindre  # reprise automatique, si la case était cochée
+    # Partages de GitHub, d'où partent les essais (None : la recherche part de zéro).
+    communaute: Callable[[], tuple[bool, list[communaute.Partage]]] | None = None
     # Écran pour débutants : étapes affichées, session (pause, arrêt) et résultat de la recherche.
     observateur: Callable[[str, Any], None] | None = None
     sur_session: Callable[[Any], None] | None = None
@@ -271,6 +274,21 @@ def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils,
 def _desarmer_reprise(dossier: Path, m: Materiel) -> None:
     reprise_auto.supprimer_tache(m.taches)
     reprise_auto.retirer_accord(dossier)
+    extinction.noter(dossier, False)
+
+
+def _depart_communaute(dossier: Path, options: Options, reprise: bool, carte: str, m: Materiel) -> None:
+    """Une nouvelle recherche part du décalage stable des autres joueurs. Hors ligne ou trop peu de partages : de zéro."""
+    if (m.communaute is None or reprise or options.revalider is not None
+            or lire_journal(dossier / "essais.jsonl").etat_derniere_session() in ("interrompue", "pause")):
+        return  # une reprise suit le chemin déjà commencé (journal)
+    trouve = communaute.depart(m.communaute()[1], carte, options.mode)
+    if trouve is None:
+        return
+    options.depart_gpu = trouve[1]
+    print(tr(communaute.TEXTE_DEPART))
+    if m.observateur is not None:
+        m.observateur("depart", tr(communaute.TEXTE_DEPART))
 
 
 def _texte(chemin: object) -> str | None:
@@ -303,6 +321,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         info = pilote.identifier()
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
+
+        _depart_communaute(dossier, options, reprise, info.nom, m)
 
         chemins = CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
                                 memtest=getattr(a, "memtest", None), jeu=getattr(a, "jeu", None))
@@ -444,9 +464,16 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         a.jeu = depuis_accord(getattr(a, "jeu", None), chemins.get("jeu"))
         a.copie = depuis_accord(getattr(a, "copie", None), accord.get("copie"))
         a.oui = True  # l'accord vaut confirmation de la reprise
+        eteindre = extinction.demandee(dossier)
+        chaine = lire_journal(dossier / "essais.jsonl").chaine_de_reprise()
+        revalidation = bool(chaine and chaine[-1][0].get("revalidation"))
         mort = True
         code = reprendre(a, base, m)
         mort = False
+        if eteindre and m.resultat is not None and m.resultat.statut != "pause":
+            _desarmer_reprise(dossier, m)  # avant : Windows pourrait fermer ce programme sans attendre la suite
+            if _eteindre_apres_delai(dossier, resultats.texte_fin(dossier, m.resultat, revalidation), m):
+                return code
         copie = getattr(a, "copie", None)
         if copie is not None and Path(copie).is_file():
             (m.ouvrir_fichier or _ouvrir_reel)(Path(copie))
@@ -459,6 +486,27 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
         if not mort:
             _desarmer_reprise(dossier, m)
+
+
+def _eteindre_apres_delai(dossier: Path, texte: str, m: Materiel) -> bool:
+    """Fin d'une reprise automatique, case « Éteindre le PC » cochée. Faux : le PC reste allumé."""
+    if m.systeme is not None and m.systeme.entree_clavier_souris_depuis(m.temps.maintenant() - extinction.PRESENCE_S):
+        print(trt("Clavier ou souris utilisés à l'instant : le PC reste allumé."))
+        return False
+    print("\n" + trt("Le PC s'éteint dans {n} s. Pour l'éviter : Ctrl+C, ou fermez cette fenêtre.",
+                     n=extinction.DELAI_S))
+    try:
+        for _ in range(extinction.DELAI_S):
+            m.temps.dormir(1.0)
+    except KeyboardInterrupt:
+        print(trt("Extinction annulée."))
+        return False
+    extinction.noter_fin(dossier, texte)
+    raison = m.eteindre()
+    if raison:
+        extinction.reprendre_fin(dossier)
+        print(tr("Windows n'a pas voulu éteindre le PC ({raison}).", raison=raison))
+    return not raison
 
 
 def demarrage(base: Path, pilote: Any = None, arret_anormal: bool | None = None,
