@@ -97,7 +97,13 @@ class Garde:
             res = ResultatEcriture(r, None, self.origine, False, f"le pilote a refusé : {e}")
             self._noter(res, essai)
             return res
-        relu = self.pilote.lire_reglage()
+        try:
+            relu = self.pilote.lire_reglage()
+        except Exception as e:  # noqa: BLE001 - erreur propre à la bibliothèque du fabricant (pilote qui redémarre)
+            self.restaurer(f"relecture impossible ({e})")
+            res = ResultatEcriture(r, None, self.origine, False, f"relecture impossible : {e}")
+            self._noter(res, essai)
+            return res
         ecarts = [k for k in r if k not in self.non_relisibles and relu[k] != r[k]]
         if ecarts:
             details = ", ".join(f"{k} demandé {r[k]}, relu {relu[k]}" for k in ecarts)

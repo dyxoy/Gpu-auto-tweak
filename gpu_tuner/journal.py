@@ -131,7 +131,8 @@ class ContenuJournal:
         « interrompue » (plantage, redémarrage, logiciel tué : la dernière ligne n'est pas une fin)."""
         s = self.sessions()
         if not s:
-            return "interrompue" if self.entrees else "aucune"
+            # Remettre l'origine sans avoir jamais cherché (désinstallation) n'est pas une recherche interrompue.
+            return "interrompue" if any(e.get("type") != RESTAURATION for e in self.entrees) else "aucune"
         dernier = self._derniere_ligne().get("type")
         if dernier == PAUSE:
             return "pause"

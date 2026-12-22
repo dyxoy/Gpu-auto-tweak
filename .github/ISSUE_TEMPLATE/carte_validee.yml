@@ -1,5 +1,5 @@
 name: Carte validée
-description: Signaler une carte sur laquelle gpu-tuner a trouvé un meilleur réglage validé
+description: Signaler une carte sur laquelle Gpu-auto-tweak a trouvé un meilleur réglage validé
 labels: ["carte-validée"]
 body:
   - type: markdown
@@ -23,7 +23,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version de gpu-tuner
+      label: Version de Gpu-auto-tweak
     validations:
       required: true
   - type: dropdown

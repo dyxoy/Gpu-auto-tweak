@@ -11,15 +11,17 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .config import Options
-from .journal import lire_journal
+from .fichiers import ecrire_json
+from .journal import FIN_SESSION, PAUSE, RECUPERATION, ContenuJournal, Journal, lire_journal
 from .materiel.base import PiloteGPU
-from .modeles import Duree, InfoGPU, Mode, Plage, Reglage
+from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
 
 DOSSIER = "resultats"
@@ -161,8 +163,7 @@ def enregistrer(dossier: Path, res: Any, duree: Duree) -> Path:
                      res.info.pilote_version, res.info.empreinte(), carte_id(res.info),
                      res.origine or Reglage(), res.final, duree, res.duree_s, d["mesures"])
     chemin = _chemin(dossier, r.mode)
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    chemin.write_text(json.dumps(r.en_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    ecrire_json(chemin, r.en_dict())
     chemin.with_suffix(".html").write_text(en_html(d), encoding="utf-8")
     return chemin
 
@@ -245,28 +246,72 @@ def reglage_applique(dossier: Path) -> bool:
     return bool(p and p.get("actif"))
 
 
-def _garde(pilote: PiloteGPU, mode: Mode | str, origine: Reglage) -> Any:
+def toujours_en_place(pilote: PiloteGPU, dossier: Path) -> bool:
+    """Le réglage noté comme appliqué est-il encore sur la carte ? Un redémarrage du PC ou un plantage du pilote
+    l'efface sans prévenir. Le plafond de fréquence, que NVML ne sait pas relire, n'est pas comparé."""
+    p = _profil(dossier)
+    if not (p and p.get("actif") and isinstance(p.get("reglage"), dict)):
+        return True
+    relu = pilote.lire_reglage()
+    ignores = set() if pilote.capacites().plafond_relisible else {"plafond_gpu_mhz"}
+    return all(relu[k] == v for k, v in p["reglage"].items() if k in relu and k not in ignores)
+
+
+def _noter_applique(dossier: Path, profil: dict[str, Any]) -> None:
+    """Le profil appliqué, avec l'heure (un arrêt anormal d'AVANT ne compte pas contre lui au démarrage), et son
+    origine, que la désinstallation et la commande « restaurer » remettent."""
+    profil["applique_le"] = time.time()
+    ecrire_json(dossier / "origine.json", profil["origine"])
+    ecrire_json(dossier / "profil.json", profil)
+
+
+def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
+    """Une recherche coupée net (PC planté, logiciel fermé de force) empêchait d'appliquer quoi que ce soit avant
+    d'avoir tout repris. Elle devient une recherche en pause, comme si la reprise commençait : origine remise et
+    relue par la garde, essai coupé marqué instable. Renvoie « » si tout va bien, sinon la raison."""
+    j = lire_journal(dossier / "essais.jsonl")
+    etat_ = j.etat_derniere_session()
+    chaine = j.chaine_de_reprise()
+    if not j.recherche_en_cours() or etat_ == "pause" or not chaine:
+        return ""
+    info = pilote.identifier()
+    e = j.origine_en_cours()
+    meme_carte = str(chaine[-1][0].get("empreinte")) == info.empreinte()
+    origine = Reglage(e["reglage"]) if e is not None and meme_carte else _origine(pilote, dossier, info)
+    journal = Journal(dossier / "essais.jsonl")
+    if not _garde(pilote, Mode.OC_UV, origine, journal).restaurer("recherche interrompue : mise en pause"):
+        return "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
+    for essai in ContenuJournal.essais_ouverts(chaine):
+        journal.ecrire(RECUPERATION, essai=essai["essai"], reglage=essai["reglage"],
+                       verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""),
+                       motif="essai interrompu par un arrêt brutal ou un redémarrage : marqué instable")
+    reprenable = etat_ == "interrompue" and e is not None
+    journal.ecrire(PAUSE if reprenable else FIN_SESSION, origine_remise=True,
+                   motif="recherche interrompue : réglages d'origine remis, avancée gardée")
+    return ""
+
+
+def _garde(pilote: PiloteGPU, mode: Mode | str, origine: Reglage, journal: Journal | None = None) -> Any:
     from .securite.bornes import bornes_application
     from .securite.garde import Garde
 
     info = pilote.identifier()
     bornes = bornes_application(info.marque, str(getattr(mode, "value", mode)), pilote.plages(), origine)
     nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
-    return Garde(pilote, bornes, None, non_relisibles=nr)
+    return Garde(pilote, bornes, journal, non_relisibles=nr)
 
 
 def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = False) -> tuple[bool, str]:
     """Applique un résultat validé, par la garde. Après une mise à jour du pilote, seulement si ``forcer``."""
-    j = lire_journal(dossier / "essais.jsonl")
-    if j.recherche_en_cours() and j.etat_derniere_session() != "pause":  # en pause, la carte est à l'origine
-        return False, ("Une recherche a été interrompue : reprenez-la (même bouton) avant d'appliquer un "
-                       "résultat.")
     info = pilote.identifier()
     e = etat(r, info)
     if e == AUTRE_CARTE:
         return False, "Ce résultat a été trouvé sur une autre carte graphique : il n'est pas appliqué."
     if e == PILOTE_CHANGE and not forcer:
         return False, "Le pilote a changé depuis le test : une confirmation est demandée."
+    raison = clore_interruption(pilote, dossier)
+    if raison:
+        return False, raison
     from .securite.garde import RefusReglage
 
     try:
@@ -281,7 +326,7 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
               "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE,
               "au_demarrage": bool(ancien.get("au_demarrage")),
               "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
-    (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+    _noter_applique(dossier, profil)
     return True, "Réglage appliqué et vérifié."
 
 
@@ -317,7 +362,7 @@ def retrouver_avant(dossier: Path, info: InfoGPU) -> ReglageRetrouve | None:
         garde.replace(dossier / "profil.ancien.json")
         return None
     p.update(actif=False, au_demarrage=False, garder_maj_pilote=False)
-    profil.write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+    ecrire_json(profil, p)
     garde.unlink()
     return trouve
 
@@ -353,7 +398,7 @@ def noter_maj_pilote(dossier: Path, oui: bool) -> None:
     p = _profil(dossier)
     if p is not None:
         p["garder_maj_pilote"] = oui
-        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+        ecrire_json(dossier / "profil.json", p)
 
 
 def noter_demarrage(dossier: Path, oui: bool) -> None:
@@ -364,7 +409,7 @@ def noter_demarrage(dossier: Path, oui: bool) -> None:
         p["au_demarrage"] = oui
         if not oui:
             p["garder_maj_pilote"] = False
-        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+        ecrire_json(dossier / "profil.json", p)
 
 
 def _origine(pilote: PiloteGPU, dossier: Path, info: InfoGPU) -> Reglage:
@@ -402,15 +447,14 @@ def plages_personnalisees(pilote: PiloteGPU, dossier: Path) -> tuple[dict[str, P
 def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, int]) -> tuple[bool, str]:
     """Applique un réglage saisi par l'utilisateur, NON testé par Gpu-auto-tweak, par la garde (règles de sécurité
     seules : `bornes_personnalisees`). L'écran demande une confirmation avant d'appeler cette fonction."""
-    j = lire_journal(dossier / "essais.jsonl")
-    if j.recherche_en_cours() and j.etat_derniere_session() != "pause":
-        return False, ("Une recherche a été interrompue : reprenez-la (même bouton) avant d'appliquer un "
-                       "réglage.")
     from .securite.garde import RefusReglage
 
     info = pilote.identifier()
     if not info.prise_en_charge:
         return False, f"Cette carte ne peut pas être réglée : {info.raison}"
+    raison = clore_interruption(pilote, dossier)
+    if raison:
+        return False, raison
     origine = _origine(pilote, dossier, info)
     try:
         reglage = Reglage({**origine.en_dict(), **{k: int(v) for k, v in valeurs.items()}})
@@ -428,11 +472,10 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
               "valide": True, "actif": True, "personnalise": True, "pilote_du_test": info.pilote_version,
               "force": False, "au_demarrage": bool(ancien.get("au_demarrage")),
               "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
-    (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
-    chemin = dossier / DOSSIER / FICHIER_PERSONNALISE
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    chemin.write_text(json.dumps({"carte_id": carte_id(info), "date": datetime.now().isoformat(timespec="minutes"),
-                                  "reglage": reglage.en_dict()}, ensure_ascii=False, indent=2), encoding="utf-8")
+    _noter_applique(dossier, profil)
+    ecrire_json(dossier / DOSSIER / FICHIER_PERSONNALISE,
+                {"carte_id": carte_id(info), "date": datetime.now().isoformat(timespec="minutes"),
+                 "reglage": reglage.en_dict()})
     return True, "Réglage personnalisé appliqué et vérifié."
 
 
@@ -454,7 +497,7 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = F
         p["actif"] = False
         if not garder_demarrage:
             p["au_demarrage"] = p["garder_maj_pilote"] = False
-        (dossier / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+        ecrire_json(dossier / "profil.json", p)
     if ok:
         return True, "Réglages d'origine remis et vérifiés."
     return False, "Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."
@@ -526,6 +569,7 @@ class RechercheEnPause:
     empreinte: str
     essais: int  # essais déjà jugés
     etapes: list[EtapeTrouvee] = field(default_factory=list)  # réglages stables retenus, dans l'ordre
+    interrompue: bool = False  # arrêt brutal (plantage, PC éteint), pas le bouton « Pause »
 
     @property
     def trouve(self) -> EtapeTrouvee | None:
@@ -538,12 +582,18 @@ class RechercheEnPause:
 
 
 def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
-    """La recherche en pause, avec les réglages stables déjà trouvés, pour « Mes résultats ». Une revalidation
-    en pause n'est pas concernée (elle se relance par « Appliquer »)."""
+    """La recherche en pause ou coupée net (plantage), avec les réglages stables déjà trouvés, pour « Mes
+    résultats ». Une revalidation n'est pas concernée (elle se relance par « Appliquer »)."""
     j = lire_journal(dossier / "essais.jsonl")
-    if j.etat_derniere_session() != "pause":
+    etat_ = j.etat_derniere_session()
+    if etat_ not in ("pause", "interrompue"):
         return None
-    return avancee_recherche(dossier, j)
+    if etat_ == "interrompue" and j.origine_en_cours() is None:
+        return None  # coupée avant d'avoir commencé : rien à reprendre
+    a = avancee_recherche(dossier, j)
+    if a is not None:
+        a.interrompue = etat_ == "interrompue"
+    return a
 
 
 def avancee_recherche(dossier: Path, j: Any = None) -> RechercheEnPause | None:

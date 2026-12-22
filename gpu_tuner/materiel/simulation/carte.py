@@ -61,6 +61,7 @@ class Pannes:
     surchauffe: bool = False  # refroidissement défaillant
     temperature_muette_apres_lectures: int = 0  # 0 = jamais ; ensuite la température lue vaut 0 (capteur muet)
     verrou_sans_effet: bool = False  # le pilote accepte le plafond de fréquence sans l'appliquer
+    muet_apres_plantage: int = 0  # après un plantage du pilote, nombre d'appels NVML qui échouent (il redémarre)
     plantage_silencieux: bool = False  # l'outil qui plante sort avec un code d'erreur, sans message de plantage
     proba_redemarrage: float = 0.05  # en cas de plantage
     proba_plantage_outil_seul: float = 0.15
@@ -89,6 +90,7 @@ class CarteSimulee:
     lectures: int = 0
     ecritures: int = 0
     redemarrages: int = 0
+    appels_muets: int = 0  # appels NVML qui échouent encore (pilote qui redémarre)
     evenements: list[dict[str, Any]] = field(default_factory=list)
     appels_ecriture: list[list[Any]] = field(default_factory=list)  # [fonction, valeur]
     tension_max_vue: float = 0.0
@@ -144,6 +146,7 @@ class CarteSimulee:
         self.evenement("Display", 4101, "Avertissement")
         self.evenement("nvlddmkm" if self.marque == "nvidia" else "amdkmdag", 153 if self.marque == "nvidia" else 1)
         self.remettre_origine()
+        self.appels_muets = self.pannes.muet_apres_plantage
         self.sauvegarder()
         return "pilote"
 
@@ -289,6 +292,7 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # Fonctions de décalage du pilote : « ancienne » (VfOffset), « r555 » (ClockOffsets seulement, l'ancienne
         # répond « Not Supported » : vu sur une RTX 5070, pilote 621.47) ou « les_deux ».
         "api_decalages": "ancienne",
+        "puissance_verrouillee": False,  # portable : la limite de puissance répond « Not Supported »
         "tension_nvapi": False,  # tension lisible par NVAPI (lecture seule), comme sur la RTX 5070
         # « Clock stretching » (voir facteur_etirement) : absent par défaut.
         "etirement_mv": None,

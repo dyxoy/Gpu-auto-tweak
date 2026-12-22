@@ -2,29 +2,73 @@
 
 **Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
 
-Gpu-auto-tweak est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16 / RTX 20 et plus récentes) et, à titre expérimental, **AMD Radeon** (RX 6000 et plus récentes). Ce n'est ni un outil d'overclocking ni un benchmark de plus : c'est un **chef d'orchestre**. Il règle la carte par les interfaces officielles des fabricants (NVML pour NVIDIA, ADLX pour AMD, fournies avec le pilote) et pilote des outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), lit leurs résultats, décide si c'est stable, ajuste et recommence. Un seul bouton : les outils s'installent tout seuls, la recherche dure 2 à 3 heures, le meilleur réglage validé est appliqué et remis à chaque démarrage de Windows.
+Gpu-auto-tweak est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16, RTX 20 et plus récentes). Un clic lance la recherche : il essaie des réglages sur votre carte, les teste longuement, garde le meilleur qui reste stable, puis vous montre ce que vous gagnez. Vous l'appliquez d'un clic, et vous pouvez le garder après chaque redémarrage du PC.
 
-> **Statut : version 0.1.0 en préparation.** Le pilotage d'une vraie carte NVIDIA est écrit et une partie a été vérifiée sur une RTX 5070 (lecture, premiers réglages, outils de test aux réglages d'origine). Les recherches complètes dans les trois modes, la phase de jeu, l'installation automatique des outils et l'application au démarrage restent à tester sur le PC ([TESTS_PC.md](TESTS_PC.md)). AMD n'a encore été essayé sur aucune vraie carte. Voir [SPEC.md](SPEC.md).
+Il règle la carte par l'interface officielle de NVIDIA, fournie avec le pilote (NVML), et se sert d'outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), installés tout seuls.
+
+> **Cartes AMD et Intel : pas encore.** Cette version ne règle que les cartes NVIDIA. Le code pour AMD existe, mais il n'a été essayé sur aucune vraie carte : il n'est pas proposé dans le logiciel.
 >
-> Essayer la démonstration sur une carte simulée (Python 3.12+) :
-> ```
-> pip install -e ".[dev]"
-> python -m gpu_tuner diagnostic --simulation amd
-> python -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide
-> python -m gpu_tuner.interface.gui
-> ```
+> **Première version, peu essayée.** Elle a été mise au point sur une seule vraie carte, une RTX 5070, et sur des centaines de cartes simulées. Ce qui reste à vérifier sur un vrai PC est noté dans [SPEC.md](SPEC.md) et [TESTS_PC.md](TESTS_PC.md). Un problème ? Dites-le dans un [ticket GitHub](../../issues/new/choose).
 
-## Tuto : aider le projet en testant votre PC (5 minutes, lecture seule)
+## Installer et utiliser
 
-Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à préparer la partie B (le pilotage d'une vraie carte). Rien n'a encore été essayé sur un vrai PC : à tester sur le PC.
+1. Page **Releases** du projet (colonne de droite sur GitHub) → téléchargez `Gpu-auto-tweak-setup-….exe` et lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** (le programme n'est pas signé, voir « Téléchargement et vérification »).
+2. L'installateur télécharge les outils de test (environ 1 Go), puis Gpu-auto-tweak s'ouvre tout seul.
+3. Enregistrez votre travail, fermez vos autres applications, choisissez un des trois modes et cliquez sur **LANCER**. La durée estimée est affichée avant de commencer (plusieurs heures : le mieux est de lancer la recherche quand vous n'utilisez pas le PC).
+4. À la fin, la carte est revenue à ses réglages d'origine. Dans **Mes résultats**, regardez les gains mesurés, puis cliquez sur **APPLIQUER**. Pour garder le réglage après un redémarrage, cochez la case en bas de la fenêtre.
 
-**Méthode la plus simple : l'installateur (Python inclus, rien d'autre à installer)**
-1. Page **Releases** du projet (colonne de droite sur GitHub) → dernière version de démonstration → téléchargez `gpu-tuner-setup-….exe`.
-2. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** (programme non signé). Suivez l'installation.
-3. Une fois les outils de test téléchargés, Gpu-auto-tweak s'ouvre tout seul : cliquez sur **Terminer** pour fermer l'installateur.
-4. Pour ces tests en lecture seule : menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans la conversation ou dans un [nouveau ticket GitHub](../../issues/new).
+Si le PC plante ou redémarre pendant une recherche, c'est prévu : le réglage en cause est écarté, la carte revient à l'origine et la recherche reprend toute seule à l'ouverture de Windows.
 
-**Autre méthode, sans installateur** (Python à installer soi-même), si aucune version n'est encore publiée :
+## Trois modes
+
+1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine.
+2. **Overclocking + undervolting (« Un peu plus de performances, sans chauffer plus »)** : même chaleur, plus de performances. Tension abaissée, fréquence relevée tant que la consommation en charge reste celle d'origine (+ 3 % au plus).
+3. **Undervolting (« Un peu moins de chaleur et de bruit »)** : mêmes performances (2 % de perte max par défaut), moins de chaleur, avec la tension la plus basse possible.
+
+Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
+
+**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
+
+**Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par Gpu-auto-tweak. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
+
+**Garder le réglage après un redémarrage** : les réglages de la carte s'effacent quand le PC redémarre. Cochez « Garder mon réglage après un redémarrage du PC », en bas de la fenêtre : le réglage appliqué est alors remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Rien n'est gardé sans ce clic. Décochez pour arrêter. Après une mise à jour du pilote, le réglage est retiré par sécurité et une notification en bas à droite de l'écran le dit (un clic ouvre Gpu-auto-tweak pour le remettre). Pour le garder quand même, cochez aussi « Même après une mise à jour du pilote ».
+
+## Sécurité
+
+- Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.
+- Limite de puissance d'origine, sauf en mode 1 (« Plus de performances ») : au plus le maximum permis par le fabricant de la carte.
+- Arrêt et retour aux réglages d'origine en cas de chaleur excessive, de capteurs muets, de plantage ou d'appui sur « Arrêt ».
+- Un processus de surveillance séparé remet les réglages d'origine si le logiciel se fige.
+- Après un plantage du PC, l'essai en cours est marqué instable et le PC repart aux réglages d'origine.
+- Une seule recherche à la fois : une seconde fenêtre refuse de toucher à la carte.
+
+L'overclocking et l'undervolting restent à vos risques : un réglage instable peut faire planter un jeu ou le pilote. Enregistrez votre travail avant une recherche.
+
+## Vie privée
+
+**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
+
+**Résultats de la communauté** : dans « Mes résultats », chaque mode montre le gain obtenu par ceux qui ont la même carte. Pour ajouter le vôtre : « Partager mon résultat » ouvre une page GitHub déjà remplie, que vous validez avec votre compte GitHub (gratuit). Seuls la carte, le mode, les gains mesurés et la version du logiciel sont partagés ; ils sont publics, avec votre pseudo. Sans ce clic, rien n'est partagé.
+
+Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
+
+## Téléchargement et vérification
+
+Les versions sont compilées par GitHub Actions et publiées dans **Releases** avec un fichier `SHA256SUMS.txt`. Le programme **n'est pas signé** : Windows SmartScreen peut afficher « éditeur inconnu » (Informations complémentaires → Exécuter quand même). Vérifiez d'abord l'empreinte :
+
+```powershell
+Get-FileHash .\Gpu-auto-tweak-setup-X.Y.Z.exe
+```
+
+et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
+
+## Aider le projet en testant votre PC (5 minutes, lecture seule)
+
+Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
+
+**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new).
+
+**Autre méthode, sans installateur** (Python à installer soi-même) :
 
 **1. Installer Python (une seule fois)**
 1. Allez sur **python.org** → **Downloads** → **Windows**, et téléchargez l'installateur **Python 3.12** (« Windows installer (64-bit) »). Prenez bien la version du site : celle du Microsoft Store n'a pas la commande `py` dont le script a besoin.
@@ -47,7 +91,7 @@ Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est saut
 **4. Envoyer le résultat**
 1. À la fin, le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt`.
 2. Faites **Ctrl+A** (tout sélectionner), puis **Ctrl+C** (copier).
-3. Collez le texte dans la conversation, ou dans un [nouveau ticket GitHub](../../issues/new). Le fichier ne contient ni numéro de série ni nom d'ordinateur.
+3. Collez le texte dans un [nouveau ticket GitHub](../../issues/new). Le fichier ne contient ni numéro de série ni nom d'ordinateur.
 4. Appuyez sur une touche dans la fenêtre noire pour la fermer.
 
 **En cas de problème**
@@ -57,47 +101,15 @@ Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est saut
 
 Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md). Les raccourcis « Tests partie … » du menu Démarrer ont été retirés : les parties se relancent par les scripts du dossier `outils_pc` (voir TESTS_PC.md) ou `LANCER_PARTIE2.bat` / `LANCER_PARTIE3.bat` (à tester sur le PC).
 
-## Trois modes
+## Essayer sans carte (développeurs)
 
-1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine.
-2. **Overclocking + undervolting (« Un peu plus de performances, sans chauffer plus »)** : même chaleur, plus de performances. Tension abaissée, fréquence relevée tant que la consommation en charge reste celle d'origine (+ 3 % au plus).
-3. **Undervolting (« Un peu moins de chaleur et de bruit »)** : mêmes performances (2 % de perte max par défaut), moins de chaleur, avec la tension la plus basse possible.
-
-Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
-
-**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
-
-**Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par gpu-tuner. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
-
-**Garder le réglage après un redémarrage** : les réglages de la carte s'effacent quand le PC redémarre. Cochez « Garder mon réglage après un redémarrage du PC », en bas de la fenêtre : le réglage appliqué est alors remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Rien n'est gardé sans ce clic. Décochez pour arrêter. Après une mise à jour du pilote, le réglage est retiré par sécurité et une notification en bas à droite de l'écran le dit (un clic ouvre Gpu-auto-tweak pour le remettre). Pour le garder quand même, cochez aussi « Même après une mise à jour du pilote ».
-
-## Sécurité
-
-- Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.
-- Limite de puissance d'origine, sauf option explicite.
-- Arrêt et retour aux réglages d'origine en cas de chaleur excessive, de capteurs muets, de plantage ou d'appui sur « Arrêt ».
-- Un processus de surveillance séparé remet les réglages d'origine si le logiciel se fige.
-- Après un plantage du PC, l'essai en cours est marqué instable et le PC repart aux réglages d'origine.
-
-L'overclocking et l'undervolting restent à vos risques : un réglage instable peut faire planter un jeu ou le pilote. Enregistrez votre travail avant une recherche.
-
-## Vie privée
-
-**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
-
-**Résultats de la communauté** : dans « Mes résultats », chaque mode montre le gain obtenu par ceux qui ont la même carte. Pour ajouter le vôtre : « Partager mon résultat » ouvre une page GitHub déjà remplie, que vous validez avec votre compte GitHub (gratuit). Seuls la carte, le mode, les gains mesurés et la version du logiciel sont partagés ; ils sont publics, avec votre pseudo. Sans ce clic, rien n'est partagé.
-
-Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
-
-## Téléchargement et vérification
-
-Les versions sont compilées par GitHub Actions et publiées dans **Releases** avec un fichier `SHA256SUMS.txt`. Le programme **n'est pas signé** : Windows SmartScreen peut afficher « éditeur inconnu » (Informations complémentaires → Exécuter quand même). Vérifiez d'abord l'empreinte :
-
-```powershell
-Get-FileHash .\gpu-tuner-setup-X.Y.Z.exe
+Démonstration sur une carte simulée (Python 3.12 ou plus) :
 ```
-
-et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
+pip install -e ".[dev]"
+python -m gpu_tuner diagnostic --simulation nvidia
+python -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide
+python -m gpu_tuner.interface.gui
+```
 
 ## Contribuer
 

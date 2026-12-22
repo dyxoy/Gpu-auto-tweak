@@ -22,6 +22,7 @@ def carte(monkeypatch, tmp_path):
         return NvmlSimule([c])
     monkeypatch.setattr(sv, "ouvrir_nvml", ouvrir)
     monkeypatch.setattr(sv, "_pilote_reel", None)
+    monkeypatch.setattr(sv, "PAUSE_RESTAURATION_S", 0.0)
     c.ouvertures = ouvertures  # type: ignore[attr-defined]
     return c
 
@@ -49,6 +50,15 @@ def test_connexion_ouverte_une_seule_fois(tmp_path, carte):
         assert sv.lire_temperature(tmp_path) is not None
     sv.restaurer(tmp_path, "test")
     assert len(carte.ouvertures) == 1
+
+
+def test_pilote_plante_connexion_rouverte_et_origine_remise(tmp_path, carte):
+    """Le pilote plante, le logiciel disparaît : le surveillant est le dernier à pouvoir remettre l'origine."""
+    preparer(tmp_path, carte)
+    assert sv.lire_temperature(tmp_path) is not None  # connexion ouverte avant le plantage
+    carte.appels_muets = 3
+    assert sv.restaurer(tmp_path, "test") is True
+    assert carte.reglage == carte.origine and len(carte.ouvertures) >= 2
 
 
 def test_sans_fichier_materiel_reste_en_simulation(tmp_path, carte):

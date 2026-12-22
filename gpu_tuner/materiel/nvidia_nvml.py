@@ -45,6 +45,11 @@ FONCTIONS_REQUISES = {
                            "nvmlDeviceGetPowerManagementLimitConstraints",
                            "nvmlDeviceGetPowerManagementDefaultLimit"),
 }
+# Codes NVML (nvidia-ml-py 13.620.70) d'une carte qui ne répond pas EN CE MOMENT (pilote qui redémarre après un
+# plantage, mise à jour en cours) : non initialisé, pilote non chargé, délai dépassé, interruption, carte perdue,
+# remise à zéro nécessaire, système, versions différentes, occupé, pas prêt, carte introuvable, état invalide.
+CODES_PASSAGERS = {1, 9, 10, 11, 15, 16, 17, 18, 19, 27, 28, 29}
+CODE_INCONNU = 999
 R555 = "R555+ (ClockOffsets)"
 ANCIENNE = "ancienne (VfOffset)"
 
@@ -59,7 +64,9 @@ class PiloteNvml(PiloteGPU):
         self.n.nvmlInit()
         self.h = self.n.nvmlDeviceGetHandleByIndex(index)
         self.portable = portable
-        self._plafond = 0  # dernier plafond écrit (NVML ne sait pas le relire)
+        # Dernier plafond écrit par cette instance (NVML ne sait pas le relire). None : inconnu, un autre
+        # processus (tâche de démarrage, ancienne fenêtre) a pu en poser un : la première écriture l'écrit toujours.
+        self._plafond: int | None = None
         self._capacites: Capacites | None = None
         self.voies: dict[str, str] = {}  # paramètre de décalage -> R555 ou ANCIENNE
 
@@ -154,6 +161,18 @@ class PiloteNvml(PiloteGPU):
         else:
             self.n.nvmlDeviceSetMemClkVfOffset(self.h, valeur)
 
+    def _passagere(self, e: Exception) -> bool:
+        """« Ne répond pas en ce moment », à ne jamais confondre avec « cette carte ne sait pas faire » : le réglage
+        serait sinon déclaré absent, donc ni remis à l'origine, ni signalé."""
+        code = getattr(e, "value", None)
+        if code == CODE_INCONNU:  # ambigu : la carte répond-elle à une lecture que toutes savent faire ?
+            try:
+                self.n.nvmlDeviceGetTemperature(self.h, self.n.NVML_TEMPERATURE_GPU)
+            except self.n.NVMLError:
+                return True
+            return False
+        return code in CODES_PASSAGERS
+
     def _capacite_decalage(self, param: str) -> Capacite:
         """Choisit la famille de fonctions qui répond vraiment (lecture seule), R555+ d'abord."""
         motifs = []
@@ -161,6 +180,8 @@ class PiloteNvml(PiloteGPU):
             _, _, mx = self._lire_r555(param)
             self.voies[param] = R555
         except (self.n.NVMLError, AttributeError) as e:
+            if self._passagere(e):
+                raise
             motifs.append(f"R555+ : {e}")
             absentes = [f for f in ANCIENNES[param] if not self._a(f)]
             if absentes:
@@ -171,6 +192,8 @@ class PiloteNvml(PiloteGPU):
                 _, _, mx = self._lire_decalage(param)
             except self.n.NVMLError as e2:
                 self.voies.pop(param, None)
+                if self._passagere(e2):
+                    raise
                 return Capacite(False, f"le pilote refuse de donner la plage ({'; '.join(motifs)} ; "
                                        f"ancienne : {e2})")
         if mx <= 0:
@@ -178,10 +201,22 @@ class PiloteNvml(PiloteGPU):
         return Capacite(True)
 
     def capacites(self) -> Capacites:
+        """Ce que la carte sait faire. Lève l'erreur NVML si elle ne répond pas : rien n'est alors retenu."""
         if self._capacites is not None:
             return self._capacites
         cap = Capacites(tension_lisible=False, plafond_relisible=False, temp_memoire_lisible=False,
                         temp_point_chaud_lisible=False)
+        for param in ANCIENNES:
+            cap.parametres[param] = self._capacite_decalage(param)
+        for param, fonctions in FONCTIONS_REQUISES.items():
+            absentes = [f for f in fonctions if not self._a(f)]
+            if absentes:
+                cap.parametres[param] = Capacite(False, "fonction absente du pilote ou de la bibliothèque "
+                                                        f"({', '.join(absentes)}) : option désactivée")
+                continue
+            cap.parametres[param] = Capacite(True)
+        if cap.disponible("limite_puissance_w"):
+            cap.parametres["limite_puissance_w"] = self._capacite_puissance()
         if self._tension is not None:
             try:
                 v = float(self._tension())
@@ -193,19 +228,53 @@ class PiloteNvml(PiloteGPU):
                 self._tension = None
                 cap.parametres["tension"] = Capacite(False, f"NVAPI ne donne pas la tension ({e}) : « tension "
                                                             "non disponible » dans le rapport")
-        for param in ANCIENNES:
-            cap.parametres[param] = self._capacite_decalage(param)
-        for param, fonctions in FONCTIONS_REQUISES.items():
-            absentes = [f for f in fonctions if not self._a(f)]
-            if absentes:
-                cap.parametres[param] = Capacite(False, "fonction absente du pilote ou de la bibliothèque "
-                                                        f"({', '.join(absentes)}) : option désactivée")
-                continue
-            cap.parametres[param] = Capacite(True)
         cap.parametres.setdefault("tension", Capacite(False, "NVML ne donne pas la tension : "
                                                              "« tension non disponible » dans le rapport"))
         self._capacites = cap
         return cap
+
+    # ------------------------------------------------------------------ limite de puissance (mW)
+    def _capacite_puissance(self) -> Capacite:
+        """Beaucoup de portables ont les fonctions de puissance, mais la carte répond « Not Supported »."""
+        n, h = self.n, self.h
+        try:
+            mn, mx = n.nvmlDeviceGetPowerManagementLimitConstraints(h)
+            n.nvmlDeviceGetPowerManagementDefaultLimit(h)
+            n.nvmlDeviceGetPowerManagementLimit(h)
+        except n.NVMLError as e:
+            if self._passagere(e):
+                raise
+            return Capacite(False, f"la carte ne laisse pas régler sa limite de puissance ({e}) : elle reste celle "
+                                   "du fabricant")
+        if mx <= 0 or mn > mx:
+            return Capacite(False, "limite de puissance illisible : elle reste celle du fabricant")
+        return Capacite(True)
+
+    def _plage_puissance(self) -> Plage:
+        """En watts entiers, toujours DANS la plage de la carte (minimum arrondi vers le haut)."""
+        n, h = self.n, self.h
+        if self.capacites().disponible("limite_puissance_w"):
+            mn, mx = n.nvmlDeviceGetPowerManagementLimitConstraints(h)
+            d = n.nvmlDeviceGetPowerManagementDefaultLimit(h) // 1000
+            haut = mx // 1000
+            return Plage(min(-(-mn // 1000), haut), haut, 1, d)
+        cur = self._lire_puissance()
+        return Plage(cur, cur, 1, cur)
+
+    def _lire_puissance(self) -> int:
+        """Limite actuelle en watts ; 0 si la carte ne la donne pas (portable) : elle n'est alors jamais écrite."""
+        try:
+            return int(self.n.nvmlDeviceGetPowerManagementLimit(self.h) // 1000)
+        except (self.n.NVMLError, AttributeError):
+            if self.capacites().disponible("limite_puissance_w"):
+                raise
+            return 0
+
+    def _ecrire_puissance(self, watts: int) -> None:
+        """La valeur par défaut est remise au milliwatt près (187 W lus pour une limite d'usine de 187,5 W)."""
+        n, h = self.n, self.h
+        defaut = n.nvmlDeviceGetPowerManagementDefaultLimit(h)
+        n.nvmlDeviceSetPowerManagementLimit(h, defaut if defaut // 1000 == watts else watts * 1000)
 
     # ------------------------------------------------------------------ plages
     def plages(self) -> dict[str, Plage]:
@@ -220,18 +289,11 @@ class PiloteNvml(PiloteGPU):
                 p[param] = Plage(0, 0, pas, 0)
         f_max = n.nvmlDeviceGetMaxClockInfo(h, n.NVML_CLOCK_GRAPHICS)
         p["plafond_gpu_mhz"] = Plage(300, f_max + max(0, p["decalage_gpu_mhz"].max), PAS_GPU_MHZ, 0)
-        if cap.disponible("limite_puissance_w"):
-            mn, mx = n.nvmlDeviceGetPowerManagementLimitConstraints(h)
-            d = n.nvmlDeviceGetPowerManagementDefaultLimit(h)
-            p["limite_puissance_w"] = Plage(mn // 1000, mx // 1000, 1, d // 1000)
-        else:
-            cur = n.nvmlDeviceGetPowerManagementLimit(h) // 1000
-            p["limite_puissance_w"] = Plage(cur, cur, 1, cur)
+        p["limite_puissance_w"] = self._plage_puissance()
         return p
 
     # ------------------------------------------------------------------ lecture
     def lire_reglage(self) -> Reglage:
-        n, h = self.n, self.h
         cap = self.capacites()
 
         def decalage(param: str) -> int:
@@ -240,27 +302,42 @@ class PiloteNvml(PiloteGPU):
         return Reglage(
             decalage_gpu_mhz=decalage("decalage_gpu_mhz"),
             decalage_vram_mhz=decalage("decalage_vram_mhz"),
-            plafond_gpu_mhz=self._plafond,  # non relisible : valeur écrite (vérifiée par la fréquence mesurée)
-            limite_puissance_w=n.nvmlDeviceGetPowerManagementLimit(h) // 1000,
+            plafond_gpu_mhz=self._plafond or 0,  # non relisible : valeur écrite (vérifiée par la fréquence mesurée)
+            limite_puissance_w=self._lire_puissance(),
         )
 
     def capteurs(self, t: float) -> Echantillon:
         n, h = self.n, self.h
-        try:
-            raisons = n.nvmlDeviceGetCurrentClocksEventReasons(h)
-            return Echantillon(
-                t=t,
-                temp_gpu=float(n.nvmlDeviceGetTemperature(h, n.NVML_TEMPERATURE_GPU)),
-                puissance_w=n.nvmlDeviceGetPowerUsage(h) / 1000.0,
-                freq_gpu=float(n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_GRAPHICS)),
-                freq_vram=float(n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_MEM)),
-                tension_mv=self._lire_tension(),  # NVAPI si disponible, sinon None (jamais estimée)
-                charge_pct=float(n.nvmlDeviceGetUtilizationRates(h).gpu),
-                bride_puissance=bool(raisons & 0x4),  # nvmlClocksEventReasonSwPowerCap
-                bride_thermique=bool(raisons & (0x8 | 0x20)),  # HwSlowdown | SwThermalSlowdown
-            )
-        except self.n.NVMLError as e:
+        try:  # la température protège la carte : sans elle, les capteurs sont déclarés muets
+            temperature = float(n.nvmlDeviceGetTemperature(h, n.NVML_TEMPERATURE_GPU))
+        except n.NVMLError as e:
             raise CapteursMuets(str(e)) from e
+
+        def lire(lecture: Callable[[], Any]) -> float | None:
+            """Une mesure que cette carte ne donne pas (les watts d'un portable) ne rend pas les autres muettes."""
+            try:
+                return float(lecture())
+            except (n.NVMLError, AttributeError):
+                return None
+
+        raisons = int(lire(self._raisons_bridage) or 0)
+        return Echantillon(
+            t=t, temp_gpu=temperature,
+            puissance_w=lire(lambda: n.nvmlDeviceGetPowerUsage(h) / 1000.0),
+            freq_gpu=lire(lambda: n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_GRAPHICS)),
+            freq_vram=lire(lambda: n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_MEM)),
+            tension_mv=self._lire_tension(),  # NVAPI si disponible, sinon None (jamais estimée)
+            charge_pct=lire(lambda: n.nvmlDeviceGetUtilizationRates(h).gpu),
+            bride_puissance=bool(raisons & 0x4),  # nvmlClocksEventReasonSwPowerCap
+            bride_thermique=bool(raisons & (0x8 | 0x20)),  # HwSlowdown | SwThermalSlowdown
+        )
+
+    def _raisons_bridage(self) -> int:
+        """Nom R535+ d'abord, sinon l'ancien nom (mêmes bits) sur un pilote plus vieux."""
+        try:
+            return int(self.n.nvmlDeviceGetCurrentClocksEventReasons(self.h))
+        except (self.n.NVMLError, AttributeError):
+            return int(self.n.nvmlDeviceGetCurrentClocksThrottleReasons(self.h))
 
     def _lire_tension(self) -> float | None:
         if self._tension is None:
@@ -274,47 +351,61 @@ class PiloteNvml(PiloteGPU):
     def ecrire_reglage(self, jeton: object, reglage: Reglage) -> None:
         verifier_jeton(jeton)
         n, h = self.n, self.h
-        actuel = self.lire_reglage()
-        ordre = ("limite_puissance_w", "decalage_vram_mhz", "plafond_gpu_mhz", "decalage_gpu_mhz")
-        for cle in ordre:
+        try:
+            actuel = self.lire_reglage()
+        except n.NVMLError as e:
+            raise ErreurPilote("lecture", f"la carte ne répond pas ({e})") from e
+        # Un grand décalage n'est sûr qu'avec son plafond. S'il baisse, il baisse AVANT que le plafond bouge ; s'il
+        # monte, le plafond est posé avant : jamais, même un instant, l'ancien grand décalage sans son plafond.
+        ordre = ("decalage_gpu_mhz", "plafond_gpu_mhz")
+        if reglage["decalage_gpu_mhz"] >= actuel["decalage_gpu_mhz"]:
+            ordre = ("plafond_gpu_mhz", "decalage_gpu_mhz")
+        for cle in ("limite_puissance_w", "decalage_vram_mhz", *ordre):
             v = reglage[cle]
-            if v == actuel[cle]:
+            if v == actuel[cle] and not (cle == "plafond_gpu_mhz" and self._plafond is None):
                 continue
             try:
                 if cle in ANCIENNES:
                     self._ecrire_decalage(cle, v)
                 elif cle == "limite_puissance_w":
-                    n.nvmlDeviceSetPowerManagementLimit(h, v * 1000)
+                    self._ecrire_puissance(v)
                 elif cle == "plafond_gpu_mhz":
                     if v == 0:
-                        n.nvmlDeviceResetGpuLockedClocks(h)
+                        self._enlever_plafond()
                     else:
                         n.nvmlDeviceSetGpuLockedClocks(h, 0, v)
-                    self._plafond = v
+                        self._plafond = v
             except n.NVMLError as e:
                 raise ErreurPilote(cle, f"NVML a refusé la valeur {v} (code {getattr(e, 'value', '?')})") from e
             except AttributeError as e:
                 raise ErreurPilote(cle, f"fonction absente ({e})") from e
 
+    def _enlever_plafond(self) -> None:
+        """Une carte qui ne sait pas plafonner sa fréquence n'a pas de plafond à enlever : pas une erreur."""
+        try:
+            self.n.nvmlDeviceResetGpuLockedClocks(self.h)
+        except (self.n.NVMLError, AttributeError) as e:
+            sans_objet = isinstance(e, AttributeError) or getattr(e, "value", None) == self.n.NVML_ERROR_NOT_SUPPORTED
+            if self._plafond or not sans_objet:
+                raise
+        self._plafond = 0
+
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         verifier_jeton(jeton)
-        n, h = self.n, self.h
         erreurs = []
-        # Chaque valeur est remise même si une autre échoue.
+        # Chaque valeur est remise même si une autre échoue. Le décalage d'abord : sans son plafond, le grand
+        # décalage d'un undervolting ferait monter la carte à une fréquence qu'elle ne tient pas.
         for cle, appel in (
-            ("plafond_gpu_mhz", lambda: n.nvmlDeviceResetGpuLockedClocks(h)),
             ("decalage_gpu_mhz", lambda: self._ecrire_decalage("decalage_gpu_mhz", origine["decalage_gpu_mhz"])),
+            ("plafond_gpu_mhz", self._enlever_plafond),
             ("decalage_vram_mhz", lambda: self._ecrire_decalage("decalage_vram_mhz",
                                                                 origine["decalage_vram_mhz"])),
-            ("limite_puissance_w", lambda: n.nvmlDeviceSetPowerManagementLimit(
-                h, origine["limite_puissance_w"] * 1000)),
+            ("limite_puissance_w", lambda: self._ecrire_puissance(origine["limite_puissance_w"])),
         ):
             if cle != "plafond_gpu_mhz" and not self.capacites().disponible(cle):
                 continue
             try:
                 appel()
-                if cle == "plafond_gpu_mhz":
-                    self._plafond = 0
             except Exception as e:  # noqa: BLE001
                 erreurs.append(f"{cle} : {e}")
         if erreurs:

@@ -1,16 +1,18 @@
 name: Rapport de bug
-description: Un problème avec gpu-tuner
+description: Un problème avec Gpu-auto-tweak
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Merci ! Joignez uniquement le **rapport anonymisé** (`gpu-tuner rapport --anonyme`).
+        Si un message « erreur imprévue » s'est affiché, joignez aussi le fichier `erreurs.txt` qu'il indique, après avoir
+        retiré votre nom d'utilisateur Windows s'il y apparaît.
         Si votre PC a planté, indiquez-le : les réglages d'origine sont rétablis au redémarrage.
   - type: input
     id: version
     attributes:
-      label: Version de gpu-tuner
+      label: Version de Gpu-auto-tweak (écrite en haut de la fenêtre)
       placeholder: "0.1.0"
     validations:
       required: true

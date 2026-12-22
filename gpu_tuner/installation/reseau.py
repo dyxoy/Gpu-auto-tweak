@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import urllib.error
 import urllib.request
 import webbrowser
@@ -26,6 +27,7 @@ from .gestionnaire import ErreurTelechargement, HorsLigne
 
 TAILLE_MAX = 2 * 1024 ** 3  # aucun outil ne pèse autant : au-delà, le téléchargement est refusé
 DELAI_S = 60
+ARRET = threading.Event()  # « Pause », « Arrêter » ou fenêtre fermée pendant un téléchargement (jusqu'à 1 Go)
 AGENT = "gpu-tuner"  # nom générique, aucune information sur l'utilisateur
 
 
@@ -44,10 +46,14 @@ class TelechargeurHttps:
     def telecharger(self, url: str, destination: Path) -> None:
         if not url.startswith("https://"):
             raise ErreurTelechargement(f"adresse non sécurisée refusée : {url}")
+        if ARRET.is_set():
+            raise ErreurTelechargement("téléchargement arrêté à votre demande")
         recu = 0
         with _ouvrir(url) as reponse, open(destination, "wb") as f:
             while bloc := reponse.read(1 << 20):
                 recu += len(bloc)
+                if ARRET.is_set():
+                    raise ErreurTelechargement("téléchargement arrêté à votre demande")
                 if recu > TAILLE_MAX:
                     raise ErreurTelechargement("fichier anormalement gros")
                 f.write(bloc)

@@ -2,7 +2,7 @@
 
 ## Commandes
 - Installation (une fois) : `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (Linux : `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` pour Qt)
-- Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~40 s, dont 100 GPU simulés par marque et par mode)
+- Tests : `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` (~1 min 30, dont 100 GPU simulés par marque et par mode ; ~25 s en lançant les fichiers de `tests/` en 4 processus)
 - Lint : `.venv/bin/ruff check .`
 - Contrôles : `.venv/bin/python scripts/verifier_ecritures.py && .venv/bin/python scripts/verifier_depot.py --ci`
 - Démo : `.venv/bin/python -m gpu_tuner --dossier /tmp/demo rechercher --simulation nvidia --mode oc-uv --duree rapide`
@@ -27,4 +27,8 @@
 - Pause : `pause_demandee` est lu à chaque relevé de charge ; l'essai en cours est clos « non concluant, environnement » (`MOTIF_PAUSE`) après la remise de l'origine, pour être refait à la reprise (jamais instable). `resultats.recherche_en_pause` / `etapes_trouvees` (dernier réglage stable, jamais un réglage vu instable) lisent le journal pour « Appliquer ce qui est déjà trouvé ».
 - Invariant : réglage ≠ origine seulement pendant un essai ouvert du journal ; origine remise et relue **avant** le verdict. Ctrl+C est intercepté (statut `arret`) ; une `BaseException` maison sert à imiter la mort du processus dans les tests.
 - Surveillant : `LienSurveillant` (côté principal) attend le fichier `surveillant_pret`, lit `arret_surveillant` (alerte) et n'écrit `fin_normale` que si l'origine a été remise. `--sans-surveillant` (caché) seulement pour les tests.
+- Carte muette (`CapteursPerdus`, sous-classe d'`ArretSecurite`) : `_tentative` remet l'origine, attend que la carte réponde, puis juge l'essai ; seul un vrai silence arrête la recherche. Panne simulée : `muet_apres_plantage` (nombre d'appels NVML en échec après un plantage). Attendre dans le moteur : `_patienter` ; action lente de Windows : `_pendant` (le signal de vie continue).
+- `systeme/verrou.py` : une seule recherche ou écriture à la fois. `interface/materiel.rechercher` et `demarrage_dans` le prennent ; dans la fenêtre, toute écriture passe par `FenetreAccueil._ecrire` (jamais `_avec_pilote`, réservé aux lectures).
+- `resultats.recherche_en_pause` renvoie aussi une recherche coupée net (`interrompue=True`) ; `clore_interruption` la transforme en pause avant toute application.
+- Dans les tests, `RedemarrageSimule` est repris tout seul par `rechercher_en_simulation` : pour imiter la mort du processus, lever une autre `BaseException`.
 - Hook : même un heredoc qui ne fait qu'*éditer* un fichier est bloqué s'il contient un mot interdit (winget, noms d'écriture NVML…) : passer par Write/Edit.

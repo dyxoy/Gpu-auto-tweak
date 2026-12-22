@@ -28,6 +28,7 @@ from pathlib import Path
 
 from .gestionnaire import Etat, GestionnaireOutils
 from .manifeste import OutilExterne, charger
+from .reseau import ARRET
 
 IDS = {"furmark": "furmark2", "blender": "blender_benchmark", "memtest": "memtest_vulkan", "jeu": "supertuxkart"}
 NOMS = {"furmark": "FurMark 2", "blender": "Blender Benchmark", "memtest": "memtest_vulkan", "jeu": "SuperTuxKart"}
@@ -129,6 +130,9 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
             shutil.rmtree(temporaire, ignore_errors=True)
         trouves_apres = trouver(dossier_outils, programme, programmes, ancien)
         chemins = {k: chemins[k] or trouves_apres[k] for k in chemins}
+        if ARRET.is_set():  # ne pas noter « essayé » un outil dont le téléchargement a été coupé
+            raise OutilsIndisponibles("Installation des outils arrêtée à votre demande : elle reprendra au prochain "
+                                      "lancement. Rien n'a été modifié sur la carte.")
     absents = [k for k in NECESSAIRES if chemins.get(k) is None]
     if absents:
         raise OutilsIndisponibles(

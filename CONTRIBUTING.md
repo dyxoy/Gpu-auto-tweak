@@ -1,4 +1,4 @@
-# Contribuer à gpu-tuner
+# Contribuer à Gpu-auto-tweak
 
 Merci ! Toute aide est bienvenue, en particulier si vous avez une carte graphique que les développeurs n'ont pas.
 

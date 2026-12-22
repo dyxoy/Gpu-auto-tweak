@@ -25,6 +25,10 @@ LOURDE_UV_S = 60.0
 # §10.3 capteurs : > 10 % de mesures manquantes = non concluant ; 5 s muets = arrêt
 FRACTION_MUETTE_MAX = 0.10
 CAPTEURS_MUETS_S = 5.0
+# Après un plantage du pilote, Windows le redémarre en quelques secondes : la carte répond par des erreurs pendant ce
+# temps. On la réinterroge (et on retente la remise de l'origine) avant de déclarer une panne.
+CARTE_ESSAIS, CARTE_PAUSE_S = 10, 1.0
+RESTAURATION_ESSAIS, RESTAURATION_PAUSE_S = 5, 2.0
 # §10.2 dépassement de température pendant 3 s
 DEPASSEMENT_TEMP_S = 3.0
 # §10.2 blocage : aucune progression pendant 60 s, ou durée > 1,5 × prévue + 60 s

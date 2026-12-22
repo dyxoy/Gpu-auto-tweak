@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import statistics
+import threading
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime
@@ -23,8 +24,8 @@ from typing import Any
 from . import config
 from .analyse.criteres import CHARGES_HAUTES, Jugement, ResultatCharge, juger, variation_normale
 from .config import Options
-from .fichiers import ecrire_atomique
-from .horloge import Horloge, HorlogeVirtuelle
+from .fichiers import ecrire_atomique, ecrire_json
+from .horloge import Horloge, HorlogeReelle, HorlogeVirtuelle
 from .journal import (
     ARRET_SECURITE,
     DEBUT_SESSION,
@@ -65,6 +66,10 @@ class ArretRecherche(Exception):
 
 class ArretSecurite(ArretRecherche):
     """Surchauffe, capteurs muets, carte instable à l'origine… : origine remise, recherche arrêtée."""
+
+
+class CapteursPerdus(ArretSecurite):
+    """La carte ne répond plus pendant une charge : panne des capteurs, ou pilote qui vient de planter."""
 
 
 class PauseDemandee(ArretRecherche):
@@ -246,7 +251,7 @@ class Session:
         d = Diagnostic(info, cap)
         if not info.prise_en_charge:
             d.bloquants.append(info.raison)
-        poste = self.systeme.etat()
+        poste = self._pendant(self.systeme.etat)
         if not poste.administrateur:
             d.bloquants.append("Droits administrateur nécessaires pour modifier les réglages de la carte.")
         if poste.portable and not poste.sur_secteur:
@@ -336,6 +341,10 @@ class Session:
                             bornes={k: [p.min, p.max] for k, p in self.bornes.plages.items()})
         if reprendre:
             self._reprendre(precedent, chaine, accord)
+        elif self.garde is not None and self.garde.non_relisibles:
+            # NVML ne sait pas dire si un plafond de fréquence est posé (ancienne session, autre logiciel) : il est
+            # enlevé avant la mesure de référence, sinon toute la recherche se ferait avec une carte bridée.
+            self._restaurer_ou_arreter("début de la recherche : ancien plafond de fréquence enlevé")
         self.systeme.empecher_veille(True)
         return d
 
@@ -451,10 +460,79 @@ class Session:
 
     # ------------------------------------------------------------------ restauration
     def _restaurer_ou_arreter(self, motif: str) -> None:
-        """Remet l'origine ; si la relecture ne le confirme pas, la recherche s'arrête immédiatement."""
-        assert self.garde is not None
-        if not self.garde.restaurer(motif):
+        """Remet l'origine ; si la relecture ne le confirme pas (malgré plusieurs tentatives : un pilote qui
+        redémarre refuse tout pendant quelques secondes), la recherche s'arrête."""
+        if not self._restaurer(motif):
             raise ArretSecurite("ÉCHEC de la remise des réglages d'origine (" + motif + ") : recherche arrêtée.")
+
+    def _restaurer(self, motif: str) -> bool:
+        assert self.garde is not None
+        for n in range(config.RESTAURATION_ESSAIS):
+            if n:
+                self._patienter(config.RESTAURATION_PAUSE_S)
+            if self.garde.restaurer(motif + (" (nouvelle tentative)" if n else "")):
+                return True
+        return False
+
+    # ------------------------------------------------------------------ attendre sans paraître figé
+    def _patienter(self, secondes: float) -> None:
+        """Attend en gardant le signal de vie (le surveillant croirait sinon le logiciel figé)."""
+        reste = secondes
+        while reste > 0:
+            self.horloge.avancer(min(0.5, reste))
+            reste -= 0.5
+            try:
+                self.battement()
+            except ArretRecherche:
+                pass  # alerte du surveillant : relue au prochain battement d'une charge
+
+    def _pendant(self, action: Callable[[], Any]) -> Any:
+        """Une action de Windows qui peut durer (lire le journal d'événements, fermer un outil bloqué) : faite
+        dans un fil à part, pendant que le signal de vie continue. En temps virtuel : appel direct."""
+        if not isinstance(self.horloge, HorlogeReelle):
+            return action()
+        resultat: list[Any] = []
+        erreurs: list[BaseException] = []
+
+        def travail() -> None:
+            try:
+                resultat.append(action())
+            except BaseException as e:  # noqa: BLE001 - relancée dans le fil du moteur
+                erreurs.append(e)
+
+        fil = threading.Thread(target=travail, name="gpu-tuner-windows", daemon=True)
+        fil.start()
+        while fil.is_alive():
+            fil.join(0.5)
+            self.battement()
+        if erreurs:
+            raise erreurs[0]
+        return resultat[0]
+
+    def _insister(self, lecture: Callable[[], Any], quoi: str) -> Any:
+        """Une lecture de la carte, refaite pendant quelques secondes si le pilote ne répond pas (il redémarre
+        après un plantage)."""
+        derniere: Exception | None = None
+        for _ in range(config.CARTE_ESSAIS):
+            try:
+                return lecture()
+            except Exception as e:  # noqa: BLE001 - erreur propre à la bibliothèque du fabricant
+                derniere = e
+            self._patienter(config.CARTE_PAUSE_S)
+        raise CapteursPerdus(f"La carte ne répond plus ({quoi} : {derniere}) : arrêt de sécurité, réglages "
+                             "d'origine remis.") from derniere
+
+    def _carte_repond(self) -> bool:
+        """La carte redonne une température plausible (à l'origine, sans charge)."""
+        def lire() -> None:
+            t = self.pilote.capteurs(0.0).temp_gpu
+            if t is None or t < config.TEMP_PLAUSIBLE_MIN:
+                raise CapteursMuets("température illisible")
+        try:
+            self._insister(lire, "température")
+        except CapteursPerdus:
+            return False
+        return True
 
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
@@ -489,12 +567,9 @@ class Session:
                     res.erreurs_memoire = ev.erreurs_memoire
                     break
                 assert isinstance(ev, Tic)
-                if ev.dt > pas_max * 1.001:
-                    # Les capteurs ne sont relevés qu'à chaque tic : un outil qui en émet trop peu
-                    # laisserait la carte sans surveillance de température.
-                    raise ArretSecurite(
-                        f"{outil.description.nom} ne laisse relever les capteurs que toutes les {ev.dt:.1f} s "
-                        f"(au plus {pas_max:.1f} s) : arrêt de sécurité, réglages d'origine remis.")
+                # Les capteurs ne sont relevés qu'à chaque tic : le temps passé sans relevé compte comme muet. Un
+                # à-coup isolé du PC est toléré, pas des relevés trop rares ni un long silence.
+                en_retard = ev.dt > pas_max * 1.001
                 if isinstance(self.horloge, HorlogeVirtuelle):
                     self.horloge.avancer(ev.dt)
                 ecoule += ev.dt
@@ -505,15 +580,19 @@ class Session:
                     e = None
                 if e is not None and (e.temp_gpu is None or e.temp_gpu < config.TEMP_PLAUSIBLE_MIN):
                     e = None  # sans température plausible, la mesure ne protège plus la carte : capteur muet
-                if e is None:
-                    res.lectures_muettes += 1
+                if e is None or en_retard:
                     muet += ev.dt
                     if muet >= config.CAPTEURS_MUETS_S:
-                        raise ArretSecurite("Les capteurs de la carte (température comprise) ne répondent plus : "
-                                            "arrêt de sécurité, réglages d'origine remis.")
+                        cause = ("ne répondent plus" if e is None else
+                                 f"n'ont pas pu être relevés pendant {muet:.0f} s ({outil.description.nom})")
+                        raise CapteursPerdus(f"Les capteurs de la carte (température comprise) {cause} : arrêt de "
+                                             "sécurité, réglages d'origine remis.")
+                else:
+                    muet = 0.0
+                if e is None:
+                    res.lectures_muettes += 1
                     continue
                 res.echantillons.append(e)
-                muet = 0.0
                 trop = []
                 if e.temp_gpu is not None and e.temp_gpu > gpu_max:
                     trop.append(f"GPU {e.temp_gpu:.0f} °C > {gpu_max:.0f} °C")
@@ -541,18 +620,20 @@ class Session:
             raise ArretRecherche(f"{outil.description.nom} inutilisable : {e} Réglages d'origine remis ; "
                                  "rien n'est compté contre le réglage en cours.") from e
         finally:
-            gen.close()
+            self._pendant(gen.close)  # un outil bloqué par un plantage peut mettre 20 s à se fermer
         if not fin_recue and not res.bloque and not res.surchauffe:
             res.sans_fin = True  # l'outil s'est arrêté sans fin normale ni code d'erreur
         res.activite = self.systeme.activite_utilisateur_depuis(t0)
-        res.autre_processus = self.systeme.autre_processus_gpu_depuis(t0)
+        res.autre_processus = self._pendant(lambda: self.systeme.autre_processus_gpu_depuis(t0))
         if res.autre_processus:
             res.autres_applications = tuple(getattr(self.systeme, "applications_ouvertes", ()))
-        for source, id_ in self.systeme.evenements_depuis(t0):
-            m = motif_evenement(source, id_)
-            if m:
-                res.evenements.append(m)
+        res.evenements.extend(self._evenements(t0))
         return res
+
+    def _evenements(self, t0: float) -> list[str]:
+        """Plantages du pilote ou erreurs matérielles notés par Windows depuis `t0`."""
+        lus = self._pendant(lambda: self.systeme.evenements_depuis(t0))
+        return [m for m in (motif_evenement(source, id_) for source, id_ in lus) if m]
 
     def _maintenant(self) -> float:
         carte = getattr(self.systeme, "carte", None)
@@ -619,12 +700,17 @@ class Session:
         charges: list[ResultatCharge] = []
         for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
-            brutes = [self.executer_charge(TypeCharge.LOURDE, 180)]
-            brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
-            scores = [c.score for c in brutes if c and c.score is not None]
-            if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-                brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(5 - n)]
-            brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
+            try:
+                brutes = [self.executer_charge(TypeCharge.LOURDE, 180)]
+                brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
+                scores = [c.score for c in brutes if c and c.score is not None]
+                if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
+                    brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(5 - n)]
+                brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
+            except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
+                if tentative == config.ESSAIS_NON_CONCLUANTS_MAX or not self._carte_repond():
+                    raise
+                continue
             charges = [c for c in brutes if c]
             jug = juger(self.marque, charges, score_attendu=None, t=config.T_MIN, frequence_visee=None)
             if jug.verdict == Verdict.INSTABLE:
@@ -698,7 +784,7 @@ class Session:
             if derniere and r.verdict == Verdict.NON_CONCLUANT and all(t.revenu for t in tentatives):
                 # §10.2 : réglages revenus à l'origine sans événement, encore et encore → instable.
                 r.verdict = Verdict.INSTABLE
-                r.motifs.append("réglages revenus à l'origine 3 fois de suite : le pilote rejette ce réglage")
+                r.motifs.append("la même chose 3 fois de suite : ce réglage est compté instable")
             self._noter_verdict(r)
             if jug is not None and jug.plafond_depasse:
                 raise ArretSecurite(
@@ -730,14 +816,16 @@ class Session:
         self.observateur("ecriture", ecr)
         if not ecr.conforme:
             if not self.garde.derniere_restauration_ok:
-                raise ArretSecurite("ÉCHEC de la remise des réglages d'origine après un refus du pilote : "
-                                    "recherche arrêtée.")
+                self._restaurer_ou_arreter("refus du pilote")
             return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase, relecture=True), None
+        t0 = self._maintenant()
         try:
             charges = self._executer_plan(self.plan(phase), ecr.applique)
         except PauseDemandee:
             self._abandonner_pour_pause(n, reglage, phase, ecr.applique)
             raise
+        except CapteursPerdus as e:
+            return self._carte_perdue(n, reglage, phase, ecr.applique, t0, e), None
         # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
         self._restaurer_ou_arreter(f"fin de l'essai {n}")
         jug = self._juger(reglage, charges, score_minimum)
@@ -755,6 +843,21 @@ class Session:
             thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
             applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu)
         return r, jug
+
+    def _carte_perdue(self, n: int, reglage: Reglage, phase: str, applique: Reglage | None, t0: float,
+                      cause: CapteursPerdus) -> ResultatEssai:
+        """La carte n'a plus répondu pendant un essai. Origine remise d'abord ; si elle répond de nouveau, c'était
+        le plus souvent un plantage du pilote : instable si Windows l'a noté, sinon refait (3 fois au plus, puis
+        instable). Si elle reste muette, la recherche s'arrête."""
+        self._restaurer_ou_arreter(f"carte muette pendant l'essai {n}")
+        if not self._carte_repond():
+            raise cause
+        evenements = self._evenements(t0)
+        if evenements:
+            return ResultatEssai(n, reglage, Verdict.INSTABLE, [f"la carte n'a plus répondu : {', '.join(evenements)}"],
+                                 phase=phase, applique=applique)
+        return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, ["la carte n'a plus répondu pendant le test"],
+                             phase=phase, applique=applique, revenu=True)
 
     def _abandonner_pour_pause(self, n: int, reglage: Reglage, phase: str, applique: Reglage | None) -> None:
         """Pause pendant un essai : origine remise et relue, puis l'essai est clos « non concluant, empêché »
@@ -776,7 +879,7 @@ class Session:
             raise ArretSecurite("Arrêt d'urgence demandé : réglages d'origine remis.")
         if self.pause_demandee:
             raise PauseDemandee("Pause demandée : réglages d'origine remis. Reprise possible plus tard.")
-        v = self.pilote.version_pilote()
+        v = self._insister(self.pilote.version_pilote, "version du pilote")
         if v != self.info.pilote_version:
             raise PiloteChange(f"Le pilote a changé pendant la recherche ({self.info.pilote_version} → {v}). "
                                "Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.")
@@ -789,7 +892,7 @@ class Session:
             if res is None:
                 continue
             if applique is not None:
-                relu = self.pilote.lire_reglage()
+                relu = self._insister(self.pilote.lire_reglage, "réglages")
                 res.reglage_revenu = any(relu[k] != applique[k] for k in applique if k not in nr)
             charges.append(res)
             if res.plantage or res.bloque or res.surchauffe or res.erreurs_memoire or res.evenements \
@@ -850,23 +953,29 @@ class Session:
         self.observateur("essai", {"numero": n, "reglage": r, "phase": PHASE_CALIBRATION})
         ecr = self.garde.appliquer(r, essai=n)
         if ecr.conforme:
+            t0 = self._maintenant()
+            c: ResultatCharge | None = None
+            perdue: ResultatEssai | None = None
             try:
                 c = self.executer_charge(TypeCharge.LEGERE, 30)
             except PauseDemandee:
                 self._abandonner_pour_pause(n, r, PHASE_CALIBRATION, ecr.applique)
                 raise
+            except CapteursPerdus as e:
+                perdue = self._carte_perdue(n, r, PHASE_CALIBRATION, ecr.applique, t0, e)
             self._restaurer_ou_arreter("fin de la mesure de l'unité VRAM")
             jug = juger(self.marque, [c] if c else [], score_attendu=None, t=ref.t, frequence_visee=None)
-            res = ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION, applique=ecr.applique)
+            res = perdue or ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION,
+                                          applique=ecr.applique)
             mesure = c.median("freq_vram") if c else None
-            if jug.verdict == Verdict.STABLE and mesure is not None:
+            if res.stable and mesure is not None:
                 brut = (mesure - ref.freq_vram_legere) / petit
                 for candidat in (0.5, 1.0, 2.0):
                     if abs(brut - candidat) <= 0.1 * candidat:
                         facteur = candidat
         else:
             if not self.garde.derniere_restauration_ok:
-                raise ArretSecurite("ÉCHEC de la remise des réglages d'origine après la mesure de l'unité VRAM.")
+                self._restaurer_ou_arreter("mesure de l'unité VRAM")
             res = ResultatEssai(n, r, Verdict.NON_CONCLUANT, [ecr.motif], phase=PHASE_CALIBRATION, relecture=True)
         self._noter_verdict(res)
         self.journal.ecrire(INFO, cle="facteur_vram", valeur=facteur)
@@ -988,9 +1097,7 @@ class Session:
         """Remet l'origine et ferme la session. Renvoie True si la relecture confirme l'origine."""
         ok = True
         if self.garde is not None:
-            ok = self.garde.restaurer(motif)
-            if not ok:  # une seconde tentative, la première a pu échouer sur un pilote occupé
-                ok = self.garde.restaurer(motif + " (nouvelle tentative)")
+            ok = self._restaurer(motif)
         if self._session_ouverte:  # rien d'écrit avant l'ouverture : une session interrompue le reste
             self.journal.ecrire(type_, motif=motif, origine_remise=ok)
         self.systeme.empecher_veille(False)
@@ -1009,8 +1116,7 @@ class Session:
                 profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
         except (OSError, ValueError):
             pass
-        (self.dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2),
-                                                  encoding="utf-8")
+        ecrire_json(self.dossier / "profil.json", profil)
 
 
 CONSEIL_ENVIRONNEMENT = ("Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant les tests, "

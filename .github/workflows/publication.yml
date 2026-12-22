@@ -117,11 +117,12 @@ jobs:
         run: >-
           gh release create "$env:VERSION" sortie/*.exe sortie/SHA256SUMS.txt --target "${{ github.sha }}"
           --title "Gpu-auto-tweak $env:VERSION"
-          --notes "Réglage automatique des cartes graphiques NVIDIA (GeForce GTX 16, RTX 20 et plus récentes), en un
+          --notes "Première version. Réglage automatique des cartes graphiques NVIDIA (GeForce GTX 16, RTX 20 et plus récentes), en un
           bouton, sous Windows. Trois modes : moins de chaleur à performances égales, plus de performances à
           chaleur égale, ou plus de performances. Chaque réglage est testé longuement (charges lourde, légère,
           en créneaux, de jeu, mémoire vidéo) ; en cas de problème, les réglages d'origine sont remis. Tout est
           inclus ou téléchargé seul chez les éditeurs des outils de test (environ 1 Go ; licences :
-          LICENCES_OUTILS.txt). Cartes AMD : expérimental. Version non signée : Windows SmartScreen peut
+          LICENCES_OUTILS.txt). Cartes AMD et Intel : pas encore prises en charge. Mis au point sur une RTX 5070 :
+          un problème sur une autre carte ? Ouvrez un ticket. Version non signée : Windows SmartScreen peut
           avertir (Informations complémentaires, puis Exécuter quand même) ; vérifiez l'empreinte avec
           Get-FileHash et SHA256SUMS.txt (voir README)."

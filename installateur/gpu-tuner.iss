@@ -68,4 +68,4 @@ Filename: "{app}\gpu-tuner.exe"; StatusMsg: "Ouverture de Gpu-auto-tweak…"; Fl
 
 [UninstallRun]
 ; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par Gpu-auto-tweak sont proposés).
-Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "desinstallation"; RunOnceId: "RestaurerOrigine"; Flags: waituntilterminated
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "desinstallation"; RunOnceId: "RestaurerOrigine"; Flags: waituntilterminated runhidden

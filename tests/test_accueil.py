@@ -114,15 +114,18 @@ def test_autre_carte_jamais_appliquee(tmp_path):
     assert not ok and "autre carte" in motif
 
 
-def test_pas_d_application_pendant_une_recherche_interrompue(tmp_path):
+def test_appliquer_un_resultat_malgre_une_recherche_interrompue(tmp_path):
+    """Une recherche coupée net n'empêche plus d'appliquer un ancien résultat : elle est d'abord close proprement."""
     chercher(tmp_path, Mode.OC)
     r = resultats.lire(tmp_path)[Mode.OC]
     with (tmp_path / "essais.jsonl").open("a", encoding="utf-8") as f:  # une session ouverte, jamais fermée
-        f.write(json.dumps({"type": "debut_session", "mode": "oc", "duree": "rapide"}) + "\n")
+        f.write(json.dumps({"n": 9999, "type": "debut_session", "mode": "oc", "duree": "rapide"}) + "\n")
     p = pilote_pour(carte_pour(tmp_path, None, None))
     assert resultats.lire_journal(tmp_path / "essais.jsonl").recherche_en_cours()
     ok, motif = resultats.appliquer(p, tmp_path, r)
-    assert not ok and "interrompue" in motif
+    assert ok, motif
+    assert p.lire_reglage() == r.reglage
+    assert not resultats.lire_journal(tmp_path / "essais.jsonl").recherche_en_cours()
 
 
 # ---------------------------------------------------------------- fenêtre
