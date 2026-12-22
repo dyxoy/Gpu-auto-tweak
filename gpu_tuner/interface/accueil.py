@@ -541,6 +541,7 @@ class FenetreAccueil(QMainWindow):
         self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
         self.verdicts_vus = False
+        self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
         self.details: FenetrePrincipale | None = None
@@ -790,7 +791,14 @@ class FenetreAccueil(QMainWindow):
         v = QVBoxLayout(page)
         v.setContentsMargins(24, 16, 24, 16)
         v.setSpacing(14)
-        v.addWidget(_label(tr("Que voulez-vous obtenir ?"), "question"))
+        haut = QHBoxLayout()
+        haut.addWidget(_label(tr("Que voulez-vous obtenir ?"), "question"), 1)
+        self.case_rapide = QCheckBox(tr("Recherche rapide : bien plus courte, mais vérifiée moins longtemps"))
+        self.case_rapide.setObjectName("case_demarrage")
+        self.case_rapide.setChecked(self.rapide)
+        self.case_rapide.toggled.connect(self._choisir_rapide)
+        haut.addWidget(self.case_rapide)
+        v.addLayout(haut)
         rangee = QHBoxLayout()
         rangee.setSpacing(18)
         self.boutons_mode: dict[Mode, QPushButton] = {}
@@ -978,10 +986,20 @@ class FenetreAccueil(QMainWindow):
         self._avec_pilote(lambda p: (lu.append(resultats.toujours_en_place(p, self.dossier)), (True, ""))[1])
         return lu[0]
 
+    def _choisir_rapide(self, oui: bool) -> None:
+        self.rapide = oui
+        self._maj_durees()
+
+    def _duree(self) -> Duree:
+        return Duree.RAPIDE if self.rapide else resultats.DUREE_ACCUEIL
+
+    def _maj_durees(self) -> None:
+        for m, lab in self.durees.items():
+            lab.setText(tr("Durée estimée : {duree}", duree=resultats.duree_estimee(m, self.dossier, self._duree())))
+
     def afficher_accueil(self) -> None:
         self._maj_barre()
-        for m, lab in self.durees.items():
-            lab.setText(tr("Durée estimée : {duree}", duree=resultats.duree_estimee(m, self.dossier)))
+        self._maj_durees()
         self.pages.setCurrentWidget(self._defil[self.page_accueil])
         self.onglets.setCurrentWidget(self.pages)
 
@@ -1188,7 +1206,7 @@ class FenetreAccueil(QMainWindow):
             self.informer(tr("Outils de test"), manque)
             return
         estimee = (resultats.duree_revalidation(revalider) if revalider is not None
-                   else resultats.duree_estimee(mode, self.dossier, duree or resultats.DUREE_ACCUEIL))
+                   else resultats.duree_estimee(mode, self.dossier, duree or self._duree()))
         if reprise:
             estimee = tr("{duree} au plus (les essais déjà faits ne sont pas refaits)", duree=estimee)
         if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=estimee)):
@@ -1228,7 +1246,7 @@ class FenetreAccueil(QMainWindow):
                               if deja is not None and deja.interrompue
                               else tr("RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE"))
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
-                   if revalider is not None else Options(mode=mode, duree=duree or resultats.DUREE_ACCUEIL))
+                   if revalider is not None else Options(mode=mode, duree=duree or self._duree()))
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)

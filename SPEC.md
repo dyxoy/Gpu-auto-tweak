@@ -586,6 +586,14 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     recherche, il peut redémarrer, la recherche reprend seule.
 - En bas, un bouton **« Mes résultats »**.
 
+- Case **« Recherche rapide »** (demande de l'utilisateur, 22/12/2026), décochée à chaque ouverture : durée « rapide » du §8.4 au
+  lieu de « normale » (essais plus courts, validation longue de 25 à 30 min au lieu de 1 h à 1 h 20) ; les durées sous les
+  boutons changent aussitôt. Une reprise et une revalidation gardent la durée de la recherche d'origine. L'idée de
+  départ, monter de 30 MHz en 30 MHz puis finir à 15, a été mesurée sur cartes simulées et écartée : elle **rallonge** la
+  montée du décalage, qui se fait déjà par 60 ou 75 MHz avant de finir à 15 ; pour le plafond du mode 3, seul à descendre de
+  15 en 15, elle ne gagne que 1 % de temps et peut coûter une validation longue de plus. Mesuré (80 cartes simulées par cas) : environ 2 fois moins de temps en modes 2 et 3,
+  un tiers de moins en mode 1, aucun réglage retenu instable. Vraie durée et stabilité en jeu : à tester sur le PC.
+
 **Écran « Mes résultats »**
 
 - Un résultat par mode déjà cherché, en mots simples et **pessimistes** : performances arrondies vers le bas,
