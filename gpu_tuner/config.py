@@ -64,11 +64,13 @@ MARGES = {
     Marque.AMD: {"gpu_mhz": 20, "vram_mhz": 20, "tension_mv": 10},
 }
 
-# §8.4 durées (secondes de charge)
+# §8.4 durées (secondes de charge). « repetitions » : essais de la montée ; « repetitions_fin » : tous les autres.
+# Rapide : seules la montée et la validation sont plus courtes. Autour de la limite, essais aussi longs qu'en normale
+# (demande de l'utilisateur, 22/12/2026) : la validation échoue moins souvent, donc peu de temps perdu.
 DUREES = {
-    Duree.RAPIDE: {"gros": 120, "fin": 180, "repetitions": 2, "validation": 20 * 60},
-    Duree.NORMALE: {"gros": 240, "fin": 360, "repetitions": 3, "validation": 60 * 60},
-    Duree.APPROFONDIE: {"gros": 480, "fin": 720, "repetitions": 5, "validation": 180 * 60},
+    Duree.RAPIDE: {"gros": 120, "fin": 360, "repetitions": 2, "repetitions_fin": 3, "validation": 20 * 60},
+    Duree.NORMALE: {"gros": 240, "fin": 360, "repetitions": 3, "repetitions_fin": 3, "validation": 60 * 60},
+    Duree.APPROFONDIE: {"gros": 480, "fin": 720, "repetitions": 5, "repetitions_fin": 5, "validation": 180 * 60},
 }
 
 

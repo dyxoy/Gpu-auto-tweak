@@ -16,7 +16,7 @@ from gpu_tuner.analyse.criteres import ResultatCharge, juger
 from gpu_tuner.config import Options
 from gpu_tuner.journal import Journal
 from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
-from gpu_tuner.modeles import Duree, Echantillon, Marque, Mode, TypeCharge, Verdict
+from gpu_tuner.modeles import Duree, Echantillon, Marque, Mode, Reglage, TypeCharge, Verdict
 from gpu_tuner.moteur import Reference, Session
 from gpu_tuner.outils.simules import banc_simule
 from gpu_tuner.simulation import PAS_SIMULATION_S
@@ -47,6 +47,45 @@ def test_undervolt_charge_lourde_courte_temps_aux_charges_hautes(tmp_path, mode)
         assert duree_de(plan, T.CRENEAUX) > duree_de(plan_oc, T.CRENEAUX)
         assert sum(d for _, d in plan) == pytest.approx(sum(d for _, d in plan_oc))  # même durée d'essai
         assert [c for c, _ in plan].count(T.SCORE) == [c for c, _ in plan_oc].count(T.SCORE)
+
+
+@pytest.mark.parametrize("mode", list(Mode))
+def test_rapide_essais_complets_autour_de_la_limite(tmp_path, mode):
+    """Recherche rapide : montée et validation plus courtes, mais mêmes essais qu'en normale une fois la limite trouvée."""
+    rapide, normale = session(tmp_path / "r", mode, Duree.RAPIDE), session(tmp_path / "n", mode, Duree.NORMALE)
+    for phase in ("fin", "vram", "mesure"):
+        assert rapide.plan(phase) == normale.plan(phase)
+    for phase in ("gros", "validation"):
+        assert sum(d for _, d in rapide.plan(phase)) <= 0.55 * sum(d for _, d in normale.plan(phase))
+
+
+@pytest.mark.parametrize("scores, suite, garde", [
+    ({60: 1010.0}, [], 60),  # plus rapide que l'origine : gardé tout de suite
+    ({60: 998.0}, [], 60),  # écart plus petit que le bruit : gardé
+    ({60: 990.0, 45: 1012.0}, [45], 45),  # un pas plus bas, il est plus rapide
+    ({60: 990.0, 45: 980.0}, [45], 60),  # il est pire : retour au premier, déjà validé
+    ({60: 990.0, 45: None, 30: 980.0}, [45, 30], 30),  # 45 instable : jamais de retour à 60
+    ({15: 990.0}, [], 15)])  # plus rien à baisser
+def test_mode_2_jamais_plus_lent_si_possible(scores, suite, garde):
+    from types import SimpleNamespace
+
+    from gpu_tuner.strategies.nvidia import StrategieNvidia
+
+    strat = StrategieNvidia.__new__(StrategieNvidia)
+    strat.ref = SimpleNamespace(score=1000.0, t=0.01)
+    strat.s = SimpleNamespace(essai=lambda r, phase: SimpleNamespace(stable=True, score=scores[r["decalage_gpu_mhz"]]))
+    r, vus = Reglage({"decalage_gpu_mhz": max(scores)}), []
+    while True:
+        d = r["decalage_gpu_mhz"]
+        if scores[d] is None:  # échec de la validation longue : le moteur recule d'un pas
+            r = r.avec(decalage_gpu_mhz=d - 15)
+        elif (suivant := strat._pas_plus_lent(r)) == r:
+            break
+        else:
+            r = suivant
+        if r["decalage_gpu_mhz"] < d:
+            vus.append(r["decalage_gpu_mhz"])
+    assert r["decalage_gpu_mhz"] == garde and vus == suite
 
 
 def test_overclocking_garde_la_charge_lourde_entiere(tmp_path):

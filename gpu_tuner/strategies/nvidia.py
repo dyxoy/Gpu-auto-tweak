@@ -17,6 +17,8 @@ PAS = 15
 
 
 class StrategieNvidia(Strategie):
+    _plus_rapide: tuple[Reglage, float] | None = None  # mode 2 : premier réglage final validé, mais trop lent
+
     def _r(self, d: int = 0, f: int = 0, m: int | None = None) -> Reglage:
         return self.base.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=f,
                            decalage_vram_mhz=self.o["decalage_vram_mhz"] if m is None else m)
@@ -167,10 +169,28 @@ class StrategieNvidia(Strategie):
             return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
         return None
 
+    def _pas_plus_lent(self, r: Reglage) -> Reglage:
+        """Mode 2 : réglage final plus lent qu'à l'origine (au-delà du bruit de mesure) → un pas de décalage de moins est
+        validé aussi, une seule fois, et le plus rapide des deux est gardé. La marge peut faire tomber la carte juste sous
+        un cran de tension : bridée par la puissance, elle perd alors de la fréquence ; un pas plus bas, elle garde le cran
+        du dessus et gagne. Les deux réglages ont passé la validation longue."""
+        e = self.s.essai(r, "mesure")
+        if not e.stable or e.score is None:
+            return r
+        if self._plus_rapide is not None:
+            avant, score = self._plus_rapide
+            # Un recul de plus d'un pas : le réglage juste sous `avant` a échoué, `avant` n'est donc plus sûr.
+            un_seul_pas = avant["decalage_gpu_mhz"] - r["decalage_gpu_mhz"] == PAS
+            return avant if un_seul_pas and e.score < score else r
+        if e.score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS:
+            self._plus_rapide = (r, e.score)
+            return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
+        return r
+
     def verifier_final(self, r: Reglage) -> Reglage | None:
         if self.s.options.mode == Mode.OC_UV:
             if not self.trop_de_watts_en_validation(r):
-                return r
+                return self._pas_plus_lent(r)
             f = r["plafond_gpu_mhz"] - PAS  # plafond un pas plus bas : moins de tension, moins de watts
             if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
                 return None

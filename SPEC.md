@@ -179,7 +179,7 @@ Objectif : **même chaleur, plus de performances**. Tension plus basse pour chaq
 | | NVIDIA | AMD |
 |---|---|---|
 | Réglé | Décalage Δ > 0 avec un plafond F = fréquence la plus haute atteinte à l'origine (charge légère) : en charge légère, même fréquence avec moins de tension ; en charge lourde, bridée par la limite de puissance, plus de fréquence pour les mêmes watts | Tension GPU abaissée (valeur absolue sur RDNA2/3, décalage négatif sur RDNA4), puis fréquence max relevée à cette tension |
-| Retenu | Le Δ stable le plus grand ; si la consommation dépasse l'origine + 3 %, le plafond le plus haut qui la respecte. Revérifié après les marges (moins de Δ = plus de tension au plafond) : plafond baissé d'un pas si besoin | Fréquence max la plus haute stable ; redescendue si la consommation dépasse l'origine + 3 %, revérifiée après les marges |
+| Retenu | Le Δ stable le plus grand ; si la consommation dépasse l'origine + 3 %, le plafond le plus haut qui la respecte. Revérifié après les marges (moins de Δ = plus de tension au plafond) : plafond baissé d'un pas si besoin. Si le réglage final est plus lent que l'origine (au-delà de T/2), un Δ un pas plus bas est validé aussi, une seule fois, et le plus rapide des deux est gardé (22/12/2026) | Fréquence max la plus haute stable ; redescendue si la consommation dépasse l'origine + 3 %, revérifiée après les marges |
 
 ### Mode 3 — Undervolting seul
 
@@ -252,7 +252,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 | Durée | Charge par essai (gros pas) | Pas fins | Répétitions du score | Durée totale typique* |
 |---|---|---|---|---|
-| Rapide | 2 min | 3 min | 2 | 1 h 30 à 2 h 30 |
+| Rapide | 2 min | 6 min (3 min avant le 22/12/2026) | 2 pendant la montée, puis 3 | 1 h 30 à 2 h 30 |
 | Normale | 4 min | 6 min | 3 | 3 à 5 h |
 | Approfondie | 8 min | 12 min | 5 | 7 à 12 h |
 
@@ -587,12 +587,13 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
 - En bas, un bouton **« Mes résultats »**.
 
 - Case **« Recherche rapide »** (demande de l'utilisateur, 22/12/2026), décochée à chaque ouverture : durée « rapide » du §8.4 au
-  lieu de « normale » (essais plus courts, validation longue de 25 à 30 min au lieu de 1 h à 1 h 20) ; les durées sous les
+  lieu de « normale » (montée plus courte, validation longue de 25 à 30 min au lieu de 1 h à 1 h 20 ; dès que la limite est touchée, essais
+  aussi longs qu'en normale : la validation échoue environ 2 fois moins, pour une durée totale plus longue de 0 à 20 % en simulation) ; les durées sous les
   boutons changent aussitôt. Une reprise et une revalidation gardent la durée de la recherche d'origine. L'idée de
   départ, monter de 30 MHz en 30 MHz puis finir à 15, a été mesurée sur cartes simulées et écartée : elle **rallonge** la
   montée du décalage, qui se fait déjà par 60 ou 75 MHz avant de finir à 15 ; pour le plafond du mode 3, seul à descendre de
   15 en 15, elle ne gagne que 1 % de temps et peut coûter une validation longue de plus. Mesuré (80 cartes simulées par cas) : environ 2 fois moins de temps en modes 2 et 3,
-  un tiers de moins en mode 1, aucun réglage retenu instable. Vraie durée et stabilité en jeu : à tester sur le PC.
+  un quart à un tiers de moins en mode 1, aucun réglage retenu instable. Vraie durée et stabilité en jeu : à tester sur le PC.
 
 **Écran « Mes résultats »**
 
