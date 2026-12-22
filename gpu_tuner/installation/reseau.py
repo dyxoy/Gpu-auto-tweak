@@ -29,10 +29,11 @@ DELAI_S = 60
 AGENT = "gpu-tuner"  # nom générique, aucune information sur l'utilisateur
 
 
-def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = None) -> Any:
+def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = None,
+            delai_s: float = DELAI_S) -> Any:
     requete = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": accepte, **(entetes or {})})
     try:
-        return urllib.request.urlopen(requete, timeout=DELAI_S)  # noqa: S310 - adresses du manifeste, en https
+        return urllib.request.urlopen(requete, timeout=delai_s)  # noqa: S310 - adresses du manifeste, en https
     except urllib.error.HTTPError as e:
         raise ErreurTelechargement(f"le serveur a répondu {e.code}") from e
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:

@@ -83,7 +83,9 @@ L'overclocking et l'undervolting restent à vos risques : un réglage instable p
 
 ## Vie privée
 
-Aucune donnée n'est envoyée en ligne. Le logiciel ne se connecte à Internet que pour télécharger, à la première recherche, les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
+**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
+
+Aucune donnée n'est envoyée en ligne. Le logiciel ne se connecte à Internet que pour deux choses : demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
 
 ## Téléchargement et vérification
 
