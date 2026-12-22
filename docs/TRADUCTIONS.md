@@ -121,7 +121,7 @@ L'installateur fait de même avec la langue d'affichage de Windows. Rien n'est e
 
 Ce qui reste en français ou en anglais :
 - les messages techniques (console, panne rare) existent en français et en anglais seulement ;
-- l'aide des commandes, les commandes de développement, le journal des essais et les tests du PC (`outils_pc`) sont en français ;
+- l'aide des commandes, les commandes de développement et les tests du PC (`outils_pc`) sont en français ;
 - les tickets de la communauté gardent leurs titres français (« Carte », « Performances (%) »…) : les anciennes versions du logiciel les lisent.
 
 ## Ajouter un texte ou une langue (développement)

@@ -23,7 +23,7 @@
 - Décalages NVIDIA : fonctions R555+ (`…ClockOffsets`, par pointeur + `byref` + `_nvmlCheckReturn`) d'abord, `…VfOffset` en secours ; sur la RTX 5070 de l'utilisateur, les anciennes disent « Not Supported » (SPEC §9.5). Scénario simulé `nvidia-rtx50` ; dans `appels_ecriture`, l'écriture R555+ est notée `nvmlDeviceSetClockOffsets:gpu` / `:vram`.
 - NVML ne relit pas le plafond de fréquence : déclaré « non relisible », vérifié par la fréquence en charge légère.
 - Les imitations `materiel/simulation/nvml_simule.py` et `adlx_simule.py` gardent les noms de fonctions des vraies bibliothèques. La forme exacte des retours de la liaison Python ADLX reste à confirmer sur le PC.
-- Aucune décision sur un texte traduit : comparer les valeurs (`Verdict`, `Mode`…) ou le texte français du journal, jamais ce qui est affiché. Les motifs du journal restent en français ; ils sont traduits à l'affichage.
+- Aucune décision sur un texte traduit : comparer les valeurs (`Verdict`, `Mode`, type de ligne du journal), jamais une raison affichée (les raisons du journal sont dans la langue du moment). Seule exception, écrite en français et jamais traduite : la raison « désinstallation de Gpu-auto-tweak », relue par `journal._derniere_ligne`.
 - `langue.code_actif` change à l'exécution : lire `langue.code_actif` ou `langue.active()`, jamais `from … import code_actif`. Les tests tournent en français (`GPU_TUNER_LANGUE=fr`, `tests/__init__.py`).
 - Les libellés français du modèle de ticket `resultat_communaute.yml` sont lus par le logiciel, anciennes versions comprises : ne pas les traduire.
 - README.md est en anglais, README.fr.md en français : modifier les deux.

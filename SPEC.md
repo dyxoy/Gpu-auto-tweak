@@ -667,8 +667,9 @@ docs/TRADUCTIONS.md.
 - **Choix** (`gpu_tuner/langue.py`) : la première langue d'affichage de Windows qui soit traduite, sinon
   l'anglais. Relue à chaque lancement, rien n'est enregistré. Option cachée `--langue`, variable
   `GPU_TUNER_LANGUE` (transmise au surveillant et aux fenêtres de console ouvertes par le logiciel).
-- **Fenêtre et rapport** : 28 langues. **Console et pannes rares** : français et anglais. **Journal** : français
-  (il est relu par le logiciel), traduit à l'affichage.
+- **Fenêtre et rapport** : 28 langues. **Console et pannes rares** : français et anglais. **Journal** : les raisons
+  y sont écrites dans la langue du moment ; types de ligne, verdicts et modes ne sont jamais traduits, et aucune
+  décision ne dépend d'un texte traduit.
 - **Mise en page** : boutons et textes ne sont jamais coupés, dans chaque langue et sur un petit écran ; arabe et
   ourdou de droite à gauche ; polices de Windows pour les écritures que les polices du logiciel n'ont pas
   (`tests/test_langues.py`, images par `tests/galerie.py`).
