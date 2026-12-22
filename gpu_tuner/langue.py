@@ -187,6 +187,7 @@ def trn(un: str, plusieurs: str, n: int, /, **valeurs: object) -> str:
 
 
 def _remplir(modele: str, francais: str, valeurs: dict[str, object]) -> str:
+    modele = MESURE.sub(lambda m: m[0].replace(" ", "\u00a0"), modele)  # jamais « −15 » au bout d'une ligne, « W » après
     if active().droite_a_gauche:
         valeurs = {k: f"{ISOLE}{v}{FIN_ISOLE}" for k, v in valeurs.items()}
         modele = _de_droite_a_gauche(modele)
@@ -247,11 +248,17 @@ def date(d: datetime) -> str:
 
 
 def joindre(morceaux: Iterable[str], separateur: str) -> str:
-    """Des morceaux indépendants côte à côte (« +165 MHz · 2 700 MHz ») : chacun garde son sens d'écriture."""
-    if active().droite_a_gauche:
-        morceaux = (f"{ISOLE}{m}{FIN_ISOLE}" for m in morceaux)
-        separateur = separateur.replace("→", "←")
-    return separateur.join(morceaux)
+    """Des morceaux indépendants côte à côte (« +165 MHz · 2 700 MHz ») : chacun garde son sens d'écriture, et en
+    arabe ou en ourdou le premier est à droite."""
+    if not active().droite_a_gauche:
+        return separateur.join(morceaux)
+    return VERS_LA_GAUCHE + separateur.replace("→", "←").join(f"{ISOLE}{m}{FIN_ISOLE}" for m in morceaux)
+
+
+def accoler(nom: str, valeur: str) -> str:
+    """Un nom et sa valeur (« Core Clock +150 MHz ») : en arabe ou en ourdou, un nom anglais se lit de gauche à
+    droite avec sa valeur, un nom traduit a la sienne à sa gauche."""
+    return f"{nom} {ISOLE_LATIN}{valeur}{FIN_ISOLE}" if active().droite_a_gauche else f"{nom} {valeur}"
 
 
 def suite(*morceaux: str) -> str:

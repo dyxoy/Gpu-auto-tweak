@@ -558,11 +558,11 @@ class EtapeTrouvee:
                 morceaux.append(tr("score {score} (origine {origine}, {ecart} %)", score=score, origine=origine,
                                    ecart=signe_precis(self.perf_pct)))
         if self.puissance_w is not None:
-            ecart = f" ({signe_precis(self.watts, 0)} W)" if self.watts is not None else ""
-            morceaux.append(f"{self.puissance_w:.0f} W{ecart}")
+            ecart = f" ({signe_precis(self.watts, 0)}\u00a0W)" if self.watts is not None else ""
+            morceaux.append(f"{self.puissance_w:.0f}\u00a0W{ecart}")
         if self.temp_max is not None:
-            ecart = f" ({signe_precis(self.degres, 0)} °C)" if self.degres is not None else ""
-            morceaux.append(f"{self.temp_max:.0f} °C{ecart}")
+            ecart = f" ({signe_precis(self.degres, 0)}\u00a0°C)" if self.degres is not None else ""
+            morceaux.append(f"{self.temp_max:.0f}\u00a0°C{ecart}")
         morceaux.append(trn("{n} essai", "{n} essais", self.essais))
         return joindre(morceaux, " · ")
 

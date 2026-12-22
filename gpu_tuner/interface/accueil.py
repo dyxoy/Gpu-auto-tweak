@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, resultats
 from ..config import Options
-from ..langue import a_traduire, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
+from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
@@ -170,8 +170,8 @@ def resume_reglage(r: Reglage) -> str:
         if cle not in noms or (v == 0 and (cle == "plafond_gpu_mhz" or cle.startswith("decalage"))):
             continue
         nom, unite, _ = noms[cle]
-        valeur = f"{'+' if cle.startswith('decalage') and v > 0 else ''}{v} {unite}"
-        morceaux.append(joindre([tr(nom), valeur], " "))
+        valeur = f"{'+' if cle.startswith('decalage') and v > 0 else ''}{v}\u00a0{unite}"
+        morceaux.append(accoler(tr(nom), valeur))
     return joindre(morceaux, " · ")
 
 
@@ -186,12 +186,12 @@ def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
         precedent = valeurs
         nom = resume_reglage(Reglage(change)) or resume_reglage(e.mesure)
         if mode == Mode.UV:
-            morceaux = [f"{resultats._signe(5 * math.ceil(e.watts / 5))} W" if e.watts else "",
-                        f"{resultats._signe(math.ceil(e.degres))} °C" if e.degres else ""]
+            morceaux = [f"{resultats._signe(5 * math.ceil(e.watts / 5))}\u00a0W" if e.watts else "",
+                        f"{resultats._signe(math.ceil(e.degres))}\u00a0°C" if e.degres else ""]
             mesure = liste(m for m in morceaux if m and not m.startswith("0"))
         else:
             mesure = pourcent(resultats._signe(math.floor(e.perf_pct))) if e.perf_pct and e.perf_pct >= 1 else ""
-        textes.append(joindre([nom, f"({mesure})"], " ") if mesure else nom)
+        textes.append(accoler(nom, f"({mesure})") if mesure else nom)
     return textes
 
 
@@ -1403,7 +1403,7 @@ class FenetreAccueil(QMainWindow):
             lv = QVBoxLayout(ligne)
             lv.setContentsMargins(0, 6, 0, 6)
             lv.setSpacing(4)
-            lv.addWidget(_label(joindre([tr_capitales(nom), f"({unite})"], " "), "nom_reglage", retour=False))
+            lv.addWidget(_label(accoler(tr_capitales(nom), f"({unite})"), "nom_reglage", retour=False))
             h = QHBoxLayout()
             curseur = QSlider(Qt.Orientation.Horizontal)
             curseur.setObjectName(f"curseur:{bloc}:{cle}")

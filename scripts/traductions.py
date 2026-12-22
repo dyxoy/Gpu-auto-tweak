@@ -40,6 +40,8 @@ UNIVERSELS = {"undervolting", "overclocking", "undervolt", "overclock", "oc", "u
 # Écriture attendue : un texte d'une de ces langues sans un seul de ses caractères a été oublié.
 ECRITURES = {"el": "GREEK", "ru": "CYRILLIC", "uk": "CYRILLIC", "zh-Hans": "CJK", "zh-Hant": "CJK", "ja": "JAPONAIS",
              "ko": "HANGUL", "th": "THAI", "hi": "DEVANAGARI", "bn": "BENGALI", "ur": "ARABIC", "ar": "ARABIC"}
+COUPURE = "\u200b"  # espace invisible entre les mots du thaï : sous Windows, Qt ne sait pas y couper les lignes
+SANS_ESPACES = 60  # thaï : plus longue suite de lettres sans une espace, même invisible
 MOTS_IDENTIQUES = 3  # au-delà de ce nombre de mots, un texte identique au français a été oublié
 NOTIFICATION_MAX, TITRE_MAX = 255, 63  # limites de Windows
 
@@ -106,8 +108,9 @@ def attendus(textes: dict[str, Texte], code: str) -> list[Texte]:
 
 # ---------------------------------------------------------------- contrôle d'une langue
 def simplifier(texte: str) -> str:
-    """Pour comparer un nom de bouton à sa citation : sans casse (i turc compris) ni accents du grec."""
-    t = unicodedata.normalize("NFD", texte.replace("İ", "i").replace("ı", "i").casefold())
+    """Pour comparer un nom de bouton à sa citation : sans casse (i turc compris), ni accents du grec, ni coupures
+    de mots du thaï."""
+    t = unicodedata.normalize("NFD", texte.replace("İ", "i").replace("ı", "i").replace(COUPURE, "").casefold())
     return unicodedata.normalize("NFC", t.replace("\u0301", "").replace("ς", "σ"))
 
 
@@ -164,6 +167,10 @@ def _controler_texte(code: str, francais: str, texte: str, pluriel: bool) -> lis
             erreurs.append(f"pas écrit dans son alphabet : {texte[:60]}")
     if "« " in texte or " »" in texte or "’" in texte and code == "en":
         erreurs.append("guillemets ou apostrophe du français")
+    if langue.LANGUES[code].droite_a_gauche and re.search("[→▸]", texte):
+        erreurs.append("flèche vers la droite dans une langue écrite de droite à gauche")
+    if code == "th" and re.search(rf"[\u0e00-\u0e7f]{{{SANS_ESPACES}}}", texte):
+        erreurs.append("mots collés : mettre des espaces invisibles (U+200B) entre les mots")
     return erreurs
 
 

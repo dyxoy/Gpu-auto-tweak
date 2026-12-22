@@ -103,7 +103,7 @@ def test_toutes_les_charges_hautes_bridees_non_concluant():
     j = juger(Marque.NVIDIA, [charge(T.LEGERE, 2700.0, bride=0.5), charge(T.SCORE, 2880.0, bride=0.9, score=1.0)],
               score_attendu=None, t=0.01, frequence_visee=VISEES)
     assert j.verdict == Verdict.NON_CONCLUANT and j.point_non_atteint
-    assert "50 % des mesures bridées" in j.motifs[0] and "90 % des mesures bridées" in j.motifs[0]
+    assert "50\u00a0% des mesures bridées" in j.motifs[0] and "90\u00a0% des mesures bridées" in j.motifs[0]
 
 
 def test_charge_lourde_bridee_ne_compte_pas():
@@ -117,7 +117,7 @@ def test_aucune_charge_haute_n_atteint_le_point():
     j = juger(Marque.NVIDIA, [charge(T.LEGERE, 2500.0), charge(T.SCORE, 2700.0, score=1.0)],
               score_attendu=None, t=0.01, frequence_visee=VISEES)
     assert j.verdict == Verdict.NON_CONCLUANT and j.point_non_atteint
-    assert "2500 MHz mesurés pour 2700 MHz visés" in j.motifs[0]
+    assert "2500\u00a0MHz mesurés pour 2700\u00a0MHz visés" in j.motifs[0]
 
 
 def test_plafond_verifie_aussi_par_le_score():
