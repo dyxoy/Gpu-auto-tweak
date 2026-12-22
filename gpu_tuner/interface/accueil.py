@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, resultats
 from ..config import Options
-from ..langue import a_traduire, active, joindre, liste, suite, tr, tr_capitales, trn
+from ..langue import a_traduire, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..systeme import communaute, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
@@ -190,7 +190,7 @@ def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
                         f"{resultats._signe(math.ceil(e.degres))} °C" if e.degres else ""]
             mesure = liste(m for m in morceaux if m and not m.startswith("0"))
         else:
-            mesure = f"{resultats._signe(math.floor(e.perf_pct))} %" if e.perf_pct and e.perf_pct >= 1 else ""
+            mesure = pourcent(resultats._signe(math.floor(e.perf_pct))) if e.perf_pct and e.perf_pct >= 1 else ""
         textes.append(joindre([nom, f"({mesure})"], " ") if mesure else nom)
     return textes
 

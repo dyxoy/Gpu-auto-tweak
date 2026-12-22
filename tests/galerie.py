@@ -1,0 +1,168 @@
+"""Toutes les fenêtres du logiciel, dans la langue active : contrôlées par test_langues.py. Pour les regarder :
+
+    python -m tests.galerie dossier_des_images de ar
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6 import QtCore, QtWidgets  # noqa: E402
+
+from gpu_tuner import langue, resultats  # noqa: E402
+from gpu_tuner.config import Options  # noqa: E402
+from gpu_tuner.interface import accueil, gui  # noqa: E402
+from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo  # noqa: E402
+from gpu_tuner.interface.cli import carte_pour  # noqa: E402
+from gpu_tuner.langue import tr  # noqa: E402
+from gpu_tuner.modeles import Duree, Mode  # noqa: E402
+from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
+from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
+
+TAILLE = (1280, 820)
+
+
+def application() -> Any:
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    sens = QtCore.Qt.LayoutDirection
+    app.setLayoutDirection(sens.RightToLeft if langue.active().droite_a_gauche  # type: ignore[attr-defined]
+                           else sens.LeftToRight)
+    return app
+
+
+def textes(widget: Any) -> list[str]:
+    """Tout ce qui est écrit dans une fenêtre, aides au survol comprises."""
+    lus = [widget.windowTitle()]
+    for w in [widget, *widget.findChildren(QtWidgets.QWidget)]:
+        if isinstance(w, QtWidgets.QLabel | QtWidgets.QAbstractButton):
+            lus.append(w.text())
+        if isinstance(w, QtWidgets.QTabWidget):
+            lus += [w.tabText(i) for i in range(w.count())]
+        lus.append(w.toolTip())
+    return [t for t in lus if t]
+
+
+def rechercher(dossier: Path, mode: Mode, pause_a: int = 0) -> Any:
+    carte = carte_pour(dossier, SCENARIO_DEMO, GRAINE_DEMO)
+
+    def sur_session(s: Any) -> None:
+        if pause_a:
+            vus: list[int] = []
+
+            def observer(evt: str, _: Any) -> None:
+                vus.append(evt == "verdict")
+                s.pause_demandee = s.pause_demandee or sum(vus) >= pause_a
+            s.observateur = observer
+
+    res, _ = rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE), sur_session=sur_session)
+    carte.sauvegarder()
+    return res
+
+
+class _CarteVide(CarteDemo):
+    """Fausse carte de la galerie : la recherche ne part pas, la fenêtre reste sur « Préparation… »."""
+
+    def travailleur(self, options: Options, reprise: bool = False) -> Any:
+        class Rien(QtCore.QObject):
+            evenement = QtCore.Signal(str, object)
+            termine = QtCore.Signal(object)
+
+            def executer(self) -> None:
+                pass
+
+        return Rien()
+
+
+def ouvrir_boite(faire: Any) -> Any:
+    """La boîte de dialogue que `faire` ouvre, sans attendre un clic."""
+    vues: list[Any] = []
+    avant = QtWidgets.QDialog.exec, QtWidgets.QMessageBox.exec
+
+    def montrer(boite: Any) -> int:
+        vues.append(boite)
+        return 0
+
+    QtWidgets.QDialog.exec = QtWidgets.QMessageBox.exec = montrer
+    try:
+        faire()
+    finally:
+        QtWidgets.QDialog.exec, QtWidgets.QMessageBox.exec = avant
+    return vues[-1]
+
+
+def fenetres(dossier: Path) -> Iterator[tuple[str, Any]]:
+    """(nom, fenêtre affichée) : les trois onglets, une recherche, et chaque boîte de dialogue."""
+    app = application()
+    res = rechercher(dossier, Mode.OC)
+    assert res.statut == "valide", res.motif
+    rechercher(dossier, Mode.UV)
+    assert rechercher(dossier, Mode.OC_UV, pause_a=5).statut == "pause"
+    r = resultats.lire(dossier)[Mode.OC]
+    partages = [communaute.Partage(nom, communaute.nom_carte(r.carte), Mode.OC, 4.5, 2.0, 12.0) for nom in "ab"]
+    messages: list[tuple[str, str]] = []
+    f = accueil.FenetreAccueil(dossier, carte=_CarteVide(dossier), confirmer=lambda t: True,
+                               choisir=lambda t, x, o: 1, informer=lambda t, x: messages.append((t, x)),
+                               lire_communaute=lambda: (True, partages))
+    f.resize(*TAILLE)
+    f.show()
+    yield "accueil", f
+    f.appliquer(r)
+    f.partages = partages
+    f.afficher_resultats()
+    app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)  # anciens cadres effacés
+    yield "resultats", f
+    f.onglets.setCurrentIndex(2)
+    yield "carte", f
+    f.lancer(Mode.OC_UV, reprise=True)
+    f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
+    yield "recherche", f
+    f.fil.wait(5000)
+    f._termine(res)
+    f._version_verifiee(True, mise_a_jour.Version("9.9.9", ""))
+    yield "fin", f
+
+    ok, plages = f._avec_pilote(lambda p: resultats.plages_personnalisees(p, dossier))
+    boites = {
+        "avant_de_commencer": lambda: f._confirmer_dialogue(tr(gui.AVANT_DE_COMMENCER, duree="3 h")),
+        "non_teste": lambda: f._choisir_dialogue(tr("Attention : réglage non testé"),
+                                                 tr(accueil.ATTENTION_PERSONNALISE), [tr("Appliquer ce réglage")]),
+        "demarrage": lambda: f._choisir_dialogue(
+            tr("Au démarrage de Windows"), messages[0][1],
+            [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),
+        "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
+                                              [tr("Le garder aussi après une mise à jour")]),
+        "occupe": lambda: f._informer_dialogue(tr("Recherche déjà en cours"), tr(verrou.OCCUPE)),
+        "sans_carte": lambda: f._informer_dialogue(tr("Attention"), gui.texte_carte_inaccessible("NVML 9")),
+        "personnalise": lambda: f._saisir_dialogue(ok, plages),
+    }
+    for nom, faire in boites.items():
+        boite = ouvrir_boite(faire)
+        boite.show()
+        yield nom, boite
+        boite.close()
+    for i, (titre, texte) in enumerate(messages):
+        yield f"message_{i}", QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Information, titre, texte)
+    f.close()
+
+
+def main(sortie: str, *codes: str) -> None:
+    Path(sortie).mkdir(parents=True, exist_ok=True)
+    for code in codes:
+        langue.activer(code)
+        app = application()
+        with tempfile.TemporaryDirectory() as d:
+            for nom, w in fenetres(Path(d)):
+                for _ in range(3):  # la mise en page d'une zone qui défile se fait en deux temps
+                    app.processEvents()
+                w.grab().save(str(Path(sortie) / f"{code}_{nom}.png"))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

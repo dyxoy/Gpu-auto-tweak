@@ -33,7 +33,9 @@ DOSSIER = Path(__file__).resolve().parents[1] / "donnees" / "langues"
 VARIABLE = "GPU_TUNER_LANGUE"  # transmise aux processus lancés par le logiciel (surveillant)
 SOURCE, SECOURS = "fr", "en"
 MUI_NOMS, MUI_REPLIS = 0x8, 0x30  # GetUserPreferredUILanguages : noms « fr-FR » ; + langues de repli de Windows
-ISOLE, FIN_ISOLE, VERS_LA_GAUCHE = "\u2068", "\u2069", "\u200f"  # sens d'écriture (Unicode, UAX 9)
+# Sens d'écriture (Unicode, UAX 9) : bout de texte à part, à part et de gauche à droite, fin ; marque « vers la gauche ».
+ISOLE, ISOLE_LATIN, FIN_ISOLE, VERS_LA_GAUCHE = "\u2068", "\u2066", "\u2069", "\u200f"
+MESURE = re.compile(r"(?:\{\w+\}|[+−]?\d[\d.,]*)(?:–(?:\{\w+\}|\d+))?[ \u00a0]?(?:%|°C|MHz\b|GB\b|W\b|\{unite\})")
 MOIS_ANGLAIS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -47,28 +49,29 @@ class Langue:
     separateurs: tuple[str, str] = (", ", "; ")  # d'une liste de mots, d'une liste de phrases
     droite_a_gauche: bool = False
     lettres_liees: bool = False  # lettres liées ou signes empilés : les espacer les casserait
+    pourcent: str = "%"
 
 
 LANGUES = {
-    "fr": Langue("Français", "0-1", separateurs=(", ", " ; ")),
+    "fr": Langue("Français", "0-1", separateurs=(", ", " ; "), pourcent=" %"),
     "en": Langue("English", "1", ".", "%d {mois} %Y"),
-    "de": Langue("Deutsch", "1", ",", "%d.%m.%Y"),
-    "es": Langue("Español", "1"),
+    "de": Langue("Deutsch", "1", ",", "%d.%m.%Y", pourcent=" %"),
+    "es": Langue("Español", "1", pourcent=" %"),
     "it": Langue("Italiano", "1"),
     "pt-BR": Langue("Português (Brasil)", "0-1"),
     "pt-PT": Langue("Português (Portugal)", "1"),
     "nl": Langue("Nederlands", "1", ",", "%d-%m-%Y"),
     "pl": Langue("Polski", "pl", ",", "%d.%m.%Y"),
-    "cs": Langue("Čeština", "cs", ",", "%d. %m. %Y"),
+    "cs": Langue("Čeština", "cs", ",", "%d. %m. %Y", pourcent=" %"),
     "hu": Langue("Magyar", "1", ",", "%Y. %m. %d."),
     "ro": Langue("Română", "ro", ",", "%d.%m.%Y"),
-    "sv": Langue("Svenska", "1", ",", "%Y-%m-%d"),
+    "sv": Langue("Svenska", "1", ",", "%Y-%m-%d", pourcent=" %"),
     "tr": Langue("Türkçe", "1", ",", "%d.%m.%Y"),
     "id": Langue("Bahasa Indonesia", "aucun"),
     "vi": Langue("Tiếng Việt", "aucun", polices=("Segoe UI",)),
     "el": Langue("Ελληνικά", "1", polices=("Segoe UI",)),
-    "ru": Langue("Русский", "ru", ",", "%d.%m.%Y", ("Segoe UI",)),
-    "uk": Langue("Українська", "ru", ",", "%d.%m.%Y", ("Segoe UI",)),
+    "ru": Langue("Русский", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent=" %"),
+    "uk": Langue("Українська", "ru", ",", "%d.%m.%Y", ("Segoe UI",), pourcent=" %"),
     "zh-Hans": Langue("简体中文", "aucun", ".", "%Y/%m/%d", ("Microsoft YaHei UI",), ("、", "；")),
     "zh-Hant": Langue("繁體中文", "aucun", ".", "%Y/%m/%d", ("Microsoft JhengHei UI",), ("、", "；")),
     "ja": Langue("日本語", "aucun", ".", "%Y/%m/%d", ("Yu Gothic UI", "Meiryo UI"), ("、", "、")),
@@ -185,10 +188,8 @@ def trn(un: str, plusieurs: str, n: int, /, **valeurs: object) -> str:
 
 def _remplir(modele: str, francais: str, valeurs: dict[str, object]) -> str:
     if active().droite_a_gauche:
-        # « +165 MHz » dans une phrase arabe s'afficherait « 165+ MHz » : chaque valeur garde son propre sens.
         valeurs = {k: f"{ISOLE}{v}{FIN_ISOLE}" for k, v in valeurs.items()}
-        if not _commence_a_droite(modele):
-            modele = VERS_LA_GAUCHE + modele
+        modele = _de_droite_a_gauche(modele)
     if not valeurs:
         return modele
     try:
@@ -197,16 +198,15 @@ def _remplir(modele: str, francais: str, valeurs: dict[str, object]) -> str:
         return francais.format(**valeurs)
 
 
-def _commence_a_droite(modele: str) -> bool:
-    """Le premier caractère qui a un sens (hors valeurs) s'écrit-il de droite à gauche ? Qt en déduit le sens de
-    toute la phrase : une phrase arabe qui commence par « Gpu-auto-tweak » serait affichée à l'envers."""
-    for c in re.sub(r"\{\w+\}", "", modele):
-        sens = unicodedata.bidirectional(c)
-        if sens in ("R", "AL"):
-            return True
-        if sens == "L":
-            return False
-    return True
+def _de_droite_a_gauche(modele: str) -> str:
+    """Une phrase arabe ou ourdoue, prête à afficher : « +165 MHz » s'y lirait « MHz 165+ », donc un nombre et son
+    unité vont ensemble ; et Qt déduit le sens de toute la phrase de sa première lettre, même si c'est celle d'un nom
+    (« Gpu-auto-tweak »). Un message technique resté en anglais n'est pas touché."""
+    sens = [s for c in re.sub(r"\{\w+\}", "", modele) if (s := unicodedata.bidirectional(c)) in ("L", "R", "AL")]
+    if not {"R", "AL"} & set(sens):
+        return modele
+    modele = MESURE.sub(lambda m: f"{ISOLE_LATIN}{m[0]}{FIN_ISOLE}", modele)
+    return VERS_LA_GAUCHE + modele if sens[0] == "L" else modele
 
 
 def forme(regle: str, n: int) -> int:
@@ -238,6 +238,10 @@ def nombre(x: float, decimales: int = 0) -> str:
     return f"{x:,.{decimales}f}".replace(",", "\u202f").replace(".", active().decimale)
 
 
+def pourcent(valeur: str) -> str:
+    return valeur + active().pourcent
+
+
 def date(d: datetime) -> str:
     return d.strftime(active().date).replace("{mois}", MOIS_ANGLAIS[d.month - 1])
 
@@ -246,6 +250,7 @@ def joindre(morceaux: Iterable[str], separateur: str) -> str:
     """Des morceaux indépendants côte à côte (« +165 MHz · 2 700 MHz ») : chacun garde son sens d'écriture."""
     if active().droite_a_gauche:
         morceaux = (f"{ISOLE}{m}{FIN_ISOLE}" for m in morceaux)
+        separateur = separateur.replace("→", "←")
     return separateur.join(morceaux)
 
 
