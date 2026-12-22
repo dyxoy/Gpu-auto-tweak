@@ -44,6 +44,11 @@ Source: "..\outils_pc\partie4_reglages.ps1"; DestDir: "{app}\outils_pc"; Flags: 
 Source: "..\outils_pc\partie5_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie6_recherche.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\donnees\LICENCES_OUTILS.txt"; DestDir: "{app}"; Flags: ignoreversion
+; Licences du logiciel et de ce qu'il contient (Python, Qt, liaisons NVIDIA et AMD, polices) : NOTICE les liste.
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\NOTICE"; DestDir: "{app}"; DestName: "NOTICE.txt"; Flags: ignoreversion
+Source: "..\donnees\licences\*.txt"; DestDir: "{app}\licences"; Flags: ignoreversion
+Source: "..\donnees\polices\OFL-*.txt"; DestDir: "{app}\licences"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Gpu-auto-tweak"; Filename: "{app}\gpu-tuner.exe"

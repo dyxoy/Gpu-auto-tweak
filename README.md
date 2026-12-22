@@ -115,9 +115,38 @@ python -m gpu_tuner.interface.gui
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md). Le plus utile : **signaler une carte testée avec succès** (modèle « Carte validée »), ce qui retire le bandeau « expérimental » pour sa génération.
 
-## Licence
+## Licences
 
-GPL-3.0-only, voir [LICENSE](LICENSE) et [NOTICE](NOTICE). Les outils externes gardent leur propre licence ([donnees/LICENCES_OUTILS.txt](donnees/LICENCES_OUTILS.txt)) ; ils ne sont pas copiés dans ce dépôt. Seul memtest_vulkan (licence zlib) est inclus dans l'installateur, les autres sont téléchargés chez leur éditeur.
+**Gpu-auto-tweak est un logiciel libre, sous licence [GPL-3.0](LICENSE).** En clair :
+- vous pouvez l'utiliser gratuitement, l'étudier, le modifier et le partager ;
+- si vous distribuez une version modifiée, elle doit rester sous GPL-3.0, avec son code source ;
+- il est fourni **sans aucune garantie** : vous l'utilisez à vos risques.
+
+Le texte de la licence fait foi, ce résumé non. Le code source exact de chaque version est sur cette page, à l'étiquette du même nom.
+
+**Ce qui est inclus dans l'installateur**
+
+| Composant | Sert à | Licence |
+|---|---|---|
+| Python | Faire tourner le logiciel | PSF |
+| Qt / PySide6 | La fenêtre | LGPL-3.0 (bibliothèques non modifiées, remplaçables) |
+| nvidia-ml-py | Parler au pilote NVIDIA | BSD |
+| amd-adlx | Lire les informations d'une carte AMD | MIT |
+| Lanceur de PyInstaller | Démarrer les `.exe` | GPL-2.0 ou plus récente, avec exception |
+| Chakra Petch, Titillium Web | Les polices de caractères | SIL OFL 1.1 |
+| memtest_vulkan | Tester la mémoire vidéo | zlib |
+
+**Ce qui est téléchargé chez l'éditeur pendant l'installation**
+
+| Outil | Sert à | Licence |
+|---|---|---|
+| FurMark 2 (Geeks3D) | Chauffer la carte | Propriétaire, gratuit. **Usage professionnel : lisez d'abord sa licence** |
+| Blender Benchmark (Blender Foundation) | Mesurer les performances | GPL pour Blender |
+| SuperTuxKart (SuperTuxKart Team), facultatif | Tester avec un jeu | GPL-3.0 ; images et sons sous GPL, CC-BY, CC-BY-SA ou domaine public |
+
+Ces outils restent la propriété de leurs éditeurs. Gpu-auto-tweak ne les modifie pas : il les lance comme des programmes séparés. Détails : [NOTICE](NOTICE), [licences des composants](donnees/licences), [licences des outils](donnees/LICENCES_OUTILS.txt), [liste des outils](OUTILS_EXTERNES.md). Les mêmes textes sont copiés dans le dossier du programme installé.
+
+**Marques** : NVIDIA, GeForce et RTX sont des marques de NVIDIA Corporation ; AMD et Radeon, d'Advanced Micro Devices, Inc. Gpu-auto-tweak est un projet indépendant, ni affilié à ces entreprises, ni approuvé par elles.
 
 ## Publier une version (mainteneur)
 

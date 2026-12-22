@@ -1,10 +1,10 @@
-gpu-tuner — outils de test externes
+Gpu-auto-tweak — outils de test externes
 
-gpu-tuner se sert de quatre outils gratuits d'autres éditeurs pour tester la stabilité de la carte graphique.
-Ils restent la propriété de leurs éditeurs et soumis à leurs licences ; gpu-tuner ne les modifie pas.
+Gpu-auto-tweak se sert de quatre outils gratuits d'autres éditeurs pour tester la stabilité de la carte graphique.
+Ils restent la propriété de leurs éditeurs et soumis à leurs licences ; Gpu-auto-tweak ne les modifie pas.
 
 1. memtest_vulkan (GpuZelenograd) — licence zlib.
-   Inclus dans gpu-tuner (dossier « outils »), tel que publié par l'éditeur :
+   Inclus dans Gpu-auto-tweak (dossier « outils »), tel que publié par l'éditeur :
    https://github.com/GpuZelenograd/memtest_vulkan
 
 2. FurMark 2 (Geeks3D) — logiciel gratuit, propriétaire. Non inclus : téléchargé directement chez Geeks3D
@@ -20,9 +20,14 @@ Ils restent la propriété de leurs éditeurs et soumis à leurs licences ; gpu-
 
 4. SuperTuxKart (SuperTuxKart Team) — jeu libre : programme sous GPL v3, données (images, modèles, sons)
    sous GPL, CC-BY, CC-BY-SA ou domaine public (fichiers « licenses.txt » dans ses dossiers de données).
-   Facultatif, non inclus (922 Mo) : téléchargé à la première recherche depuis la version officielle
-   publiée par ses auteurs, vérifié par son empreinte SHA-256, décompressé. gpu-tuner lance sa course de
+   Facultatif, non inclus (922 Mo) : téléchargé pendant l'installation depuis la version officielle
+   publiée par ses auteurs, vérifié par son empreinte SHA-256, décompressé. Gpu-auto-tweak lance sa course de
    référence (« --benchmark ») pour tester la carte en charge de jeu ; ses réglages sont gardés à part.
    https://supertuxkart.net/ — https://github.com/supertuxkart/stk-code
 
 FurMark 2 apparaît ensuite dans les applications installées de Windows et se désinstalle de là.
+
+Si Internet manque pendant l'installation, le téléchargement se fait à la première recherche.
+
+Les composants inclus dans Gpu-auto-tweak lui-même (Python, Qt, polices…) sont dans le fichier NOTICE et le dossier
+« licences ».
