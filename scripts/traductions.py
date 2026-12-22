@@ -43,6 +43,8 @@ ECRITURES = {"el": "GREEK", "ru": "CYRILLIC", "uk": "CYRILLIC", "zh-Hans": "CJK"
 COUPURE = "\u200b"  # espace invisible entre les mots du thaï : sous Windows, Qt ne sait pas y couper les lignes
 SANS_ESPACES = 60  # thaï : plus longue suite de lettres sans une espace, même invisible
 MOTS_IDENTIQUES = 3  # au-delà de ce nombre de mots, un texte identique au français a été oublié
+LONG = 40  # à partir de cette longueur, une traduction bien plus courte ou plus longue est louche
+RAPPORT, RAPPORT_CJK = (0.4, 1.8), (0.12, 1.0)  # chinois, japonais et coréen : bien moins de caractères
 NOTIFICATION_MAX, TITRE_MAX = 255, 63  # limites de Windows
 
 
@@ -158,6 +160,9 @@ def _controler_texte(code: str, francais: str, texte: str, pluriel: bool) -> lis
     if not pluriel and sorted(re.findall(r"\d+", texte)) != sorted(re.findall(r"\d+", francais)):
         erreurs.append(f"chiffres différents : {texte[:80]}")
     erreurs += [f"« {n} » a disparu" for n in NOMS if n in francais and n not in texte]
+    mini, maxi = RAPPORT_CJK if code[:2] in ("zh", "ja", "ko") else RAPPORT
+    if len(francais) >= LONG and not mini <= len(texte) / len(francais) <= maxi:
+        erreurs.append(f"longueur étrange ({len(texte)} caractères pour {len(francais)} en français) : {texte[:60]}")
     mots = re.findall(r"[^\W\d_]{2,}", re.sub(r"\{\w+\}", "", francais))
     if texte == francais and len(mots) > MOTS_IDENTIQUES:
         erreurs.append("pas traduit")

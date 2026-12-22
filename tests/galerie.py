@@ -14,7 +14,7 @@ from typing import Any
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtCore, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from gpu_tuner import langue, resultats  # noqa: E402
 from gpu_tuner.config import Options  # noqa: E402
@@ -27,10 +27,19 @@ from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
 from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
 
 TAILLE = (1280, 820)
+# Fichiers des polices nommées dans gpu_tuner/langue.py.
+POLICES_WINDOWS = ("segoeui*.ttf", "seguisb.ttf", "nirmala*", "leelawui*", "leelauib*", "malgun*", "msyh*", "msjh*",
+                   "yugoth*", "meiryo*")
 
 
 def application() -> Any:
-    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        app = QtWidgets.QApplication([])
+        if os.name == "nt":  # sans écran, Qt ne voit pas les polices de Windows : les textes seraient mal mesurés
+            for motif in POLICES_WINDOWS:
+                for f in (Path(os.environ["WINDIR"]) / "Fonts").glob(motif):
+                    QtGui.QFontDatabase.addApplicationFont(str(f))
     sens = QtCore.Qt.LayoutDirection
     app.setLayoutDirection(sens.RightToLeft if langue.active().droite_a_gauche  # type: ignore[attr-defined]
                            else sens.LeftToRight)

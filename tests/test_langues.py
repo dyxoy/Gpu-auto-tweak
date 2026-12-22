@@ -72,6 +72,7 @@ def test_le_controle_voit_les_textes_mal_ecrits(tmp_path):
     ("ru", "La carte chauffe", "Karta greetsya", "alphabet"),
     ("ar", "A → B", "أ → ب", "flèche"),
     ("th", "Long texte", "ก" * 80, "mots collés"),
+    ("ru", "Une longue explication, avec tous les détails qu'il faut.", "Коротко", "longueur étrange"),
     ("de", "Fini", " Fertig", "espaces au bord")])
 def test_le_controle_voit_les_fautes_de_traduction(code, francais, faux, faute):
     textes = {francais: traductions.Texte(francais, True, False)}
@@ -277,11 +278,26 @@ def test_chaque_fenetre_dans_chaque_langue(code, ouvrir):
             continue
         if hasattr(w, "onglets"):
             galerie.afficher(galerie.accueil.LARGEUR_CONFORT, w)
-            assert w.width() == galerie.accueil.LARGEUR_CONFORT, "fenêtre trop large pour cette langue"
+            if w.width() != galerie.accueil.LARGEUR_CONFORT:
+                faute.append(f"{nom} : la fenêtre ne peut pas faire moins de {w.width()} px de large")
+            faute += [f"{nom} : page trop large de {trop} px" for zone in w._defil.values()
+                      if zone.isVisible() and (trop := zone.horizontalScrollBar().maximum())]
         else:
             galerie.afficher()
         faute += [f"{nom} : {x}" for x in galerie.coupes(w)]
     assert faute == []
+
+
+@pytest.mark.skipif(os.name != "nt", reason="les polices de Windows")
+@pytest.mark.parametrize("code", [c for c, x in langue.LANGUES.items() if x.polices])
+def test_police_de_windows(code):
+    from PySide6 import QtGui
+
+    from tests import galerie
+
+    galerie.application()
+    familles = set(QtGui.QFontDatabase.families())
+    assert set(langue.LANGUES[code].polices) & familles, sorted(familles)
 
 
 def test_petit_ecran(ouvrir):

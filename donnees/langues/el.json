@@ -43,7 +43,7 @@
   "{n} σταθερή ρύθμιση",
   "{n} σταθερές ρυθμίσεις"
  ],
- "Garder mon réglage après un redémarrage du PC": "Διατήρηση των ρυθμίσεών μου μετά από επανεκκίνηση",
+ "Garder mon réglage après un redémarrage du PC": "Διατήρηση ρυθμίσεων μετά από επανεκκίνηση",
  "Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.": "Επιλεγμένο: οι ρυθμίσεις που εφαρμόστηκαν επανέρχονται μόνες τους σε κάθε εκκίνηση των Windows (εκτός μετά από κρασάρισμα ή ενημέρωση του driver). Μη επιλεγμένο: χάνονται στην επανεκκίνηση.",
  "Même après une mise à jour du pilote": "Και μετά από ενημέρωση του driver",
  "Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même carte seulement). Décochée : il est retiré par sécurité, et une notification vous le dit.": "Επιλεγμένο: μετά από ενημέρωση του driver της NVIDIA, οι ρυθμίσεις επανέρχονται έτσι κι αλλιώς (μόνο στην ίδια κάρτα). Μη επιλεγμένο: αφαιρούνται για ασφάλεια και σας ενημερώνει μια ειδοποίηση.",

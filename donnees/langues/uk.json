@@ -46,7 +46,7 @@
   "{n} стабільні налаштування",
   "{n} стабільних налаштувань"
  ],
- "Garder mon réglage après un redémarrage du PC": "Зберігати мої налаштування після перезавантаження ПК",
+ "Garder mon réglage après un redémarrage du PC": "Зберігати налаштування після перезапуску ПК",
  "Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.": "Увімкнено: застосовані налаштування самі повертаються під час кожного запуску Windows (крім запуску після збою або оновлення драйвера). Вимкнено: після перезавантаження вони зникають.",
  "Même après une mise à jour du pilote": "І після оновлення драйвера",
  "Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même carte seulement). Décochée : il est retiré par sécurité, et une notification vous le dit.": "Увімкнено: після оновлення драйвера NVIDIA налаштування все одно повертаються (лише на тій самій карті). Вимкнено: їх знімають задля безпеки, і ви побачите сповіщення.",

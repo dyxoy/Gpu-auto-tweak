@@ -46,7 +46,7 @@
   "{n} стабильные настройки",
   "{n} стабильных настроек"
  ],
- "Garder mon réglage après un redémarrage du PC": "Сохранять мои настройки после перезагрузки ПК",
+ "Garder mon réglage après un redémarrage du PC": "Сохранять настройки после перезагрузки ПК",
  "Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Décochée : il disparaît au redémarrage.": "Включено: применённые настройки сами возвращаются при каждом запуске Windows (кроме запуска после сбоя или обновления драйвера). Выключено: после перезагрузки они пропадают.",
  "Même après une mise à jour du pilote": "И после обновления драйвера",
  "Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même carte seulement). Décochée : il est retiré par sécurité, et une notification vous le dit.": "Включено: после обновления драйвера NVIDIA настройки всё равно возвращаются (только на той же карте). Выключено: они снимаются ради безопасности, и вы увидите уведомление.",
@@ -229,7 +229,7 @@
  "Un peu plus, souvent +3 à +6 % environ": "Чуть больше, часто примерно +3…+6 %",
  "Plus chaude, de plusieurs degrés": "Горячее на несколько градусов",
  "Ventilateurs plus audibles": "Вентиляторы слышно сильнее",
- "Nettement plus, jusqu'au maximum du fabricant": "Заметно больше, до максимума производителя",
+ "Nettement plus, jusqu'au maximum du fabricant": "Заметно больше, до заводского максимума",
  "Un peu plus, souvent +1 à +4 % environ": "Чуть больше, часто примерно +1…+4 %",
  "À peu près la même, parfois un peu plus": "Примерно так же, иногда чуть больше",
  "À peu près le même": "Примерно так же",
