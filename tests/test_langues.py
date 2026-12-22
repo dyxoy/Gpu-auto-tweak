@@ -342,3 +342,65 @@ def test_console_en_anglais(tmp_path, capsys):
                      "--mode", "oc-uv", "--duree", "rapide", "--sans-surveillant"]) == 0
     dit = capsys.readouterr().out
     assert "stable" in dit and not re.search(r"\b(le|la|les|des|réglages?|essais?|carte|avec|pour)\b", dit), dit
+
+
+# ---------------------------------------------------------------- installateur
+INSTALLATEUR = Path(__file__).resolve().parents[1] / "installateur"
+# Identifiants de langue de Windows des fichiers fournis avec le dépôt (les autres viennent d'Inno Setup).
+IDENTIFIANTS = {"ro": 0x0418, "el": 0x0408, "zh-Hant": 0x0404, "zh-Hans": 0x0804, "th": 0x041E, "vi": 0x042A,
+                "id": 0x0421, "hi": 0x0439, "bn": 0x0845, "ur": 0x0420}
+
+
+def lire_iss():
+    return (INSTALLATEUR / "gpu-tuner.iss").read_text(encoding="utf-8-sig")
+
+
+def lire_isl(nom):
+    octets = (INSTALLATEUR / "langues" / f"{nom}.isl").read_bytes()
+    assert octets.startswith(b"\xef\xbb\xbf"), nom  # Inno Setup lit alors toujours les accents correctement
+    return dict(re.findall(r"(?m)^([A-Za-z0-9]+)=(.*?)\r?$", octets.decode("utf-8-sig")))
+
+
+def test_installateur_dans_les_memes_langues_que_le_logiciel():
+    iss = lire_iss()
+    entrees = re.findall(r'(?m)^Name: "(\w+)"; MessagesFile: "([^"]+)"', iss)
+    assert {c.replace("_", "-") for c, _ in entrees} == set(langue.LANGUES) and len(entrees) == len(langue.LANGUES)
+    assert entrees[0][0] == langue.SECOURS  # la première sert quand Windows est dans une autre langue
+    assert "\nShowLanguageDialog=no\n" in iss and "\nUsePreviousLanguage=no\n" in iss
+    fournis = {c.replace("_", "-"): f.split("langues\\")[1] for c, f in entrees if "langues\\" in f}
+    assert set(fournis) == set(IDENTIFIANTS)
+    for code, fichier in fournis.items():
+        d = lire_isl(fichier.removesuffix(".isl"))
+        assert int(d["LanguageID"].strip().lstrip("$"), 16) == IDENTIFIANTS[code], fichier
+        assert (d.get("RightToLeft", "no").strip() == "yes") == langue.LANGUES[code].droite_a_gauche, fichier
+
+
+def test_installateur_textes_traduits():
+    iss = lire_iss()
+    messages = iss.split("\n[CustomMessages]\n", 1)[1].split("\n[", 1)[0]
+    lus = {tuple(x.split("=", 1)[0].split(".")): x.split("=", 1)[1] for x in messages.splitlines() if x.strip()}
+    noms = {nom for _, nom in lus}
+    assert noms == set(re.findall(r"\{cm:(\w+)\}", iss.split("\n[Files]\n", 1)[1]))  # aucun texte oublié ni inutile
+    for code in langue.LANGUES:
+        for nom in noms:
+            texte = lus[code.replace("-", "_"), nom]
+            assert texte.strip() and (code == "fr" or texte != lus["fr", nom]), (code, nom)
+            if nom in ("TestsAvances", "TesterMonPC"):  # noms de raccourcis : aucun caractère interdit par Windows
+                assert not re.search(r'[\\/:*?"<>|]', texte), (code, texte)
+            if nom == "OutilsDeTest":
+                assert all(o in texte for o in ("FurMark 2", "Blender Benchmark", "SuperTuxKart")), code
+
+
+def test_installateur_langues_ecrites_ici():
+    """Hindi, bengali et ourdou sont écrits pour ce projet : mêmes messages, et les mêmes valeurs que les autres."""
+    modele = lire_isl("Greek")  # complet, à jour pour Inno Setup 6.5 et plus
+    ecrites = {nom: lire_isl(nom) for nom in ("Hindi", "Bengali", "Urdu")}
+    options = {"DialogFontName", "WelcomeFontName", "RightToLeft"}
+    assert len({frozenset(set(d) - options) for d in ecrites.values()}) == 1
+    valeurs = re.compile(r"%\d|\[\w+(?:/ver)?\]")
+    for nom, d in ecrites.items():
+        for cle, texte in d.items():
+            if cle in options or cle.startswith("Language"):
+                continue
+            assert cle in modele, (nom, cle)
+            assert sorted(set(valeurs.findall(texte))) == sorted(set(valeurs.findall(modele[cle]))), (nom, cle)

@@ -1,39 +1,49 @@
-name: Partager mon résultat
-description: Le gain mesuré par Gpu-auto-tweak sur votre carte (ouvert et rempli par le bouton « Partager mon résultat »)
+# Les libellés (« label ») sont relus par le logiciel, anciennes versions comprises (gpu_tuner/systeme/communaute.py) :
+# ne pas les traduire ; l'anglais est dans « description ».
+name: Share my result · Partager mon résultat
+description: The gain measured by Gpu-auto-tweak on your card (opened and filled in by the “Share my result” button) · Le gain mesuré sur votre carte (ouvert et rempli par le bouton « Partager mon résultat »)
 title: "[Résultat] "
 labels: ["resultat-communaute"]
 body:
   - type: markdown
     attributes:
       value: |
-        Tout est déjà rempli par Gpu-auto-tweak : il suffit de valider en bas de la page. Ce résultat sera public,
-        avec votre pseudo GitHub, et compté dans les résultats de la communauté.
+        **English** — Gpu-auto-tweak has already filled in everything: just submit at the bottom of the page. This result
+        will be public, with your GitHub name, and counted in the community results.
+
+        **Français** — Tout est déjà rempli par Gpu-auto-tweak : il suffit de valider en bas de la page. Ce résultat sera
+        public, avec votre pseudo GitHub, et compté dans les résultats de la communauté.
   - type: input
     id: carte
     attributes:
       label: Carte
+      description: Graphics card
     validations:
       required: true
   - type: input
     id: mode
     attributes:
       label: Mode
+      description: 1 = overclocking, 2 = overclocking + undervolting, 3 = undervolting
     validations:
       required: true
   - type: input
     id: performances
     attributes:
       label: Performances (%)
+      description: Performance change
     validations:
       required: true
   - type: input
     id: temperature
     attributes:
       label: Température (°C)
+      description: Temperature change
   - type: input
     id: consommation
     attributes:
       label: Consommation (W)
+      description: Power consumption change
   - type: input
     id: version
     attributes:

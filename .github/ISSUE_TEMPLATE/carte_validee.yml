@@ -1,54 +1,61 @@
-name: Carte validée
-description: Signaler une carte sur laquelle Gpu-auto-tweak a trouvé un meilleur réglage validé
+name: Validated card · Carte validée
+description: Gpu-auto-tweak found better validated settings on your card · Gpu-auto-tweak a trouvé un meilleur réglage validé sur votre carte
 labels: ["carte-validée"]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci ! Ce signalement permet de retirer le bandeau « expérimental » pour une génération de cartes.
-        Joignez le **rapport anonymisé** (`gpu-tuner rapport --anonyme`).
+        **English** — Thank you! This report helps remove the “experimental” banner for a generation of cards.
+        Attach the **anonymized report** (`gpu-tuner-cli rapport --anonyme`).
+
+        **Français** — Merci ! Ce signalement permet de retirer le bandeau « expérimental » pour une génération de cartes.
+        Joignez le **rapport anonymisé** (`gpu-tuner-cli rapport --anonyme`).
   - type: input
     id: carte
     attributes:
-      label: Modèle exact de la carte (fabricant et modèle)
+      label: Exact card model · Modèle exact de la carte
+      description: Manufacturer and model · Fabricant et modèle
       placeholder: "Gigabyte GeForce RTX 4070 WINDFORCE OC 12G"
     validations:
       required: true
   - type: input
     id: pilote
     attributes:
-      label: Version du pilote
+      label: Driver version · Version du pilote
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version de Gpu-auto-tweak
+      label: Version of Gpu-auto-tweak · Version de Gpu-auto-tweak
     validations:
       required: true
   - type: dropdown
     id: modes
     attributes:
-      label: Modes réussis
+      label: Successful modes · Modes réussis
       multiple: true
-      options: ["Overclocking seul", "Overclocking + undervolting", "Undervolting seul"]
+      options: ["1 · Overclocking", "2 · Overclocking + undervolting", "3 · Undervolting"]
     validations:
       required: true
   - type: dropdown
     id: validation
     attributes:
-      label: Niveau de validation indiqué dans le rapport
-      options: ["Validé automatiquement", "Validé aussi en charge de jeu", "Validation guidée réussie"]
+      label: Validation level shown in the report · Niveau de validation indiqué dans le rapport
+      options:
+        - "Validated automatically · Validé automatiquement"
+        - "Also validated with a game load · Validé aussi en charge de jeu"
+        - "Guided validation passed · Validation guidée réussie"
     validations:
       required: true
   - type: textarea
     id: usage
     attributes:
-      label: Utilisation après coup
-      description: Combien de jours ou d'heures de jeu avec ce réglage, sans plantage ? Quels jeux ?
+      label: Use since then · Utilisation après coup
+      description: How many days or hours of gaming with these settings, without a crash? Which games? · Combien de jours ou d'heures de jeu avec ce réglage, sans plantage ? Quels jeux ?
   - type: textarea
     id: rapport
     attributes:
-      label: Rapport anonymisé
+      label: Anonymized report · Rapport anonymisé
     validations:
       required: true

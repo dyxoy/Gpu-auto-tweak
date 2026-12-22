@@ -283,8 +283,7 @@ def test_commande_installer_outils(tmp_path, monkeypatch, capsys):
 def test_installateur_et_publication():
     iss = (RACINE / "installateur" / "gpu-tuner.iss").read_text(encoding="utf-8-sig")
     assert 'Parameters: "installer-outils"' in iss and "--ecran-outils" not in iss
-    assert "Tests partie" not in "".join(ligne for ligne in iss.splitlines()
-                                         if ligne.startswith('Name: "{group}\\') and "avancés" not in ligne)
+    assert "Tests partie" not in "".join(ligne for ligne in iss.splitlines() if ligne.startswith("Name: "))
     spec = (RACINE / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
     assert "uac_admin=True" in spec  # l'interface règle la carte : droits administrateur demandés au lancement
     flux = (RACINE / ".github" / "workflows" / "publication.yml").read_text(encoding="utf-8")

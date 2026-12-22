@@ -1,0 +1,38 @@
+name: Correct a translation · Corriger une traduction
+description: A mistake or an odd word in your language · Une faute ou un mot étrange dans votre langue
+title: "[Translation] "
+labels: ["traduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **English** — The translations were written by an AI: your corrections are precious. Write in English, French or
+        your own language. To correct a whole file, see [docs/TRADUCTIONS.md](https://github.com/dyxoy/Gpu-auto-tweak/blob/main/docs/TRADUCTIONS.md).
+
+        **Français** — Les traductions ont été écrites par une IA : vos corrections sont précieuses. Écrivez en
+        français, en anglais ou dans votre langue.
+  - type: input
+    id: langue
+    attributes:
+      label: Language · Langue
+      placeholder: "Deutsch, 日本語, Português (Brasil)…"
+    validations:
+      required: true
+  - type: textarea
+    id: actuel
+    attributes:
+      label: Current text · Texte actuel
+      description: Copy it, or attach a screenshot · Copiez-le, ou joignez une capture d'écran
+    validations:
+      required: true
+  - type: textarea
+    id: propose
+    attributes:
+      label: Better text · Meilleur texte
+    validations:
+      required: true
+  - type: textarea
+    id: raison
+    attributes:
+      label: Why · Pourquoi
+      description: For example, the word that players really use in your country · Par exemple, le mot que les joueurs utilisent vraiment dans votre pays

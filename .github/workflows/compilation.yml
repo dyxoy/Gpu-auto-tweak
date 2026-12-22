@@ -29,7 +29,16 @@ jobs:
         run: |
           $cli = "dist\gpu-tuner\gpu-tuner-cli.exe"
           & $cli --version; if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $cli --dossier "$env:RUNNER_TEMP\demo" diagnostic --simulation nvidia; if ($LASTEXITCODE -ne 0) { exit 1 }
+          $dit = & $cli --dossier "$env:RUNNER_TEMP\demo" diagnostic --simulation nvidia | Out-String
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host $dit
+          # Windows est en anglais ici : sans rien demander, le programme doit l'être aussi (langue de Windows lue,
+          # traductions présentes dans le programme compilé).
+          if ($dit -notmatch "Supported: yes") { Write-Error "le .exe ne suit pas la langue de Windows"; exit 1 }
+          $dit = & $cli --langue fr --dossier "$env:RUNNER_TEMP\demo" diagnostic --simulation nvidia | Out-String
+          if ($dit -notmatch "Prise en charge") { Write-Error "--langue fr ignoré"; exit 1 }
+          $langues = (Get-ChildItem dist -Recurse -Filter "*.json" | Where-Object { $_.Directory.Name -eq "langues" }).Count
+          if ($langues -ne 27) { Write-Error "$langues traductions dans le programme compilé au lieu de 27"; exit 1 }
           & $cli --dossier "$env:RUNNER_TEMP\demo2" rechercher --simulation nvidia --mode oc-uv --duree rapide
           if ($LASTEXITCODE -ne 0) { Write-Error "recherche simulée (surveillant compris) en échec"; exit 1 }
           & $cli tests-pc --help; if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -56,8 +65,13 @@ jobs:
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=0.0.0" installateur/gpu-tuner.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DVersion=0.0.0" installateur/gpu-tuner.iss | Tee-Object -Variable journal
+          if ($LASTEXITCODE -ne 0) {
+            $journal | Select-Object -Last 5 | ForEach-Object { "::error title=Inno Setup::$_" }
+            exit 1 }
+          $journal | Select-String -Pattern "^\s*Warning" | Select-Object -First 10 |
+            ForEach-Object { "::warning title=Inno Setup::$($_.Line)" }
       - uses: actions/upload-artifact@v4
         with:
           name: gpu-tuner-setup-essai

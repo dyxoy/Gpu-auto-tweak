@@ -23,6 +23,10 @@ donnees/licences et donnees/polices dans le dépôt.
 - amd-adlx (Advanced Micro Devices, Inc.) : MIT. licences/amd-adlx.txt
 - Lanceur de PyInstaller (PyInstaller Development Team) : GPL-2.0 ou plus
   récente, avec une exception qui permet de l'inclure dans tout programme.
+- Inno Setup (Jordan Russell, Martijn Laan et les traducteurs nommés dans
+  chaque fichier) : licence Inno Setup. Programme d'installation ; copies de
+  ses traductions dans installateur/langues, avec la licence
+  (LICENCE-InnoSetup.txt). https://jrsoftware.org
 - Police Chakra Petch (The Chakra Petch Project Authors) : SIL Open Font
   License 1.1. OFL-chakrapetch.txt
 - Police Titillium Web (Accademia di Belle Arti di Urbino) : SIL Open Font

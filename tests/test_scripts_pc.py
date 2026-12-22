@@ -88,8 +88,9 @@ def test_parties_2_3_dans_l_installateur():
     for script in PARTIES_2_3:
         assert f'Source: "..\\outils_pc\\{script.name}"; DestDir: "{{app}}\\outils_pc"' in texte
     # Plus de raccourcis « Tests partie … » dans le menu Démarrer (21/12/2026) ; les anciens sont effacés.
-    assert not re.search(r'(?m)^Name: "\{group\}\\Tests avancés\\Tests partie', texte)
-    assert 'Type: files; Name: "{group}\\Tests avancés\\Tests partie *.lnk"' in texte
+    raccourcis = texte.split("\n[Icons]\n", 1)[1].split("\n[", 1)[0]
+    assert "Tests partie" not in raccourcis and "partie" not in raccourcis
+    assert 'Type: filesandordirs; Name: "{commonprograms}\\Gpu-auto-tweak"' in texte  # menu Démarrer refait à neuf
 
 
 PARTIE4 = RACINE / "outils_pc" / "partie4_reglages.ps1"

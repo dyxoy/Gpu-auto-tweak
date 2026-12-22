@@ -1,111 +1,123 @@
 # Gpu-auto-tweak
 
-**Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
+**English** · [Français](README.fr.md)
 
-Gpu-auto-tweak est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16, RTX 20 et plus récentes). Un clic lance la recherche : il essaie des réglages sur votre carte, les teste longuement, garde le meilleur qui reste stable, puis vous montre ce que vous gagnez. Vous l'appliquez d'un clic, et vous pouvez le garder après chaque redémarrage du PC.
+**Automatically find the best validated settings for your graphics card, on Windows.**
 
-Il règle la carte par l'interface officielle de NVIDIA, fournie avec le pilote (NVML), et se sert d'outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), installés tout seuls.
+Gpu-auto-tweak is free, open source software (GPL-3.0) for **NVIDIA GeForce** cards (GTX 16, RTX 20 and newer). One click starts the search: it tries settings on your card, tests them for a long time, keeps the best ones that stay stable, then shows you what you gain. You apply them with one click, and you can keep them after every PC restart.
 
-> **Cartes AMD et Intel : pas encore.** Cette version ne règle que les cartes NVIDIA. Le code pour AMD existe, mais il n'a été essayé sur aucune vraie carte : il n'est pas proposé dans le logiciel.
+It tunes the card through NVIDIA's official interface, which comes with the driver (NVML), and uses well-known test tools (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart) that it installs by itself.
+
+> **AMD and Intel cards: not yet.** This version only tunes NVIDIA cards. Code for AMD exists, but it has never been tried on a real card, so the software does not offer it.
 >
-> **Projet entièrement « vibe codé ».** Tout le code, les tests et la documentation ont été écrits par une IA (Claude), à partir des demandes de l'auteur. Gardez-le en tête, d'autant que le logiciel modifie les réglages de votre carte graphique.
+> **Entirely “vibe-coded” project.** All the code, tests and documentation were written by an AI (Claude), from the author's requests. Keep this in mind, especially since the software changes your graphics card's settings.
 >
-> **Testé seulement sur une RTX 5070 pour le moment.** C'est la seule vraie carte sur laquelle il a été essayé. Pour les autres cartes NVIDIA, il n'a tourné que sur des cartes simulées. Toutes les fonctions et les dernières corrections n'ont pas non plus été revérifiées sur cette carte : ce qui reste à vérifier est noté dans [SPEC.md](SPEC.md) et [TESTS_PC.md](TESTS_PC.md). Un problème ? Dites-le dans un [ticket GitHub](../../issues/new/choose).
+> **Only tested on an RTX 5070 so far.** It is the only real card it has been tried on. For other NVIDIA cards, it has only run on simulated cards. Not every feature, nor every recent fix, has been checked again on that card either: what remains to be checked is listed in [SPEC.md](SPEC.md) and [TESTS_PC.md](TESTS_PC.md) (in French). A problem? Tell us in a [GitHub issue](../../issues/new/choose).
 
-## Installer et utiliser
+## Install and use
 
-1. Page **Releases** du projet (colonne de droite sur GitHub) → téléchargez `Gpu-auto-tweak-setup-….exe` et lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** (le programme n'est pas signé, voir « Téléchargement et vérification »).
-2. L'installateur télécharge les outils de test (environ 1 Go), puis Gpu-auto-tweak s'ouvre tout seul.
-3. Enregistrez votre travail, fermez vos autres applications, choisissez un des trois modes et cliquez sur **LANCER**. La durée estimée est affichée avant de commencer (plusieurs heures : le mieux est de lancer la recherche quand vous n'utilisez pas le PC).
-4. À la fin, la carte est revenue à ses réglages d'origine. Dans **Mes résultats**, regardez les gains mesurés, puis cliquez sur **APPLIQUER**. Pour garder le réglage après un redémarrage, cochez la case en bas de la fenêtre.
+1. Go to the project's **Releases** page (right-hand column on GitHub) → download `Gpu-auto-tweak-setup-….exe` and run it. If Windows shows “Windows protected your PC”: **More info** → **Run anyway** (the program is not signed, see “Download and verification”).
+2. The installer downloads the test tools (about 1 GB), then Gpu-auto-tweak opens by itself.
+3. Save your work, close your other apps, choose one of the three modes and click **START**. The estimated duration is shown before anything begins (several hours: the best time is when you are not using the PC).
+4. At the end, the card is back to its original settings. In **My results**, look at the measured gains, then click **APPLY**. To keep the settings after a restart, tick the box at the bottom of the window.
 
-Si le PC plante ou redémarre pendant une recherche, c'est prévu : le réglage en cause est écarté, la carte revient à l'origine et la recherche reprend toute seule à l'ouverture de Windows.
+If the PC crashes or restarts during a search, that is expected: the settings that caused it are discarded, the card goes back to its original settings and the search resumes by itself when Windows opens.
 
-## Trois modes
+## Languages
 
-1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine.
-2. **Overclocking + undervolting (« Un peu plus de performances, sans chauffer plus »)** : même chaleur, plus de performances. Tension abaissée, fréquence relevée tant que la consommation en charge reste celle d'origine (+ 3 % au plus).
-3. **Undervolting (« Un peu moins de chaleur et de bruit »)** : mêmes performances (2 % de perte max par défaut), moins de chaleur, avec la tension la plus basse possible.
+The software and its installer follow the language of your Windows: there is nothing to choose. They speak 28 languages:
 
-Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
+English, Français, Deutsch, Español, Italiano, Português (Brasil), Português (Portugal), Nederlands, Polski, Русский, Українська, Čeština, Magyar, Română, Ελληνικά, Svenska, Türkçe, العربية, اردو, हिन्दी, বাংলা, 简体中文, 繁體中文, 日本語, 한국어, ไทย, Tiếng Việt, Bahasa Indonesia.
 
-**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
+If your Windows is in another language, everything is in English. Words that players say in English everywhere, such as “undervolting”, stay in English, except where a country's community really uses another word.
 
-**Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par Gpu-auto-tweak. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
+These translations were written by an AI and **have not been proofread by native speakers yet**. Found a mistake? Tell us in a [GitHub issue](../../issues/new/choose), or correct it yourself: see [docs/TRADUCTIONS.md](docs/TRADUCTIONS.md).
 
-**Garder le réglage après un redémarrage** : les réglages de la carte s'effacent quand le PC redémarre. Cochez « Garder mon réglage après un redémarrage du PC », en bas de la fenêtre : le réglage appliqué est alors remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Rien n'est gardé sans ce clic. Décochez pour arrêter. Après une mise à jour du pilote, le réglage est retiré par sécurité et une notification en bas à droite de l'écran le dit (un clic ouvre Gpu-auto-tweak pour le remettre). Pour le garder quand même, cochez aussi « Même après une mise à jour du pilote ».
+## Three modes
 
-## Sécurité
+1. **Overclocking (“More performance”)**: more performance, more heat. Higher clocks, power limit at the maximum allowed by the manufacturer, voltage never above the original.
+2. **Overclocking + undervolting (“A little more performance, without extra heat”)**: same heat, more performance. Lower voltage, and higher clocks as long as the power drawn under load stays at its original level (+3% at most).
+3. **Undervolting (“A little less heat and noise”)**: same performance (2% maximum loss by default), less heat, with the lowest possible voltage.
 
-- Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.
-- Limite de puissance d'origine, sauf en mode 1 (« Plus de performances ») : au plus le maximum permis par le fabricant de la carte.
-- Arrêt et retour aux réglages d'origine en cas de chaleur excessive, de capteurs muets, de plantage ou d'appui sur « Arrêt ».
-- Un processus de surveillance séparé remet les réglages d'origine si le logiciel se fige.
-- Après un plantage du PC, l'essai en cours est marqué instable et le PC repart aux réglages d'origine.
-- Une seule recherche à la fois : une seconde fenêtre refuse de toucher à la carte.
+The result is called **“best validated settings”**, never “perfect settings”: no test can guarantee stability in every game.
 
-L'overclocking et l'undervolting restent à vos risques : un réglage instable peut faire planter un jeu ou le pilote. Enregistrez votre travail avant une recherche.
+**Pause**: the “Pause” button stops right away and saves your progress. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
 
-## Vie privée
+**Custom settings**: in “My results”, “Enter my values…” lets you apply values you already know, without a new search: one slider per setting (Core Clock, Memory Clock, Power Limit), as in well-known overclocking software, and an “Undervolting” part you can open. A warning is shown before anything is written: these settings are not tested by Gpu-auto-tweak. The safety rules stay the same (voltage never above the original, manufacturer's limits, values read back), and the settings can be restored at every startup.
 
-**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
+**Keep the settings after a restart**: the card's settings are cleared when the PC restarts. Tick “Keep my settings after a PC restart” at the bottom of the window: the applied settings are then restored by themselves each time Windows starts (except after a crash or a driver update). Nothing is kept without this click. Untick it to stop. After a driver update, the settings are removed for safety and a notification at the bottom right of the screen says so (one click opens Gpu-auto-tweak to restore them). To keep them anyway, also tick “Even after a driver update”.
 
-**Résultats de la communauté** : dans « Mes résultats », chaque mode montre le gain obtenu par ceux qui ont la même carte. Pour ajouter le vôtre : « Partager mon résultat » ouvre une page GitHub déjà remplie, que vous validez avec votre compte GitHub (gratuit). Seuls la carte, le mode, les gains mesurés et la version du logiciel sont partagés ; ils sont publics, avec votre pseudo. Sans ce clic, rien n'est partagé.
+## Safety
 
-Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
+- Never any voltage above the original, unlocking or BIOS flashing.
+- Original power limit, except in mode 1 (“More performance”): at most the maximum allowed by the card's manufacturer.
+- Stops and goes back to the original settings if there is too much heat, if the sensors go silent, if something crashes, or if you press “Stop”.
+- A separate watchdog process restores the original settings if the software freezes.
+- After a PC crash, the test in progress is marked unstable and the PC restarts with the original settings.
+- Only one search at a time: a second window refuses to touch the card.
 
-## Téléchargement et vérification
+Overclocking and undervolting remain at your own risk: unstable settings can crash a game or the driver. Save your work before a search.
 
-Les versions sont compilées par GitHub Actions et publiées dans **Releases** avec un fichier `SHA256SUMS.txt`. Le programme **n'est pas signé** : Windows SmartScreen peut afficher « éditeur inconnu » (Informations complémentaires → Exécuter quand même). Vérifiez d'abord l'empreinte :
+## Privacy and updates
+
+**Update**: when a new version exists, a button appears at the top right. Download it, close Gpu-auto-tweak and run the file over the old version, without uninstalling: results, settings and ticked boxes are kept. If you uninstall then reinstall, the results remain and the software offers to restore your settings.
+
+**Community results**: in “My results”, each mode shows the gain obtained by people who have the same card. To add yours: “Share my result” opens a GitHub page that is already filled in, which you submit with your GitHub account (free). Only the card, the mode, the measured gains and the software version are shared; they are public, with your GitHub name. Without this click, nothing is shared.
+
+The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
+
+## Download and verification
+
+Versions are built by GitHub Actions and published in **Releases** with a `SHA256SUMS.txt` file. The program **is not signed**: Windows SmartScreen may show “Unknown publisher” (More info → Run anyway). Check the fingerprint first:
 
 ```powershell
 Get-FileHash .\Gpu-auto-tweak-setup-X.Y.Z.exe
 ```
 
-et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
+and compare it with the matching line of `SHA256SUMS.txt`.
 
-## Aider le projet en testant votre PC (5 minutes, lecture seule)
+## Help the project by testing your PC (5 minutes, read-only)
 
-Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
+These tests **read** information about your NVIDIA graphics card, without changing any setting. They are used to check that the software understands your card model correctly. The results file is written in French; you do not have to understand it to send it.
 
-**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new).
+**Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on `C:\gpu-tuner-tests\resultats_partie1.txt`: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
 
-**Autre méthode, sans installateur** (Python à installer soi-même) :
+**Another way, without the installer** (you install Python yourself):
 
-**1. Installer Python (une seule fois)**
-1. Allez sur **python.org** → **Downloads** → **Windows**, et téléchargez l'installateur **Python 3.12** (« Windows installer (64-bit) »). Prenez bien la version du site : celle du Microsoft Store n'a pas la commande `py` dont le script a besoin.
-2. Lancez l'installateur. En bas de la première fenêtre, cochez **« Add python.exe to PATH »**, puis cliquez sur **Install Now**.
-3. À la fin, cliquez sur **Close**.
+**1. Install Python (only once)**
+1. Go to **python.org** → **Downloads** → **Windows**, and download the **Python 3.12** installer (“Windows installer (64-bit)”). Take the one from the site: the Microsoft Store version does not have the `py` command that the script needs.
+2. Run the installer. At the bottom of the first window, tick **“Add python.exe to PATH”**, then click **Install Now**.
+3. At the end, click **Close**.
 
-Sans Python, les tests 1 à 4 fonctionnent quand même ; seul le test 5 est sauté.
+Without Python, tests 1 to 4 still work; only test 5 is skipped.
 
-**2. Télécharger le projet**
-1. En haut de cette page GitHub, cliquez sur le bouton vert **Code**, puis **Download ZIP**.
-2. Dans vos Téléchargements, faites un clic droit sur `Gpu-auto-tweak-main.zip` → **Extraire tout…**, tapez `C:\gpu-tuner` comme destination, puis **Extraire**.
-3. Si vous l'aviez déjà téléchargé avant, retéléchargez-le : les scripts changent souvent.
+**2. Download the project**
+1. At the top of this GitHub page, click the green **Code** button, then **Download ZIP**.
+2. In your Downloads folder, right-click `Gpu-auto-tweak-main.zip` → **Extract All…**, type `C:\gpu-tuner` as the destination, then **Extract**.
+3. If you had already downloaded it, download it again: the scripts change often.
 
-**3. Lancer les tests**
-1. Ouvrez le dossier `C:\gpu-tuner\Gpu-auto-tweak-main`.
-2. Double-cliquez sur **`LANCER_TESTS.bat`**. Si les extensions sont masquées, le fichier s'appelle juste `LANCER_TESTS`, avec une icône d'engrenage.
-3. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. C'est l'avertissement normal pour un fichier venu d'Internet.
-4. Une fenêtre noire s'ouvre et affiche les tests. Attendez environ une minute.
+**3. Run the tests**
+1. Open the folder `C:\gpu-tuner\Gpu-auto-tweak-main`.
+2. Double-click **`LANCER_TESTS.bat`**. If file extensions are hidden, the file is just called `LANCER_TESTS`, with a gear icon.
+3. If Windows shows “Windows protected your PC”, click **More info**, then **Run anyway**. This is the normal warning for a file that comes from the Internet.
+4. A black window opens and shows the tests (in French). Wait about one minute.
 
-**4. Envoyer le résultat**
-1. À la fin, le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt`.
-2. Faites **Ctrl+A** (tout sélectionner), puis **Ctrl+C** (copier).
-3. Collez le texte dans un [nouveau ticket GitHub](../../issues/new). Le fichier ne contient ni numéro de série ni nom d'ordinateur.
-4. Appuyez sur une touche dans la fenêtre noire pour la fermer.
+**4. Send the result**
+1. At the end, Notepad opens on `C:\gpu-tuner-tests\resultats_partie1.txt`.
+2. Press **Ctrl+A** (select all), then **Ctrl+C** (copy).
+3. Paste the text into a [new GitHub issue](../../issues/new/choose). The file contains neither a serial number nor a computer name.
+4. Press any key in the black window to close it.
 
-**En cas de problème**
-- *« Le fichier outils_pc\partie1_lecture.ps1 est introuvable »* : le ZIP n'a pas été extrait. Refaites l'étape 2 (clic droit → Extraire tout), puis lancez le fichier depuis le dossier extrait.
-- *« Python n'est pas installé »* alors que vous venez de l'installer : fermez la fenêtre noire et relancez `LANCER_TESTS.bat`. Si le message revient, réinstallez Python depuis python.org.
-- *Une erreur rouge s'affiche* : copiez-la aussi et envoyez-la. C'est une information utile.
+**If something goes wrong**
+- *“Le fichier outils_pc\partie1_lecture.ps1 est introuvable” (file not found)*: the ZIP was not extracted. Do step 2 again (right-click → Extract All), then run the file from the extracted folder.
+- *“Python n'est pas installé” (Python is not installed)* even though you have just installed it: close the black window and run `LANCER_TESTS.bat` again. If the message comes back, reinstall Python from python.org.
+- *A red error is displayed*: copy it too and send it. It is useful information.
 
-Les tests suivants (6 à 16) sont décrits pas à pas dans [TESTS_PC.md](TESTS_PC.md). Les raccourcis « Tests partie … » du menu Démarrer ont été retirés : les parties se relancent par les scripts du dossier `outils_pc` (voir TESTS_PC.md) ou `LANCER_PARTIE2.bat` / `LANCER_PARTIE3.bat` (à tester sur le PC).
+The next tests (6 to 16) are described step by step in [TESTS_PC.md](TESTS_PC.md) (in French). The “Tests partie …” shortcuts were removed from the Start menu: these parts are run with the scripts of the `outils_pc` folder (see TESTS_PC.md) or with `LANCER_PARTIE2.bat` / `LANCER_PARTIE3.bat` (still to be tested on a PC).
 
-## Essayer sans carte (développeurs)
+## Try it without a card (developers)
 
-Démonstration sur une carte simulée (Python 3.12 ou plus) :
+Demonstration on a simulated card (Python 3.12 or newer):
 ```
 pip install -e ".[dev]"
 python -m gpu_tuner diagnostic --simulation nvidia
@@ -113,47 +125,50 @@ python -m gpu_tuner rechercher --simulation nvidia --mode oc-uv --duree rapide
 python -m gpu_tuner.interface.gui
 ```
 
-## Contribuer
+`python -m gpu_tuner --langue en …` forces a language (`en`, `de`, `pt-BR`…); the commands and the code are in French.
 
-Voir [CONTRIBUTING.md](CONTRIBUTING.md). Le plus utile : **signaler une carte testée avec succès** (modèle « Carte validée »), ce qui retire le bandeau « expérimental » pour sa génération.
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) (in French). The most useful things: **report a card that was tested successfully** (“Validated card” form), which removes the “experimental” banner for its generation, and **correct a translation** in your language ([docs/TRADUCTIONS.md](docs/TRADUCTIONS.md), instructions in English).
 
 ## Licences
 
-**Gpu-auto-tweak est un logiciel libre, sous licence [GPL-3.0](LICENSE).** En clair :
-- vous pouvez l'utiliser gratuitement, l'étudier, le modifier et le partager ;
-- si vous distribuez une version modifiée, elle doit rester sous GPL-3.0, avec son code source ;
-- il est fourni **sans aucune garantie** : vous l'utilisez à vos risques.
+**Gpu-auto-tweak is free software, under the [GPL-3.0](LICENSE) licence.** In plain words:
+- you can use it for free, study it, change it and share it;
+- if you distribute a modified version, it must stay under GPL-3.0, with its source code;
+- it comes **without any warranty**: you use it at your own risk.
 
-Le texte de la licence fait foi, ce résumé non. Le code source exact de chaque version est sur cette page, à l'étiquette du même nom.
+The text of the licence prevails, not this summary. The exact source code of each version is on this page, under the tag of the same name.
 
-**Ce qui est inclus dans l'installateur**
+**Included in the installer**
 
-| Composant | Sert à | Licence |
+| Component | Used for | Licence |
 |---|---|---|
-| Python | Faire tourner le logiciel | PSF |
-| Qt / PySide6 | La fenêtre | LGPL-3.0 (bibliothèques non modifiées, remplaçables) |
-| nvidia-ml-py | Parler au pilote NVIDIA | BSD |
-| amd-adlx | Lire les informations d'une carte AMD | MIT |
-| Lanceur de PyInstaller | Démarrer les `.exe` | GPL-2.0 ou plus récente, avec exception |
-| Chakra Petch, Titillium Web | Les polices de caractères | SIL OFL 1.1 |
-| memtest_vulkan | Tester la mémoire vidéo | zlib |
+| Python | Running the software | PSF |
+| Qt / PySide6 | The window | LGPL-3.0 (unmodified, replaceable libraries) |
+| nvidia-ml-py | Talking to the NVIDIA driver | BSD |
+| amd-adlx | Reading information from an AMD card | MIT |
+| PyInstaller launcher | Starting the `.exe` files | GPL-2.0 or later, with an exception |
+| Inno Setup | The installer and its translations | Inno Setup licence |
+| Chakra Petch, Titillium Web | Fonts | SIL OFL 1.1 |
+| memtest_vulkan | Testing video memory | zlib |
 
-**Ce qui est téléchargé chez l'éditeur pendant l'installation**
+**Downloaded from the publisher during installation**
 
-| Outil | Sert à | Licence |
+| Tool | Used for | Licence |
 |---|---|---|
-| FurMark 2 (Geeks3D) | Chauffer la carte | Propriétaire, gratuit. **Usage professionnel : lisez d'abord sa licence** |
-| Blender Benchmark (Blender Foundation) | Mesurer les performances | GPL pour Blender |
-| SuperTuxKart (SuperTuxKart Team), facultatif | Tester avec un jeu | GPL-3.0 ; images et sons sous GPL, CC-BY, CC-BY-SA ou domaine public |
+| FurMark 2 (Geeks3D) | Heating the card | Proprietary, free. **Professional use: read its licence first** |
+| Blender Benchmark (Blender Foundation) | Measuring performance | GPL for Blender |
+| SuperTuxKart (SuperTuxKart Team), optional | Testing with a game | GPL-3.0; images and sounds under GPL, CC-BY, CC-BY-SA or public domain |
 
-Ces outils restent la propriété de leurs éditeurs. Gpu-auto-tweak ne les modifie pas : il les lance comme des programmes séparés. Détails : [NOTICE](NOTICE), [licences des composants](donnees/licences), [licences des outils](donnees/LICENCES_OUTILS.txt), [liste des outils](OUTILS_EXTERNES.md). Les mêmes textes sont copiés dans le dossier du programme installé.
+These tools remain the property of their publishers. Gpu-auto-tweak does not modify them: it runs them as separate programs. Details (in French): [NOTICE](NOTICE), [licences of the components](donnees/licences), [licences of the tools](donnees/LICENCES_OUTILS.txt), [list of tools](OUTILS_EXTERNES.md). The same texts are copied into the folder of the installed program.
 
-**Marques** : NVIDIA, GeForce et RTX sont des marques de NVIDIA Corporation ; AMD et Radeon, d'Advanced Micro Devices, Inc. Gpu-auto-tweak est un projet indépendant, ni affilié à ces entreprises, ni approuvé par elles.
+**Trademarks**: NVIDIA, GeForce and RTX are trademarks of NVIDIA Corporation; AMD and Radeon, of Advanced Micro Devices, Inc. Gpu-auto-tweak is an independent project, neither affiliated with nor endorsed by these companies.
 
-## Publier une version (mainteneur)
+## Publish a version (maintainer)
 
-GitHub → **Actions** → **publication** → **Run workflow**, depuis la branche `main` :
-- version de démonstration : `vX.Y.Z-demoN` (par exemple `v0.1.0-demo14`), publiée comme pré-version ;
-- vraie version : `vX.Y.Z` (par exemple `v0.1.0`), et dans le champ de confirmation, exactement `PUBLIER v0.1.0`. Sans cette phrase, le bouton refuse.
+GitHub → **Actions** → **publication** → **Run workflow**, from the `main` branch:
+- demo version: `vX.Y.Z-demoN` (for example `v0.1.0-demo14`), published as a pre-release;
+- real version: `vX.Y.Z` (for example `v0.1.0`), and in the confirmation field, exactly `PUBLIER v0.1.0`. Without this phrase, the button refuses.
 
-Le numéro affiché par `gpu-tuner --version` est celui de l'étiquette.
+The number shown by `gpu-tuner --version` is the one of the tag. The text of the release page is in `.github/notes/`.
