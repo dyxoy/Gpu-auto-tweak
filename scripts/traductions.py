@@ -35,7 +35,8 @@ NOMS = ("Gpu-auto-tweak", "GitHub", "Windows", "NVIDIA", "AMD", "GeForce", "Rade
         "memtest_vulkan", "SuperTuxKart", "Afterburner", "Steam", "Core Clock", "Memory Clock", "Power Limit", "MHz",
         "Turing", "NVML", "NVAPI", "WHEA", "Kernel-Power", "Display", "nvlddmkm", "CUDA", "OPTIX", "HIP")
 # Mots anglais qu'une langue peut garder tels quels, même quand elle ne s'écrit pas en alphabet latin.
-INVARIABLES = {"UNDERVOLTING", "OVERCLOCKING", "Undervolting", "Overclocking", "OC", "UV", "VRAM", "GPU", "OK", "PC"}
+UNIVERSELS = {"undervolting", "overclocking", "undervolt", "overclock", "oc", "uv", "vram", "gpu", "ok", "pc", "gb",
+              "driver", "power", "limit", "offset"}
 # Écriture attendue : un texte d'une de ces langues sans un seul de ses caractères a été oublié.
 ECRITURES = {"el": "GREEK", "ru": "CYRILLIC", "uk": "CYRILLIC", "zh-Hans": "CJK", "zh-Hant": "CJK", "ja": "JAPONAIS",
              "ko": "HANGUL", "th": "THAI", "hi": "DEVANAGARI", "bn": "BENGALI", "ur": "ARABIC", "ar": "ARABIC"}
@@ -158,7 +159,8 @@ def _controler_texte(code: str, francais: str, texte: str, pluriel: bool) -> lis
     if texte == francais and len(mots) > MOTS_IDENTIQUES:
         erreurs.append("pas traduit")
     if code in ECRITURES and not any(ECRITURES[code] in _ecriture(c) for c in texte):
-        if [m for m in mots if m not in INVARIABLES and not any(m in n for n in NOMS)]:
+        restants = re.findall(r"[^\W\d_]{2,}", re.sub(r"\{\w+\}", "", texte))
+        if [m for m in restants if m.lower() not in UNIVERSELS and not any(m in n for n in NOMS)]:
             erreurs.append(f"pas écrit dans son alphabet : {texte[:60]}")
     if "« " in texte or " »" in texte or "’" in texte and code == "en":
         erreurs.append("guillemets ou apostrophe du français")
