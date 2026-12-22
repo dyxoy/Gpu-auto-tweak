@@ -45,6 +45,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 
+**Quick search**: tick the box at the top of the screen for shorter tests and a shorter final check (about 1 h 30 to 2 h 30 instead of 3 to 5 h). The settings have been checked for less time, so a late crash in a game is a little more likely.
+
 **Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
 
 **Custom settings**: in “My results”, “Enter my values…” lets you apply values you already know, without a new search: one slider per setting (Core Clock, Memory Clock, Power Limit), as in well-known overclocking software, and an “Undervolting” part you can open. A warning is shown before anything is written: these settings are not tested by Gpu-auto-tweak. The safety rules stay the same (voltage never above the original, manufacturer's limits, values read back), and the settings can be restored at every startup.

@@ -33,7 +33,7 @@ A_JOUR, PILOTE_CHANGE, AUTRE_CARTE = "a_jour", "pilote_change", "autre_carte"
 # SPEC.md §8.4 : durée totale typique, avant toute mesure sur le PC de l'utilisateur.
 DUREES_TYPIQUES = {Duree.RAPIDE: a_traduire("environ 1 h 30 à 2 h 30"),
                    Duree.NORMALE: a_traduire("environ 3 à 5 h"), Duree.APPROFONDIE: a_traduire("environ 7 à 12 h")}
-DUREE_ACCUEIL = Options().duree  # la durée par défaut : l'écran d'accueil ne propose pas de choix
+DUREE_ACCUEIL = Options().duree  # la durée par défaut, sans la case « Recherche rapide »
 
 # Les mots de l'écran d'accueil (SPEC.md §15 bis) : pas de jargon. Traduits à l'affichage (`tr`).
 TITRES = {

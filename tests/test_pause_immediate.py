@@ -285,6 +285,42 @@ def test_liste_des_stables_en_direct(app, tmp_path):
     assert f.stables.text() == texte_stables(resultats.avancee_recherche(dossier))
 
 
+def test_case_recherche_rapide(app, tmp_path):
+    """Décochée au départ ; cochée, elle change la durée annoncée et celle de la recherche, et reste si la langue
+    change. Une reprise garde la durée de la recherche en pause."""
+    from gpu_tuner.interface.accueil import FenetreAccueil
+    from gpu_tuner.interface.cartes import CarteDemo
+
+    dossier = tmp_path / "d"
+    dossier.mkdir()
+    demandes: list[str] = []
+    options: list = []
+    f = FenetreAccueil(dossier, confirmer=lambda t: bool(demandes.append(t)) or True, carte=CarteDemo(dossier))
+    normale = f.durees[Mode.UV].text()
+    assert not f.case_rapide.isChecked() and "3 à 5 h" in normale
+    f.case_rapide.setChecked(True)
+    assert "1 h 30 à 2 h 30" in f.durees[Mode.UV].text()
+    f._construire()
+    f.afficher_accueil()
+    assert f.case_rapide.isChecked() and "1 h 30 à 2 h 30" in f.durees[Mode.UV].text()
+
+    class Vu(Exception):
+        pass
+
+    def travailleur(opts, reprise=False):
+        options.append(opts)
+        raise Vu
+
+    f.carte.travailleur = travailleur
+    for duree, attendue in ((None, Duree.RAPIDE), (Duree.NORMALE, Duree.NORMALE)):
+        with pytest.raises(Vu):
+            f.lancer(Mode.UV, duree=duree)
+        assert options[-1].duree == attendue
+    assert "1 h 30 à 2 h 30" in demandes[0] and "3 à 5 h" in demandes[1]
+    f.case_rapide.setChecked(False)
+    assert f.durees[Mode.UV].text() == normale
+
+
 def test_chiffres_precis_des_etapes():
     """Score moyen, score d'origine, watts et degrés exacts, avec l'écart ; ±0 quand rien ne change."""
     e = resultats.etapes_trouvees(Mode.OC, Marque.NVIDIA, REF, ORIGINE, [
