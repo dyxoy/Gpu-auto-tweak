@@ -151,6 +151,22 @@ def test_langue_transmise_ou_demandee(monkeypatch):
     assert langue.activer(systeme="posix") == "fr"  # développement
 
 
+def test_langue_choisie_dans_les_options(monkeypatch, tmp_path):
+    monkeypatch.setattr(langue, "langues_windows", lambda: ["it-IT"])
+    monkeypatch.setenv(langue.VARIABLE, "ja")
+    assert langue.choix_garde(tmp_path) is None and langue.activer(systeme="nt", base=tmp_path) == "ja"
+    langue.garder_choix(tmp_path, "pt-BR")
+    assert langue.activer(systeme="nt", base=tmp_path) == "pt-BR"  # à chaque lancement, tâche de démarrage comprise
+    assert os.environ[langue.VARIABLE] == "pt-BR"  # le surveillant aussi
+    assert langue.activer("pl", systeme="nt", base=tmp_path) == "pl"
+    langue.garder_choix(tmp_path, langue.AUTO)
+    assert langue.activer(systeme="nt", base=tmp_path) == "it"  # Windows, pas la langue d'avant
+    monkeypatch.delenv(langue.VARIABLE)
+    for abime in ("", "[]", "{}", '{"langue": "klingon"}', '{"langue": 3}', '{"langue": ["fr"]}'):
+        (tmp_path / langue.FICHIER_CHOIX).write_text(abime, encoding="utf-8")
+        assert langue.activer(systeme="nt", base=tmp_path) == "it", abime
+
+
 def test_windows_muet(monkeypatch):
     class Casse:
         def __getattr__(self, nom):
@@ -302,6 +318,52 @@ def test_police_de_windows(code):
     assert set(langue.LANGUES[code].polices) & familles, sorted(familles)
 
 
+def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
+    from PySide6 import QtCore, QtWidgets
+
+    from gpu_tuner.systeme import mise_a_jour
+    from tests import galerie
+
+    monkeypatch.delenv(langue.VARIABLE)
+    etapes = ouvrir()
+    f = next(f for nom, f in etapes if nom == "options")
+    app = QtWidgets.QApplication.instance()
+    assert f.choix_langue.currentData() == langue.AUTO and f.choix_langue.count() == len(langue.LANGUES) + 1
+    f._version_verifiee(True, mise_a_jour.Version("9.9.9", ""))
+    f.resize(1111, 777)
+    galerie.afficher()
+    f.choix_langue.showPopup()
+    galerie.afficher()
+    assert f.choix_langue.view().verticalScrollBar().isVisible()  # sinon rien ne dit qu'il y a d'autres langues
+    f.choix_langue.hidePopup()
+    avant = {p.name: p.read_bytes() for p in (tmp_path / "d").glob("*.json")}
+
+    def choisir(code):
+        f.choix_langue.setCurrentIndex(f.choix_langue.findData(code))
+        f.choix_langue.activated.emit(f.choix_langue.currentIndex())  # comme un clic dans la liste
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        galerie.afficher()
+
+    choisir("de")
+    assert langue.code_actif == "de" and langue.choix_garde(tmp_path) == "de"
+    assert f.onglets.tabText(1) == "Meine Ergebnisse" and "9.9.9" in f.b_version.text() and f.b_version.isVisible()
+    assert f.choix_langue.currentData() == "de" and f.onglets.currentIndex() == 3
+    assert (f.width(), f.height()) == (1111, 777)
+    f._communaute_lue(True, f.partages)  # réponse de GitHub arrivée après le changement
+    f.afficher_resultats()
+    choisir("ar")
+    assert f.layoutDirection() == QtCore.Qt.LayoutDirection.RightToLeft
+    f.onglets.setCurrentIndex(1)
+    choisir(langue.AUTO)
+    assert langue.code_actif == langue.langue_systeme() and f.layoutDirection() == QtCore.Qt.LayoutDirection.LeftToRight
+    assert avant == {p.name: p.read_bytes() for p in (tmp_path / "d").glob("*.json")}  # ni réglage ni profil touché
+    f.fil = type("Fil", (), {"isRunning": lambda self: True, "wait": lambda self, ms: True})()
+    f.changer_langue("ja")  # recherche en cours : rien
+    assert langue.code_actif != "ja" and langue.choix_garde(tmp_path) == langue.AUTO
+    f.fil = None
+    f.close()
+
+
 def test_petit_ecran(ouvrir):
     """Écran plus étroit que prévu : les cases l'une sous l'autre, et les pages défilent aussi de côté."""
     from tests import galerie
@@ -320,7 +382,7 @@ def test_petit_ecran(ouvrir):
 ENTRE_CROCHETS = re.compile(r"⟦[^⟦⟧]*⟧")
 # Ce qui n'est pas une phrase : la carte, les noms de réglages d'Afterburner, les unités, les noms de fabricants.
 PAS_A_TRADUIRE = re.compile(r"GeForce RTX 5070|Blackwell|NVIDIA|Core Clock|Memory Clock|Power Limit|Afterburner|GitHub|"
-                            r"Gpu-auto-tweak|MHz|mV|GB|°C|W|OC|UV|OK", re.IGNORECASE)
+                            r"Gpu-auto-tweak|MHz|mV|GB|°C|W|OC|UV|OK|·  Language$", re.IGNORECASE)
 
 
 @pytest.fixture

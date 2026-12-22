@@ -56,6 +56,8 @@ def textes(widget: Any) -> list[str]:
     for w in [widget, *widget.findChildren(QtWidgets.QWidget)]:
         if isinstance(w, QtWidgets.QLabel | QtWidgets.QAbstractButton):
             lus.append(w.text())
+        if isinstance(w, QtWidgets.QComboBox):
+            lus.append(w.itemText(0))  # les suivants sont les noms des langues, chacun dans la sienne
         if isinstance(w, QtWidgets.QTabWidget):
             lus += [w.tabText(i) for i in range(w.count())]
         lus.append(w.toolTip())
@@ -143,7 +145,7 @@ def preparer(dossier: Path) -> Any:
 
 
 def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
-    """(nom, fenêtre affichée) : les trois onglets, une recherche, et chaque boîte de dialogue. ``res`` : ce qu'a
+    """(nom, fenêtre affichée) : les quatre onglets, une recherche, et chaque boîte de dialogue. ``res`` : ce qu'a
     rendu `preparer`, si le dossier est déjà prêt."""
     app = application()
     res = res or preparer(dossier)
@@ -163,6 +165,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "resultats", f
     f.onglets.setCurrentIndex(2)
     yield "carte", f
+    f.onglets.setCurrentIndex(3)
+    yield "options", f
     f.lancer(Mode.OC_UV, reprise=True)
     f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
     yield "recherche", f

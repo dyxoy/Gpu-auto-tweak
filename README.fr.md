@@ -25,7 +25,7 @@ Si le PC plante ou redémarre pendant une recherche, c'est prévu : le réglage 
 
 ## Langues
 
-Le logiciel et son installateur suivent la langue de votre Windows : il n'y a rien à choisir. Ils parlent 28 langues :
+Le logiciel et son installateur suivent la langue de votre Windows. Pour en prendre une autre, ouvrez l'onglet **Options** et choisissez-la dans la liste : la fenêtre change tout de suite, et votre choix est gardé. Ils parlent 28 langues :
 
 Français, English, Deutsch, Español, Italiano, Português (Brasil), Português (Portugal), Nederlands, Polski, Русский, Українська, Čeština, Magyar, Română, Ελληνικά, Svenska, Türkçe, العربية, اردو, हिन्दी, বাংলা, 简体中文, 繁體中文, 日本語, 한국어, ไทย, Tiếng Việt, Bahasa Indonesia.
 
