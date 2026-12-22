@@ -233,10 +233,11 @@ def duree_estimee(mode: Mode, dossier: Path, duree: Duree = DUREE_ACCUEIL) -> st
 
 
 def duree_revalidation(r: ResultatMode) -> str:
-    """Validation longue de la durée du test d'origine, plus la référence et la mesure (environ 15 min)."""
+    """Validation longue de la durée du test d'origine, plus la référence et la mesure (environ 10 min). La validation finit
+    toujours un tour complet des charges : jusqu'à un quart d'heure de plus."""
     from .config import DUREES
 
-    return tr("environ {duree}", duree=_heures(DUREES[r.duree]["validation"] + 15 * 60))
+    return tr("environ {duree}", duree=_heures(DUREES[r.duree]["validation"] + 25 * 60))
 
 
 def _heures(s: float) -> str:

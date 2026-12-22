@@ -72,6 +72,64 @@ def test_overclocking_validation_inchangee(tmp_path):
     assert {T.LOURDE, T.LEGERE, T.CRENEAUX, T.JEU, T.SCORE} <= types
 
 
+# ---------------------------------------------------------------- validation longue « en boucle »
+def jouer(s: Session, plan):
+    t0 = s._maintenant()
+    charges = s._executer_plan(plan, None)
+    return charges, s._maintenant() - t0
+
+
+@pytest.mark.parametrize("absents", [(), ("jeu",)])
+@pytest.mark.parametrize("mode", [Mode.OC, Mode.UV])
+def test_validation_vraiment_longue_benchmark_en_boucle(tmp_path, mode, absents):
+    """Le benchmark s'arrête tout seul (60 s ici, 34 s de rendu sur la RTX 5070) : il est relancé jusqu'à ses 5 min.
+    Sans jeu de test, son temps va aux autres charges au lieu de disparaître."""
+    s = session(tmp_path, mode)
+    s.banc = banc_simule(s.systeme.carte, absents)
+    plan = s.plan("validation")
+    charges, duree = jouer(s, plan)
+    assert duree >= config.DUREES[Duree.NORMALE]["validation"]
+    tours = [c for c, _ in plan].count(T.SCORE)
+    assert tours >= 2 and [c.charge for c in charges].count(T.SCORE) == 5 * tours
+    assert (T.JEU in {c.charge for c in charges}) == (not absents)
+
+
+def test_boucle_arretee_au_premier_probleme(tmp_path, monkeypatch):
+    s = session(tmp_path, Mode.OC)
+    passages: list[float] = []
+
+    def faux(type_, duree, index_outil=0, **k):
+        passages.append(duree)
+        s.systeme.carte.t += duree_passage
+        return ResultatCharge(type_, "outil", duree, termine=True, **resultats[min(len(passages), len(resultats)) - 1])
+
+    monkeypatch.setattr(s, "executer_charge", faux)
+    for duree_passage, resultats, attendu in (
+            (50.0, [{"score": 1.0}], 6),
+            (50.0, [{"score": 1.0}, {"score": 1.0}, {"plantage": True}], 3),  # plantage au 3e passage
+            (50.0, [{"score": None}], 1),  # aucun score lu : pas la peine d'insister
+            (1.0, [{"score": 1.0}], 1),  # l'outil ne tourne pas vraiment : jamais 300 relances
+            (280.0, [{"score": 1.0}], 1)):
+        passages.clear()
+        s._executer_plan([(T.SCORE, 300.0)], None)
+        assert len(passages) == attendu, (duree_passage, resultats)
+    passages.clear()
+    duree_passage, resultats = 50.0, [{"score": 1.0}]
+    s._executer_plan([(T.SCORE, 0.0)] * 3, None)  # essais courts : un passage chacun, comme avant
+    assert len(passages) == 3
+
+
+def test_carte_qui_chauffe_entre_deux_benchmarks():
+    """Validation : la carte chauffe d'un passage à l'autre, ce n'est pas une instabilité (sinon tout serait refusé).
+    Une série courte de scores à comparer garde la règle."""
+    froid, chaud = charge(T.SCORE, 2880.0, score=1830.0), charge(T.SCORE, 2880.0, score=1830.0)
+    for e in chaud.echantillons:
+        e.temp_gpu = 68.0
+    juge = {s: juger(Marque.NVIDIA, [froid, chaud], score_attendu=1830.0, t=0.01, frequence_visee=None, serie_courte=s)
+            for s in (True, False)}
+    assert juge[True].verdict == Verdict.NON_CONCLUANT and juge[False].verdict == Verdict.STABLE
+
+
 # ---------------------------------------------------------------- preuve du point visé
 def ech(f: float, bride: bool = False) -> Echantillon:
     return Echantillon(t=1.0, temp_gpu=60.0, puissance_w=200.0, freq_gpu=f, freq_vram=10000.0,

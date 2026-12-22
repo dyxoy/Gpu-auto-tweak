@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Під час пошуку не користуйтеся комп'ютером. Він може сам перезавантажитися, якщо налаштування виявиться надто агресивним: це передбачено. Пошук продовжиться сам, а початкові налаштування повернуться.",
  "Recherche du meilleur réglage…": "Пошук найкращих налаштувань…",
- "Vérification longue du réglage trouvé…": "Довга перевірка знайдених налаштувань…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Довга перевірка: усі тести повторюються по колу зі знайденими налаштуваннями, приблизно {n} хв…",
  "Réglage effacé (redémarrage du PC ?)": "Налаштування скинуто (ПК перезавантажено?)",
  "MODE 1 · OVERCLOCKING": "РЕЖИМ 1 · РОЗГІН",
  "MODE 2 · OC + UNDERVOLTING": "РЕЖИМ 2 · РОЗГІН + АНДЕРВОЛЬТ",

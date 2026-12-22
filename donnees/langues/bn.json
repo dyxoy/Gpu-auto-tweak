@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "অনুসন্ধানের সময় PC ব্যবহার করবেন না। কোনো সেটিং খুব বেশি চড়া হলে PC নিজে থেকেই রিস্টার্ট হতে পারে: এটি স্বাভাবিক। অনুসন্ধান নিজে থেকেই আবার চালু হয় এবং মূল সেটিং ফিরে আসে।",
  "Recherche du meilleur réglage…": "সেরা সেটিং খোঁজা হচ্ছে…",
- "Vérification longue du réglage trouvé…": "পাওয়া সেটিংয়ের দীর্ঘ টেস্ট চলছে…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "দীর্ঘ টেস্ট: পাওয়া সেটিং দিয়ে সব টেস্ট প্রায় {n} মিনিট ধরে বারবার চলছে…",
  "Réglage effacé (redémarrage du PC ?)": "সেটিং মুছে গেছে (PC কি রিস্টার্ট হয়েছিল?)",
  "MODE 1 · OVERCLOCKING": "মোড 1 · ওভারক্লকিং",
  "MODE 2 · OC + UNDERVOLTING": "মোড 2 · OC + আন্ডারভোল্টিং",

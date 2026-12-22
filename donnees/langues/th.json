@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "ระหว่าง​ค้นหา อย่า​ใช้​คอมพิวเตอร์ เครื่อง​อาจ​รีสตาร์ต​เอง​ถ้า​การตั้งค่า​แรง​เกินไป ซึ่ง​เป็นเรื่อง​ที่​คาด​ไว้​แล้ว การค้นหา​จะ​ทำต่อ​เอง​และ​การตั้งค่า​เดิม​จะ​ถูก​คืน​กลับมา",
  "Recherche du meilleur réglage…": "กำลัง​ค้นหา​การตั้งค่า​ที่​ดี​ที่สุด…",
- "Vérification longue du réglage trouvé…": "กำลัง​ทดสอบ​แบบ​ยาว​กับ​การตั้งค่า​ที่​พบ…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "ทดสอบ​แบบ​ยาว: ทุก​การทดสอบ​จะ​วน​ซ้ำ​ด้วย​การตั้งค่า​ที่​พบ ประมาณ {n} นาที…",
  "Réglage effacé (redémarrage du PC ?)": "การตั้งค่า​ถูก​ล้าง (เพิ่ง​รีสตาร์ต​เครื่อง​หรือเปล่า)",
  "MODE 1 · OVERCLOCKING": "โหมด 1 · โอเวอร์คล็อก",
  "MODE 2 · OC + UNDERVOLTING": "โหมด 2 · OC + UNDERVOLT",

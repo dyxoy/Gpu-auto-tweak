@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Μη χρησιμοποιείτε τον υπολογιστή κατά την αναζήτηση. Μπορεί να κάνει μόνος του επανεκκίνηση αν μια ρύθμιση είναι πολύ επιθετική: είναι αναμενόμενο. Η αναζήτηση συνεχίζεται μόνη της και επανέρχονται οι αρχικές ρυθμίσεις.",
  "Recherche du meilleur réglage…": "Αναζήτηση των καλύτερων ρυθμίσεων…",
- "Vérification longue du réglage trouvé…": "Μεγάλη δοκιμή των ρυθμίσεων που βρέθηκαν…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Μεγάλη δοκιμή: όλες οι δοκιμές επαναλαμβάνονται συνεχώς με τις ρυθμίσεις που βρέθηκαν, για περίπου {n} λεπτά…",
  "Réglage effacé (redémarrage du PC ?)": "Οι ρυθμίσεις χάθηκαν (έγινε επανεκκίνηση;)",
  "MODE 1 · OVERCLOCKING": "ΛΕΙΤΟΥΡΓΙΑ 1 · OVERCLOCK",
  "MODE 2 · OC + UNDERVOLTING": "ΛΕΙΤΟΥΡΓΙΑ 2 · OC + UNDERVOLT",

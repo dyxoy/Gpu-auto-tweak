@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "탐색하는 동안 PC를 사용하지 마세요. 설정이 너무 무리하면 PC가 저절로 다시 시작될 수 있는데, 이는 예상된 일입니다. 탐색은 저절로 이어지고 원래 설정으로 돌아갑니다.",
  "Recherche du meilleur réglage…": "가장 좋은 설정을 찾는 중…",
- "Vérification longue du réglage trouvé…": "찾은 설정을 오래 테스트하는 중…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "긴 테스트: 찾은 설정으로 모든 테스트를 약 {n}분 동안 반복하는 중…",
  "Réglage effacé (redémarrage du PC ?)": "설정이 지워짐 (PC를 다시 시작했나요?)",
  "MODE 1 · OVERCLOCKING": "모드 1 · 오버클럭",
  "MODE 2 · OC + UNDERVOLTING": "모드 2 · OC + 언더볼팅",

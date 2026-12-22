@@ -223,7 +223,7 @@ def test_revalidation_seule_apres_mise_a_jour_du_pilote(tmp_path):
     assert res2.statut == "valide", res2.motif
     assert res2.final == res.final  # pas de nouvelle marge
     assert {e.phase for e in res2.historique} <= {"validation", "mesure"}  # aucun essai de recherche
-    assert resultats.duree_revalidation(resultats.lire(tmp_path)[Mode.OC]) == "environ 35 min"
+    assert resultats.duree_revalidation(resultats.lire(tmp_path)[Mode.OC]) == "environ 45 min"
 
 
 def test_revalider_depuis_mes_resultats(app, tmp_path):

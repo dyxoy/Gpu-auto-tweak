@@ -246,6 +246,8 @@ Marges NVIDIA **réduites le 20/12/2026** à la demande de l'utilisateur (avant 
 
 Durée de la validation longue : rapide **20 min**, normale **60 min**, approfondie **180 min**, répartis entre toutes les charges disponibles (§9.2). En cas d'échec : recul d'un pas fin supplémentaire et nouvelle validation, au plus 3 fois ; ensuite, retour au dernier réglage validé ou à l'origine, avec explication.
 
+**En boucle pour de vrai** (demande de l'utilisateur, 22/12/2026) : un benchmark s'arrête de lui-même (Blender : 34 s de rendu sur la RTX 5070, pour 5 min prévues) ; il est maintenant relancé jusqu'à la fin de ses 5 min, sauf au premier signe d'instabilité. Un outil absent (ex. pas de benchmark de jeu) ne compte plus dans la durée : son temps va aux autres charges. Le dernier tour est toujours fini : une validation rapide dure de 25 à 30 min, une normale (durée par défaut) de 1 h à 1 h 20. L'écran de recherche annonce cette étape et sa durée. La revalidation après une mise à jour du pilote fait exactement la même validation. À tester sur le PC : durée réelle.
+
 ### 8.4 Durées par essai et durée estimée
 
 | Durée | Charge par essai (gros pas) | Pas fins | Répétitions du score | Durée totale typique* |
@@ -271,6 +273,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 - Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max), avant la référence et avant chaque série de mesures de score.
 - **Correction du 18 décembre** : l'ancienne règle « comparer seulement à ± 3 °C de la référence » est impossible en undervolting, puisque le but est justement de chauffer moins. Règle retenue : une série de mesures n'est valable que si la température **reste stable pendant la série** (écart ≤ 3 °C entre le début et la fin) ; sinon, préchauffage et série refaite (non concluant). Option écartée : forcer les ventilateurs pour égaliser les températures (hors périmètre, on ne touche pas aux ventilateurs).
+- **Correction du 22 décembre 2026** : cette règle ne s'applique pas à la **validation longue**, où la carte chauffe et refroidit d'une charge à l'autre. La validation cherche des plantages ; le score retenu vient de la mesure finale, qui garde la règle.
 
 ### 9.2 Charges utilisées
 
@@ -598,8 +601,8 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     - pilote inchangé → réappliqué directement ;
     - pilote changé → **choix proposé, à confirmer par l'utilisateur** : « Revalider (conseillé) » :
       validation longue et mesure seules, §8.3, pas de nouvelle recherche ni de nouvelle marge ; durée = la
-      validation longue du test d'origine + environ 15 min (rapide : environ 35 min, normale : environ
-      1 h 15, approfondie : environ 3 h 15) ou « Réappliquer
+      validation longue du test d'origine + environ 25 min (rapide : environ 45 min, normale : environ
+      1 h 25, approfondie : environ 3 h 25 ; corrigé le 22/12/2026) ou « Réappliquer
       quand même » (avec l'avertissement qu'un nouveau pilote peut rendre le réglage instable).
   - **« Voir les valeurs pour MSI Afterburner »** : pour qui préfère régler avec Afterburner plutôt que de
     laisser gpu-tuner le faire. Pas à pas, avec des captures : Core Clock, Memory Clock, Power Limit ; en

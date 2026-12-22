@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Benutzen Sie den PC während der Suche nicht. Er kann von selbst neu starten, wenn eine Einstellung zu weit geht: Das ist vorgesehen. Die Suche läuft dann von allein weiter und die Originaleinstellungen werden wiederhergestellt.",
  "Recherche du meilleur réglage…": "Suche nach den besten Einstellungen…",
- "Vérification longue du réglage trouvé…": "Langer Test der gefundenen Einstellungen…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Langer Test: Alle Tests laufen mit den gefundenen Einstellungen in Schleife, etwa {n} min lang…",
  "Réglage effacé (redémarrage du PC ?)": "Einstellungen gelöscht (PC neu gestartet?)",
  "MODE 1 · OVERCLOCKING": "MODUS 1 · OVERCLOCKING",
  "MODE 2 · OC + UNDERVOLTING": "MODUS 2 · OC + UNDERVOLTING",

@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Během hledání počítač nepoužívejte. Když je nastavení příliš agresivní, může se sám restartovat: s tím se počítá. Hledání pak samo pokračuje a původní nastavení se obnoví.",
  "Recherche du meilleur réglage…": "Hledání nejlepšího nastavení…",
- "Vérification longue du réglage trouvé…": "Dlouhý test nalezeného nastavení…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Dlouhý test: všechny testy běží ve smyčce s nalezeným nastavením, asi {n} min…",
  "Réglage effacé (redémarrage du PC ?)": "Nastavení se smazalo (restart počítače?)",
  "MODE 1 · OVERCLOCKING": "REŽIM 1 · PŘETAKTOVÁNÍ",
  "MODE 2 · OC + UNDERVOLTING": "REŽIM 2 · OC + UNDERVOLTING",

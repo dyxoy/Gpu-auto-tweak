@@ -43,6 +43,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Pause**: the “Pause” button stops right away and saves your progress. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
 
+**Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
+
 **Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
 
 **Custom settings**: in “My results”, “Enter my values…” lets you apply values you already know, without a new search: one slider per setting (Core Clock, Memory Clock, Power Limit), as in well-known overclocking software, and an “Undervolting” part you can open. A warning is shown before anything is written: these settings are not tested by Gpu-auto-tweak. The safety rules stay the same (voltage never above the original, manufacturer's limits, values read back), and the settings can be restored at every startup.

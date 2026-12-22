@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "لا تستخدم الكمبيوتر أثناء البحث. قد يُعاد تشغيله وحده إذا كانت إحدى القيم قوية أكثر من اللازم: هذا متوقع. يُستأنف البحث وحده وتعود الإعدادات الأصلية.",
  "Recherche du meilleur réglage…": "جارٍ البحث عن أفضل الإعدادات…",
- "Vérification longue du réglage trouvé…": "جارٍ اختبار الإعدادات التي عُثر عليها اختبارًا طويلًا…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "اختبار طويل: تتكرر كل الاختبارات بالإعدادات التي عُثر عليها لمدة {n} دقيقة تقريبًا…",
  "Réglage effacé (redémarrage du PC ?)": "مُسحت الإعدادات (هل أُعيد تشغيل الكمبيوتر؟)",
  "MODE 1 · OVERCLOCKING": "الوضع 1 · كسر السرعة",
  "MODE 2 · OC + UNDERVOLTING": "الوضع 2 · كسر السرعة + UNDERVOLT",

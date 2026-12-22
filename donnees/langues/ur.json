@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "تلاش کے دوران PC استعمال نہ کریں۔ اگر کوئی سیٹنگ بہت زیادہ تیز ہوئی تو PC خود ہی ری اسٹارٹ ہو سکتا ہے: یہ معمول کی بات ہے۔ تلاش خود ہی دوبارہ شروع ہو جاتی ہے اور اصل سیٹنگ واپس لگ جاتی ہے۔",
  "Recherche du meilleur réglage…": "بہترین سیٹنگ تلاش کی جا رہی ہے…",
- "Vérification longue du réglage trouvé…": "ملی ہوئی سیٹنگ کا طویل ٹیسٹ چل رہا ہے…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "طویل ٹیسٹ: ملی ہوئی سیٹنگ کے ساتھ تمام ٹیسٹ تقریباً {n} منٹ تک بار بار چلتے ہیں…",
  "Réglage effacé (redémarrage du PC ?)": "سیٹنگ مٹ گئی (کیا PC ری اسٹارٹ ہوا؟)",
  "MODE 1 · OVERCLOCKING": "موڈ 1 · اوور کلاکنگ",
  "MODE 2 · OC + UNDERVOLTING": "موڈ 2 · OC + انڈر وولٹنگ",

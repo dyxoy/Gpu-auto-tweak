@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Trong lúc tìm kiếm, đừng dùng máy tính. Máy có thể tự khởi động lại nếu một thiết lập quá mạnh: điều này đã được tính trước. Việc tìm kiếm sẽ tự tiếp tục và thiết lập gốc được khôi phục.",
  "Recherche du meilleur réglage…": "Đang tìm thiết lập tốt nhất…",
- "Vérification longue du réglage trouvé…": "Đang kiểm tra dài thiết lập đã tìm được…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Kiểm tra dài: mọi bài kiểm tra chạy lặp lại với thiết lập đã tìm được, trong khoảng {n} phút…",
  "Réglage effacé (redémarrage du PC ?)": "Thiết lập đã bị xóa (máy vừa khởi động lại?)",
  "MODE 1 · OVERCLOCKING": "CHẾ ĐỘ 1 · ÉP XUNG",
  "MODE 2 · OC + UNDERVOLTING": "CHẾ ĐỘ 2 · OC + UNDERVOLT",

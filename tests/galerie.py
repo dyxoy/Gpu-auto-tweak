@@ -169,6 +169,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "options", f
     f.lancer(Mode.OC_UV, reprise=True)
     f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
+    f._evenement("duree_validation", 1800.0)
+    f._evenement("etape", "Marges de sécurité, validation longue et mesure finale")
     f._evenement("depart", tr(communaute.TEXTE_DEPART))
     yield "recherche", f
     f.fil.wait(5000)

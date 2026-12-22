@@ -55,6 +55,7 @@ from .systeme.base import Systeme, motif_evenement
 # Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
 # mesure finale doivent être faites pour de vrai, même si le réglage a déjà passé un essai court.
 PHASES_SEPAREES = ("validation", "mesure")
+BENCHMARKS = (TypeCharge.SCORE, TypeCharge.JEU)  # finissent d'eux-mêmes, quelle que soit la durée demandée
 PHASE_CALIBRATION = "calibration_vram"
 
 
@@ -683,6 +684,7 @@ class Session:
                 # (partie 5), il éprouve aussi le point du GPU. Charge lourde : un passage court par cycle.
                 cycle = [TypeCharge.LEGERE, TypeCharge.SCORE, TypeCharge.CRENEAUX, TypeCharge.JEU,
                          TypeCharge.VRAM, TypeCharge.LOURDE]
+                cycle = [c for c in cycle if self.banc.pour(c)]  # un outil absent ne compte pas dans la durée
                 plan_uv: list[tuple[TypeCharge, float]] = []
                 total_uv = 0.0
                 while total_uv < d["validation"]:
@@ -694,6 +696,7 @@ class Session:
             cycle = [TypeCharge.LOURDE, TypeCharge.LEGERE, TypeCharge.CRENEAUX, TypeCharge.JEU, TypeCharge.SCORE]
             if self.options.vram_active():
                 cycle.append(TypeCharge.VRAM)
+            cycle = [c for c in cycle if self.banc.pour(c)]
             plan: list[tuple[TypeCharge, float]] = []
             total = 0.0
             while total < d["validation"]:
@@ -843,7 +846,7 @@ class Session:
             return self._carte_perdue(n, reglage, phase, ecr.applique, t0, e), None
         # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
         self._restaurer_ou_arreter(f"fin de l'essai {n}")
-        jug = self._juger(reglage, charges, score_minimum)
+        jug = self._juger(reglage, charges, score_minimum, serie_courte=phase != "validation")
         sc = [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
         scores = [c.score for c in sc if c.score is not None]
@@ -904,10 +907,20 @@ class Session:
     def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None) -> list[ResultatCharge]:
         charges: list[ResultatCharge] = []
         nr = self.garde.non_relisibles if self.garde else ()
-        for i, (type_, duree) in enumerate(plan):
+        a_faire = [(i, type_, duree, duree) for i, (type_, duree) in enumerate(plan)]
+        while a_faire:
+            i, type_, duree, reste = a_faire.pop(0)
+            t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
             if res is None:
                 continue
+            passage = self._maintenant() - t0
+            # Un benchmark s'arrête tout seul (Blender : 34 s de rendu sur la RTX 5070) : il tourne en boucle jusqu'à la
+            # durée prévue. Un passage de plus seulement s'il y tient à peu près. `duree` reste entière : elle sert
+            # aussi de délai avant de déclarer l'outil bloqué.
+            if (type_ in BENCHMARKS and passage >= config.PASSAGE_MIN_S and reste - passage >= passage / 2
+                    and (type_ != TypeCharge.SCORE or res.score is not None)):
+                a_faire.insert(0, (i, type_, duree, reste - passage))
             if applique is not None:
                 relu = self._insister(self.pilote.lire_reglage, trt("réglages"))
                 res.reglage_revenu = any(relu[k] != applique[k] for k in applique if k not in nr)
@@ -917,14 +930,16 @@ class Session:
                 break  # inutile de continuer : l'essai est déjà instable ou à refaire
         return charges
 
-    def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None) -> Jugement:
+    def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None,
+               serie_courte: bool = True) -> Jugement:
         ref = self.reference
         assert ref is not None
         plafond = None
         if self.marque == Marque.NVIDIA and reglage.get("plafond_gpu_mhz"):
             plafond = float(reglage["plafond_gpu_mhz"])
         return juger(self.marque, charges, score_attendu=ref.score, t=ref.t,
-                     frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond)
+                     frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond,
+                     serie_courte=serie_courte)
 
     def frequence_visee(self, r: Reglage) -> dict[TypeCharge, float] | None:
         """Fréquence que chaque charge haute fréquence doit atteindre avec ce réglage : sa fréquence non
@@ -1063,6 +1078,7 @@ class Session:
                 self.observateur("etape", "Recherche à gros pas puis à pas fins")
                 dernier = strat.rechercher()
                 if dernier is not None and dernier != self.origine:
+                    self.observateur("duree_validation", sum(d for _, d in self.plan("validation")))
                     self.observateur("etape", "Marges de sécurité, validation longue et mesure finale")
                     final, mesure = self.valider_final(strat, dernier)
             if final is None:

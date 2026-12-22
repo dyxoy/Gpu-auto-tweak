@@ -43,6 +43,8 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
 
+**Vérification longue** : une fois la limite trouvée, le logiciel redescend un peu, puis fait tourner tous les tests en boucle avec ce réglage, pendant 1 h à 1 h 20. Au moindre problème, il baisse encore et recommence.
+
 **Lancer le soir** : pendant la recherche, cochez « Éteindre le PC quand c'est fini ». À la fin, vous avez 60 secondes pour annuler, puis le PC s'éteint. Le résultat est montré à la prochaine ouverture ; il reste à l'appliquer. « Pause » et « Arrêter » n'éteignent jamais le PC.
 
 **Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par Gpu-auto-tweak. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.
