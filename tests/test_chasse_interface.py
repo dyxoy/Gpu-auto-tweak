@@ -310,7 +310,7 @@ class ProcessusTue(BaseException):
     """Mort du processus (la simulation, elle, reprend toute seule après un `RedemarrageSimule`)."""
 
 
-def interrompre(dossier, mode=Mode.OC, apres=12):
+def interrompre(dossier, mode=Mode.OC, apres=7):
     """Une recherche coupée net (mort du processus) après `apres` verdicts, réglages effacés par le redémarrage."""
     carte = carte_pour(dossier, "nvidia-rtx50", 1)
     vus = []

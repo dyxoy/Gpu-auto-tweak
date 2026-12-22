@@ -662,7 +662,7 @@ class Session:
         overclocking seul garde la charge lourde entière (puissance relevée : c'est là qu'il chauffe).
         """
         d = config.DUREES[self.options.duree]
-        n = d["repetitions"]
+        n = d["repetitions" if phase == "gros" else "repetitions_fin"]
         uv = self.options.mode != Mode.OC
         if phase in ("gros", "fin"):
             u = d[phase] / 3

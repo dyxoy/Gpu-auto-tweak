@@ -58,7 +58,7 @@ def test_fonction_absente_mode_impossible_explique(tmp_path):
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
 def test_pilote_qui_change_de_version(tmp_path, marque):
-    carte = creer_carte(marque, 6, version_change_apres_ecritures=5)
+    carte = creer_carte(marque, 6, version_change_apres_ecritures=4)
     res, s = lancer(tmp_path, carte)
     assert res.statut == "pilote_change" and "nouvelle recherche" in res.motif
     assert carte.reglage == carte.origine
