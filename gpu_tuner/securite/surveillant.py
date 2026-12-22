@@ -131,8 +131,26 @@ def ouvrir_pilote(dossier: Path) -> Any:
 
 
 # ---------------------------------------------------------------- actions
+ESSAIS_RESTAURATION, PAUSE_RESTAURATION_S = 5, 1.0
+
+
 def restaurer(dossier: Path, motif: str) -> bool | None:
-    """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue."""
+    """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue. Un pilote qui
+    vient de planter refuse tout pendant quelques secondes, et l'ancienne connexion peut ne plus servir : en cas
+    d'échec, la carte est rouverte et la remise retentée."""
+    global _pilote_reel
+    ok: bool | None = False
+    for n in range(ESSAIS_RESTAURATION):
+        if n:
+            time.sleep(PAUSE_RESTAURATION_S)
+        ok = _restaurer_une_fois(dossier, motif + (" (nouvelle tentative)" if n else ""))
+        if ok is not False:
+            break
+        _pilote_reel = None  # connexion rouverte à la tentative suivante
+    return ok
+
+
+def _restaurer_une_fois(dossier: Path, motif: str) -> bool | None:
     from ..modeles import Mode
     from .bornes import calculer_bornes
     from .garde import Garde

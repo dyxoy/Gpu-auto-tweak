@@ -135,3 +135,41 @@ def test_signal_de_vie_pendant_une_lecture_lente_de_windows(tmp_path):
 
 def test_type_de_l_erreur():
     assert issubclass(CapteursPerdus, ArretSecurite)
+
+
+@pytest.mark.parametrize("muets", range(1, 12))
+def test_carte_muette_a_l_ouverture_jamais_prise_pour_une_carte_verrouillee(muets):
+    """Interrogée pendant que le pilote redémarre, la carte était déclarée « sans décalage » pour toute la session :
+    l'origine était dite remise, avec l'ancien décalage toujours en place."""
+    carte = creer_scenario("nvidia-rtx50")
+    carte.reglage.update(decalage_gpu_mhz=90)
+    p = pilote_pour(carte)
+    carte.appels_muets = muets
+    for _ in range(20):
+        try:
+            info = p.identifier()
+            break
+        except Exception:  # noqa: BLE001 - la carte ne répond pas encore
+            continue
+    assert info.prise_en_charge, info.raison
+    assert p.lire_reglage()["decalage_gpu_mhz"] == 90
+    assert p.plages()["decalage_gpu_mhz"].max > 0
+
+
+@pytest.mark.parametrize("muets", range(12))
+def test_origine_dite_remise_seulement_si_elle_l_est(muets):
+    from gpu_tuner.modeles import Reglage
+    from gpu_tuner.securite.bornes import calculer_bornes
+    from gpu_tuner.securite.garde import Garde
+
+    carte = creer_scenario("nvidia-rtx50")
+    origine = Reglage(dict(carte.origine))
+    bornes = calculer_bornes(pilote_pour(carte).marque, Mode.OC_UV, pilote_pour(carte).plages(), origine)
+    carte.reglage.update(decalage_gpu_mhz=90, decalage_vram_mhz=500)
+    neuf = pilote_pour(carte)
+    carte.appels_muets = muets
+    garde = Garde(neuf, bornes, None, non_relisibles=("plafond_gpu_mhz",))
+    for _ in range(12):
+        if garde.restaurer("test"):
+            break
+    assert garde.derniere_restauration_ok and carte.reglage == carte.origine

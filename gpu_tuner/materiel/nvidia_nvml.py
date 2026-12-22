@@ -45,6 +45,11 @@ FONCTIONS_REQUISES = {
                            "nvmlDeviceGetPowerManagementLimitConstraints",
                            "nvmlDeviceGetPowerManagementDefaultLimit"),
 }
+# Codes NVML (nvidia-ml-py 13.620.70) d'une carte qui ne répond pas EN CE MOMENT (pilote qui redémarre après un
+# plantage, mise à jour en cours) : non initialisé, pilote non chargé, délai dépassé, interruption, carte perdue,
+# remise à zéro nécessaire, système, versions différentes, occupé, pas prêt, carte introuvable, état invalide.
+CODES_PASSAGERS = {1, 9, 10, 11, 15, 16, 17, 18, 19, 27, 28, 29}
+CODE_INCONNU = 999
 R555 = "R555+ (ClockOffsets)"
 ANCIENNE = "ancienne (VfOffset)"
 
@@ -156,6 +161,18 @@ class PiloteNvml(PiloteGPU):
         else:
             self.n.nvmlDeviceSetMemClkVfOffset(self.h, valeur)
 
+    def _passagere(self, e: Exception) -> bool:
+        """« Ne répond pas en ce moment », à ne jamais confondre avec « cette carte ne sait pas faire » : le réglage
+        serait sinon déclaré absent, donc ni remis à l'origine, ni signalé."""
+        code = getattr(e, "value", None)
+        if code == CODE_INCONNU:  # ambigu : la carte répond-elle à une lecture que toutes savent faire ?
+            try:
+                self.n.nvmlDeviceGetTemperature(self.h, self.n.NVML_TEMPERATURE_GPU)
+            except self.n.NVMLError:
+                return True
+            return False
+        return code in CODES_PASSAGERS
+
     def _capacite_decalage(self, param: str) -> Capacite:
         """Choisit la famille de fonctions qui répond vraiment (lecture seule), R555+ d'abord."""
         motifs = []
@@ -163,6 +180,8 @@ class PiloteNvml(PiloteGPU):
             _, _, mx = self._lire_r555(param)
             self.voies[param] = R555
         except (self.n.NVMLError, AttributeError) as e:
+            if self._passagere(e):
+                raise
             motifs.append(f"R555+ : {e}")
             absentes = [f for f in ANCIENNES[param] if not self._a(f)]
             if absentes:
@@ -173,6 +192,8 @@ class PiloteNvml(PiloteGPU):
                 _, _, mx = self._lire_decalage(param)
             except self.n.NVMLError as e2:
                 self.voies.pop(param, None)
+                if self._passagere(e2):
+                    raise
                 return Capacite(False, f"le pilote refuse de donner la plage ({'; '.join(motifs)} ; "
                                        f"ancienne : {e2})")
         if mx <= 0:
@@ -180,21 +201,11 @@ class PiloteNvml(PiloteGPU):
         return Capacite(True)
 
     def capacites(self) -> Capacites:
+        """Ce que la carte sait faire. Lève l'erreur NVML si elle ne répond pas : rien n'est alors retenu."""
         if self._capacites is not None:
             return self._capacites
         cap = Capacites(tension_lisible=False, plafond_relisible=False, temp_memoire_lisible=False,
                         temp_point_chaud_lisible=False)
-        if self._tension is not None:
-            try:
-                v = float(self._tension())
-                if not 300.0 <= v <= 1500.0:
-                    raise ValueError(f"valeur impossible : {v} mV")
-                cap.tension_lisible = True
-                cap.parametres["tension"] = Capacite(True, "lue par NVAPI (lecture seule, non documentée)")
-            except Exception as e:  # noqa: BLE001 - la tension est accessoire : jamais bloquante
-                self._tension = None
-                cap.parametres["tension"] = Capacite(False, f"NVAPI ne donne pas la tension ({e}) : « tension "
-                                                            "non disponible » dans le rapport")
         for param in ANCIENNES:
             cap.parametres[param] = self._capacite_decalage(param)
         for param, fonctions in FONCTIONS_REQUISES.items():
@@ -206,6 +217,17 @@ class PiloteNvml(PiloteGPU):
             cap.parametres[param] = Capacite(True)
         if cap.disponible("limite_puissance_w"):
             cap.parametres["limite_puissance_w"] = self._capacite_puissance()
+        if self._tension is not None:
+            try:
+                v = float(self._tension())
+                if not 300.0 <= v <= 1500.0:
+                    raise ValueError(f"valeur impossible : {v} mV")
+                cap.tension_lisible = True
+                cap.parametres["tension"] = Capacite(True, "lue par NVAPI (lecture seule, non documentée)")
+            except Exception as e:  # noqa: BLE001 - la tension est accessoire : jamais bloquante
+                self._tension = None
+                cap.parametres["tension"] = Capacite(False, f"NVAPI ne donne pas la tension ({e}) : « tension "
+                                                            "non disponible » dans le rapport")
         cap.parametres.setdefault("tension", Capacite(False, "NVML ne donne pas la tension : "
                                                              "« tension non disponible » dans le rapport"))
         self._capacites = cap
@@ -220,6 +242,8 @@ class PiloteNvml(PiloteGPU):
             n.nvmlDeviceGetPowerManagementDefaultLimit(h)
             n.nvmlDeviceGetPowerManagementLimit(h)
         except n.NVMLError as e:
+            if self._passagere(e):
+                raise
             return Capacite(False, f"la carte ne laisse pas régler sa limite de puissance ({e}) : elle reste celle "
                                    "du fabricant")
         if mx <= 0 or mn > mx:
