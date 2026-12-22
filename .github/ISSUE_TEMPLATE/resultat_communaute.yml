@@ -1,0 +1,40 @@
+name: Partager mon résultat
+description: Le gain mesuré par Gpu-auto-tweak sur votre carte (ouvert et rempli par le bouton « Partager mon résultat »)
+title: "[Résultat] "
+labels: ["resultat-communaute"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tout est déjà rempli par Gpu-auto-tweak : il suffit de valider en bas de la page. Ce résultat sera public,
+        avec votre pseudo GitHub, et compté dans les résultats de la communauté.
+  - type: input
+    id: carte
+    attributes:
+      label: Carte
+    validations:
+      required: true
+  - type: input
+    id: mode
+    attributes:
+      label: Mode
+    validations:
+      required: true
+  - type: input
+    id: performances
+    attributes:
+      label: Performances (%)
+    validations:
+      required: true
+  - type: input
+    id: temperature
+    attributes:
+      label: Température (°C)
+  - type: input
+    id: consommation
+    attributes:
+      label: Consommation (W)
+  - type: input
+    id: version
+    attributes:
+      label: Version

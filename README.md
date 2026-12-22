@@ -85,7 +85,9 @@ L'overclocking et l'undervolting restent à vos risques : un réglage instable p
 
 **Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
 
-Aucune donnée n'est envoyée en ligne. Le logiciel ne se connecte à Internet que pour deux choses : demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
+**Résultats de la communauté** : dans « Mes résultats », chaque mode montre le gain obtenu par ceux qui ont la même carte. Pour ajouter le vôtre : « Partager mon résultat » ouvre une page GitHub déjà remplie, que vous validez avec votre compte GitHub (gratuit). Seuls la carte, le mode, les gains mesurés et la version du logiciel sont partagés ; ils sont publics, avec votre pseudo. Sans ce clic, rien n'est partagé.
+
+Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
 
 ## Téléchargement et vérification
 

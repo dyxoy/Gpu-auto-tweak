@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 from .. import __version__, resultats
 from ..config import Options
 from ..modeles import Duree, Mode, Reglage
-from ..systeme import mise_a_jour, tache_demarrage
+from ..systeme import communaute, mise_a_jour, tache_demarrage
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
@@ -263,6 +263,7 @@ def theme(polices: tuple[str, str]) -> str:
     QLabel#info {{ color: #9a8fb8; }}
     QLabel#question, QLabel#titre {{ font-size: 21px; font-weight: 700; color: #c07bff; }}
     QLabel#discret {{ color: #9a8fb8; }}
+    QLabel#communaute {{ color: #7fd8ff; font-weight: 600; }}
     QLabel#alerte {{ color: #ffb347; }}
     QLabel#effet_nom {{ color: #9a8fb8; }}
     QLabel#effet {{ color: #ffffff; font-weight: 600; }}
@@ -383,6 +384,26 @@ def _vider(lay: Any) -> None:
             _vider(item.layout())
 
 
+TEXTE_PARTAGE = ("La page GitHub s'ouvre dans votre navigateur, déjà remplie. Connectez-vous à GitHub (compte gratuit), "
+                 "puis validez avec le bouton vert en bas de la page.\n\nSeuls la carte, le mode, ces chiffres et la "
+                 "version du logiciel sont partagés. Ils seront publics, avec votre pseudo GitHub.")
+
+
+def _chiffres(r: communaute.Resume) -> str:
+    t = f"{resultats.signe_precis(r.performances)}\u00a0% de performances"
+    if r.temperature is not None:
+        t += f", {resultats.signe_precis(r.temperature)}\u00a0°C"
+    if r.consommation is not None:
+        t += f", {resultats.signe_precis(r.consommation, 0)}\u00a0W"
+    return t
+
+
+def texte_communaute(r: communaute.Resume | None) -> str:
+    if r is None:
+        return "Communauté : aucun partage pour cette carte."
+    return f"Communauté ({r.nombre} partage{'s' if r.nombre > 1 else ''}, même carte) : {_chiffres(r)}"
+
+
 class _Verification(QObject):
     """La question à GitHub, dans un fil « daemon » : fermer la fenêtre n'attend jamais le réseau."""
 
@@ -402,7 +423,8 @@ class _Verification(QObject):
 class FenetreAccueil(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Callable[[str], bool] | None = None,
                  choisir: Choisir | None = None, informer: Informer | None = None,
-                 carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None) -> None:
+                 carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None,
+                 lire_communaute: Callable[[], tuple[bool, Any]] | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -417,6 +439,11 @@ class FenetreAccueil(QMainWindow):
         self.travailleur: Any = None
         self.resultat: Any = None
         self.mode_en_cours: Mode | None = None
+        # Résultats partagés sur GitHub : seulement sur la vraie carte (jamais un résultat simulé).
+        self.lire_communaute = lire_communaute
+        self.partages: list[communaute.Partage] | None = None
+        self.communaute_demandee = False
+        self.labels_communaute: dict[Mode, QLabel] = {}
         self.nouvelle: mise_a_jour.Version | None = None
         self.revalidation = False
         self.verdicts_vus = False
@@ -466,6 +493,47 @@ class FenetreAccueil(QMainWindow):
         self.informer("Nouvelle version", "Le téléchargement s'ouvre dans votre navigateur. Fermez Gpu-auto-tweak, "
                       "puis lancez le fichier téléchargé : il remplace l'ancienne version, sans rien désinstaller. "
                       "Vos résultats, votre réglage et vos cases cochées sont gardés.")
+
+    # ------------------------------------------------------------------ résultats de la communauté
+    def _demander_communaute(self) -> None:
+        """Une seule fois par ouverture de la fenêtre, jamais pendant une recherche."""
+        if (self.lire_communaute is None or self.communaute_demandee
+                or self.fil is not None and self.fil.isRunning()):
+            return
+        self.communaute_demandee = True
+        self._lecture_communaute = _Verification()
+        self._lecture_communaute.fini.connect(self._communaute_lue)
+        self._lecture_communaute.lancer(self.lire_communaute)
+
+    def _communaute_lue(self, repondu: bool, partages: Any) -> None:
+        if not repondu:
+            self.communaute_demandee = False  # hors ligne : nouvel essai à la prochaine visite de l'onglet
+            return
+        self.partages = partages
+        self._maj_communaute()
+
+    def _maj_communaute(self) -> None:
+        if self.partages is None:
+            return
+        carte = self._identifier().nom
+        for m, lab in self.labels_communaute.items():
+            lab.setText(texte_communaute(communaute.resumer(self.partages, carte, m)))
+            lab.show()
+
+    def _label_communaute(self, m: Mode) -> QLabel:
+        self.labels_communaute[m] = _label("", "communaute")
+        self.labels_communaute[m].hide()
+        return self.labels_communaute[m]
+
+    def partager(self, r: resultats.ResultatMode) -> None:
+        perf, degres, watts = r.chiffres()
+        if perf is None:
+            return
+        chiffres = communaute.Resume(1, perf, degres, watts)
+        if self.choisir("Partager mon résultat", f"{r.carte}, mode {NUMEROS[r.mode]} : {_chiffres(chiffres)}.\n\n"
+                        + TEXTE_PARTAGE, ["Ouvrir GitHub"]) != 0:
+            return
+        self._ouvrir_adresse(communaute.adresse_partage(r.carte, r.mode, perf, degres, watts, __version__))
 
     def _ouvrir_adresse(self, adresse: str) -> None:
         QDesktopServices.openUrl(QUrl(adresse))
@@ -745,6 +813,7 @@ class FenetreAccueil(QMainWindow):
         actif = resultats.actif(self.dossier)
         info = self._identifier()
         self.cartes_resultat = {}
+        self.labels_communaute = {}
         if not connus:
             lay.addWidget(_label("Aucun résultat pour l'instant : lancez un mode depuis « Réglage automatique ».",
                                  "discret"))
@@ -756,6 +825,7 @@ class FenetreAccueil(QMainWindow):
             else:
                 cadre, c = _carte_mode(m)
                 c.addWidget(_label("Pas encore cherché.", "discret"))
+                c.addWidget(self._label_communaute(m))
                 c.addStretch(1)
                 rangee.addWidget(cadre, 1)
         pause = resultats.recherche_en_pause(self.dossier)
@@ -767,6 +837,8 @@ class FenetreAccueil(QMainWindow):
         lay.addLayout(rangee, 1)
         lay.addSpacing(14)
         lay.addWidget(self._panneau_personnalise(info))
+        self._maj_communaute()
+        self._demander_communaute()
         self.onglets.setCurrentWidget(self._defil[self.page_resultats])
 
     def _panneau_personnalise(self, info: Any) -> QWidget:
@@ -894,12 +966,16 @@ class FenetreAccueil(QMainWindow):
         chemin = resultats.rapport(self.dossier, r.mode)
         b_rapport.setEnabled(chemin is not None)
         b_rapport.clicked.connect(lambda _=False, c=chemin: QDesktopServices.openUrl(QUrl.fromLocalFile(str(c))))
-        for w in (applique, gains, quand, etat):
+        for w in (applique, gains, self._label_communaute(r.mode), quand, etat):
             v.addWidget(w)
         v.addStretch(1)
-        for b in (b_appliquer, b_ab, b_rapport):
+        b_partager = _bouton("Partager mon résultat")
+        b_partager.setVisible(self.lire_communaute is not None and r.chiffres()[0] is not None)
+        b_partager.clicked.connect(lambda _=False, res=r: self.partager(res))
+        for b in (b_appliquer, b_partager, b_ab, b_rapport):
             v.addWidget(b)
         self.cartes_resultat[r.mode] = {"appliquer": b_appliquer, "afterburner": b_ab, "gains": gains,
+                                        "partager": b_partager,
                                         "etat": etat}
         return cadre
 

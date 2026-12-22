@@ -292,7 +292,7 @@ def test_chiffres_precis_des_etapes():
         v(2, 101.0, 224, "stable", "gpu", 64, decalage_gpu_mhz=60)])[-1]
     assert e.essais == 2 and e.score == 102 and e.score_origine == REF["score"]
     assert e.precis() == "score 102 (origine 100, +2,0 %) · 230 W (+30 W) · 65 °C (+5 °C) · 2 essais"
-    assert resultats._signe_precis(0.04, 0) == "±0" and resultats._signe_precis(-2.26) == "−2,3"
+    assert resultats.signe_precis(0.04, 0) == "±0" and resultats.signe_precis(-2.26) == "−2,3"
 
 
 

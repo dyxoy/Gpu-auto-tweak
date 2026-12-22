@@ -103,6 +103,11 @@ class ResultatMode:
         perf = score.get("ecart_pct") if score else None
         return texte_gains(perf, self._ecart("Puissance"), self._ecart("Température"))
 
+    def chiffres(self) -> tuple[float | None, float | None, float | None]:
+        """(performances en %, température en °C, consommation en W), tels que mesurés."""
+        score = self._mesure("Score")
+        return (score.get("ecart_pct") if score else None), self._ecart("Température"), self._ecart("Puissance")
+
     def _ecart(self, debut: str) -> float | None:
         m = self._mesure(debut)
         if m and m.get("avant") is not None and m.get("apres") is not None:
@@ -482,14 +487,14 @@ class EtapeTrouvee:
         · 2 essais »."""
         morceaux = []
         if self.score is not None:
-            ecart = f", {_signe_precis(self.perf_pct)} %" if self.perf_pct is not None else ""
+            ecart = f", {signe_precis(self.perf_pct)} %" if self.perf_pct is not None else ""
             origine = f" (origine {_nombre(self.score_origine)}{ecart})" if self.score_origine else ""
             morceaux.append(f"score {_nombre(self.score)}{origine}")
         if self.puissance_w is not None:
-            ecart = f" ({_signe_precis(self.watts, 0)} W)" if self.watts is not None else ""
+            ecart = f" ({signe_precis(self.watts, 0)} W)" if self.watts is not None else ""
             morceaux.append(f"{self.puissance_w:.0f} W{ecart}")
         if self.temp_max is not None:
-            ecart = f" ({_signe_precis(self.degres, 0)} °C)" if self.degres is not None else ""
+            ecart = f" ({signe_precis(self.degres, 0)} °C)" if self.degres is not None else ""
             morceaux.append(f"{self.temp_max:.0f} °C{ecart}")
         morceaux.append(f"{self.essais} essai{'s' if self.essais > 1 else ''}")
         return " · ".join(morceaux)
@@ -504,7 +509,7 @@ def _nombre(x: float | None) -> str:
     return f"{x:.1f}".replace(".", ",")
 
 
-def _signe_precis(x: float | None, decimales: int = 1) -> str:
+def signe_precis(x: float | None, decimales: int = 1) -> str:
     if x is None:
         return "?"
     texte = f"{abs(x):.{decimales}f}".replace(".", ",")
