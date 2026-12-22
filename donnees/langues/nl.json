@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Gebruik de pc niet tijdens het zoeken. Hij kan vanzelf herstarten als een instelling te ver gaat: dat hoort erbij. Het zoeken gaat vanzelf verder en de originele instellingen worden teruggezet.",
  "Recherche du meilleur réglage…": "Zoeken naar de beste instellingen…",
- "Vérification longue du réglage trouvé…": "Lange test van de gevonden instellingen…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Lange test: alle tests draaien in een lus met de gevonden instellingen, ongeveer {n} min lang…",
  "Réglage effacé (redémarrage du PC ?)": "Instellingen gewist (pc herstart?)",
  "MODE 1 · OVERCLOCKING": "MODUS 1 · OVERKLOKKEN",
  "MODE 2 · OC + UNDERVOLTING": "MODUS 2 · OC + UNDERVOLTEN",

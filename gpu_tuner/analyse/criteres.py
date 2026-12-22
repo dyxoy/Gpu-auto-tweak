@@ -82,13 +82,15 @@ class Jugement:
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
           frequence_visee: float | dict[TypeCharge, float] | None, score_minimum: float | None = None,
-          plafond: float | None = None) -> Jugement:
+          plafond: float | None = None, serie_courte: bool = True) -> Jugement:
     """Applique les critères de §10.2 (instable) puis §10.3 (non concluant).
 
     `frequence_visee` : par type de charge (chaque charge a sa fréquence de référence), ou un seul nombre
     pour la charge légère.
     `plafond` : plafond de fréquence demandé (NVIDIA). NVML ne sait pas le relire : il est vérifié ici
     par la fréquence mesurée (SPEC.md §2.2).
+    `serie_courte` : scores pris à la suite pour être comparés. Faux pour la validation longue, où la carte chauffe et
+    refroidit d'une charge à l'autre : elle cherche des plantages, le score est mesuré ensuite (phase « mesure »).
     """
     instable: list[str] = []
     non_concluant: list[str] = []
@@ -159,7 +161,7 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 score=f"{moyenne:.0f}", minimum=f"{score_minimum:.0f}")])
     temp = [c.median("temp_gpu") for c in charges if c.charge == TypeCharge.SCORE]
     temp = [x for x in temp if x is not None]
-    if len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
+    if serie_courte and len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
         # Pas une cause « environnement » : refaire ne change rien si la carte chauffe pendant la série.
         # Après 3 essais, le réglage reste « non concluant » et n'est pas retenu (prudence).
         non_concluant.append(tr("température instable pendant la série de mesures ({mini}–{maxi} °C)",

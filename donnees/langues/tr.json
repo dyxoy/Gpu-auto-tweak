@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Arama sırasında bilgisayarı kullanmayın. Bir ayar fazla zorlanırsa bilgisayar kendiliğinden yeniden başlayabilir: bu beklenen bir durumdur. Arama kendiliğinden devam eder ve orijinal ayarlar geri yüklenir.",
  "Recherche du meilleur réglage…": "En iyi ayarlar aranıyor…",
- "Vérification longue du réglage trouvé…": "Bulunan ayarların uzun testi…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Uzun test: bulunan ayarlarla tüm testler yaklaşık {n} dk boyunca art arda tekrarlanıyor…",
  "Réglage effacé (redémarrage du PC ?)": "Ayarlar silinmiş (bilgisayar yeniden mi başladı?)",
  "MODE 1 · OVERCLOCKING": "MOD 1 · OVERCLOCK",
  "MODE 2 · OC + UNDERVOLTING": "MOD 2 · OC + UNDERVOLT",

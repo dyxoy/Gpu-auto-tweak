@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "A keresés alatt ne használja a számítógépet. Ha egy beállítás túl merész, a gép magától újraindulhat: ez várható. A keresés magától folytatódik, és az eredeti beállítások visszaállnak.",
  "Recherche du meilleur réglage…": "A legjobb beállítások keresése…",
- "Vérification longue du réglage trouvé…": "A megtalált beállítások hosszú tesztje…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Hosszú teszt: minden teszt ismétlődve fut a megtalált beállításokkal, körülbelül {n} percig…",
  "Réglage effacé (redémarrage du PC ?)": "Beállítások törlődtek (újraindult a gép?)",
  "MODE 1 · OVERCLOCKING": "1. MÓD · TÚLHAJTÁS",
  "MODE 2 · OC + UNDERVOLTING": "2. MÓD · OC + ALULFESZELÉS",

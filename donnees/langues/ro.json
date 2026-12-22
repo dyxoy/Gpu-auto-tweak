@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Nu folosiți PC-ul în timpul căutării. Poate reporni singur dacă o setare este prea agresivă: este normal. Căutarea continuă singură, iar setările originale sunt puse la loc.",
  "Recherche du meilleur réglage…": "Se caută cele mai bune setări…",
- "Vérification longue du réglage trouvé…": "Test lung al setărilor găsite…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Test lung: toate testele rulează în buclă cu setările găsite, timp de aproximativ {n} min…",
  "Réglage effacé (redémarrage du PC ?)": "Setări șterse (PC repornit?)",
  "MODE 1 · OVERCLOCKING": "MODUL 1 · OVERCLOCKING",
  "MODE 2 · OC + UNDERVOLTING": "MODUL 2 · OC + UNDERVOLTING",

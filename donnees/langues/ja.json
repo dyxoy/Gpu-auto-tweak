@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "探索中はPCを使わないでください。設定を攻めすぎると、PCがひとりでに再起動することがあります。これは想定内です。探索は自動で再開し、元の設定に戻ります。",
  "Recherche du meilleur réglage…": "最適な設定を探しています…",
- "Vérification longue du réglage trouvé…": "見つかった設定を長時間テスト中…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "長時間テスト：見つかった設定ですべてのテストを約 {n} 分間くり返しています…",
  "Réglage effacé (redémarrage du PC ?)": "設定が消えています（PCを再起動しましたか？）",
  "MODE 1 · OVERCLOCKING": "モード 1 · オーバークロック",
  "MODE 2 · OC + UNDERVOLTING": "モード 2 · OC + 低電圧化",

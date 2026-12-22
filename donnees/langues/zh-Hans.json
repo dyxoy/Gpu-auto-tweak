@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "搜索期间请不要使用电脑。如果某个设置过于激进，电脑可能会自动重启：这在预料之中。搜索会自动继续，原始设置也会恢复。",
  "Recherche du meilleur réglage…": "正在寻找最佳设置…",
- "Vérification longue du réglage trouvé…": "正在对找到的设置进行长时间测试…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "长时间测试：正在用找到的设置循环运行所有测试，大约 {n} 分钟…",
  "Réglage effacé (redémarrage du PC ?)": "设置已被清除（电脑重启过？）",
  "MODE 1 · OVERCLOCKING": "模式 1 · 超频",
  "MODE 2 · OC + UNDERVOLTING": "模式 2 · 降压超频",

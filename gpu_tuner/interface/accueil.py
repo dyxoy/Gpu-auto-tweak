@@ -57,7 +57,8 @@ RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redéma
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
 ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
     "Recherche à gros pas puis à pas fins": a_traduire("Recherche du meilleur réglage…"),
-    "Marges de sécurité, validation longue et mesure finale": a_traduire("Vérification longue du réglage trouvé…"),
+    "Marges de sécurité, validation longue et mesure finale": a_traduire(
+        "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…"),
 }
 REGLAGE_EFFACE = a_traduire("Réglage effacé (redémarrage du PC ?)")
 REVALIDER, FORCER = 0, 1
@@ -540,6 +541,7 @@ class FenetreAccueil(QMainWindow):
         self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
         self.verdicts_vus = False
+        self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
         self.details: FenetrePrincipale | None = None
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
@@ -1235,7 +1237,10 @@ class FenetreAccueil(QMainWindow):
 
     def _evenement(self, type_: str, donnee: Any) -> None:
         if type_ == "etape":
-            self.etape.setText(tr(ETAPES_SIMPLES.get(str(donnee), str(donnee))))
+            simple = ETAPES_SIMPLES.get(str(donnee))
+            self.etape.setText(tr(simple, n=self.minutes_validation) if simple else tr(str(donnee)))
+        elif type_ == "duree_validation":
+            self.minutes_validation = round(donnee / 60)
         elif type_ == "depart":
             self.fin.setText(donnee)
         elif type_ == "verdict" and not self.revalidation:

@@ -1,7 +1,7 @@
 {
  "Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.": "Selama pencarian, jangan gunakan PC. PC bisa restart sendiri kalau sebuah pengaturan terlalu agresif: itu wajar. Pencarian berlanjut sendiri dan pengaturan asli dipulihkan.",
  "Recherche du meilleur réglage…": "Mencari pengaturan terbaik…",
- "Vérification longue du réglage trouvé…": "Tes panjang untuk pengaturan yang ditemukan…",
+ "Vérification longue : tous les tests tournent en boucle avec le réglage trouvé, pendant environ {n} min…": "Tes panjang: semua tes dijalankan berulang dengan pengaturan yang ditemukan, selama sekitar {n} menit…",
  "Réglage effacé (redémarrage du PC ?)": "Pengaturan terhapus (PC restart?)",
  "MODE 1 · OVERCLOCKING": "MODE 1 · OVERCLOCK",
  "MODE 2 · OC + UNDERVOLTING": "MODE 2 · OC + UNDERVOLT",

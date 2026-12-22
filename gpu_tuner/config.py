@@ -22,6 +22,8 @@ FRACTION_BRIDEE_MAX = 0.25
 # Modes 2 et 3 : charge lourde courte (préchauffage, chaleur, watts) ; elle bride la carte loin du point
 # éprouvé par un undervolt (94 % de mesures bridées sous FurMark sur le PC de test, partie 5).
 LOURDE_UV_S = 60.0
+# Validation longue : une charge finie avant sa durée est relancée (« en boucle »), sauf si elle n'a presque pas tourné.
+PASSAGE_MIN_S = 5.0
 # §10.3 capteurs : > 10 % de mesures manquantes = non concluant ; 5 s muets = arrêt
 FRACTION_MUETTE_MAX = 0.10
 CAPTEURS_MUETS_S = 5.0
