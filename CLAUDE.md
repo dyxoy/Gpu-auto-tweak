@@ -26,6 +26,7 @@
 - Aucune décision sur un texte traduit : comparer les valeurs (`Verdict`, `Mode`, type de ligne du journal), jamais une raison affichée (les raisons du journal sont dans la langue du moment). Seule exception, écrite en français et jamais traduite : la raison « désinstallation de Gpu-auto-tweak », relue par `journal._derniere_ligne`.
 - `langue.code_actif` change à l'exécution : lire `langue.code_actif` ou `langue.active()`, jamais `from … import code_actif`. Les tests tournent en français (`GPU_TUNER_LANGUE=fr`, `tests/__init__.py`).
 - Onglet « Options » : `FenetreAccueil.changer_langue` refait toute la fenêtre (`_construire`) ; un état à garder doit être un attribut hors de `_construire`. Choix lu par `langue.activer(base=…)`, où `base` est le dossier parent de `materiel/`.
+- `Options.depart_gpu` (partages GitHub) n'est qu'un premier essai ; à la reprise, `Session.depart_gpu` vient du journal. `Materiel.communaute` et `FenetreAccueil(eteindre=…)` valent None par défaut : ni réseau ni extinction dans les tests.
 - Les libellés français du modèle de ticket `resultat_communaute.yml` sont lus par le logiciel, anciennes versions comprises : ne pas les traduire.
 - README.md est en anglais, README.fr.md en français : modifier les deux.
 - Largeur des textes : elle dépend des polices. `tests/test_langues.py` les mesure avec Noto sous Linux et avec les vraies polices de Windows sur GitHub (`tests/galerie.py`) ; sans Noto, une police trop large le fait échouer.

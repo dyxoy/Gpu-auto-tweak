@@ -154,7 +154,7 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     messages: list[tuple[str, str]] = []
     f = accueil.FenetreAccueil(dossier, carte=_CarteVide(dossier), confirmer=lambda t: True,
                                choisir=lambda t, x, o: 1, informer=lambda t, x: messages.append((t, x)),
-                               lire_communaute=lambda: (True, partages))
+                               lire_communaute=lambda: (True, partages), eteindre=lambda: "")
     f.resize(*TAILLE)
     f.show()
     yield "accueil", f
@@ -169,6 +169,7 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "options", f
     f.lancer(Mode.OC_UV, reprise=True)
     f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
+    f._evenement("depart", tr(communaute.TEXTE_DEPART))
     yield "recherche", f
     f.fil.wait(5000)
     f._termine(res)
@@ -195,6 +196,9 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
         boite.show()
         yield nom, boite
         boite.close()
+    f._compter_avant_extinction("")
+    yield "extinction", f.boite_extinction
+    f.boite_extinction.reject()
     for i, (titre, texte) in enumerate(messages):
         yield f"message_{i}", QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Information, titre, texte)
     f.close()

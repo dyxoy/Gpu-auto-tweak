@@ -22,28 +22,32 @@ CARTE = "NVIDIA GeForce RTX 5070"
 MODELE = yaml.safe_load((Path(__file__).parents[1] / ".github/ISSUE_TEMPLATE" / co.MODELE).read_text(encoding="utf-8"))
 
 
-def ticket(compte, perf, temp="-3.0", watts="+10.0", carte=CARTE, mode="1"):
+def ticket(compte, perf, temp="-3.0", watts="+10.0", carte=CARTE, mode="1", gpu=""):
     """Le corps que GitHub écrit pour ce modèle : « ### Libellé », ligne vide, valeur."""
     valeurs = {"carte": carte, "mode": mode, "performances": perf, "temperature": temp, "consommation": watts,
-               "version": "0.1.0-demo21"}
+               "decalage_gpu_mhz": gpu, "plafond_gpu_mhz": "", "decalage_vram_mhz": "", "version": "0.1.0-demo21"}
     corps = "\n\n".join(f"### {c['attributes']['label']}\n\n{valeurs[c['id']] or '_No response_'}"
                         for c in MODELE["body"] if "id" in c)
     return {"body": corps, "user": {"login": compte}}
 
 
 def test_modele_et_adresse_vont_ensemble():
-    q = {k: v[0] for k, v in parse_qs(urlsplit(co.adresse_partage(CARTE, Mode.UV, -0.42, -6, None, "0.1.0")).query,
-                                      keep_blank_values=True).items()}
+    q = {k: v[0] for k, v in parse_qs(urlsplit(co.adresse_partage(
+        CARTE, Mode.UV, -0.42, -6, None, "0.1.0",
+        {"decalage_gpu_mhz": 300, "plafond_gpu_mhz": 2835, "decalage_vram_mhz": 0, "limite_puissance_w": 250})).query,
+        keep_blank_values=True).items()}
     ids = {c["id"] for c in MODELE["body"] if "id" in c}
     assert set(q) == ids | {"template", "title"} and MODELE["labels"] == [co.ETIQUETTE]
-    assert set(co.CHAMPS.values()) | {"version"} == ids
-    p = co.lire_ticket(ticket("a", q["performances"], q["temperature"], q["consommation"], q["carte"], q["mode"]))
-    assert p == co.Partage("a", "geforce rtx 5070", Mode.UV, -0.4, -6.0, None)
+    assert set(co.CHAMPS.values()) | set(co.REGLAGES) | {"version"} == ids
+    assert [q[c] for c in co.REGLAGES] == ["300", "2835", ""]
+    p = co.lire_ticket(ticket("a", q["performances"], q["temperature"], q["consommation"], q["carte"], q["mode"],
+                              q["decalage_gpu_mhz"]))
+    assert p == co.Partage("a", "geforce rtx 5070", Mode.UV, -0.4, -6.0, None, 300)
 
 
 @pytest.mark.parametrize("mauvais", [
     ticket("x", "+500"), ticket("x", "nan"), ticket("x", "beaucoup"), ticket("x", ""), ticket("x", "5", mode="9"),
-    ticket("x", "5", temp="-90"), {"body": None, "user": {"login": "x"}}, {"body": "bonjour"}, {}, "texte"])
+    ticket("x", "5", temp="-90"), ticket("x", "5", gpu="900"), {"body": None, "user": {"login": "x"}}, {"body": "bonjour"}, {}, "texte"])
 def test_tickets_faux_ecartes(mauvais):
     assert co.lire_ticket(mauvais) is None
 
@@ -56,6 +60,81 @@ def test_resume_median_un_partage_par_compte():
     r = co.resumer(partages, "GeForce RTX 5070", Mode.OC)
     assert (r.nombre, r.performances, r.temperature) == (3, 5.0, -3.0)
     assert co.resumer(partages, CARTE, Mode.UV) is None
+
+
+def test_depart_prudent_et_a_partir_de_deux_comptes():
+    def depart(*valeurs, carte=CARTE, mode="1"):
+        tickets = [ticket(c, "+4", gpu=g, carte=carte, mode=mode) for c, g in valeurs]
+        return co.depart(co.lire(lambda n: tickets)[1], CARTE, Mode.OC)
+
+    assert depart(("a", "300"), ("b", "270"), ("c", "330")) == (3, 300)
+    assert depart(("a", "300"), ("faux", "500")) == (2, 300)  # un seul faux partage ne relève pas le départ
+    assert depart(("a", "300"), ("a", "315"), ("b", "")) is None  # un seul compte ; ancien partage sans réglage
+    assert depart(("a", "300"), ("b", "300"), carte="NVIDIA GeForce RTX 5080") is None
+    assert depart(("a", "300"), ("b", "300"), mode="3") is None
+
+
+def comme_la_rtx5070(dossier, graine, mode, depart=None):
+    """Une carte simulée dont la limite est proche de celle du PC de test (vers +330 MHz)."""
+    dossier.mkdir()
+    carte = carte_pour(dossier, "nvidia-rtx50", graine)
+    carte.params["h_haut"] += 200
+    carte.params["h_bas"] += 200
+    res, _ = rechercher_en_simulation(carte, dossier, Options(mode=mode, depart_gpu=depart))
+    assert res.statut == "valide" and carte.reglage == carte.origine
+    essais = [e for e in res.historique if e.phase in ("gros", "fin")]
+    return res.final["decalage_gpu_mhz"], len(essais), essais
+
+
+@pytest.mark.parametrize("mode", [Mode.OC, Mode.UV])
+def test_partir_des_autres_fait_moins_d_essais(tmp_path, mode):
+    sans, avec, faux = [], [], []
+    for g in range(12):
+        zero = comme_la_rtx5070(tmp_path / f"s{g}", g, mode)
+        sans.append(zero)
+        avec.append(comme_la_rtx5070(tmp_path / f"a{g}", g, mode, 300))
+        faux.append(comme_la_rtx5070(tmp_path / f"f{g}", g, mode, 5000))  # borné, puis redescendu tout seul
+    moyenne = [sum(x[1] for x in serie) / 12 for serie in (sans, avec)]
+    assert moyenne[1] < moyenne[0] - 1.5, moyenne
+    for serie in (avec, faux):  # le même réglage à la fin, à peu près : seul le chemin change
+        assert abs(sum(x[0] for x in serie) - sum(x[0] for x in sans)) / 12 < 20
+    decalages = [e.reglage["decalage_gpu_mhz"] for e in avec[0][2]]
+    assert next(d for d in decalages if d) == 300
+    assert max(e.reglage["decalage_gpu_mhz"] for e in faux[0][2]) <= 500
+
+
+def test_reprise_garde_le_depart(tmp_path):
+    from gpu_tuner.journal import lire_journal
+
+    carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
+
+    def pause(s):
+        s.observateur = lambda evt, _: setattr(s, "pause_demandee", s.pause_demandee or evt == "verdict")
+
+    options = Options(mode=Mode.OC, duree=Duree.RAPIDE, depart_gpu=90)
+    assert rechercher_en_simulation(carte, tmp_path, options, sur_session=pause)[0].statut == "pause"
+    res, session = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE), reprise=True)
+    assert res.statut == "valide" and session.depart_gpu == 90
+    assert lire_journal(tmp_path / "essais.jsonl").entrees[0]["depart_gpu"] == 90
+
+
+def test_recherche_reelle_lit_les_partages(tmp_path, capsys):
+    from gpu_tuner.journal import lire_journal
+    from gpu_tuner.materiel.nvidia_nvml import PiloteNvml
+    from tests.test_recherche_reelle import arguments, lancer, preparer
+
+    for nom, reponse, attendu in (("oui", True, 90), ("hors ligne", False, None)):
+        carte, outils, m = preparer(tmp_path / nom)
+        nom_lu = PiloteNvml(m.nvml, 0).identifier().nom
+        tickets = [ticket(x, "+4", gpu="90", carte=nom_lu) for x in "ab"]
+        partages = co.lire(lambda n, x=tickets: x)[1]
+        m.communaute = lambda r=reponse, p=partages: (r, p if r else [])
+        vus: list = []
+        m.observateur = lambda e, d, v=vus: v.append(d) if e == "depart" else None
+        assert lancer(tmp_path / nom, m, arguments(outils)) == 0
+        lignes = lire_journal(tmp_path / nom / "donnees" / "materiel" / "essais.jsonl").entrees
+        assert lignes[0]["depart_gpu"] == attendu and bool(vus) == reponse
+        assert ("autres joueurs" in capsys.readouterr().out) == reponse
 
 
 def test_pages_et_pannes():
@@ -119,7 +198,7 @@ def test_fenetre_affiche_et_partage(app, tmp_path):
     assert not adresses  # refusé : rien ne s'ouvre
     bouton.click()
     assert len(adresses) == 1 and adresses[0].startswith("https://github.com/dyxoy/Gpu-auto-tweak/issues/new?")
-    assert "publics" in textes[0]
+    assert "publics" in textes[0] and f"+{r.reglage['decalage_gpu_mhz']}" in textes[0]
 
 
 def test_simulation_sans_partage_ni_lecture(app, tmp_path):

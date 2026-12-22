@@ -24,7 +24,8 @@ class StrategieNvidia(Strategie):
     def rechercher(self) -> Reglage | None:
         mode = self.s.options.mode
         if mode == Mode.OC:
-            d = self.chercher_max(lambda x: self._r(x), 0, 75, PAS, self.pl["decalage_gpu_mhz"].max)
+            d = self.chercher_max(lambda x: self._r(x), 0, 75, PAS, self.pl["decalage_gpu_mhz"].max,
+                                  depart=self.s.depart_gpu)
             r = self._r(d or 0)
             return self._vram(r)
         if mode == Mode.OC_UV:
@@ -45,7 +46,8 @@ class StrategieNvidia(Strategie):
         dmax = self.pl["decalage_gpu_mhz"].max
         pl_f = self.pl["plafond_gpu_mhz"]
         f_haut = min(max(arrondir_bas(self.ref.f_haute, PAS), pl_f.min), pl_f.max)
-        d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax) or 0
+        d = self.chercher_max(lambda x: self._r(x, f_haut), 0, 60, PAS, dmax,
+                              depart=self.s.depart_gpu) or 0
         # Après la marge, il doit rester au moins 2 pas de décalage : de quoi reculer d'un pas sans perdre l'OC.
         if d < config.MARGES[Marque.NVIDIA]["gpu_mhz"] + 2 * PAS:
             self.explication = tr(
@@ -108,7 +110,8 @@ class StrategieNvidia(Strategie):
                 scores[x] = ex.score
             return ex.stable
 
-        d = self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max, test=tient)
+        d = self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max, test=tient,
+                              depart=self.s.depart_gpu)
         return self._r(d or 0, f)
 
     # ------------------------------------------------------------------ VRAM (après le GPU, puis ensemble)

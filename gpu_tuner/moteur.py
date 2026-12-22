@@ -219,6 +219,7 @@ class Session:
         self.systeme = systeme
         self.journal = journal
         self.options = options
+        self.depart_gpu = options.depart_gpu  # à la reprise : celui du journal, pour refaire le même chemin
         self.horloge = horloge or HorlogeVirtuelle()
         self.conseiller = conseiller
         self.battement = battement or (lambda: None)
@@ -333,11 +334,13 @@ class Session:
             actuel = self.pilote.lire_reglage()
             usine = self.pilote.reglage_usine()
             self.origine = actuel
+        if reprendre:
+            self.depart_gpu = chaine[-1][0].get("depart_gpu")
         self._preparer_garde()
         self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
                             duree=self.options.duree.value, empreinte=self.info.empreinte(),
                             carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord),
-                            revalidation=self.options.revalider is not None)
+                            revalidation=self.options.revalider is not None, depart_gpu=self.depart_gpu)
         self._session_ouverte = True
         if actuel is not None and usine is not None:
             self._verifier_depart_usine(actuel, usine)

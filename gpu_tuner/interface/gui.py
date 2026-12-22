@@ -426,22 +426,23 @@ def _montrer_erreurs(dossier: Any) -> None:
 
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte NVIDIA. À tester sur le PC."""
-    from ..systeme import communaute
+    from ..systeme import communaute, extinction
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
     from .cartes import CarteReelle
-    from .materiel import dossier_materiel
+    from .materiel import Materiel, dossier_materiel
 
     dossier = dossier_materiel(dossier_defaut())
     dossier.mkdir(parents=True, exist_ok=True)
     _montrer_erreurs(dossier)
-    carte = CarteReelle(dossier)
+    carte = CarteReelle(dossier, materiel=Materiel(communaute=communaute.lire))
     try:
         carte.pilote()
     except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
         montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
-    f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire)
+    f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
+                       eteindre=extinction.eteindre)
     f.show()
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage
     return app.exec()
