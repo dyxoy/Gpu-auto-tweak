@@ -116,13 +116,23 @@ class ContenuJournal:
                 res[-1].append(e)
         return res
 
+    def _derniere_ligne(self) -> dict[str, Any]:
+        """La dernière ligne de la dernière session. La remise de l'origine par la désinstallation, si elle est
+        confirmée, ne compte pas : ce n'est pas un plantage, et une recherche finie le reste après une
+        réinstallation."""
+        lignes = [e for session in self.sessions()[-1:] for e in session]
+        while len(lignes) > 1 and (lignes[-1].get("type") == RESTAURATION and lignes[-1].get("confirme")
+                                   and "désinstallation" in str(lignes[-1].get("motif"))):
+            lignes.pop()
+        return lignes[-1] if lignes else {}
+
     def etat_derniere_session(self) -> str:
         """« aucune », « terminee » (fin normale, arrêt de sécurité, pilote changé), « pause » ou
         « interrompue » (plantage, redémarrage, logiciel tué : la dernière ligne n'est pas une fin)."""
         s = self.sessions()
         if not s:
             return "interrompue" if self.entrees else "aucune"
-        dernier = s[-1][-1].get("type")
+        dernier = self._derniere_ligne().get("type")
         if dernier == PAUSE:
             return "pause"
         return "terminee" if dernier in FINS_DE_SESSION else "interrompue"
@@ -133,8 +143,7 @@ class ContenuJournal:
         réapplique rien (SPEC.md §12.7)."""
         if self.etat_derniere_session() in ("interrompue", "pause"):
             return True
-        s = self.sessions()
-        return bool(s) and s[-1][-1].get("origine_remise") is False
+        return self._derniere_ligne().get("origine_remise") is False
 
     def pause_propre(self) -> bool:
         """La dernière recherche est en pause, origine remise et relue : la carte est dans un état connu (rien
@@ -142,7 +151,7 @@ class ContenuJournal:
         appliqué lui-même pendant la pause et demandé de garder (SPEC.md §12.7)."""
         if self.etat_derniere_session() != "pause":
             return False
-        return self.sessions()[-1][-1].get("origine_remise") is not False
+        return self._derniere_ligne().get("origine_remise") is not False
 
     def origine_en_cours(self) -> dict[str, Any] | None:
         """Origine de la recherche en cours (la plus ancienne de la chaîne de reprises), si elle existe."""

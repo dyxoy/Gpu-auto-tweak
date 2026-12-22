@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import math
 import sys
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, QThread, QUrl
+from PySide6.QtCore import QObject, Qt, QThread, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -40,10 +41,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import resultats
+from .. import __version__, resultats
 from ..config import Options
 from ..modeles import Duree, Mode, Reglage
-from ..systeme import tache_demarrage
+from ..systeme import mise_a_jour, tache_demarrage
 from ..systeme.reprise_auto import Executer
 from .cartes import CarteDemo
 from .cli import dossier_defaut
@@ -269,6 +270,8 @@ def theme(polices: tuple[str, str]) -> str:
     QFrame#carte, QFrame#panneau {{ background: rgba(255, 255, 255, 0.04); border: 2px solid #2c2140;
         border-radius: 16px; }}
     QFrame#barre_bas {{ background: rgba(0, 0, 0, 0.25); border-top: 1px solid #2c2140; }}
+    QPushButton#nouvelle_version {{ border: none; color: white; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #ff2e4d, stop:1 #ff8a1f); }}
     QTabWidget::pane {{ border: none; }}
     QTabBar {{ background: transparent; }}
     QTabBar::tab {{ background: transparent; color: #9a8fb8; padding: 8px 18px; margin-right: 6px; border: none;
@@ -380,6 +383,22 @@ def _vider(lay: Any) -> None:
             _vider(item.layout())
 
 
+class _Verification(QObject):
+    """La question à GitHub, dans un fil « daemon » : fermer la fenêtre n'attend jamais le réseau."""
+
+    fini = Signal(bool, object)
+
+    def lancer(self, verifier: Callable[[], tuple[bool, Any]]) -> None:
+        def travail() -> None:
+            reponse = verifier()
+            try:
+                self.fini.emit(*reponse)
+            except RuntimeError:  # fenêtre fermée entre-temps
+                pass
+
+        threading.Thread(target=travail, daemon=True).start()
+
+
 class FenetreAccueil(QMainWindow):
     def __init__(self, dossier: Path | None = None, confirmer: Callable[[str], bool] | None = None,
                  choisir: Choisir | None = None, informer: Informer | None = None,
@@ -398,6 +417,7 @@ class FenetreAccueil(QMainWindow):
         self.travailleur: Any = None
         self.resultat: Any = None
         self.mode_en_cours: Mode | None = None
+        self.nouvelle: mise_a_jour.Version | None = None
         self.revalidation = False
         self.verdicts_vus = False
         self.details: FenetrePrincipale | None = None
@@ -417,6 +437,73 @@ class FenetreAccueil(QMainWindow):
         self._avec_pilote(lambda p: (res.append(p.identifier()), (True, ""))[1])
         return res[0]
 
+    # ------------------------------------------------------------------ à l'ouverture (une seule fois)
+    def ouverture(self, verifier: Callable[[], tuple[bool, Any]] | None = None) -> None:
+        """Appelée une fois, fenêtre affichée : cherche une nouvelle version, puis retrouve les paramètres."""
+        self.version.setText(f"Version {__version__}")
+        self._verification = _Verification()
+        self._verification.fini.connect(self._version_verifiee)
+        self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
+        self.retrouver_parametres()
+
+    def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
+        self.nouvelle = nouvelle
+        if nouvelle is not None:
+            self.b_version.setText(f"Nouvelle version {nouvelle.nom} : télécharger")
+            self.b_version.show()
+            self.version.hide()
+        elif repondu:
+            self.version.setText(f"Version {__version__} · à jour")
+
+    def telecharger_version(self) -> None:
+        if self.nouvelle is None:
+            return
+        if self.fil is not None and self.fil.isRunning():
+            self.informer("Nouvelle version", "Une recherche est en cours : mettez-la en pause ou attendez la fin "
+                                              "avant d'installer la nouvelle version.")
+            return
+        self._ouvrir_adresse(self.nouvelle.installateur)
+        self.informer("Nouvelle version", "Le téléchargement s'ouvre dans votre navigateur. Fermez Gpu-auto-tweak, "
+                      "puis lancez le fichier téléchargé : il remplace l'ancienne version, sans rien désinstaller. "
+                      "Vos résultats, votre réglage et vos cases cochées sont gardés.")
+
+    def _ouvrir_adresse(self, adresse: str) -> None:
+        QDesktopServices.openUrl(QUrl(adresse))
+
+    def retrouver_parametres(self) -> None:
+        """Mise à jour : la tâche de démarrage est refaite pour la version installée. Réinstallation après une
+        désinstallation : le réglage d'avant est proposé (la carte est revenue à l'origine entre-temps)."""
+        if resultats.au_demarrage(self.dossier):
+            if self.taches is not None:
+                tache_demarrage.creer_tache(self.dossier.parent, self.taches)
+            return
+        try:
+            t = resultats.retrouver_avant(self.dossier, self._identifier())
+        except OSError:
+            return
+        if t is None:
+            return
+        if t.applique:
+            texte = f"Avant la désinstallation, ce réglage était appliqué :\n{resume_reglage(t.reglage)}\n\n"
+            if t.demarrage:
+                texte += "Il était remis à chaque démarrage de Windows : ce sera de nouveau le cas.\n\n"
+            if not t.meme_pilote:
+                texte += ("Attention : le pilote de la carte a changé depuis. Le réglage peut être devenu instable "
+                          "(jeu qui plante, écran noir).\n\n")
+            if self.choisir("Votre réglage a été retrouvé", texte + "Le remettre ?", ["Remettre mon réglage"]) != 0:
+                return
+            ok, motif = self._avec_pilote(lambda p: resultats.remettre(p, self.dossier, t))
+            if not ok:
+                self.informer("Non appliqué", motif)
+                return
+        if t.demarrage:
+            suite = self._activer_demarrage()
+            if resultats.preference_demarrage(self.dossier):
+                resultats.noter_maj_pilote(self.dossier, t.maj_pilote)
+            elif t.applique:
+                self.informer("Garder après un redémarrage", suite)
+        self._maj_barre()
+
     # ------------------------------------------------------------------ construction
     def _construire(self) -> None:
         central = QWidget()
@@ -435,6 +522,12 @@ class FenetreAccueil(QMainWindow):
         h.addSpacing(18)
         h.addWidget(self.info)
         h.addStretch(1)
+        self.version = _label("", "info", retour=False)
+        self.b_version = _bouton("", "nouvelle_version")
+        self.b_version.clicked.connect(self.telecharger_version)
+        self.b_version.hide()
+        h.addWidget(self.version)
+        h.addWidget(self.b_version)
         v.addWidget(barre)
 
         self.onglets = QTabWidget()

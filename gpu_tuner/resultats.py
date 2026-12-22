@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,7 @@ from .modeles import Duree, InfoGPU, Mode, Plage, Reglage
 from .securite.bornes import PERSONNALISE
 
 DOSSIER = "resultats"
+PROFIL_DESINSTALLE = "profil.desactive.json"  # écrit par la désinstallation (interface/cli.py)
 FICHIER_PERSONNALISE = "personnalise.json"  # dernières valeurs saisies (proposées à la prochaine ouverture)
 A_JOUR, PILOTE_CHANGE, AUTRE_CARTE = "a_jour", "pilote_change", "autre_carte"
 
@@ -277,6 +278,51 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
               "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
     (dossier / "profil.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
     return True, "Réglage appliqué et vérifié."
+
+
+@dataclass
+class ReglageRetrouve:
+    """Ce qui était en place avant la désinstallation (`profil.desactive.json`)."""
+
+    applique: bool
+    mode: str
+    reglage: Reglage
+    demarrage: bool
+    maj_pilote: bool
+    meme_pilote: bool
+    pilote: str
+
+
+def retrouver_avant(dossier: Path, info: InfoGPU) -> ReglageRetrouve | None:
+    """Après une désinstallation puis une réinstallation : le réglage et les cases d'avant, une seule fois. Le
+    profil est remis en place sans rien appliquer (inactif, cases décochées) : la fenêtre demande d'abord.
+    Une autre carte : rien n'est repris."""
+    garde, profil = dossier / PROFIL_DESINSTALLE, dossier / "profil.json"
+    if profil.exists() or not garde.exists():
+        return None
+    try:
+        p = json.loads(garde.read_text(encoding="utf-8"))
+        trouve = ReglageRetrouve(bool(p.get("actif")), str(p["mode"]), Reglage(p["reglage"]),
+                                 bool(p.get("au_demarrage")), bool(p.get("garder_maj_pilote")),
+                                 p["empreinte"] == info.empreinte(), str(p["pilote"]))
+        carte = p["empreinte"] == replace(info, pilote_version=trouve.pilote).empreinte()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        carte = False
+    if not carte:
+        garde.replace(dossier / "profil.ancien.json")
+        return None
+    p.update(actif=False, au_demarrage=False, garder_maj_pilote=False)
+    profil.write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+    garde.unlink()
+    return trouve
+
+
+def remettre(pilote: PiloteGPU, dossier: Path, t: ReglageRetrouve) -> tuple[bool, str]:
+    """Réapplique le réglage retrouvé, par la garde, comme le ferait « Mes résultats »."""
+    r = next((x for x in lire(dossier).values() if x.mode.value == t.mode), None)
+    if r is not None and r.reglage.en_dict() == t.reglage.en_dict():
+        return appliquer(pilote, dossier, r, forcer=True)
+    return appliquer_personnalise(pilote, dossier, t.reglage.en_dict())
 
 
 def au_demarrage(dossier: Path) -> bool:
