@@ -361,6 +361,7 @@ class _Fil(QThread):
 
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte NVIDIA. À tester sur le PC."""
+    from ..systeme import communaute
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
     from .cartes import CarteReelle
@@ -375,7 +376,7 @@ def _vraie_carte(app: QApplication) -> int:
         QMessageBox.warning(None, "Gpu-auto-tweak", f"Carte NVIDIA inaccessible ({e}). Rien n'a été modifié. Les "
                             "cartes AMD arrivent plus tard.")
         return 3
-    f = FenetreAccueil(dossier, carte=carte, taches=executer_reel)
+    f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire)
     f.show()
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage
     return app.exec()
