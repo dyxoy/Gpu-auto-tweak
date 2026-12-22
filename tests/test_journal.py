@@ -5,7 +5,7 @@ def test_ecriture_et_lecture(tmp_path):
     j = Journal(tmp_path / "essais.jsonl")
     j.ecrire("debut_session", mode="oc")
     j.ecrire(ESSAI_PREVU, essai=1, reglage={"a": 1})
-    j.ecrire(VERDICT, essai=1, verdict="stable")
+    j.ecrire(VERDICT, essai=1, reglage={"a": 1}, verdict="stable")
     c = lire_journal(tmp_path / "essais.jsonl")
     assert [e["n"] for e in c.entrees] == [1, 2, 3]
     assert c.essai_en_cours() is None
@@ -24,7 +24,7 @@ def test_ligne_tronquee_apres_arret_brutal(tmp_path):
     assert c.essai_en_cours()["essai"] == 7  # le verdict n'a pas été écrit : l'essai reste « en cours »
     # On peut continuer à écrire, le journal reste lisible.
     j2 = Journal(chemin)
-    j2.ecrire("recuperation", essai=7)
+    j2.ecrire("recuperation", essai=7, reglage={"a": 1})
     c2 = lire_journal(chemin)
     assert c2.entrees[-1]["type"] == "recuperation"
     assert c2.essai_en_cours() is None

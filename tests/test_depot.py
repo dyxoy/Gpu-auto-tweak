@@ -1,8 +1,10 @@
 """Contrôles du dépôt : écritures uniquement par la garde, fichiers requis, hook de développement."""
 
 import json
+import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -27,6 +29,39 @@ def test_depot_complet():
     r = subprocess.run([sys.executable, "scripts/verifier_depot.py", "--ci"], cwd=RACINE, capture_output=True,
                        text=True)
     assert r.returncode == 0, r.stdout
+
+
+def test_dependances_de_l_installateur_figees():
+    """L'installateur tourne en administrateur chez les utilisateurs : il ne contient que des paquets connus, vérifiés
+    par leur empreinte. Un nouveau besoin de pyproject.toml oublié dans la liste ferait échouer la publication."""
+    verrou = (RACINE / "installateur" / "dependances.txt").read_text(encoding="utf-8")
+    figes = dict(re.findall(r"^([a-z0-9-]+)==(\S+) \\\n    --hash=sha256:[0-9a-f]{64}", verrou, re.MULTILINE))
+    assert len(figes) == len(re.findall(r"^[a-z]", verrou, re.MULTILINE))  # aucun paquet sans empreinte
+    projet = tomllib.loads((RACINE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    for besoin in [*projet["dependencies"], *(b for x in projet["optional-dependencies"].values() for b in x)]:
+        nom, signe, version = re.fullmatch(r"([\w-]+)(==|>=)([\d.]+)", besoin).groups()
+        fige = figes[nom.lower()]
+        assert fige == version if signe == "==" else (
+            [int(x) for x in fige.split(".")] >= [int(x) for x in version.split(".")]), besoin
+    for flux in ("compilation.yml", "publication.yml"):
+        texte = (RACINE / ".github" / "workflows" / flux).read_text(encoding="utf-8")
+        assert "pip install --require-hashes --only-binary :all: -r installateur/dependances.txt\n" in texte
+        assert texte.count("pip install") == 2 and "pip install --no-deps --no-build-isolation -e .\n" in texte
+
+
+def test_actions_github_sans_droit_inutile():
+    """Seule la publication peut écrire dans le dépôt, et aucun paquet téléchargé ne trouve l'accès sur le disque."""
+    import yaml
+
+    for f in (RACINE / ".github" / "workflows").glob("*.yml"):
+        flux = yaml.safe_load(f.read_text(encoding="utf-8"))
+        assert flux["permissions"] == {"contents": "write" if f.name == "publication.yml" else "read"}, f.name
+        for tache in flux["jobs"].values():
+            assert "permissions" not in tache
+            for etape in tache["steps"]:
+                if etape.get("uses", "").startswith("actions/checkout@"):
+                    assert etape["with"]["persist-credentials"] is False, f.name
+                assert "github.event." not in etape.get("run", "")  # texte écrit par n'importe qui (tickets, titres)
 
 
 def hook(commande: str) -> str | None:

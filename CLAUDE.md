@@ -6,6 +6,7 @@
 - Lint : `.venv/bin/ruff check .`
 - Contrôles : `.venv/bin/python scripts/verifier_ecritures.py && .venv/bin/python scripts/verifier_depot.py --ci`
 - Démo : `.venv/bin/python -m gpu_tuner --dossier /tmp/demo rechercher --simulation nvidia --mode oc-uv --duree rapide`
+- Dépendances de l'installateur (versions et empreintes figées) : la commande est en tête de `installateur/dependances.txt` ; à relancer avec `uv` après un changement de `pyproject.toml`, ou pour les mettre à jour (guillemets à remettre : `--exclude-newer "7 days"`)
 - Traductions : `python scripts/traductions.py` (contrôle), `--manquants de` (ce qui reste) ; images de toutes les fenêtres : `.venv/bin/python -m tests.galerie dossier de ar`
 
 ## Règles absolues
@@ -41,4 +42,9 @@
 - `systeme/verrou.py` : une seule recherche ou écriture à la fois. `interface/materiel.rechercher` et `demarrage_dans` le prennent ; dans la fenêtre, toute écriture passe par `FenetreAccueil._ecrire` (jamais `_avec_pilote`, réservé aux lectures).
 - `resultats.recherche_en_pause` renvoie aussi une recherche coupée net (`interrompue=True`) ; `clore_interruption` la transforme en pause avant toute application.
 - Dans les tests, `RedemarrageSimule` est repris tout seul par `rechercher_en_simulation` : pour imiter la mort du processus, lever une autre `BaseException`.
+- Fichiers relus : `fichiers.lire_json` (None si abîmé) et `Reglage.lu`, jamais `json.loads` tout seul. Une nouvelle clé du journal relue par le logiciel a sa forme dans `journal._FORMES`.
+- Origine : `securite/origine.py` (`noter_origine` avant toute écriture, `origine_notee` pour la relire) ; elle peut être celle d'une carte remplacée depuis.
+- Programme de Windows : `systeme/commandes.complete([...])`, jamais un nom seul (droits administrateur). Outil de test : `automatique.emplacement_permis`.
+- Carte muette dans la fenêtre : `CarteReelle.avec_pilote` lève `CarteMuette` ; passer par `FenetreAccueil._avec_pilote` ou `_ecrire`, qui renvoient (False, raison). `_toujours_en_place()` vaut None quand la carte ne répond pas.
+- `resultats._poser` est le seul endroit qui applique **et** note un réglage (disque plein : origine remise). « Appliquer ce qui est déjà trouvé » écarte tout réglage `_aussi_pousse` qu'un réglage vu instable.
 - Hook : même un heredoc qui ne fait qu'*éditer* un fichier est bloqué s'il contient un mot interdit (winget, noms d'écriture NVML…) : passer par Write/Edit.

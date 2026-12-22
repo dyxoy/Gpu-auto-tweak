@@ -1,6 +1,7 @@
 """Versions réelles des interfaces de `gestionnaire.py` (téléchargement, GitHub, exécution). À tester sur le PC.
 
-- Téléchargement en HTTPS (bibliothèque standard, certificats du système), taille plafonnée.
+- Téléchargement en HTTPS seulement, redirections comprises (bibliothèque standard, certificats du système),
+  taille plafonnée ; un fichier coupé en route est refusé.
 - GitHub : liste officielle des fichiers d'une version publiée (API publique, sans compte ni jeton).
 - winget n'est pas utilisé : il demande d'accepter les conditions de ses sources ; les fichiers sont pris
   directement chez l'éditeur (`url_editeur`), vérifiés par leur empreinte comme avant.
@@ -10,11 +11,12 @@
 
 from __future__ import annotations
 
+import http.client
 import json
-import os
 import shutil
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 import webbrowser
@@ -24,54 +26,91 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ..langue import trt
+from ..systeme.commandes import complete
 from .gestionnaire import ErreurTelechargement, HorsLigne
 
 TAILLE_MAX = 2 * 1024 ** 3  # aucun outil ne pèse autant : au-delà, le téléchargement est refusé
+REPONSE_MAX = 8 << 20  # une réponse de l'API GitHub (la plus grosse : 100 tickets)
 DELAI_S = 60
 ARRET = threading.Event()  # « Pause », « Arrêter » ou fenêtre fermée pendant un téléchargement (jusqu'à 1 Go)
 AGENT = "gpu-tuner"  # nom générique, aucune information sur l'utilisateur
 
 
+def _exiger_https(url: str) -> None:
+    if not url.startswith("https://"):
+        raise ErreurTelechargement(trt("adresse non sécurisée refusée : {adresse}", adresse=url))
+
+
+class _Redirections(urllib.request.HTTPRedirectHandler):
+    """Une redirection reste en HTTPS, et le jeton de la publication ne part jamais vers un autre site."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        _exiger_https(newurl)
+        suite = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if suite is not None and suite.host != req.host:
+            suite.remove_header("Authorization")
+        return suite
+
+
 def _ouvrir(url: str, accepte: str = "*/*", entetes: dict[str, str] | None = None,
             delai_s: float = DELAI_S) -> Any:
+    _exiger_https(url)
     requete = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": accepte, **(entetes or {})})
     try:
-        return urllib.request.urlopen(requete, timeout=delai_s)  # noqa: S310 - adresses du manifeste, en https
+        return urllib.request.build_opener(_Redirections).open(requete, timeout=delai_s)
     except urllib.error.HTTPError as e:
         raise ErreurTelechargement(trt("le serveur a répondu {code}", code=e.code)) from e
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         raise HorsLigne(str(e)) from e
+
+
+def _lire(reponse: Any, taille: int) -> bytes:
+    """Ce qui est déjà arrivé, sans attendre `taille` octets : un arrêt ou une durée maximale agit tout de suite."""
+    try:
+        return reponse.read1(taille)
+    except (OSError, http.client.HTTPException) as e:
+        raise HorsLigne(str(e)) from e
+
+
+def lire_api(url: str, delai_s: float = DELAI_S, jeton: str = "") -> Any:
+    """Réponse JSON de l'API GitHub. None : trop grosse ou trop lente (taille et durée bornées)."""
+    fin, brut = time.monotonic() + 2 * delai_s, bytearray()
+    with _ouvrir(url, "application/vnd.github+json", {"Authorization": f"Bearer {jeton}"} if jeton else None,
+                 delai_s) as reponse:
+        while bloc := _lire(reponse, 1 << 16):
+            brut += bloc
+            if len(brut) > REPONSE_MAX or time.monotonic() > fin:
+                return None
+    return json.loads(brut)
 
 
 class TelechargeurHttps:
     def telecharger(self, url: str, destination: Path) -> None:
-        if not url.startswith("https://"):
-            raise ErreurTelechargement(trt("adresse non sécurisée refusée : {adresse}", adresse=url))
         if ARRET.is_set():
             raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
         recu = 0
         with _ouvrir(url) as reponse, open(destination, "wb") as f:
-            while bloc := reponse.read(1 << 20):
+            prevu = reponse.headers.get("Content-Length")
+            while bloc := _lire(reponse, 1 << 18):
                 recu += len(bloc)
                 if ARRET.is_set():
                     raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
                 if recu > TAILLE_MAX:
                     raise ErreurTelechargement(trt("fichier anormalement gros"))
                 f.write(bloc)
+        if prevu and prevu.isdigit() and recu != int(prevu):  # Python ne signale pas une connexion coupée
+            raise HorsLigne("connexion coupée")
 
 
 class GitHubApi:
-    """Sans jeton : 60 appels par heure et par adresse. À la publication (machines partagées de GitHub Actions),
-    le jeton de la publication est passé dans GITHUB_TOKEN ; il n'est envoyé qu'à api.github.com."""
+    """Sans jeton : 60 appels par heure et par adresse. Seule la publication (machines partagées de GitHub Actions)
+    en donne un, par `scripts/outils_inclus.py` ; il n'est envoyé qu'à api.github.com."""
 
-    def __init__(self, jeton: str | None = None) -> None:
-        self.jeton = jeton if jeton is not None else os.environ.get("GITHUB_TOKEN", "")
+    def __init__(self, jeton: str = "") -> None:
+        self.jeton = jeton
 
     def fichiers_version(self, compte: str, depot: str, tag: str) -> list[tuple[str, str]]:
-        url = f"https://api.github.com/repos/{compte}/{depot}/releases/tags/{tag}"
-        entetes = {"Authorization": f"Bearer {self.jeton}"} if self.jeton else {}
-        with _ouvrir(url, "application/vnd.github+json", entetes) as reponse:
-            version = json.loads(reponse.read().decode("utf-8"))
+        version = lire_api(f"https://api.github.com/repos/{compte}/{depot}/releases/tags/{tag}", jeton=self.jeton) or {}
         return [(a["name"], a["browser_download_url"]) for a in version.get("assets", [])]
 
 
@@ -98,7 +137,7 @@ class SignaturesWindows:
         script = (f"$s = Get-AuthenticodeSignature -LiteralPath '{str(fichier).replace(chr(39), chr(39) * 2)}'; "
                   "@{ statut = [string]$s.Status; sujet = [string]$s.SignerCertificate.Subject } | ConvertTo-Json")
         try:
-            p = self.lancer(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+            p = self.lancer(complete(["powershell", "-NoProfile", "-NonInteractive", "-Command", script]),
                             capture_output=True, text=True, timeout=60)
             r = json.loads(p.stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
@@ -118,7 +157,11 @@ class ExecuteurOutils:
         if zipfile.is_zipfile(fichier):
             cible = self.dossier / fichier.stem
             shutil.rmtree(cible, ignore_errors=True)
-            decompresser(fichier, cible)
+            try:
+                decompresser(fichier, cible)
+            except Exception:
+                shutil.rmtree(cible, ignore_errors=True)  # disque plein… : pas d'outil à moitié installé
+                raise
             return 0
         if options:
             try:
@@ -138,10 +181,12 @@ class ExecuteurOutils:
 
 
 def decompresser(archive: Path, cible: Path) -> None:
-    """Décompression sans jamais écrire hors de `cible` (noms absolus, « .. » et lecteurs refusés)."""
+    """Décompression sans jamais écrire hors de `cible` (noms absolus, « .. » et lecteurs refusés). Les programmes
+    en dernier : c'est leur présence qui dit que l'outil est installé (`automatique.trouver`), même si le PC s'éteint
+    au milieu."""
     cible.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive) as z:
-        for membre in z.infolist():
+        for membre in sorted(z.infolist(), key=lambda m: m.filename.lower().endswith(".exe")):
             brut = membre.filename.replace("\\", "/")
             nom = PurePosixPath(brut)
             if brut.startswith("/") or ":" in brut or ".." in nom.parts:

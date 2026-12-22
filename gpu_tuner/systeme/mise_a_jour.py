@@ -8,7 +8,6 @@ le PC n'est envoyée. Sans Internet : rien ne s'affiche.
 
 from __future__ import annotations
 
-import json
 import math
 import re
 from collections.abc import Callable
@@ -19,7 +18,6 @@ DEPOT = "dyxoy/Gpu-auto-tweak"
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/releases?per_page=30"
 FICHIERS = f"https://github.com/{DEPOT}/releases/download/"  # seule origine acceptée pour l'installateur
 DELAI_S = 8
-TAILLE_MAX = 4 << 20
 
 Numero = tuple[int, int, int, float]
 
@@ -40,10 +38,9 @@ def numero(version: str) -> Numero | None:
 
 
 def lire_versions() -> Any:
-    from ..installation.reseau import _ouvrir
+    from ..installation.reseau import lire_api
 
-    with _ouvrir(ADRESSE, "application/vnd.github+json", delai_s=DELAI_S) as reponse:
-        return json.loads(reponse.read(TAILLE_MAX).decode("utf-8"))
+    return lire_api(ADRESSE, DELAI_S)
 
 
 def plus_recente(actuelle: str, versions: Any) -> Version | None:
@@ -60,7 +57,7 @@ def plus_recente(actuelle: str, versions: Any) -> Version | None:
             continue
         for a in v.get("assets", []):
             adresse = str(a.get("browser_download_url", ""))
-            if adresse.startswith(FICHIERS) and adresse.endswith(".exe"):
+            if re.fullmatch(r"[\w.-]+\.exe", adresse.removeprefix(f"{FICHIERS}{v['tag_name']}/")):
                 trouvees.append((n, Version(str(v["tag_name"]).lstrip("v"), adresse)))
                 break
     return max(trouvees, key=lambda t: t[0])[1] if trouvees else None

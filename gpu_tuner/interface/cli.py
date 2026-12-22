@@ -479,7 +479,7 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     for registre in dossier.rglob("installes.json"):
         try:
             outils += [str(x) for x in json.loads(registre.read_text(encoding="utf-8"))]
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, RecursionError):  # fichier abîmé
             continue
     if outils:
         print("Outils installés par Gpu-auto-tweak (les autres ne sont jamais touchés) : " + ", ".join(outils))

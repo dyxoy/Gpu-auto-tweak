@@ -34,10 +34,9 @@ from pathlib import Path
 from typing import Any
 
 from .. import config, langue
-from ..fichiers import ecrire_atomique
+from ..fichiers import ecrire_atomique, lire_json
 from ..journal import Journal
 from ..langue import tr
-from ..modeles import Reglage
 
 FICHIER_SIGNAL = "signal_de_vie"
 FICHIER_PRET = "surveillant_pret"  # écrit par le surveillant quand il surveille (contient son pid)
@@ -116,12 +115,18 @@ def ouvrir_pilote(dossier: Path) -> Any:
     materiel = dossier / FICHIER_MATERIEL
     if materiel.exists():
         if _pilote_reel is None:
-            d = json.loads(materiel.read_text(encoding="utf-8"))
-            if d.get("marque") != "nvidia":
-                raise ValueError(f"marque non prise en charge par le surveillant : {d.get('marque')}")
+            d = lire_json(materiel) or {}
+            if d.get("marque") == "amd":
+                raise ValueError("marque non prise en charge par le surveillant : amd")
             from ..materiel.nvidia_nvml import PiloteNvml
 
-            _pilote_reel = PiloteNvml(ouvrir_nvml(), int(d.get("index", 0)))
+            nvml, index = ouvrir_nvml(), d.get("index")
+            nvml.nvmlInit()
+            if nvml.nvmlDeviceGetCount() == 1:
+                index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
+            elif type(index) is not int:
+                raise ValueError("carte inconnue : fichier materiel.json abîmé")
+            _pilote_reel = PiloteNvml(nvml, index)
         return _pilote_reel
     etat = dossier / "etat_carte.json"
     if not etat.exists():
@@ -155,16 +160,15 @@ def _restaurer_une_fois(dossier: Path, motif: str) -> bool | None:
     from ..modeles import Mode
     from .bornes import calculer_bornes
     from .garde import Garde
+    from .origine import FICHIER, origine_notee
 
-    origine_f = dossier / "origine.json"
-    if not origine_f.exists():
+    if not (dossier / FICHIER).exists():
         return None
     try:
         pilote = ouvrir_pilote(dossier)
         if pilote is None:
             return None
-        origine = Reglage(json.loads(origine_f.read_text(encoding="utf-8")))
-        bornes = calculer_bornes(pilote.marque, Mode.OC_UV, pilote.plages(), origine)
+        bornes = calculer_bornes(pilote.marque, Mode.OC_UV, pilote.plages(), origine_notee(dossier, pilote))
         nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
         journal = Journal(dossier / "essais.jsonl")
         return Garde(pilote, bornes, journal, non_relisibles=nr).restaurer("surveillant : " + motif)

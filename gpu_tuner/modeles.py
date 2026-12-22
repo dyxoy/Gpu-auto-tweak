@@ -95,6 +95,13 @@ class Reglage(Mapping[str, int]):
         d.update(kw)
         self._v = dict(sorted(d.items()))
 
+    @staticmethod
+    def lu(valeurs: object) -> Reglage:
+        """Relu dans un fichier : des entiers seulement (ValueError : fichier abîmé ou modifié)."""
+        if not isinstance(valeurs, dict) or not valeurs or any(type(v) is not int for v in valeurs.values()):
+            raise ValueError(f"réglage illisible : {str(valeurs)[:80]}")
+        return Reglage(valeurs)
+
     def __getitem__(self, cle: str) -> int:
         return self._v[cle]
 
@@ -160,6 +167,10 @@ class InfoGPU:
         empreinte : un réglage validé sur l'une n'est jamais appliqué à l'autre."""
         return "|".join((str(self.marque), self.pci_id, self.sous_systeme, self.bios, self.pilote_version,
                          self.identifiant_unique))
+
+    def carte(self) -> str:
+        """L'empreinte sans la version du pilote : la même carte, quel que soit le pilote."""
+        return "|".join((str(self.marque), self.pci_id, self.sous_systeme, self.bios, self.identifiant_unique))
 
 
 def hacher_identifiant(brut: object) -> str:

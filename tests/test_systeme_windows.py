@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import ctypes
 import json
+import os
+from pathlib import Path
 
+from gpu_tuner.systeme import commandes
 from gpu_tuner.systeme.windows import (
     ACCES_DISTANCE,
     ES_CONTINUOUS,
@@ -169,6 +172,56 @@ def test_application_ouverte_pendant_le_test():
     assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("chrome",)  # un seul : texte
     assert not s.autre_processus_gpu_depuis(900.0)  # rien
     assert not s.autre_processus_gpu_depuis(900.0)  # sortie illisible : rien
+
+
+def test_programmes_de_windows_par_leur_chemin_complet(monkeypatch):
+    """Un faux schtasks.exe posé à côté du logiciel ne doit jamais être lancé à sa place (droits administrateur)."""
+    class Noyau:
+        def GetSystemDirectoryW(self, tampon, taille):  # noqa: N802
+            tampon.value = "W:/sys32"
+            return len(tampon.value)
+
+    dossier = commandes.dossier_systeme(Noyau())
+    assert dossier == "W:/sys32"
+
+    def lancee(*mots, systeme="nt"):
+        return [m.replace(os.sep, "/") for m in commandes.complete(list(mots), systeme, lambda: dossier)]
+    assert lancee("schtasks", "/Delete") == ["W:/sys32/schtasks.exe", "/Delete"]
+    assert lancee("shutdown", "/s") == ["W:/sys32/shutdown.exe", "/s"]
+    assert lancee("tasklist") == ["W:/sys32/tasklist.exe"]
+    assert lancee("powershell", "-x") == ["W:/sys32/WindowsPowerShell/v1.0/powershell.exe", "-x"]
+    assert lancee("autre", "x") == ["autre", "x"]
+    assert lancee("tasklist", systeme="posix") == ["tasklist"]
+
+    class Muet:
+        def GetSystemDirectoryW(self, tampon, taille):  # noqa: N802
+            return 0
+    monkeypatch.setenv("SystemRoot", "V:")
+    assert commandes.dossier_systeme(Muet()) == os.path.join("V:", "System32")
+
+
+def test_aucune_commande_de_windows_sans_chemin_complet(monkeypatch):
+    """Tous les lanceurs réels passent par `commandes.complete`."""
+    import subprocess
+
+    from gpu_tuner.installation import reseau
+    from gpu_tuner.materiel import lecture_pc
+    from gpu_tuner.systeme import reprise_auto, windows
+
+    lances = []
+
+    def run(arguments, **k):
+        lances.append(arguments[0])
+        vide = "" if k.get("text") else b""
+        return subprocess.CompletedProcess(arguments, 0, stdout=vide, stderr=vide)
+    monkeypatch.setattr(subprocess, "run", run)
+    for module in (reprise_auto, windows, lecture_pc, reseau):
+        monkeypatch.setattr(module, "complete", lambda c: ["COMPLET/" + c[0], *c[1:]])
+    reprise_auto.executer_reel(["schtasks"])
+    windows.executer_reel(["tasklist"])
+    lecture_pc.executer_systeme(["powershell"])
+    assert reseau.SignaturesWindows(run).signataire(Path("x.exe")) is None  # réponse vide : non signé
+    assert lances == ["COMPLET/schtasks", "COMPLET/tasklist", "COMPLET/powershell", "COMPLET/powershell"]
 
 
 def test_structures_windows():

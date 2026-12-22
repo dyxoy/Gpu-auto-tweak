@@ -163,11 +163,11 @@ def en_html(d: dict[str, Any]) -> str:
     def tableau_reglages() -> str:
         o, f = d.get("origine") or {}, d.get("meilleur_reglage_valide") or {}
         return tableau([tr("Réglage"), tr("Origine"), tr("Meilleur réglage validé")], "".join(
-            f"<tr><td>{e(tr(LIBELLES.get(k, k)))}</td><td>{o.get(k)}</td><td><b>{f.get(k, '—')}</b></td></tr>"
+            f"<tr><td>{e(tr(LIBELLES.get(k, k)))}</td><td>{e(_v(o.get(k)))}</td><td><b>{e(_v(f.get(k)))}</b></td></tr>"
             for k in o))
 
     def valeur(x: Any, unite: str) -> str:
-        return f"<td><bdi>{_v(x)}{' ' + e(unite) if x is not None and unite else ''}</bdi></td>"
+        return f"<td><bdi>{e(_v(x))}{' ' + e(unite) if x is not None and unite else ''}</bdi></td>"
 
     def tableau_mesures() -> str:
         return tableau([tr("Mesure"), tr("Avant"), tr("Après"), tr("Écart")], "".join(
@@ -176,7 +176,7 @@ def en_html(d: dict[str, Any]) -> str:
 
     def historique() -> str:
         return tableau([tr("N°"), tr("Étape"), tr("Réglage"), tr("Verdict"), tr("Raison")], "".join(
-            f"<tr class='{e(h['verdict'].replace(' ', '-'))}'><td>{h['essai']}</td>"
+            f"<tr class='{e(h['verdict'].replace(' ', '-'))}'><td>{e(_v(h['essai']))}</td>"
             f"<td>{e(tr(PHASES.get(h['phase'], h['phase'])))}</td>"
             f"<td><code><bdi>{e(', '.join(f'{k}={v}' for k, v in h['reglage'].items()))}</bdi></code></td>"
             f"<td>{e(Verdict(h['verdict']).libelle)}</td><td>{e(phrases(h['motifs']))}</td></tr>"

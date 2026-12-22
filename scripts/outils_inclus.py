@@ -10,12 +10,14 @@ est copiée à côté. Échec = code 1 : pas de version publiée sans lui.
 
 from __future__ import annotations
 
+import os
 import sys
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gpu_tuner.installation.automatique import OutilsIndisponibles, inclure  # noqa: E402
+from gpu_tuner.installation.automatique import OutilsIndisponibles, gestionnaire_reel, inclure  # noqa: E402
 from gpu_tuner.installation.gestionnaire import ErreurTelechargement, HorsLigne  # noqa: E402
 from gpu_tuner.installation.reseau import TelechargeurHttps  # noqa: E402
 
@@ -29,7 +31,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     try:
-        programme = inclure(Path(argv[0]))
+        programme = inclure(Path(argv[0]), partial(gestionnaire_reel, jeton=os.environ.get("GITHUB_TOKEN", "")))
     except OutilsIndisponibles as e:
         print(e)
         return 1

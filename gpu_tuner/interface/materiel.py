@@ -16,6 +16,7 @@ AMD : pas encore (B8). Statut : testé avec une carte simulée derrière l'imita
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import shutil
 import sys
@@ -27,7 +28,7 @@ from typing import Any
 
 from .. import config, resultats
 from ..config import Options
-from ..fichiers import ecrire_json
+from ..fichiers import ecrire_json, lire_json
 from ..horloge import Horloge, HorlogeReelle
 from ..journal import Journal, lire_journal
 from ..langue import OUI, a_traduire, suite, tr, trt
@@ -117,29 +118,23 @@ def noter_chemins_outils(dossier: Path, chemins: dict[str, str], jeu_essaye: boo
 
 
 def _chemins_notes(dossier: Path) -> dict[str, object]:
-    import json
-
-    try:
-        d = json.loads((dossier / FICHIER_CHEMINS).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return d if isinstance(d, dict) else {}
+    return lire_json(dossier / FICHIER_CHEMINS) or {}
 
 
 def lire_chemins_outils(dossier: Path) -> dict[str, Path] | None:
     """Chemins des trois outils nécessaires, s'ils existent toujours (sinon None), plus « jeu »
     (SuperTuxKart, facultatif) s'il est noté et existe toujours."""
-    d = _chemins_notes(dossier)
-    try:
-        chemins = {k: Path(str(d[k])) for k in ("furmark", "blender", "memtest")}
-    except (KeyError, TypeError):
-        return None
-    if not all(c.is_file() for c in chemins.values()):
-        return None
-    jeu = d.get("jeu")
-    if isinstance(jeu, str) and jeu and Path(jeu).is_file():
-        chemins["jeu"] = Path(jeu)
-    return chemins
+    chemins = _outils_surs(_chemins_notes(dossier), dossier)
+    return chemins if all(k in chemins for k in ("furmark", "blender", "memtest")) else None
+
+
+def _outils_surs(notes: dict[str, object], dossier: Path) -> dict[str, Path]:
+    """Les outils retenus qui existent toujours, à un endroit permis (`automatique.emplacement_permis`)."""
+    from ..installation.automatique import DOSSIER, emplacement_permis
+
+    chemins = {k: Path(c) for k in ("furmark", "blender", "memtest", "jeu") if isinstance(c := notes.get(k), str) and c}
+    return {k: c for k, c in chemins.items()
+            if os.path.isfile(c) and emplacement_permis(c, dossier.parent / DOSSIER)}
 
 
 def jeu_deja_essaye(dossier: Path) -> bool:
@@ -416,7 +411,11 @@ def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = Non
         print(trt("Aucune recherche sur la vraie carte à reprendre."))
         return 1
     d = chaine[-1][0]
-    options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
+    try:
+        options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
+    except (KeyError, ValueError):  # journal abîmé
+        print(trt("Aucune recherche sur la vraie carte à reprendre."))
+        return 1
     if d.get("revalidation"):  # sinon une simple revalidation (1 h) deviendrait une recherche complète
         r = resultats.lire(dossier_materiel(base)).get(options.mode)
         if r is None:
@@ -453,16 +452,13 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
                       "Gpu-auto-tweak.", n=n))
             return 4
         print(trt("Reprise automatique n° {n} (au plus {maxi}).", n=n, maxi=reprise_auto.REPRISES_MAX))
-        chemins = accord.get("chemins") or {}
-
-        def depuis_accord(donne: Path | None, valeur: object) -> Path | None:
-            return donne if donne is not None or not valeur else Path(str(valeur))
-
-        a.furmark = depuis_accord(getattr(a, "furmark", None), chemins.get("furmark"))
-        a.blender = depuis_accord(getattr(a, "blender", None), chemins.get("blender"))
-        a.memtest = depuis_accord(getattr(a, "memtest", None), chemins.get("memtest"))
-        a.jeu = depuis_accord(getattr(a, "jeu", None), chemins.get("jeu"))
-        a.copie = depuis_accord(getattr(a, "copie", None), accord.get("copie"))
+        chemins = _outils_surs(accord["chemins"], dossier)
+        a.furmark = getattr(a, "furmark", None) or chemins.get("furmark")
+        a.blender = getattr(a, "blender", None) or chemins.get("blender")
+        a.memtest = getattr(a, "memtest", None) or chemins.get("memtest")
+        a.jeu = getattr(a, "jeu", None) or chemins.get("jeu")
+        if getattr(a, "copie", None) is None and accord["copie"]:
+            a.copie = Path(accord["copie"])
         a.oui = True  # l'accord vaut confirmation de la reprise
         eteindre = extinction.demandee(dossier)
         chaine = lire_journal(dossier / "essais.jsonl").chaine_de_reprise()
@@ -552,26 +548,32 @@ def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
 
 def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: bool | None,
                     notifier: Callable[[str, str], Any] | None) -> int:
-    import json
-
     from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
     from ..securite.surveillant import ouvrir_pilote
 
-    try:
-        profil = json.loads(chemin.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        profil = None
-    if not isinstance(profil, dict) or not profil.get("actif") or not profil.get("au_demarrage"):
+    profil = resultats.profil(dossier)
+    if profil is None and chemin.exists():  # abîmé : dit une seule fois, le réglage est à remettre à la main
+        print("Profil illisible : rien n'a été modifié.")
+        with contextlib.suppress(OSError):
+            chemin.replace(chemin.with_name("profil.abime.json"))
+        if notifier is not None:
+            notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
+        return 1
+    if profil is None or not profil.get("actif") or not profil.get("au_demarrage"):
         print("Aucun réglage à remettre au démarrage.")
         return 0
+
+    def muette(e: Exception) -> int:
+        print(f"La carte ne répond pas ({type(e).__name__}: {e}) : aucun réglage n'a été remis.")
+        if notifier is not None:
+            notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
+        return 1
+
     if pilote is None:
         try:
             pilote = _carte_prete(lambda: ouvrir_pilote(dossier))
         except Exception as e:  # noqa: BLE001 - pilote absent ou en cours de mise à jour, carte retirée…
-            print(f"La carte ne répond pas ({type(e).__name__}: {e}) : rien n'a été modifié.")
-            if notifier is not None:
-                notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
-            return 1
+            return muette(e)
         if pilote is None:
             print("Carte introuvable : rien n'a été modifié.")
             return 1
@@ -579,17 +581,22 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         from ..systeme.windows import SystemeWindows
 
         arret_anormal = SystemeWindows().arret_anormal_avant_demarrage(_age(profil.get("applique_le")))
-    d = executer_tache(pilote, dossier, arret_anormal, accord=True)
+    try:
+        d = executer_tache(pilote, dossier, arret_anormal, accord=True)
+    except Exception as e:  # noqa: BLE001 - la carte s'est tue avant toute écriture (ensuite, la garde s'en occupe)
+        return muette(e)
     print(d.motif)
     if d.reappliquer:
         if d.cause == REMIS_NOUVEAU_PILOTE:  # noté : la notification n'est montrée qu'une fois par pilote
             profil["empreinte"] = pilote.identifier().empreinte()
-            ecrire_json(chemin, profil)
+            with contextlib.suppress(OSError):  # disque plein : l'utilisateur est prévenu quand même
+                ecrire_json(chemin, profil)
             if notifier is not None:
                 notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
         return 0
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
-    ecrire_json(chemin, profil)
+    with contextlib.suppress(OSError):
+        ecrire_json(chemin, profil)
     if notifier is not None and d.cause in NOTIFICATIONS:
         notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS[d.cause]), tr(OUVRIR)))
     return 3

@@ -7,30 +7,34 @@
 - Départ de la recherche : le décalage GPU stable de la même carte et du même mode (`depart`), à partir de
   `COMPTES_MIN` comptes différents. Ce n'est qu'un point de départ : chaque réglage est essayé et validé sur la carte.
   La mémoire, trop différente d'une carte à l'autre, n'y gagnait rien en simulation : elle part toujours de l'origine.
+- Tout le monde peut écrire un ticket : aucun texte d'un partage n'est affiché, seulement des nombres.
 - Faux résultats : un seul partage par compte, carte et mode (le plus récent), valeurs impossibles écartées,
-  médiane plutôt que moyenne. Pour écarter un ticket : lui retirer l'étiquette ou le supprimer.
+  médiane plutôt que moyenne, départ de la recherche prudent et plafonné (`depart`). Pour écarter un ticket : lui
+  retirer l'étiquette ou le supprimer.
 """
 
 from __future__ import annotations
 
-import json
 import re
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from statistics import median, median_low
+from statistics import median
 from typing import Any
 from urllib.parse import urlencode
 
 from ..langue import a_traduire
 from ..modeles import Mode
 from ..securite.bornes import BORNES_PROPRES_MAX
-from .mise_a_jour import DELAI_S, DEPOT, TAILLE_MAX
+from .mise_a_jour import DELAI_S, DEPOT
 
 ETIQUETTE = "resultat-communaute"
 MODELE = "resultat_communaute.yml"
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/issues?labels={ETIQUETTE}&state=all&per_page=100&page="
 NOUVEAU = f"https://github.com/{DEPOT}/issues/new?"
 PAGES_MAX = 5
+DUREE_MAX_S = 20.0  # au-delà, on se contente des partages déjà lus
+TICKET_MAX = 8000  # caractères : un vrai partage en fait moins de 1 000
 MODES = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 # Au-delà, ce n'est pas un résultat de ce logiciel : le partage est ignoré.
 LIMITES = {"performances": (-15.0, 30.0), "temperature": (-40.0, 40.0), "consommation": (-300.0, 200.0),
@@ -39,9 +43,11 @@ CHAMPS = {"Carte": "carte", "Mode": "mode", "Performances (%)": "performances", 
           "Consommation (W)": "consommation", "Décalage GPU (MHz)": "decalage_gpu_mhz"}
 # Écrits dans le ticket (absents des partages d'avant la démo 21) ; les deux derniers, pour les lecteurs seulement.
 REGLAGES = ("decalage_gpu_mhz", "plafond_gpu_mhz", "decalage_vram_mhz")
-# Recherche : la plus basse des deux valeurs du milieu (`median_low`). Dès 2 comptes, un seul faux partage trop
-# poussé ne peut donc pas relever le départ.
+# Départ de la recherche : à partir de 2 comptes, la valeur du quart le plus bas (la plus basse jusqu'à 4 comptes),
+# jamais plus haut que +300 MHz. Mesuré en simulation, carte comme la RTX 5070, deux faux partages à +500 : 4,1 essais
+# instables par recherche au lieu de 6,9 (4,8 sans départ), et à peine moins de temps gagné quand ils sont honnêtes.
 COMPTES_MIN = 2
+DEPART_MAX = 300
 TEXTE_DEPART = a_traduire("La recherche part de réglages stables partagés par d'autres joueurs qui ont la même carte, "
                           "pour faire moins d'essais. Tout est quand même testé sur la vôtre.")
 
@@ -94,11 +100,25 @@ def _nombre(champ: str, texte: str) -> float | None:
     return x
 
 
+def _champs(corps: str) -> dict[str, str]:
+    """« ### Libellé », puis sa valeur. Ligne par ligne : une expression régulière mettait des secondes sur un texte
+    piégé (des milliers d'espaces)."""
+    lu: dict[str, str] = {}
+    champ = None
+    for ligne in corps[:TICKET_MAX].split("\n"):
+        if ligne.startswith("### "):
+            champ = CHAMPS.get(ligne[4:].strip())
+            if champ:
+                lu[champ] = ""
+        elif champ:
+            lu[champ] += f"{ligne}\n"
+    return {c: v.strip() for c, v in lu.items()}
+
+
 def lire_ticket(ticket: Any) -> Partage | None:
-    """Un ticket du modèle (« ### Champ », puis sa valeur) ; None s'il est incomplet ou impossible."""
+    """Un ticket du modèle ; None s'il est incomplet ou impossible."""
     try:
-        morceaux = re.split(r"^### (.+?)\s*$", str(ticket["body"]), flags=re.MULTILINE)
-        lu = {CHAMPS[t]: v.strip() for t, v in zip(morceaux[1::2], morceaux[2::2], strict=True) if t in CHAMPS}
+        lu = _champs(str(ticket["body"]))
         perf = _nombre("performances", lu["performances"])
         mode = {n: m for m, n in MODES.items()}[lu["mode"]]
         if perf is None or not lu["carte"]:
@@ -112,26 +132,26 @@ def lire_ticket(ticket: Any) -> Partage | None:
 
 
 def lire_page(page: int) -> Any:
-    from ..installation.reseau import _ouvrir
+    from ..installation.reseau import lire_api
 
-    with _ouvrir(f"{ADRESSE}{page}", "application/vnd.github+json", delai_s=DELAI_S) as reponse:
-        return json.loads(reponse.read(TAILLE_MAX).decode("utf-8"))
+    return lire_api(f"{ADRESSE}{page}", DELAI_S)
 
 
 def lire(page: Callable[[int], Any] = lire_page) -> tuple[bool, list[Partage]]:
-    """(GitHub a répondu, partages du plus récent au plus ancien). Ne lève jamais."""
+    """(GitHub a répondu, partages du plus récent au plus ancien). Ne lève jamais : ce qui est déjà lu est gardé."""
     partages: list[Partage] = []
+    repondu, fin = False, time.monotonic() + DUREE_MAX_S
     try:
         for n in range(1, PAGES_MAX + 1):
             tickets = page(n)
-            if not isinstance(tickets, list):
-                return False, []
-            partages += [p for t in tickets if (p := lire_ticket(t)) is not None]
-            if len(tickets) < 100:
-                break
+            if isinstance(tickets, list):
+                repondu = True
+                partages += [p for t in tickets if (p := lire_ticket(t)) is not None]
+            if (tickets is not None and len(tickets) < 100) or time.monotonic() > fin:
+                break  # None : page bourrée de faux tickets géants, les suivantes restent lisibles
     except Exception:  # noqa: BLE001 - hors ligne, limite de GitHub…
-        return False, []
-    return True, partages
+        pass
+    return repondu, partages
 
 
 def _un_par_compte(partages: list[Partage], carte: str, mode: Mode) -> list[Partage]:
@@ -144,8 +164,10 @@ def _un_par_compte(partages: list[Partage], carte: str, mode: Mode) -> list[Part
 
 def depart(partages: list[Partage], carte: str, mode: Mode) -> tuple[int, int] | None:
     """(nombre de comptes, décalage GPU dont la recherche peut partir), ou None s'il n'y en a pas assez."""
-    connus = [p.decalage_gpu for p in _un_par_compte(partages, carte, mode) if p.decalage_gpu is not None]
-    return (len(connus), median_low(connus)) if len(connus) >= COMPTES_MIN else None
+    connus = sorted(p.decalage_gpu for p in _un_par_compte(partages, carte, mode) if p.decalage_gpu is not None)
+    if len(connus) < COMPTES_MIN:
+        return None
+    return len(connus), min(connus[(len(connus) - 1) // 4], DEPART_MAX)
 
 
 def resumer(partages: list[Partage], carte: str, mode: Mode) -> Resume | None:

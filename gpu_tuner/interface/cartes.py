@@ -21,12 +21,19 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 
 from ..config import Options
-from ..langue import tr
+from ..langue import a_traduire, tr
+from ..materiel.choix import ChoixImpossible
 from ..materiel.simulation import pilote_pour
 from .cli import carte_pour
 from .gui import Travailleur
 
 SCENARIO_DEMO, GRAINE_DEMO = "nvidia-rtx50", 1
+MUETTE = a_traduire("La carte graphique ne répond pas en ce moment ({erreur}). Attendez une minute, puis réessayez. "
+                    "Si cela continue, redémarrez le PC.")
+
+
+class CarteMuette(Exception):
+    """La carte ne répond pas : son pilote redémarre (plantage, mise à jour), ou elle est perdue."""
 
 
 class CarteDemo:
@@ -43,6 +50,9 @@ class CarteDemo:
             return action(pilote_pour(carte))
         finally:
             carte.sauvegarder()
+
+    def identifier(self) -> Any:
+        return self.avec_pilote(lambda p: p.identifier())
 
     def outils_manquants(self) -> str:
         return ""
@@ -66,6 +76,19 @@ class CarteReelle:
         self.sans_surveillant = sans_surveillant  # tests seulement
         self.outils = outils or preparer  # trouve ou installe les outils de test (lève OutilsIndisponibles)
         self._pilote: Any = None
+        self._info: Any = None
+
+    def muette(self, e: Exception) -> bool:
+        return isinstance(e, (getattr(self.materiel.nvml, "NVMLError", ChoixImpossible), ChoixImpossible))
+
+    def identifier(self) -> Any:
+        """La carte ; si elle ne répond pas en ce moment, ce qu'on savait d'elle : la fenêtre reste utilisable."""
+        try:
+            self._info = self.avec_pilote(lambda p: p.identifier())
+        except CarteMuette:
+            if self._info is None:
+                raise
+        return self._info
 
     def pilote(self) -> Any:
         if self._pilote is None:
@@ -91,7 +114,12 @@ class CarteReelle:
                     self.materiel.nvml.nvmlShutdown()
                 except Exception:  # noqa: BLE001 - déjà fermé, ou ancienne connexion inutilisable
                     pass
-        return action(self.pilote())
+        try:
+            return action(self.pilote())
+        except Exception as e:
+            if self.muette(e):  # la garde ne laisse rien passer après une écriture : ici, rien n'a été appliqué
+                raise CarteMuette(str(e)) from e
+            raise
 
     def outils_manquants(self) -> str:
         return ""  # installés tout seuls au lancement de la recherche (TravailleurReel.executer)
@@ -143,8 +171,10 @@ class TravailleurReel(QObject):
             res = m.resultat or ResultatRecherche(statut="arret", motif=m.motif or (
                 tr("La recherche n'a pas pu démarrer (code {code}) : rien n'a été modifié.", code=code)))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
-            res = ResultatRecherche(statut="arret", motif=tr("Erreur interne : "
-                                                             "{erreur}", erreur=e), origine_remise=False)
+            avant = self.session is None  # rien n'a encore été écrit : pas de « redémarrez le PC »
+            # Recherche déjà finie (ex. disque plein en écrivant le rapport) : c'est son résultat qui compte.
+            res = m.resultat or ResultatRecherche(statut="arret", origine_remise=avant, motif=(
+                tr(MUETTE, erreur=e) if avant and self.carte.muette(e) else tr("Erreur interne : {erreur}", erreur=e)))
         finally:
             self.carte._pilote = None  # la recherche ferme NVML à la fin : la carte sera rouverte
         self.termine.emit(res)

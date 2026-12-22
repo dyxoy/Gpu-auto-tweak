@@ -1,6 +1,8 @@
 """Étape B5 : outils de test trouvés ou installés tout seuls (faux téléchargements, aucun outil réel)."""
 
 import hashlib
+import http.client
+import importlib.util
 import io
 import json
 import urllib.error
@@ -107,6 +109,29 @@ def test_trouver_inclus_installes_et_anciens(tmp_path):
     m = fichier(prog / "outils" / "memtest_vulkan-v0.5.0" / "memtest_vulkan-v0.5.0.exe")  # inclus : d'abord
     j = fichier(outils / "SuperTuxKart-1.5-win" / EXE_JEU)  # archive décompressée dans outils_externes/<nom>
     assert trouver(outils, prog, [pf], ancien) == {"furmark": f, "blender": b, "memtest": m, "jeu": j}
+
+
+def test_version_publiee_outils_seulement_aux_endroits_permis(tmp_path, monkeypatch):
+    """Les outils sont lancés en administrateur : rien n'est pris dans un dossier où tout le monde peut écrire."""
+    pf, app, ancien = tmp_path / "pf", tmp_path / "app", tmp_path / "Outils"
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    outils = dossier.parent / "outils_externes"
+    dossier.mkdir(parents=True)
+    monkeypatch.setattr(automatique, "EDITION_PUBLIEE", True)
+    monkeypatch.setattr(automatique, "programmes_windows", lambda: [pf])
+    monkeypatch.setattr(automatique, "dossier_programme", lambda: app)
+    f = fichier(pf / "Geeks3D" / "FurMark2_x64" / "furmark.exe")
+    m = fichier(app / "outils" / "memtest_vulkan-v0.5.0" / "memtest_vulkan-v0.5.0.exe")
+    piege = fichier(ancien / "blender-cli" / "benchmark-launcher-cli.exe")
+    assert trouver(outils, ancien=ancien) == {"furmark": f, "blender": None, "memtest": m, "jeu": None}
+    noter_chemins_outils(dossier, {"furmark": str(f), "blender": str(piege), "memtest": str(m)})
+    assert lire_chemins_outils(dossier) is None  # chemins notés pendant les essais : l'outil sera repris ailleurs
+    # Tout le chemin normal de la version publiée : ce qui manque est installé, puis retrouvé la fois suivante.
+    creer, _, _ = fabrique(tmp_path)
+    chemins = preparer(dossier, lambda t: None, creer, ancien=ancien)
+    assert chemins["furmark"] == f and chemins["memtest"] == m
+    assert chemins["blender"].is_relative_to(outils) and chemins["jeu"].is_relative_to(outils)
+    assert lire_chemins_outils(dossier) == chemins
 
 
 def test_preparer_installe_ce_qui_manque_sans_rien_demander(tmp_path):
@@ -224,20 +249,126 @@ def test_decompression_jamais_hors_du_dossier(tmp_path):
         "a.zip", "cible/dossier/bon.exe"]
 
 
-class Reponse(io.BytesIO):
-    def __enter__(self):
-        return self
+@pytest.mark.parametrize("ou", ["telechargement", "decompression"])
+def test_disque_plein_n_arrete_pas_la_recherche(tmp_path, monkeypatch, ou):
+    """SuperTuxKart est facultatif : une panne pendant son installation (disque plein…) ne bloque rien, et ne laisse pas
+    un outil à moitié installé, qui passerait ensuite pour bon."""
+    dossier = tmp_path / "gpu-tuner" / "materiel"
+    dossier.mkdir(parents=True)
+    fichier(tmp_path / "app" / "outils" / "m" / "memtest_vulkan.exe")
+    creer, _, telechargeur = fabrique(tmp_path)
+    plein = OSError(28, "No space left on device")
+    if ou == "telechargement":
+        vrai = telechargeur.telecharger
 
-    def __exit__(self, *a):
-        return False
+        def telecharger(url, destination):
+            vrai(url, destination)
+            if "supertuxkart" in url:
+                raise plein
+        telechargeur.telecharger = telecharger
+    else:
+        copier = reseau.shutil.copyfileobj
+
+        def copyfileobj(source, destination):
+            copier(source, destination)
+            if "supertuxkart" in destination.name:
+                raise plein
+        monkeypatch.setattr(reseau.shutil, "copyfileobj", copyfileobj)
+    textes = []
+    chemins = preparer(dossier, textes.append, creer, tmp_path / "app", [tmp_path / "pf"], tmp_path / "Outils")
+    assert set(chemins) == {"furmark", "blender", "memtest"} and "sans la charge de jeu" in textes[-1]
+    outils = tmp_path / "gpu-tuner" / "outils_externes"
+    assert [p.name for p in outils.iterdir() if p.is_dir()] == ["benchmark-launcher-cli-3.3.0-windows"]
+
+
+def test_programmes_decompresses_en_dernier(tmp_path, monkeypatch):
+    """Le PC s'éteint au milieu : sans programme, l'outil sera réinstallé."""
+    archive = tmp_path / "jeu.zip"
+    archive.write_bytes(ZIP_JEU)
+    ordre = []
+    copier = reseau.shutil.copyfileobj
+    monkeypatch.setattr(reseau.shutil, "copyfileobj", lambda s, d: (ordre.append(Path(d.name).suffix), copier(s, d)))
+    reseau.decompresser(archive, tmp_path / "cible")
+    assert ordre == [".replay", ".exe", ".exe"]
+
+
+def test_registre_des_outils_abime(tmp_path):
+    creer, _, _ = fabrique(tmp_path)
+    g = creer([x for x in charger() if x.id == IDS["blender"]], tmp_path / "outils")
+    for contenu in ("pas du json", "{}", "[1, null]", ""):
+        (tmp_path / "outils" / "installes.json").write_text(contenu, encoding="utf-8")
+        assert g.installes_par_nous() == []
+        assert g.installer({IDS["blender"]}, accord=True).lignes[0].etat.value == "installé"
+        assert g.installes_par_nous() == [IDS["blender"]]
+
+
+class Reponse(io.BytesIO):
+    def __init__(self, contenu, annonce=None):
+        super().__init__(contenu)
+        self.headers = {"Content-Length": str(len(contenu) if annonce is None else annonce)}
+
+
+def ouvrir_par(monkeypatch, fonction):
+    monkeypatch.setattr(reseau.urllib.request.OpenerDirector, "open", lambda self, r, timeout=None: fonction(r))
+
+
+def test_redirections_en_https_et_sans_le_jeton():
+    def suite(vers):
+        requete = reseau.urllib.request.Request("https://api.github.com/x", headers={"Authorization": "Bearer secret",
+                                                                                     "Accept": "a"})
+        return reseau._Redirections().redirect_request(requete, None, 302, "", {}, vers)
+
+    assert suite("https://api.github.com/y").get_header("Authorization") == "Bearer secret"
+    ailleurs = suite("https://ailleurs.example/y")
+    assert ailleurs.get_header("Authorization") is None and ailleurs.get_header("Accept") == "a"
+    for adresse in ("http://api.github.com/y", "ftp://api.github.com/y", "file:///etc/passwd"):
+        with pytest.raises(reseau.ErreurTelechargement):
+            suite(adresse)
+    ouvreur = reseau.urllib.request.build_opener(reseau._Redirections)
+    redirections = [h for h in ouvreur.handlers if isinstance(h, reseau.urllib.request.HTTPRedirectHandler)]
+    assert [type(h) for h in redirections] == [reseau._Redirections]  # à la place de celle de Python, pas en plus
+
+
+@pytest.mark.parametrize("panne", [None, ConnectionResetError("coupé"), TimeoutError(), http.client.IncompleteRead(b"")])
+def test_telechargement_coupe_en_route(tmp_path, monkeypatch, panne):
+    reponse = Reponse(b"debut", annonce=1000)
+    if panne is not None:
+        monkeypatch.setattr(Reponse, "read1", lambda self, n: (_ for _ in ()).throw(panne))
+    ouvrir_par(monkeypatch, lambda r: reponse)
+    with pytest.raises(HorsLigne):
+        reseau.TelechargeurHttps().telecharger("https://ed.example/f.exe", tmp_path / "f.exe")
+
+
+def test_reponse_de_github_bornee(monkeypatch):
+    ouvrir_par(monkeypatch, lambda r: Reponse(b'[{"body": "' + b"x" * (reseau.REPONSE_MAX + 1) + b'"}]'))
+    assert reseau.lire_api("https://api.github.com/x") is None  # trop grosse
+    ouvrir_par(monkeypatch, lambda r: Reponse(b"[1, 2]"))
+    assert reseau.lire_api("https://api.github.com/x") == [1, 2]
+    assert reseau.lire_api("https://api.github.com/x", delai_s=-1) is None  # trop lente
+
+
+def test_publication_donne_son_jeton_a_github(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("outils_inclus", RACINE / "scripts" / "outils_inclus.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    vus = []
+
+    def inclure_faux(destination, creer):
+        vus.append(creer([], destination).gh.jeton)
+        return destination / "x.exe"
+
+    monkeypatch.setattr(module, "inclure", inclure_faux)
+    monkeypatch.setattr(module.TelechargeurHttps, "telecharger", lambda *a: None)
+    monkeypatch.setenv("GITHUB_TOKEN", "jeton-de-publication")
+    assert module.main([str(tmp_path)]) == 0 and vus == ["jeton-de-publication"]
 
 
 def test_reseau_github_et_telechargement(tmp_path, monkeypatch):
     demandes = []
     jetons = []
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "jeton-du-pc")
 
-    def urlopen(requete, timeout=None):
+    def repondre(requete):
         demandes.append((requete.full_url, requete.get_header("User-agent")))
         jetons.append(requete.get_header("Authorization"))
         if "api.github.com" in requete.full_url:
@@ -247,12 +378,11 @@ def test_reseau_github_et_telechargement(tmp_path, monkeypatch):
             raise urllib.error.URLError("pas de réseau")
         return Reponse(b"contenu")
 
-    monkeypatch.setattr(reseau.urllib.request, "urlopen", urlopen)
+    ouvrir_par(monkeypatch, repondre)
     assert reseau.GitHubApi().fichiers_version("C", "d", "v1") == [("a-win.zip", "https://x/a")]
     assert demandes[0] == ("https://api.github.com/repos/C/d/releases/tags/v1", "gpu-tuner")  # rien de personnel
-    assert jetons == [None]  # sur le PC : aucun jeton
-    monkeypatch.setenv("GITHUB_TOKEN", "jeton-de-publication")
-    reseau.GitHubApi().fichiers_version("C", "d", "v1")
+    assert jetons == [None]  # sur le PC : aucun jeton, même s'il en traîne un dans l'environnement
+    reseau.GitHubApi("jeton-de-publication").fichiers_version("C", "d", "v1")
     assert jetons[-1] == "Bearer jeton-de-publication"  # publication : limite des appels sans jeton évitée
     reseau.TelechargeurHttps().telecharger("https://ed.example/f.exe", tmp_path / "f.exe")
     assert (tmp_path / "f.exe").read_bytes() == b"contenu"

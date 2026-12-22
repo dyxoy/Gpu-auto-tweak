@@ -38,6 +38,7 @@ from pathlib import PureWindowsPath
 from typing import Any
 
 from .base import EtatPoste, Systeme
+from .commandes import complete
 from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
 
 # Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
@@ -82,7 +83,7 @@ class LASTINPUTINFO(ctypes.Structure):  # noqa: N801 - nom de la structure Windo
 
 def executer_reel(arguments: list[str]) -> str:
     try:
-        r = subprocess.run(arguments, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        r = subprocess.run(complete(arguments), capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=60, stdin=subprocess.DEVNULL,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):

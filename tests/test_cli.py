@@ -131,6 +131,7 @@ def test_kill_9_pendant_la_recherche(tmp_path):
     en_cours = avant.essai_en_cours()
     # Le surveillant (processus séparé) voit disparaître le logiciel et remet l'origine.
     origine = json.loads((tmp_path / "origine.json").read_text(encoding="utf-8"))
+    assert origine.pop("carte").startswith("amd|")  # à qui sont ces valeurs
     t0 = time.time()
     while time.time() - t0 < 10:
         if CarteSimulee.charger(tmp_path / "etat_carte.json").reglage == origine:

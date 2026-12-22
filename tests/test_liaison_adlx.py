@@ -109,8 +109,8 @@ def test_liaison_incluse_dans_le_programme_en_ligne_de_commande() -> None:
     assert '"adlx.ADLX"' in cli  # module compilé chargé à la demande : PyInstaller ne le voit pas seul
     pyproject = (RACINE / "pyproject.toml").read_text(encoding="utf-8")
     assert 'amd = ["amd-adlx==1.0.4"]' in pyproject  # la version dont les noms ont été relevés
-    flux = (RACINE / ".github/workflows/publication.yml").read_text(encoding="utf-8")
-    assert '".[dev,gui,nvidia,amd]"' in flux
+    # Version et empreintes figées de ce qui entre dans l'installateur (tests/test_depot.py).
+    assert "amd-adlx==1.0.4 " in (RACINE / "installateur/dependances.txt").read_text(encoding="utf-8")
 
 
 def test_capteur_absent_donne_none_et_puissance_de_la_puce_en_secours() -> None:

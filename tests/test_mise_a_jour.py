@@ -45,9 +45,14 @@ def test_plus_recente():
     assert maj.plus_recente("0.1.0", [version("v0.2.0-demo1")]) is None
 
 
-def test_adresse_etrangere_refusee():
+@pytest.mark.parametrize("adresse", [
+    "https://exemple.invalid/Gpu-auto-tweak-setup-0.2.0.exe", maj.FICHIERS + "v0.2.0/../../../../../autre/depot/x.exe",
+    maj.FICHIERS + "v0.3.0/x.exe", maj.FICHIERS + "v0.2.0/x.exe?y=z.exe", maj.FICHIERS + "v0.2.0/x.exe#z.exe",
+    maj.FICHIERS + "v0.2.0/x.exe\n", maj.FICHIERS.replace("https", "http") + "v0.2.0/x.exe"])
+def test_adresse_etrangere_refusee(adresse):
     v = version("v0.2.0")
-    v["assets"][0]["browser_download_url"] = "https://exemple.invalid/Gpu-auto-tweak-setup-0.2.0.exe"
+    assert maj.plus_recente("0.1.0", [v]).installateur == maj.FICHIERS + "v0.2.0/Gpu-auto-tweak-setup-0.2.0.exe"
+    v["assets"][0]["browser_download_url"] = adresse
     assert maj.plus_recente("0.1.0", [v]) is None
 
 

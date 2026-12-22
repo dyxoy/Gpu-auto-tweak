@@ -27,8 +27,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ..fichiers import ecrire_atomique
+from ..fichiers import ecrire_atomique, lire_json
 from ..langue import trt
+from .commandes import complete
 
 NOM_TACHE = "gpu-tuner - reprise apres redemarrage"
 FICHIER = "reprise_auto.json"
@@ -41,7 +42,7 @@ Executer = Callable[[list[str]], int]
 
 def executer_reel(arguments: list[str]) -> int:
     try:
-        return subprocess.run(arguments, capture_output=True, timeout=60, stdin=subprocess.DEVNULL,
+        return subprocess.run(complete(arguments), capture_output=True, timeout=60, stdin=subprocess.DEVNULL,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
     except (OSError, subprocess.TimeoutExpired):
         return -1
@@ -86,15 +87,18 @@ def noter_accord(dossier: Path, chemins: dict[str, str | None], copie: str | Non
 
 
 def lire_accord(dossier: Path) -> dict[str, Any] | None:
-    try:
-        d = json.loads((dossier / FICHIER).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    d = lire_json(dossier / FICHIER)
+    if d is None:
         return None
-    return d if isinstance(d, dict) else None
+    chemins, copie, reprises = d.get("chemins"), d.get("copie"), d.get("reprises")
+    return {"chemins": {k: c for k, c in chemins.items() if isinstance(c, str)} if isinstance(chemins, dict) else {},
+            # Ce fichier est ouvert à la fin, avec les droits administrateur : le texte du résultat, rien d'autre.
+            "copie": copie if isinstance(copie, str) and copie.lower().endswith(".txt") else None,
+            "reprises": reprises if type(reprises) is int and reprises >= 0 else REPRISES_MAX}  # inconnu : on arrête
 
 
 def compter_reprise(dossier: Path, accord: dict[str, Any]) -> int:
-    accord["reprises"] = int(accord.get("reprises", 0)) + 1
+    accord["reprises"] += 1
     ecrire_atomique(dossier / FICHIER, json.dumps(accord, ensure_ascii=False))
     return accord["reprises"]
 

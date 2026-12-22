@@ -12,6 +12,8 @@ et la tâche de démarrage savent toujours quel réglage était peut-être actif
 
 from __future__ import annotations
 
+import contextlib
+import errno
 import json
 import statistics
 import threading
@@ -24,7 +26,7 @@ from typing import Any
 from . import config
 from .analyse.criteres import CHARGES_HAUTES, Jugement, ResultatCharge, juger, variation_normale
 from .config import Options
-from .fichiers import ecrire_atomique, ecrire_json
+from .fichiers import ecrire_json, lire_json
 from .horloge import Horloge, HorlogeReelle, HorlogeVirtuelle
 from .journal import (
     ARRET_SECURITE,
@@ -50,6 +52,7 @@ from .modeles import Capacites, InfoGPU, Marque, Mode, Reglage, TypeCharge, Verd
 from .outils.base import Banc, Contexte, Fin, OutilInutilisable, Tic
 from .securite.bornes import Bornes, calculer_bornes
 from .securite.garde import Garde
+from .securite.origine import noter_origine, origine_notee, origine_relue
 from .systeme.base import Systeme, motif_evenement
 
 # Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
@@ -87,6 +90,8 @@ PAUSE_IMMEDIATE = a_traduire("Pause : avancée sauvegardée, réglages d'origine
 MOTIF_PAUSE = a_traduire("interrompu par la pause : refait à la reprise")
 MOTIF_COUPE = a_traduire("interrompu par un arrêt brutal ou un redémarrage : marqué instable")
 ARRET_DEMANDE = a_traduire("Arrêt d'urgence demandé : réglages d'origine remis.")
+DISQUE_PLEIN = a_traduire("Un fichier n'a pas pu être enregistré ({erreur}). Vérifiez qu'il reste de la place sur le "
+                          "disque, puis réessayez.")
 CONSEIL_ENVIRONNEMENT = a_traduire("Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant "
                                    "les tests, vérifiez le refroidissement, puis reprenez la recherche.")
 
@@ -161,6 +166,17 @@ class Reference:
     # Fréquence médiane NON BRIDÉE par type de charge haute fréquence (clé : valeur de TypeCharge), seulement
     # pour les charges bridées moins de 25 % du temps. Absente des anciens journaux.
     f_hautes: dict[str, float] = field(default_factory=dict)
+
+    @staticmethod
+    def depuis_journal(d: dict[str, Any]) -> Reference | None:
+        """None : ligne incomplète (journal abîmé, autre version) ; la référence est alors mesurée de nouveau."""
+        try:
+            ref = Reference(**d)
+            ref.frequences_hautes()
+        except (TypeError, ValueError, AttributeError):
+            return None
+        necessaires = (ref.score, ref.t, ref.f_score, ref.f_legere)
+        return ref if ref.scores and ref.score and all(x is not None for x in necessaires) else None
 
     def frequences_hautes(self) -> dict[TypeCharge, float]:
         if self.f_hautes:
@@ -328,12 +344,18 @@ class Session:
             reprendre = False  # pause non reprise : nouvelle recherche, depuis l'état actuel (l'origine)
 
         actuel = usine = None
+        a_remettre = False
         if reprendre:
             assert origine_journal is not None
             self.origine = origine_journal
         else:
             actuel = self.pilote.lire_reglage()
             usine = self.pilote.reglage_usine()
+            if actuel != usine and precedent.recherche_en_cours() and not precedent.pause_propre():
+                # Recherche coupée net, impossible à reprendre (ex. pilote changé depuis) : la carte garde peut-être un
+                # réglage d'essai. Il ne doit pas devenir l'origine : celle notée avant tout essai la remplace.
+                actuel = origine_notee(self.dossier, self.pilote)
+                a_remettre = True
             self.origine = actuel
         if reprendre:
             self.depart_gpu = chaine[-1][0].get("depart_gpu")
@@ -350,10 +372,16 @@ class Session:
                             bornes={k: [p.min, p.max] for k, p in self.bornes.plages.items()})
         if reprendre:
             self._reprendre(precedent, chaine, accord)
-        elif self.garde is not None and self.garde.non_relisibles:
+        elif self.garde is not None and (a_remettre or self.garde.non_relisibles):
             # NVML ne sait pas dire si un plafond de fréquence est posé (ancienne session, autre logiciel) : il est
             # enlevé avant la mesure de référence, sinon toute la recherche se ferait avec une carte bridée.
-            self._restaurer_ou_arreter("début de la recherche : ancien plafond de fréquence enlevé")
+            self._restaurer_ou_arreter("début de la recherche : réglages d'origine remis" if a_remettre else
+                                       "début de la recherche : ancien plafond de fréquence enlevé")
+        assert self.capacites is not None
+        nouveaux = [e for e in self.capacites.explications() if e not in self.avertissements]
+        if nouveaux:  # limite de puissance refusée par la carte à la première écriture : elle n'est plus demandée
+            self.avertissements.extend(nouveaux)
+            self._preparer_garde()
         self.systeme.empecher_veille(True)
         return d
 
@@ -368,8 +396,8 @@ class Session:
         nr = () if self.capacites.plafond_relisible else ("plafond_gpu_mhz",)
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
         # Le surveillant (autre processus) et la commande « restaurer » remettent cette origine-là.
-        fichier = self.dossier / "origine.json"
-        ecrire_atomique(fichier, json.dumps(self.origine.en_dict()))
+        assert self.info is not None
+        noter_origine(self.dossier, self.origine, self.info)
 
     def _verifier_depart_usine(self, actuel: Reglage, usine: Reglage) -> None:
         """§9 étape 2 et §16 cas 14 : sauvegarde de l'état de départ ; s'il n'est pas celui d'usine, on le dit
@@ -411,7 +439,7 @@ class Session:
         for session in chaine:  # la première origine de la chaîne : celle d'avant tout essai
             for e in session:
                 if e.get("type") == ORIGINE:
-                    return Reglage(e["reglage"])
+                    return origine_relue(e["reglage"], self.pilote.plages())
         return None
 
     def _reprendre(self, precedent: ContenuJournal, chaine: list[list[dict[str, Any]]], accord: bool) -> None:
@@ -443,7 +471,7 @@ class Session:
             for e in session[1:]:
                 t = e.get("type")
                 if t == REFERENCE and self.reference is None:
-                    self.reference = Reference(**e["reference"])
+                    self.reference = Reference.depuis_journal(e["reference"])
                 elif t == VERDICT:
                     ancien = ResultatEssai.depuis_journal(e)
                     self.historique.append(ancien)  # le rapport montre tout l'historique, reprises comprises
@@ -492,8 +520,8 @@ class Session:
             reste -= 0.5
             try:
                 self.battement()
-            except ArretRecherche:
-                pass  # alerte du surveillant : relue au prochain battement d'une charge
+            except (ArretRecherche, OSError):
+                pass  # alerte du surveillant : relue au prochain battement d'une charge ; disque plein : il prend la suite
 
     def _pendant(self, action: Callable[[], Any]) -> Any:
         """Une action de Windows qui peut durer (lire le journal d'événements, fermer un outil bloqué) : faite
@@ -1107,24 +1135,31 @@ class Session:
             res.motif = motif_fin = trt("Arrêt d'urgence (Ctrl+C) : réglages d'origine remis.")
         except Exception as e:  # noqa: BLE001 - erreur imprévue : l'origine est remise quoi qu'il arrive
             res.statut, type_fin = "arret", ARRET_SECURITE
-            res.motif = motif_fin = tr("Erreur interne imprévue ({erreur}) : réglages d'origine remis.",
-                                       erreur=f"{type(e).__name__} : {e}")
+            plein = isinstance(e, OSError) and e.errno == errno.ENOSPC
+            res.motif = motif_fin = tr(DISQUE_PLEIN, erreur=e) if plein else tr(
+                "Erreur interne imprévue ({erreur}) : réglages d'origine remis.", erreur=f"{type(e).__name__} : {e}")
         # Les autres BaseException (mort simulée du processus) ne sont pas interceptées : comme un vrai
         # arrêt brutal, elles laissent le journal ouvert pour la reprise et le surveillant.
         res.origine_remise = self._terminer(motif_fin, type_fin)
-        if not res.origine_remise:
-            res.final = None  # rien n'est enregistré tant que la carte n'est pas revenue à l'origine
+        if not res.origine_remise:  # rien n'est enregistré tant que la carte n'est pas revenue à l'origine
             res.statut = "restauration_echouee"
             res.motif = suite(
                 tr("ÉCHEC de la remise des réglages d'origine : la carte garde peut-être un réglage d'essai."),
                 conseil_restauration(self.marque), f"({res.motif})")
+        if res.statut != "valide":  # arrêt juste après la validation, ou origine pas remise : aucun réglage à garder
+            res.final = None
         res.historique = list(self.historique)
         res.avertissements = list(self.avertissements)
         res.duree_s = self._maintenant() - t_debut
         if res.origine_remise and res.statut == "valide" and res.final is not None:
-            self._enregistrer_profil(res.final)
             from . import resultats  # un résultat par mode, pour « Mes résultats » (SPEC.md §15 bis)
-            resultats.enregistrer(self.dossier, res, self.options.duree)
+            try:
+                self._enregistrer_profil(res.final)
+                resultats.enregistrer(self.dossier, res, self.options.duree)
+            except OSError as e:  # disque plein
+                res.final, res.statut = None, "arret"
+                res.motif = tr("La recherche a réussi, mais son résultat n'a pas pu être enregistré ({erreur}) : libérez "
+                               "de la place sur le disque, puis relancez-la.", erreur=e)
         return res
 
     def _terminer(self, motif: str, type_: str) -> bool:
@@ -1133,7 +1168,8 @@ class Session:
         if self.garde is not None:
             ok = self._restaurer(motif)
         if self._session_ouverte:  # rien d'écrit avant l'ouverture : une session interrompue le reste
-            self.journal.ecrire(type_, motif=motif, origine_remise=ok)
+            with contextlib.suppress(OSError):  # disque plein : la recherche paraîtra coupée net, et pourra être reprise
+                self.journal.ecrire(type_, motif=motif, origine_remise=ok)
         self.systeme.empecher_veille(False)
         self.observateur("fin", motif)
         return ok
@@ -1143,13 +1179,10 @@ class Session:
         profil = {"empreinte": self.info.empreinte(), "carte": self.info.nom, "pilote": self.info.pilote_version,
                   "mode": self.options.mode.value, "reglage": final.en_dict(),
                   "origine": self.origine.en_dict() if self.origine else None, "valide": True}
-        try:  # la case « Garder mon réglage après un redémarrage » reste comme l'utilisateur l'a laissée
-            ancien = json.loads((self.dossier / "profil.json").read_text(encoding="utf-8"))
-            if isinstance(ancien, dict) and ancien.get("au_demarrage"):
-                profil["au_demarrage"] = True
-                profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
-        except (OSError, ValueError):
-            pass
+        ancien = lire_json(self.dossier / "profil.json") or {}
+        if ancien.get("au_demarrage"):  # la case « Garder mon réglage après un redémarrage » reste cochée
+            profil["au_demarrage"] = True
+            profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
         ecrire_json(self.dossier / "profil.json", profil)
 
 

@@ -18,7 +18,6 @@ La création réelle de la tâche planifiée Windows est faite en partie B (« �
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,7 +25,8 @@ from ..journal import lire_journal
 from ..materiel.base import PiloteGPU
 from ..modeles import Reglage
 from .bornes import bornes_application, calculer_bornes
-from .garde import Garde
+from .garde import Garde, RefusReglage
+from .origine import origine_sure
 
 # Pourquoi la tâche a décidé ainsi (choix du texte de la notification, systeme/notification.py).
 RECHERCHE, AUCUN, SANS_ACCORD, PLANTAGE, PILOTE, CARTE, REFUS, REMIS, REMIS_NOUVEAU_PILOTE = (
@@ -74,8 +74,9 @@ def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool, r
 
 def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool, accord: bool) -> DecisionDemarrage:
     """Ce que fait la tâche à l'ouverture de session. Toute écriture passe par la garde."""
-    chemin_profil = dossier / "profil.json"
-    profil = json.loads(chemin_profil.read_text(encoding="utf-8")) if chemin_profil.exists() else None
+    from ..resultats import profil as lire_profil
+
+    profil = lire_profil(dossier)
     journal = lire_journal(dossier / "essais.jsonl")
     # Une recherche non terminée, même sans essai ouvert (PC figé entre deux essais, SPEC.md §16 cas 20).
     interrompue = journal.recherche_en_cours() and not journal.pause_propre()
@@ -83,25 +84,29 @@ def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool, accord
     d = decider(profil, info.empreinte(), arret_anormal, interrompue, accord,
                 garder_pilote=bool(profil and profil.get("garder_maj_pilote")))
     plages = pilote.plages()
+    # L'origine de la recherche interrompue (pas l'état de la carte), sinon celle du profil ; jamais celle d'une carte
+    # remplacée depuis : la nouvelle recevrait la limite de puissance de l'ancienne.
     en_cours = journal.origine_en_cours()
-    debut = journal.chaine_de_reprise()[-1][0] if en_cours is not None else None
-    if en_cours is not None and debut is not None and debut.get("empreinte") == info.empreinte():
-        origine = Reglage(en_cours["reglage"])  # l'origine de la recherche interrompue, pas l'état de la carte
-    elif profil and profil.get("origine"):
-        origine = Reglage(profil["origine"])
-    else:
-        origine = Reglage({k: p.defaut for k, p in plages.items()})
+    debut = journal.chaine_de_reprise()[-1][0] if en_cours is not None else {}
+    origine = origine_sure(
+        plages, en_cours["reglage"] if en_cours is not None and debut.get("empreinte") == info.empreinte() else None,
+        profil.get("origine") if profil and sans_pilote(profil["empreinte"]) == info.carte() else None)
     from ..modeles import Mode
-    if profil and profil.get("mode"):  # résultat d'un mode ou réglage personnalisé
+    if profil:  # résultat d'un mode ou réglage personnalisé
         bornes = bornes_application(info.marque, str(profil["mode"]), plages, origine)
     else:
         bornes = calculer_bornes(info.marque, Mode.OC_UV, plages, origine)
     nr = () if pilote.capacites().plafond_relisible else ("plafond_gpu_mhz",)
     garde = Garde(pilote, bornes, None, non_relisibles=nr)
     if d.reappliquer:
-        res = garde.appliquer(Reglage(profil["reglage"]))
-        if not res.conforme:
-            return DecisionDemarrage(False, f"Réapplication refusée ou différente ({res.motif}) : origine remise.",
+        try:
+            res = garde.appliquer(Reglage(profil["reglage"]))
+            refus = "" if res.conforme else res.motif
+        except RefusReglage as e:  # par exemple : le nouveau pilote permet moins qu'avant
+            refus = str(e)
+            garde.restaurer("tâche de démarrage : réglage refusé")
+        if refus:
+            return DecisionDemarrage(False, f"Réapplication refusée ou différente ({refus}) : origine remise.",
                                      True, REFUS)
     else:
         garde.restaurer("tâche de démarrage : " + d.motif)

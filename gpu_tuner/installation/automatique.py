@@ -13,8 +13,10 @@ est inclus dans l'installateur quand son éditeur le permet, sinon il est télé
   FACULTATIF, téléchargé depuis la version officielle du compte GitHub supertuxkart, vérifié par son empreinte,
   décompressé. S'il manque, la recherche se fait quand même, sans la phase de jeu.
 
-Ordre de recherche : les chemins retenus, l'outil inclus, ceux déjà installés par Gpu-auto-tweak, puis ceux des
-tests sur PC (`C:\\Outils`, `Program Files`). Ce qui manque est installé, puis cherché de nouveau.
+Ordre de recherche : les chemins retenus, l'outil inclus, ceux déjà installés par Gpu-auto-tweak et dans
+`Program Files`. Ce qui manque est installé, puis cherché de nouveau. Les outils sont lancés avec les droits
+administrateur : la version publiée n'en prend nulle part ailleurs (`emplacement_permis`), surtout pas dans
+`C:\\Outils` (tests sur PC, développement seulement), où tout compte du PC peut écrire.
 Le téléchargement et l'installation réels : à tester sur le PC.
 """
 
@@ -26,6 +28,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from .. import EDITION_PUBLIEE
 from ..langue import liste, tr
 from .gestionnaire import Etat, GestionnaireOutils
 from .manifeste import OutilExterne, charger
@@ -60,6 +63,13 @@ def programmes_windows() -> list[Path]:
     return vus or [Path("C:/Program Files")]
 
 
+def emplacement_permis(outil: Path, dossier_outils: Path) -> bool:
+    if not EDITION_PUBLIEE:
+        return True
+    permis = [dossier_programme(), dossier_outils, *programmes_windows()]
+    return any(outil.resolve().is_relative_to(d.resolve()) for d in permis)
+
+
 def _premier(motifs: list[tuple[Path, str]]) -> Path | None:
     for base, motif in motifs:
         if base.is_dir():
@@ -71,9 +81,9 @@ def _premier(motifs: list[tuple[Path, str]]) -> Path | None:
 
 def trouver(dossier_outils: Path, programme: Path | None = None, programmes: list[Path] | None = None,
             ancien: Path = ANCIEN_DOSSIER) -> dict[str, Path | None]:
-    """Où sont les trois outils (None : introuvable). Noms de fichiers relevés sur le PC (TESTS_PC.md)."""
+    """Où sont les outils (None : introuvable). Noms de fichiers relevés sur le PC (TESTS_PC.md)."""
     inclus = (programme or dossier_programme()) / DOSSIER_INCLUS
-    return {
+    trouves = {
         # Installé par son installateur dans Program Files\Geeks3D\FurMark2_x64 (vu sur le PC, 19/12/2026).
         "furmark": _premier([(p, "Geeks3D/*/furmark.exe") for p in (programmes or programmes_windows())]),
         "blender": _premier([(dossier_outils, "*/benchmark-launcher-cli.exe"),
@@ -84,9 +94,10 @@ def trouver(dossier_outils: Path, programme: Path | None = None, programmes: lis
         # fichier de la version 1.5, 21/12/2026) ; décompressée dans outils_externes/SuperTuxKart-1.5-win.
         "jeu": _premier([(dossier_outils, "*/*/stk-code/build-x86_64/bin/supertuxkart.exe")]),
     }
+    return {k: c if c is None or emplacement_permis(c, dossier_outils) else None for k, c in trouves.items()}
 
 
-def gestionnaire_reel(outils: list[OutilExterne], dossier_outils: Path) -> GestionnaireOutils:
+def gestionnaire_reel(outils: list[OutilExterne], dossier_outils: Path, jeton: str = "") -> GestionnaireOutils:
     from .gestionnaire import Detecteur
     from .reseau import ExecuteurOutils, GitHubApi, SansWinget, SignaturesWindows, TelechargeurHttps
 
@@ -95,7 +106,7 @@ def gestionnaire_reel(outils: list[OutilExterne], dossier_outils: Path) -> Gesti
             return None
 
     return GestionnaireOutils(outils, TelechargeurHttps(), SansWinget(), SignaturesWindows(),
-                              ExecuteurOutils(dossier_outils), Absent(), dossier_outils, github=GitHubApi())
+                              ExecuteurOutils(dossier_outils), Absent(), dossier_outils, github=GitHubApi(jeton))
 
 
 Fabrique = Callable[[list[OutilExterne], Path], GestionnaireOutils]

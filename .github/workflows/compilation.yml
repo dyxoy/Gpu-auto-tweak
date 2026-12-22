@@ -17,11 +17,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # les paquets installés ensuite n'ont pas à connaître l'accès au dépôt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Versions et empreintes figées : un paquet piraté ou cassé le jour de la publication n'entre pas dans
+      # l'installateur (qui tourne en administrateur chez les utilisateurs). Pour les mettre à jour : CLAUDE.md.
       - name: Dépendances
-        run: pip install -e ".[gui,nvidia,amd]" pyinstaller
+        shell: bash
+        run: |
+          pip install --require-hashes --only-binary :all: -r installateur/dependances.txt
+          pip install --no-deps --no-build-isolation -e .
       - name: Compilation (PyInstaller, mode dossier)
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
       - name: Le .exe compilé démarre (simulation)

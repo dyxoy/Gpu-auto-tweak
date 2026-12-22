@@ -110,8 +110,9 @@ class Travailleur(QObject):
             lien = None
             res = ResultatRecherche(statut="arret", motif=str(e))
         except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
-            res = ResultatRecherche(statut="arret", motif=tr("Erreur interne : {erreur}", erreur=e),
-                                    origine_remise=False)
+            # Recherche déjà finie (rapport impossible à écrire) : son résultat. Avant la session, rien n'est écrit.
+            res = res or ResultatRecherche(statut="arret", motif=tr("Erreur interne : {erreur}", erreur=e),
+                                           origine_remise=self.session is None)
         finally:
             if self.carte is not None:
                 self.carte.sauvegarder()
@@ -404,6 +405,7 @@ def erreur_imprevue(dossier: Any, type_: Any, valeur: Any, trace: Any) -> str:
 def montrer(parent: Any, icone: QMessageBox.Icon, titre: str, texte: str) -> None:
     """Un message et son bouton, dans la langue du logiciel (les boutons de Qt, eux, resteraient en anglais)."""
     boite = QMessageBox(icone, titre, texte, parent=parent)
+    boite.setTextFormat(Qt.TextFormat.PlainText)  # une erreur peut contenir « <…> », que Qt prendrait pour du HTML
     boite.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
     boite.exec()
 
@@ -438,6 +440,7 @@ def _vraie_carte(app: QApplication) -> int:
     carte = CarteReelle(dossier, materiel=Materiel(communaute=communaute.lire))
     try:
         carte.pilote()
+        carte.identifier()
     except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
         montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
@@ -465,9 +468,14 @@ def demarrage_sans_fenetre(argv: list[str]) -> int:
     s'il est toujours valable, sans fenêtre ni terminal ; sinon, notification en bas à droite. À tester sur le
     PC."""
     from ..systeme import notification
-    from .materiel import demarrage
+    from .materiel import demarrage, dossier_materiel
 
-    return demarrage(dossier_demande(argv), notifier=lambda titre, texte: notification.afficher(titre, texte))
+    base = dossier_demande(argv)
+    try:
+        return demarrage(base, notifier=lambda titre, texte: notification.afficher(titre, texte))
+    except Exception:  # noqa: BLE001 - sans cela, Windows montrerait une erreur technique à l'ouverture de session
+        erreur_imprevue(dossier_materiel(base), *sys.exc_info())
+        return 1
 
 
 def main() -> int:
