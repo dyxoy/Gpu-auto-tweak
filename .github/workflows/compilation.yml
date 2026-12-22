@@ -70,7 +70,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             $journal | Select-Object -Last 5 | ForEach-Object { "::error title=Inno Setup::$_" }
             exit 1 }
-          $journal | Select-String -Pattern "^\s*Warning" | Select-Object -First 10 |
+          # « not recognized » : un message qu'Inno Setup a retiré depuis que cette traduction a été écrite, sans effet.
+          $journal | Select-String -Pattern "^\s*Warning" | Where-Object { $_.Line -notmatch "not recognized" } |
+            Select-Object -First 10 |
             ForEach-Object { "::warning title=Inno Setup::$($_.Line)" }
       - uses: actions/upload-artifact@v4
         with:

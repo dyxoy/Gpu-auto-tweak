@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -32,14 +33,17 @@ POLICES_WINDOWS = ("segoeui*.ttf", "seguisb.ttf", "nirmala*", "leelawui*", "leel
                    "yugoth*", "meiryo*")
 
 
+@cache
+def charger_polices_windows() -> None:
+    """Sans écran, Qt ne voit pas les polices de Windows : les textes seraient mal mesurés."""
+    for motif in POLICES_WINDOWS if os.name == "nt" else ():
+        for f in (Path(os.environ["WINDIR"]) / "Fonts").glob(motif):
+            QtGui.QFontDatabase.addApplicationFont(str(f))
+
+
 def application() -> Any:
-    app = QtWidgets.QApplication.instance()
-    if app is None:
-        app = QtWidgets.QApplication([])
-        if os.name == "nt":  # sans écran, Qt ne voit pas les polices de Windows : les textes seraient mal mesurés
-            for motif in POLICES_WINDOWS:
-                for f in (Path(os.environ["WINDIR"]) / "Fonts").glob(motif):
-                    QtGui.QFontDatabase.addApplicationFont(str(f))
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    charger_polices_windows()
     sens = QtCore.Qt.LayoutDirection
     app.setLayoutDirection(sens.RightToLeft if langue.active().droite_a_gauche  # type: ignore[attr-defined]
                            else sens.LeftToRight)

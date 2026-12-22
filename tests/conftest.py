@@ -10,7 +10,7 @@ TEXTE_MAX = 3000
 
 def _ligne(titre: str, texte: str) -> str:
     texte = texte[:TEXTE_MAX].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-    return f"::error title={titre.replace('::', ' › ').replace(',', ' ')}::{texte}"
+    return f"::error title={titre.replace('::', ' ').replace(',', ' ')}::{texte}"  # sans accents : console Windows
 
 
 def pytest_terminal_summary(terminalreporter: Any) -> None:
@@ -20,7 +20,7 @@ def pytest_terminal_summary(terminalreporter: Any) -> None:
     if len(rates) > ANNOTATIONS_MAX:
         reste = rates[ANNOTATIONS_MAX - 1:]
         rates = rates[:ANNOTATIONS_MAX - 1]
-        terminalreporter.write_line(_ligne(f"{len(reste)} autres tests ratés", "\n".join(r.nodeid for r in reste)))
+        terminalreporter.write_line(_ligne(f"{len(reste)} autres tests en erreur", "\n".join(r.nodeid for r in reste)))
     for r in rates:
         choc = getattr(r.longrepr, "reprcrash", None)
         terminalreporter.write_line(_ligne(r.nodeid, choc.message if choc else str(r.longrepr)))
