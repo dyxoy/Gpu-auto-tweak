@@ -22,6 +22,13 @@ PROGRAMMES = {
 TAILLE_CHEMIN = 260
 
 
+def powershell(script: str) -> list[str]:
+    """Commande PowerShell qui répond en UTF-8, sans le profil de l'utilisateur et avec les seuls modules de Windows :
+    il chercherait d'abord dans « Documents », où n'importe quel programme peut poser un faux « ScheduledTasks »."""
+    return ["powershell", "-NoProfile", "-NonInteractive", "-Command", "$env:PSModulePath = $PSHOME + '\\Modules'; "
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8; " + script]
+
+
 def dossier_systeme(kernel32: Any = None) -> str:
     try:
         k = kernel32 if kernel32 is not None else ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]

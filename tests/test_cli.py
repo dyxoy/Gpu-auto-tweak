@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -102,6 +103,22 @@ def test_recherche_et_rapport_anonyme(tmp_path, capsys, monkeypatch):
     anonyme = (tmp_path / "rapport_anonyme.json").read_text(encoding="utf-8")
     assert "PC-DE-TEST-123" not in anonyme and '"ordinateur": "(retiré)"' in anonyme
     assert json.loads(anonyme)["identifiant_modele"] == rapport["identifiant_modele"]  # le modèle reste
+
+
+def test_rien_de_personnel_dans_ce_qui_est_publie():
+    from gpu_tuner.rapport.rapport import anonymiser
+
+    noms = ["Jean Dupont", "PC-JEAN"]
+    for texte in (r"C:\Users\Jean Dupont\AppData\Local", "C:/Users/Jean Dupont/x", r"\\PC-JEAN\partage",
+                  str(FileNotFoundError(2, "absent", r"C:\Users\Jean Dupont\x")),  # Python double les « \ »
+                  r"C:\Users\JeanD\AppData et C:\Users\Jean Dupont", "session de jean dupont"):
+        propre = anonymiser([texte], noms)[0]
+        assert not re.search("jean|dupont", propre, re.IGNORECASE), propre
+        assert propre.count("(utilisateur)") + propre.count("(retiré)") >= 1
+    assert anonymiser(r"C:\Users\Zoé Martin\AppData", noms) == r"C:\Users\(utilisateur)\AppData"  # un autre compte
+    # Un prénom court n'abîme pas les autres mots (« max » dans « maximum ») : le rapport devenait illisible.
+    assert anonymiser({"motif": "stable, maximum atteint", "a": "Max"}, ["max", "tab"]) == {
+        "motif": "stable, maximum atteint", "a": "(retiré)"}
 
 
 def test_kill_9_pendant_la_recherche(tmp_path):

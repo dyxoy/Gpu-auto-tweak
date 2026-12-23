@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 import time
@@ -41,16 +42,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import EDITION_PUBLIEE, langue
+from .. import EDITION_PUBLIEE, __version__, langue
 from ..config import Options, Temperatures
 from ..journal import lire_journal
 from ..langue import a_traduire, active, tr
 from ..materiel.simulation import SCENARIOS
 from ..modeles import LIBELLES, Duree, Mode
+from ..rapport.rapport import anonymiser
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..resultats import DUREES_TYPIQUES
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import rechercher_en_simulation
+from ..systeme.windows import signaler_ouvert
 from .cli import carte_pour, dossier_defaut
 
 DESCRIPTIONS = {
@@ -300,10 +303,10 @@ class FenetrePrincipale(QMainWindow):
             self.etape.setText("ARRÊT D'URGENCE : retour immédiat aux réglages d'origine…")
 
     def closeEvent(self, event: Any) -> None:  # noqa: N802 - nom imposé par Qt
-        """Fermer la fenêtre pendant une recherche = arrêt d'urgence : l'origine est remise AVANT de quitter
-        (sinon le fil serait tué à la sortie du programme avec le réglage d'essai actif)."""
+        """Fermer la fenêtre pendant une recherche = pause : l'origine est remise AVANT de quitter (sinon le fil
+        serait tué à la sortie du programme avec le réglage d'essai actif), et l'avancée est gardée."""
         if self.fil is not None and self.fil.isRunning():
-            self.urgence()
+            self.pause()
             self.fil.wait(120_000)
         event.accept()
 
@@ -384,22 +387,27 @@ def texte_carte_inaccessible(e: Exception) -> str:
 
 
 FICHIER_ERREURS = "erreurs.txt"
+TAILLE_MAX_ERREURS = 1_000_000  # une erreur répétée toute une nuit ne remplit pas le disque
 
 
 def erreur_imprevue(dossier: Any, type_: Any, valeur: Any, trace: Any) -> str:
     """Note une erreur imprévue de la fenêtre et renvoie le texte à montrer. Sans cela, un bouton en erreur ne fait
-    rien du tout (.exe sans console) : ni message, ni trace à envoyer."""
+    rien du tout (.exe sans console) : ni message, ni trace à envoyer. Ce fichier est fait pour être publié : ni nom
+    d'utilisateur ni nom du PC, même dans le chemin montré à l'écran."""
     fichier = dossier / FICHIER_ERREURS
+    trace_lisible = anonymiser("".join(traceback.format_exception(type_, valeur, trace)))
     try:
         fichier.parent.mkdir(parents=True, exist_ok=True)
-        with fichier.open("a", encoding="utf-8") as f:
-            f.write(time.strftime("%Y-%m-%d %H:%M:%S\n") + "".join(traceback.format_exception(type_, valeur, trace))
-                    + "\n")
+        plein = fichier.exists() and fichier.stat().st_size > TAILLE_MAX_ERREURS
+        with fichier.open("w" if plein else "a", encoding="utf-8") as f:
+            f.write(time.strftime(f"%Y-%m-%d %H:%M:%S Gpu-auto-tweak {__version__}\n") + trace_lisible + "\n")
     except OSError:
         pass
+    personnel = os.environ.get("LOCALAPPDATA")
+    chemin = str(fichier).replace(personnel, "%LOCALAPPDATA%") if personnel else str(fichier)
     return tr("Une erreur imprévue s'est produite : {erreur}\n\nRéessayez, ou fermez et rouvrez Gpu-auto-tweak. Si "
               "elle revient, signalez-la sur la page GitHub du projet avec le fichier :\n{fichier}",
-              erreur=str(valeur) or type_.__name__, fichier=fichier)
+              erreur=str(valeur) or type_.__name__, fichier=chemin)
 
 
 def montrer(parent: Any, icone: QMessageBox.Icon, titre: str, texte: str) -> None:
@@ -447,8 +455,18 @@ def _vraie_carte(app: QApplication) -> int:
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
                        eteindre=extinction.eteindre)
     f.show()
+    prevenir_avant_l_extinction(app, f)
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage
     return app.exec()
+
+
+def prevenir_avant_l_extinction(app: QApplication, f: Any) -> None:
+    """Windows s'éteint, redémarre ou ferme la session : la fenêtre a quelques secondes pour mettre en pause."""
+    from ..systeme.windows import prevenu_en_premier
+
+    prevenu_en_premier()
+    app.commitDataRequest.connect(f.fin_de_windows, Qt.ConnectionType.DirectConnection)
+    app.aboutToQuit.connect(f.fin_de_windows)
 
 
 def dossier_demande(argv: list[str]) -> Path:
@@ -482,6 +500,7 @@ def main() -> int:
     langue.activer(base=dossier_demande(sys.argv[1:]))  # avant le premier texte : langue choisie, ou celle de Windows
     if "--demarrage" in sys.argv[1:]:  # avant tout écran : la tâche de démarrage ne montre aucune fenêtre
         return demarrage_sans_fenetre(sys.argv[1:])
+    signaler_ouvert()
     app = QApplication.instance() or QApplication(sys.argv)
     appliquer_sens()
     if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)

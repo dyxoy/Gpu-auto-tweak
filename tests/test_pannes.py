@@ -186,14 +186,17 @@ def test_disque_plein_pendant_une_recherche(tmp_path, disque):
         return carte, lambda: rechercher_en_simulation(carte, dossier, Options(mode=Mode.OC, duree=Duree.RAPIDE))[0]
 
     disque.remplir(TOUJOURS)
-    assert chercher(tmp_path / "entiere")[1]().statut == "valide"
+    entiere = chercher(tmp_path / "entiere")[1]()
+    assert entiere.statut == "valide"
     total = disque.compte
     for k in (1, 3, 9, total // 2, total - 4, total - 3, total - 1, total):
         dossier = tmp_path / str(k)
         carte, lancer = chercher(dossier)
         disque.remplir(k)
         res = lancer()
-        assert res.statut == "arret" and res.origine_remise and carte.reglage == carte.origine, k
+        # Rien à garder avant la mesure de référence, ni une fois la recherche réussie ; sinon : en pause.
+        assert res.statut == ("pause" if 9 <= k < total - 3 else "arret"), (k, res.motif)
+        assert res.origine_remise and carte.reglage == carte.origine, k
         assert "No space left" in res.motif and "Erreur interne" not in res.motif, (k, res.motif)
         assert res.final is None and Mode.OC not in resultats.lire(dossier), k
         # Les 5 dernières écritures : résultat dans le journal, origine remise, fin, profil, « Mes résultats ».
@@ -202,6 +205,7 @@ def test_disque_plein_pendant_une_recherche(tmp_path, disque):
         disque.vider()
         res = lancer()
         assert res.statut == "valide" and carte.reglage == carte.origine, (k, res.motif)
+        assert res.final["decalage_gpu_mhz"] <= entiere.final["decalage_gpu_mhz"], k
         assert lire_journal(dossier / "essais.jsonl").lignes_illisibles == 0
 
 

@@ -1,0 +1,60 @@
+# Installe pour de vrai l'installateur d'essai (compilé avec /DSansOutils : aucun outil de test n'est téléchargé), ouvre
+# la fenêtre du programme installé, puis désinstalle. Machines Windows de GitHub seulement (compilation.yml) : sur le PC
+# de quelqu'un, la fin retirerait son installation.
+param([Parameter(Mandatory)][string]$Installateur)
+$ErrorActionPreference = "Stop"
+if ($env:GITHUB_ACTIONS -ne "true") { throw "Réservé aux machines de GitHub." }
+
+$silence = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+$dossier = "$env:ProgramFiles\gpu-tuner"
+$desinstalleur = "$dossier\unins000.exe"
+$menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Gpu-auto-tweak"
+
+function Echec($texte) { Write-Host "::error title=Installateur::$texte"; exit 1 }
+function Lancer($programme, $arguments) {
+  $p = Start-Process $programme -ArgumentList $arguments -PassThru
+  $null = $p.Handle  # sans cela, le code de sortie n'est pas gardé
+  if (-not $p.WaitForExit(180000)) { $p.Kill(); Echec "$(Split-Path $programme -Leaf) : pas fini après 3 minutes" }
+  $p.ExitCode
+}
+
+$code = Lancer $Installateur $silence
+if ($code -ne 0) { Echec "installation : code $code" }
+foreach ($f in "gpu-tuner.exe", "gpu-tuner-cli.exe", "gpu-tuner-surveillant.exe", "LICENSE.txt", "NOTICE.txt", "licences") {
+  if (-not (Test-Path "$dossier\$f")) { Echec "$f absent après l'installation" }
+}
+$raccourcis = @(Get-ChildItem $menu -Recurse -Filter *.lnk).Count
+if ($raccourcis -ne 3) { Echec "$raccourcis raccourcis dans le menu Démarrer au lieu de 3" }
+
+# Variables laissées par un autre logiciel, ou posées exprès : sans environnement.py, Qt ne trouve plus rien à afficher.
+$env:QT_QPA_PLATFORM = "introuvable"; $env:QT_QPA_PLATFORM_PLUGIN_PATH = "C:\introuvable"
+$fenetre = Start-Process "$dossier\gpu-tuner.exe" -PassThru
+Remove-Item Env:QT_QPA_PLATFORM, Env:QT_QPA_PLATFORM_PLUGIN_PATH
+$null = $fenetre.Handle
+$debut = Get-Date
+while ($fenetre.MainWindowHandle -eq 0 -and -not $fenetre.HasExited -and ((Get-Date) - $debut).TotalSeconds -lt 60) {
+  Start-Sleep -Milliseconds 250; $fenetre.Refresh()
+}
+if ($fenetre.HasExited) { Echec "la fenêtre du programme installé se ferme toute seule (code $($fenetre.ExitCode))" }
+Start-Sleep 2; $fenetre.Refresh()
+$titre = $fenetre.MainWindowTitle
+if ($titre -notmatch "^Gpu-auto-tweak") { $fenetre.Kill(); Echec "la fenêtre du programme installé ne s'ouvre pas (titre : « $titre »)" }
+
+# Ouvert : ni l'installateur ni le désinstalleur ne touchent à ses fichiers.
+foreach ($p in $Installateur, $desinstalleur) {
+  $code = Lancer $p $silence
+  if ($code -eq 0) { Echec "$(Split-Path $p -Leaf) ne voit pas que le logiciel est ouvert" }
+}
+if (-not (Test-Path "$dossier\gpu-tuner.exe")) { Echec "fichiers retirés alors que le logiciel est ouvert" }
+$null = $fenetre.CloseMainWindow()
+if (-not $fenetre.WaitForExit(30000)) { $fenetre.Kill(); Echec "la fenêtre ne se ferme pas" }
+if ($fenetre.ExitCode -ne 0) { Echec "fenêtre fermée avec le code $($fenetre.ExitCode)" }
+
+$code = Lancer $Installateur $silence  # mise à jour par-dessus
+if ($code -ne 0) { Echec "mise à jour : code $code" }
+$code = Lancer $desinstalleur $silence
+if ($code -ne 0) { Echec "désinstallation : code $code" }
+foreach ($i in 1..40) { if (Test-Path $dossier) { Start-Sleep -Milliseconds 500 } }  # le désinstalleur s'efface en dernier
+if (Test-Path $dossier) { Echec "restes après la désinstallation : $((Get-ChildItem $dossier -Recurse -Name) -join ', ')" }
+if (Test-Path $menu) { Echec "raccourcis encore là après la désinstallation" }
+Write-Host "::notice title=Installateur::installé, ouvert (« $titre »), mis à jour et désinstallé"

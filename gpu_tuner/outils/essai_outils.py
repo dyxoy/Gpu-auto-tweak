@@ -15,8 +15,10 @@ Statut : simulé seulement (tests/test_essai_outils.py). À tester sur le PC.
 
 from __future__ import annotations
 
+import contextlib
 import statistics
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,7 +28,7 @@ from ..materiel.base import PiloteGPU
 from ..materiel.essai_reglages import Sortie
 from ..modeles import Echantillon, TypeCharge
 from .base import Contexte, Fin, OutilDeTest, OutilInutilisable, Tic
-from .processus import Lanceur, Temps, lancer_reel
+from .processus import Groupe, Lanceur, Temps, lancer_reel
 from .reels import (
     MEMTEST_DEBUT_LIGNES,
     ChargeFurmark,
@@ -58,14 +60,30 @@ DELAI_COMMANDE_S = 120.0
 
 
 def commande_reelle(arguments: list[str], dossier: Path, delai: float) -> tuple[int, str]:
+    """Un téléchargement peut durer des minutes : « Pause », « Arrêter » ou la fenêtre fermée l'arrêtent tout de suite."""
+    from ..installation.reseau import ARRET
+
     try:
-        r = subprocess.run(arguments, cwd=dossier, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=delai, stdin=subprocess.DEVNULL)
-    except subprocess.TimeoutExpired:
-        return -1, f"(pas de réponse en {delai:.0f} s)"
+        p = subprocess.Popen(arguments, cwd=dossier, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as e:
         return -1, f"(lancement impossible : {e})"
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
+    groupe = Groupe(p)
+    fin = time.monotonic() + delai
+    try:
+        while not ARRET.is_set() and time.monotonic() < fin:
+            try:
+                sortie, erreurs = p.communicate(timeout=0.5)
+                return p.returncode, (sortie or "") + (erreurs or "")
+            except subprocess.TimeoutExpired:
+                continue
+        p.kill()
+    finally:
+        groupe.fermer()
+    with contextlib.suppress(subprocess.TimeoutExpired):  # un programme qu'il aurait lancé garde ses sorties ouvertes
+        p.communicate(timeout=5)
+    return -1, "(arrêté)" if ARRET.is_set() else f"(pas de réponse en {delai:.0f} s)"
 
 
 def preparer_blender(exe: Path, commande: Commande, sortie: Sortie) -> tuple[str, str] | None:

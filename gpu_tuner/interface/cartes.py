@@ -24,6 +24,7 @@ from ..config import Options
 from ..langue import a_traduire, tr
 from ..materiel.choix import ChoixImpossible
 from ..materiel.simulation import pilote_pour
+from ..systeme import extinction, reprise_auto
 from .cli import carte_pour
 from .gui import Travailleur
 
@@ -56,6 +57,12 @@ class CarteDemo:
 
     def outils_manquants(self) -> str:
         return ""
+
+    def quelqu_un(self) -> bool:
+        return False
+
+    def windows_ferme(self, oui: bool) -> None:
+        pass  # la démonstration ne reprend pas toute seule
 
     def travailleur(self, options: Options, reprise: bool = False) -> Any:
         return Travailleur(self.scenario, self.graine, options, self.dossier, accord_reprise=True, reprise=reprise)
@@ -124,6 +131,21 @@ class CarteReelle:
     def outils_manquants(self) -> str:
         return ""  # installés tout seuls au lancement de la recherche (TravailleurReel.executer)
 
+    def quelqu_un(self) -> bool:
+        """Clavier ou souris utilisés il y a peu : quelqu'un est devant le PC."""
+        m = self.materiel
+        return m.systeme is not None and m.systeme.entree_clavier_souris_depuis(
+            m.temps.maintenant() - extinction.PRESENCE_S)
+
+    def windows_ferme(self, oui: bool) -> None:
+        """Windows s'éteint pendant une recherche : la tâche qui la reprend reste ; retirée si l'arrêt est annulé."""
+        from .materiel import desarmer_reprise
+
+        if oui:
+            reprise_auto.noter_redemarrage(self.dossier)
+        else:
+            desarmer_reprise(self.dossier, self.materiel)
+
     def travailleur(self, options: Options, reprise: bool = False) -> Any:
         return TravailleurReel(self, options, reprise)
 
@@ -149,8 +171,7 @@ class TravailleurReel(QObject):
         m.observateur = lambda e, d: self.evenement.emit(e, d)
         m.sur_session = self._noter
         m.resultat, m.motif = None, ""
-        arrete = ResultatRecherche(statut="arret", motif=tr("Arrêté avant de commencer : rien n'a été modifié sur la "
-                                                            "carte."))
+        arrete = ResultatRecherche(statut="arret", motif=tr(reel.ARRETE_AVANT))
         reseau.ARRET.clear()
         if self._arret or self._pause:  # demandé juste avant que ce fil démarre
             self.termine.emit(arrete)

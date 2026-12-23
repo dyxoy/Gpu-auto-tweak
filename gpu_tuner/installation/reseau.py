@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ..langue import trt
-from ..systeme.commandes import complete
+from ..systeme.commandes import complete, powershell
 from .gestionnaire import ErreurTelechargement, HorsLigne
 
 TAILLE_MAX = 2 * 1024 ** 3  # aucun outil ne pèse autant : au-delà, le téléchargement est refusé
@@ -137,8 +137,8 @@ class SignaturesWindows:
         script = (f"$s = Get-AuthenticodeSignature -LiteralPath '{str(fichier).replace(chr(39), chr(39) * 2)}'; "
                   "@{ statut = [string]$s.Status; sujet = [string]$s.SignerCertificate.Subject } | ConvertTo-Json")
         try:
-            p = self.lancer(complete(["powershell", "-NoProfile", "-NonInteractive", "-Command", script]),
-                            capture_output=True, text=True, timeout=60)
+            p = self.lancer(complete(powershell(script)), capture_output=True, encoding="utf-8", errors="replace",
+                            timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             r = json.loads(p.stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
             return None

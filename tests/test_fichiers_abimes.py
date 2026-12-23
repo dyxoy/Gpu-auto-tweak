@@ -276,6 +276,10 @@ def test_accord_de_reprise_abime(tmp_path):
         assert reprise_auto.lire_accord(tmp_path) is None
     c.write_text('{"chemins": ["x"], "copie": "C:/Windows/x.exe", "reprises": -1}', encoding="utf-8")
     # Le fichier noté est écrit puis ouvert avec les droits administrateur : un texte, rien d'autre.
-    assert reprise_auto.lire_accord(tmp_path) == {"chemins": {}, "copie": None, "reprises": reprise_auto.REPRISES_MAX}
+    assert reprise_auto.lire_accord(tmp_path) == {"chemins": {}, "copie": None, "reprises": reprise_auto.REPRISES_MAX,
+                                                  "redemarrage": False}
+    c.write_text('{"redemarrage": "oui"}', encoding="utf-8")
+    assert reprise_auto.lire_accord(tmp_path)["redemarrage"] is False
     reprise_auto.noter_accord(tmp_path, {"furmark": "C:/f.exe", "jeu": None}, "C:/r.txt")
-    assert reprise_auto.lire_accord(tmp_path) == {"chemins": {"furmark": "C:/f.exe"}, "copie": "C:/r.txt", "reprises": 0}
+    assert reprise_auto.lire_accord(tmp_path) == {"chemins": {"furmark": "C:/f.exe"}, "copie": "C:/r.txt", "reprises": 0,
+                                                  "redemarrage": False}

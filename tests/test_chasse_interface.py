@@ -485,7 +485,9 @@ def test_pilote_mis_a_jour_fenetre_ouverte(tmp_path):
     assert c._pilote is not ancien
 
 
-def test_erreur_imprevue_notee_et_montree(tmp_path):
+def test_erreur_imprevue_notee_et_montree(tmp_path, monkeypatch):
+    from gpu_tuner import __version__
+    from gpu_tuner.interface import gui
     from gpu_tuner.interface.gui import FICHIER_ERREURS, erreur_imprevue, texte_carte_inaccessible
     from gpu_tuner.materiel.choix import ChoixImpossible
 
@@ -495,5 +497,15 @@ def test_erreur_imprevue_notee_et_montree(tmp_path):
         texte = erreur_imprevue(tmp_path, *sys.exc_info())
     assert "oups" in texte and str(tmp_path / FICHIER_ERREURS) in texte
     assert "ValueError: oups" in (tmp_path / FICHIER_ERREURS).read_text(encoding="utf-8")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(gui, "TAILLE_MAX_ERREURS", 10)
+    try:
+        open(r"C:\Users\jeanne\AppData\absent")  # noqa: SIM115
+    except OSError:
+        texte = erreur_imprevue(tmp_path, *sys.exc_info())
+    assert f"%LOCALAPPDATA%{os.sep}{FICHIER_ERREURS}" in texte and str(tmp_path) not in texte
+    note = (tmp_path / FICHIER_ERREURS).read_text(encoding="utf-8")  # fait pour être publié sur GitHub
+    assert "jeanne" not in note and "FileNotFoundError" in note and f"Gpu-auto-tweak {__version__}" in note
+    assert "oups" not in note  # trop gros : recommencé
     assert "--carte" not in texte_carte_inaccessible(ChoixImpossible("… avec --carte N"))
     assert "NVIDIA" in texte_carte_inaccessible(OSError("nvml.dll"))

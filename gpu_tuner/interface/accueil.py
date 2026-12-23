@@ -65,6 +65,9 @@ ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
 REGLAGE_EFFACE = a_traduire("Réglage effacé (redémarrage du PC ?)")
 SANS_REPONSE = a_traduire("La carte ne répond pas en ce moment")
 REVALIDER, FORCER = 0, 1
+FERMETURE_MS = 2_000  # croix de la fenêtre : au-delà, elle reste affichée et se ferme dès que l'origine est remise
+FIN_DE_WINDOWS_MS = 4_000  # Windows ferme de force un programme qui ne répond pas en 5 s
+WINDOWS_ENCORE_LA_MS = 60_000  # toujours là une minute après : l'arrêt de Windows a été annulé
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
@@ -157,9 +160,6 @@ class CaseReglage(QSpinBox):
         return f"+{valeur}" if self._signe and valeur > 0 else str(valeur)
 
 
-TEXTE_FIN_PAUSE = a_traduire("Recherche en pause : votre avancée est sauvegardée et les réglages d'origine sont "
-                             "remis.\n\nDans « Mes résultats » : « Appliquer ce qui est déjà trouvé », ou « Reprendre "
-                             "la recherche » pour repartir de là où elle s'est arrêtée et aller plus loin.")
 ATTENTION_TROUVE = a_traduire("Ce réglage a tenu les essais courts de la recherche, mais pas encore le test long (la "
                               "validation), qui attrape les plantages rares.\n\nIl peut donc faire planter un jeu, de "
                               "temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, "
@@ -541,6 +541,8 @@ class FenetreAccueil(QMainWindow):
         # « Éteindre le PC quand c'est fini » : seulement sur la vraie carte (None : pas de case).
         self.eteindre = eteindre
         self.boite_extinction: QMessageBox | None = None
+        self.arret_voulu = False  # « Pause », « Arrêter » ou fenêtre fermée pendant cette recherche
+        self.windows_ferme = False  # Windows s'éteint ou redémarre : la recherche reprendra à la prochaine session
         self.nouvelle: mise_a_jour.Version | None = None
         self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
@@ -1238,6 +1240,8 @@ class FenetreAccueil(QMainWindow):
         self.etape.setText(tr("Préparation…"))
         self.fin.setText("")
         self.progression.setVisible(True)
+        self.arret_voulu = self.windows_ferme = False
+        self.case_eteindre.blockSignals(False)
         self.case_eteindre.setChecked(False)  # jamais gardée d'une recherche à l'autre
         extinction.noter(self.dossier, False)
         self.case_eteindre.setVisible(self.eteindre is not None)
@@ -1278,7 +1282,7 @@ class FenetreAccueil(QMainWindow):
     def _maj_stables(self, titre: str) -> None:
         """Relit le journal : les réglages stables de la recherche en cours, avec leurs chiffres exacts."""
         try:
-            a = resultats.avancee_recherche(self.dossier)
+            a = resultats.avancee_recherche(self.dossier, coupee=self.resultat is not None)
         except OSError:
             return
         self._montrer_stables(a if a is not None and a.mode == self.mode_en_cours else None, titre)
@@ -1298,16 +1302,15 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_origine, self.b_details):
             b.setEnabled(True)
         self.b_voir.setEnabled(res.statut in ("valide", "pause"))
-        if res.statut == "pause":  # l'origine a été remise : sinon le moteur dit « restauration_echouee »
-            texte = (tr("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer ».")
-                     if self.revalidation else tr(TEXTE_FIN_PAUSE))
-        else:
-            texte = resultats.texte_fin(self.dossier, res, self.revalidation)
+        texte = resultats.texte_fin(self.dossier, res, self.revalidation)
         self.etape.setText("")
         self.fin.setText(texte)
         if self.verdicts_vus and not self.revalidation:
             self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE"))
-        eteindre = self.case_eteindre.isChecked() and res.statut != "pause"
+        # Pause venue toute seule (autre application, outil en panne) : personne n'est là, sauf si le clavier ou la
+        # souris viennent de servir.
+        eteindre = (self.case_eteindre.isChecked() and not res.demande
+                    and not (res.statut == "pause" and self.carte.quelqu_un()))
         self.case_eteindre.setChecked(False)
         self.case_eteindre.setVisible(False)
         if eteindre:
@@ -1361,12 +1364,14 @@ class FenetreAccueil(QMainWindow):
             self.informer(tr("Extinction du PC"), tr("Windows n'a pas voulu éteindre le PC ({raison}).", raison=raison))
 
     def pause(self) -> None:
+        self.arret_voulu = True
         self.case_eteindre.setChecked(False)  # l'utilisateur est là
         if self.travailleur is not None:
             self.travailleur.pause()
             self.etape.setText(tr("Pause : sauvegarde de l'avancée et remise des réglages d'origine…"))
 
     def arreter(self) -> None:
+        self.arret_voulu = True
         self.case_eteindre.setChecked(False)
         if self.travailleur is not None:
             self.travailleur.urgence()
@@ -1645,16 +1650,44 @@ class FenetreAccueil(QMainWindow):
         return lignes
 
     def closeEvent(self, ev: Any) -> None:  # noqa: N802 - nom imposé par Qt
+        """Fermer la fenêtre pendant une recherche la met en pause : l'avancée est gardée, l'origine remise."""
         if self.fil is not None and self.fil.isRunning():
-            self.case_eteindre.setChecked(False)
-            if self.travailleur is not None:
-                self.travailleur.urgence()
-            if not self.fil.wait(30_000):  # fermer maintenant couperait le fil en plein travail
+            self.pause()
+            if not self.fil.wait(FERMETURE_MS):  # fermer maintenant couperait le fil en plein travail
                 self.etape.setText(tr("Fermeture dès que l'étape en cours est finie…"))
-                self.fil.finished.connect(self.close)
+                self.fil.finished.connect(self.close, Qt.ConnectionType.UniqueConnection)
                 ev.ignore()
                 return
         super().closeEvent(ev)
+
+    # ------------------------------------------------------------------ Windows s'éteint ou redémarre
+    def fin_de_windows(self, *_: Any) -> None:
+        """Mise à jour de la nuit, « Arrêter » du menu Démarrer… : Qt n'appelle pas `closeEvent`, il prévient par
+        `commitDataRequest` puis `aboutToQuit`, et Windows laisse à chaque fois 5 secondes. Pause tout de suite : sans
+        elle, l'essai coupé en deux serait compté instable. La recherche reprendra toute seule, comme après un
+        plantage (`reprise_auto`)."""
+        if self.fil is None or not self.fil.isRunning() or self.travailleur is None:
+            return
+        if not self.arret_voulu and not self.windows_ferme:  # sinon la remise de l'origine est déjà en route
+            self.windows_ferme = True
+            self.case_eteindre.blockSignals(True)  # « Éteindre le PC » reste noté pour la suite de la recherche
+            with contextlib.suppress(OSError):  # disque plein : pause ordinaire
+                self.carte.windows_ferme(True)
+            self.travailleur.pause()
+            QTimer.singleShot(WINDOWS_ENCORE_LA_MS, self._windows_est_reste)
+        self.fil.wait(FIN_DE_WINDOWS_MS)
+
+    def _windows_est_reste(self) -> None:
+        """L'arrêt de Windows a été annulé : c'est une pause ordinaire, rien ne reprendra tout seul."""
+        if not self.windows_ferme:  # une autre recherche a été lancée entre-temps
+            return
+        if self.fil is not None and self.fil.isRunning():
+            QTimer.singleShot(WINDOWS_ENCORE_LA_MS, self._windows_est_reste)
+            return
+        self.windows_ferme = False
+        self.case_eteindre.blockSignals(False)
+        extinction.noter(self.dossier, False)
+        self.carte.windows_ferme(False)
 
 
 if __name__ == "__main__":  # pragma: no cover - lancement manuel

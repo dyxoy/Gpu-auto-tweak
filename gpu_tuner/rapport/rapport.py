@@ -128,7 +128,9 @@ def _utilisateur() -> str:
 # ---------------------------------------------------------------- anonymisation
 CLES_PRIVEES = {"ordinateur", "utilisateur", "chemin", "dossier", "numero_serie", "uuid", "adresse_mac"}
 MOTIF_UUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
-MOTIF_CHEMIN_PERSO = re.compile(r"([A-Za-z]:\\Users\\|/home/|/Users/)[^\\/\s\"']+", re.IGNORECASE)
+# Un nom peut contenir des espaces (« Jean Dupont ») ; Python double les « \\ » dans ses messages d'erreur.
+MOTIF_CHEMIN_PERSO = re.compile(r"([A-Za-z]:[\\/]+Users[\\/]+|/home/|/Users/)"
+                                r"(?:[^\\/\"<>|:*?\r\n]+(?=[\\/])|[^\\/\s\"']+)", re.IGNORECASE)
 
 
 def anonymiser(donnees: Any, secrets: list[str] | None = None) -> Any:
@@ -144,10 +146,9 @@ def anonymiser(donnees: Any, secrets: list[str] | None = None) -> Any:
             return [nettoyer(x) for x in v]
         if isinstance(v, str):
             v = MOTIF_UUID.sub("(identifiant retiré)", v)
-            v = MOTIF_CHEMIN_PERSO.sub(r"\1(utilisateur)", v)
-            for s in secrets:
-                v = re.sub(re.escape(s), "(retiré)", v, flags=re.IGNORECASE)
-            return v
+            for s in secrets:  # d'abord le nom entier : couper « Jean » d'un chemin laisserait « Dupont »
+                v = re.sub(rf"(?<!\w){re.escape(s)}(?!\w)", "(retiré)", v, flags=re.IGNORECASE)  # « Max » ≠ « maximum »
+            return MOTIF_CHEMIN_PERSO.sub(r"\1(utilisateur)", v)
         return v
 
     return nettoyer(donnees)

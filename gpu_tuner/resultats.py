@@ -72,8 +72,17 @@ EFFETS = {
 }
 
 
+TEXTE_FIN_PAUSE = a_traduire("Recherche en pause : votre avancée est sauvegardée et les réglages d'origine sont "
+                             "remis.\n\nDans « Mes résultats » : « Appliquer ce qui est déjà trouvé », ou « Reprendre "
+                             "la recherche » pour repartir de là où elle s'est arrêtée et aller plus loin.")
+
+
 def texte_fin(dossier: Path, res: Any, revalidation: bool = False) -> str:
-    """Fin d'une recherche en clair (hors pause) : dans la fenêtre, ou à la prochaine ouverture si le PC s'éteint."""
+    """Fin d'une recherche en clair : dans la fenêtre, ou à la prochaine ouverture si le PC s'éteint."""
+    if res.statut == "pause":  # l'origine a été remise : sinon le moteur dit « restauration_echouee »
+        texte = (tr("Revalidation en pause : relancez-la depuis « Mes résultats », bouton « Appliquer ».")
+                 if revalidation else tr(TEXTE_FIN_PAUSE))
+        return texte if res.demande else f"{res.motif}\n\n{texte}"  # arrêtée toute seule : dire pourquoi d'abord
     if res.statut == "valide":
         r = lire(dossier).get(Mode(res.mode))
         gains = r.gains() if r else ""
@@ -344,9 +353,8 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     from .moteur import MOTIF_COUPE
 
     j = lire_journal(dossier / "essais.jsonl")
-    etat_ = j.etat_derniere_session()
     chaine = j.chaine_de_reprise()
-    if not j.recherche_en_cours() or etat_ == "pause" or not chaine:
+    if not j.recherche_en_cours() or j.pause_propre() or not chaine:
         return ""
     info = pilote.identifier()
     e = j.origine_en_cours()
@@ -359,7 +367,7 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     for essai in ContenuJournal.essais_ouverts(chaine):
         journal.ecrire(RECUPERATION, essai=essai["essai"], reglage=essai["reglage"],
                        verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""), motif=tr(MOTIF_COUPE))
-    reprenable = etat_ == "interrompue" and e is not None
+    reprenable = j.etat_derniere_session() in ("interrompue", "pause") and e is not None
     journal.ecrire(PAUSE if reprenable else FIN_SESSION, origine_remise=True,
                    motif="recherche interrompue : réglages d'origine remis, avancée gardée")
     return ""
@@ -662,7 +670,7 @@ def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
         return None
     if etat_ == "interrompue" and j.origine_en_cours() is None:
         return None  # coupée avant d'avoir commencé : rien à reprendre
-    a = avancee_recherche(dossier, j, coupee=etat_ == "interrompue")
+    a = avancee_recherche(dossier, j, coupee=True)
     if a is not None:
         a.interrompue = etat_ == "interrompue"
     return a
@@ -670,8 +678,8 @@ def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
 
 def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> RechercheEnPause | None:
     """L'avancée de la dernière recherche du journal, quel que soit son état (en cours, en pause, finie) : les
-    réglages stables retenus et leurs mesures, pour l'écran de recherche (en direct et à la fin). `coupee` : le PC a
-    planté ou le logiciel a disparu, l'essai resté ouvert compte donc comme instable."""
+    réglages stables retenus et leurs mesures, pour l'écran de recherche (en direct et à la fin). `coupee` : la
+    recherche ne tourne plus, un essai resté ouvert (PC planté, carte muette…) compte donc comme instable."""
     from .journal import INFO, ORIGINE, RECUPERATION, REFERENCE, VERDICT
     from .modeles import Marque
 

@@ -36,6 +36,7 @@ from ..rapport.rapport import ecrire as ecrire_rapport
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
+from ..systeme.windows import signaler_ouvert
 
 PHRASE_CONFIRMATION = "J'AI COMPRIS"
 
@@ -617,6 +618,7 @@ def sortie_utf8() -> None:
 def main(argv: list[str] | None = None, entree=input) -> int:
     sortie_utf8()
     a = analyser(argv)
+    signaler_ouvert()
     dossier = a.dossier or dossier_defaut()
     langue.activer(a.langue, base=dossier)
     dossier.mkdir(parents=True, exist_ok=True)

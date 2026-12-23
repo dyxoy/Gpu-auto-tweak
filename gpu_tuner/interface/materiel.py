@@ -30,6 +30,7 @@ from .. import config, resultats
 from ..config import Options
 from ..fichiers import ecrire_json, lire_json
 from ..horloge import Horloge, HorlogeReelle
+from ..installation.reseau import ARRET
 from ..journal import Journal, lire_journal
 from ..langue import OUI, a_traduire, suite, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
@@ -43,8 +44,10 @@ from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..systeme import communaute, extinction, reprise_auto, verrou
 from ..systeme.base import Systeme
+from ..systeme.windows import priorite_normale
 
 SOUS_DOSSIER = "materiel"
+ARRETE_AVANT = a_traduire("Arrêté avant de commencer : rien n'a été modifié sur la carte.")
 
 
 @dataclass
@@ -266,7 +269,7 @@ def _armer_reprise(a: argparse.Namespace, dossier: Path, chemins: CheminsOutils,
                   "après l'ouverture de la session Windows (au plus {n} fois).", n=reprise_auto.REPRISES_MAX))
 
 
-def _desarmer_reprise(dossier: Path, m: Materiel) -> None:
+def desarmer_reprise(dossier: Path, m: Materiel) -> None:
     reprise_auto.supprimer_tache(m.taches)
     reprise_auto.retirer_accord(dossier)
     extinction.noter(dossier, False)
@@ -330,6 +333,9 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         if chemins.blender is not None and Path(chemins.blender).is_file():
             print("\n" + trt("Préparation de Blender Benchmark (téléchargements la première fois)…"))
             prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
+            if ARRET.is_set():  # « Pause », « Arrêter » ou fenêtre fermée pendant cette préparation
+                m.refuser(tr(ARRETE_AVANT))
+                return 1
             if prepare is not None:
                 chemins.blender_version, chemins.blender_appareil = prepare
         temps = m.temps
@@ -346,7 +352,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             try:
                 lien.demarrer()
             except SurveillantAbsent as e:
-                _desarmer_reprise(dossier, m)
+                desarmer_reprise(dossier, m)
                 m.refuser(str(e))
                 return 6
 
@@ -377,10 +383,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             mort = False
             raise
         finally:
-            # Fin du processus (résultat, pause, Ctrl+C, erreur) : plus de relance. Seule la mort du processus
-            # avec le PC (plantage, redémarrage) laisse la tâche en place.
-            if not mort:
-                _desarmer_reprise(dossier, m)
+            # Fin du processus (résultat, pause, Ctrl+C, erreur) : plus de relance. Seuls la mort du processus
+            # avec le PC (plantage) et l'arrêt de Windows pendant la recherche laissent la tâche en place.
+            if not mort and not reprise_auto.redemarrage_note(dossier):
+                desarmer_reprise(dossier, m)
             if lien is not None:
                 lien.terminer(res is not None and res.origine_remise)
     finally:
@@ -427,7 +433,8 @@ def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = Non
 
 def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel | None = None) -> int:
     """Lancée par la tâche planifiée à l'ouverture de session. Sans phrase : seulement la recherche qui l'a
-    autorisée, seulement si elle a été INTERROMPUE (jamais une pause), au plus `REPRISES_MAX` fois."""
+    autorisée, seulement si elle a été INTERROMPUE ou mise en pause par l'arrêt de Windows (jamais une pause de
+    l'utilisateur), au plus `REPRISES_MAX` fois."""
     m = materiel or Materiel()
     dossier = dossier_materiel(base)
     print(trt("Gpu-auto-tweak : relance automatique après un redémarrage du PC"))
@@ -441,7 +448,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
             print(trt("Aucune recherche n'a autorisé la reprise automatique : rien n'est fait."))
             return 1
         etat = lire_journal(dossier / "essais.jsonl").etat_derniere_session()
-        if etat != "interrompue":
+        if etat != "interrompue" and not (etat == "pause" and accord["redemarrage"]):
             print(trt("Pas de recherche interrompue par un plantage (dernière session : {etat}) : rien n'est fait.",
                       etat=etat))
             return 1
@@ -452,6 +459,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
                       "Gpu-auto-tweak.", n=n))
             return 4
         print(trt("Reprise automatique n° {n} (au plus {maxi}).", n=n, maxi=reprise_auto.REPRISES_MAX))
+        priorite_normale()
         chemins = _outils_surs(accord["chemins"], dossier)
         a.furmark = getattr(a, "furmark", None) or chemins.get("furmark")
         a.blender = getattr(a, "blender", None) or chemins.get("blender")
@@ -466,8 +474,8 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         mort = True
         code = reprendre(a, base, m)
         mort = False
-        if eteindre and m.resultat is not None and m.resultat.statut != "pause":
-            _desarmer_reprise(dossier, m)  # avant : Windows pourrait fermer ce programme sans attendre la suite
+        if eteindre and m.resultat is not None:
+            desarmer_reprise(dossier, m)  # avant : Windows pourrait fermer ce programme sans attendre la suite
             if _eteindre_apres_delai(dossier, resultats.texte_fin(dossier, m.resultat, revalidation), m):
                 return code
         copie = getattr(a, "copie", None)
@@ -481,7 +489,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         # Le processus se termine normalement : la tâche ne sert plus (elle n'est recréée que par une recherche
         # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
         if not mort:
-            _desarmer_reprise(dossier, m)
+            desarmer_reprise(dossier, m)
 
 
 def _eteindre_apres_delai(dossier: Path, texte: str, m: Materiel) -> bool:
@@ -534,20 +542,25 @@ NOTIFICATION_REMIS = a_traduire("Le pilote de la carte graphique a été mis à 
 
 def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
                    notifier: Callable[[str, str], Any] | None = None) -> int:
-    """``notifier(titre, texte)`` : notification Windows en bas à droite (tâche lancée par gpu-tuner.exe)."""
+    """``notifier(titre, texte)`` : notification Windows en bas à droite (tâche lancée par gpu-tuner.exe). Montrée
+    une fois le verrou rendu : elle reste 20 s, et cliquer dessus ouvre la fenêtre, qui serait sinon refusée."""
     chemin = dossier / "profil.json"
     cle = verrou.Verrou(dossier)
     if not cle.prendre():
         print("Une recherche est en cours : rien n'est remis au démarrage.")
         return 0
+    messages: list[tuple[str, str]] = []
     try:
-        return _demarrage_seul(dossier, chemin, pilote, arret_anormal, notifier)
+        return _demarrage_seul(dossier, chemin, pilote, arret_anormal, lambda *message: messages.append(message))
     finally:
         cle.rendre()
+        if notifier is not None:
+            for titre, texte in messages:
+                notifier(titre, texte)
 
 
 def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: bool | None,
-                    notifier: Callable[[str, str], Any] | None) -> int:
+                    notifier: Callable[[str, str], Any]) -> int:
     from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
     from ..securite.surveillant import ouvrir_pilote
 
@@ -556,8 +569,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         print("Profil illisible : rien n'a été modifié.")
         with contextlib.suppress(OSError):
             chemin.replace(chemin.with_name("profil.abime.json"))
-        if notifier is not None:
-            notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
+        notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
         return 1
     if profil is None or not profil.get("actif") or not profil.get("au_demarrage"):
         print("Aucun réglage à remettre au démarrage.")
@@ -565,8 +577,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
 
     def muette(e: Exception) -> int:
         print(f"La carte ne répond pas ({type(e).__name__}: {e}) : aucun réglage n'a été remis.")
-        if notifier is not None:
-            notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
+        notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
         return 1
 
     if pilote is None:
@@ -591,13 +602,12 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
             profil["empreinte"] = pilote.identifier().empreinte()
             with contextlib.suppress(OSError):  # disque plein : l'utilisateur est prévenu quand même
                 ecrire_json(chemin, profil)
-            if notifier is not None:
-                notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
+            notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
         return 0
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
     with contextlib.suppress(OSError):
         ecrire_json(chemin, profil)
-    if notifier is not None and d.cause in NOTIFICATIONS:
+    if d.cause in NOTIFICATIONS:
         notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS[d.cause]), tr(OUVRIR)))
     return 3
 

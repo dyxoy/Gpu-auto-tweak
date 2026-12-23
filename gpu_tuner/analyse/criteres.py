@@ -78,6 +78,7 @@ class Jugement:
     environnement: bool = False  # activité, autre application, capteurs, température : pause si ça dure
     revenu: bool = False  # réglages revenus à l'origine sans événement : instable si ça se répète
     plafond_depasse: bool = False  # fréquence au-dessus du plafond demandé : le plafond n'est pas appliqué
+    causes: list[str] = field(default_factory=list)  # celles d'`environnement`, dites une seule fois chacune
 
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
@@ -95,8 +96,14 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
     instable: list[str] = []
     non_concluant: list[str] = []
     thermique = False
-    environnement = False
+    causes: list[str] = []
     revenu = False
+
+    def empeche(c: ResultatCharge, texte: str) -> None:
+        non_concluant.append(_motif(c, texte))
+        if texte not in causes:
+            causes.append(texte)
+
     for c in charges:
         if c.surchauffe:
             instable.append(_motif(c, c.surchauffe))
@@ -123,24 +130,20 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 non_concluant.append(_motif(c, tr("réglages revenus à l'origine sans événement")))
                 revenu = True
         if c.activite:
-            non_concluant.append(_motif(c, tr("activité au clavier ou à la souris pendant le test")))
-            environnement = True
+            empeche(c, tr("activité au clavier ou à la souris pendant le test"))
         if c.autre_processus:
             texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test")
             if c.autres_applications:
                 texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test ({noms})",
                            noms=liste(c.autres_applications))
-            non_concluant.append(_motif(c, texte))
-            environnement = True
+            empeche(c, texte)
         total = len(c.echantillons) + c.lectures_muettes
         if total and c.lectures_muettes / total > config.FRACTION_MUETTE_MAX:
-            non_concluant.append(_motif(c, trn("{n} mesure de capteurs manquante",
-                                               "{n} mesures de capteurs manquantes", c.lectures_muettes)))
-            environnement = True
+            empeche(c, trn("{n} mesure de capteurs manquante", "{n} mesures de capteurs manquantes",
+                           c.lectures_muettes))
         if c.charge == TypeCharge.SCORE and not c.plantage and not c.sans_fin and c.code_sortie == 0 \
                 and not c.surchauffe and not c.bloque and c.score is None:
-            non_concluant.append(_motif(c, tr("aucun score n'a pu être lu")))
-            environnement = True
+            empeche(c, tr("aucun score n'a pu être lu"))
     if instable:
         return Jugement(Verdict.INSTABLE, instable, thermique)
 
@@ -217,7 +220,7 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                                     "ne prouve rien pour ce point", raisons=phrases(raisons)))
     if non_concluant:
         return Jugement(Verdict.NON_CONCLUANT, non_concluant, point_non_atteint=point_ko,
-                        environnement=environnement, revenu=revenu, plafond_depasse=plafond_ko)
+                        environnement=bool(causes), revenu=revenu, plafond_depasse=plafond_ko, causes=causes)
     return Jugement(Verdict.STABLE)
 
 
