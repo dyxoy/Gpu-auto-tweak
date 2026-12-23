@@ -50,18 +50,36 @@ def test_dependances_de_l_installateur_figees():
 
 
 def test_actions_github_sans_droit_inutile():
-    """Seule la publication peut écrire dans le dépôt, et aucun paquet téléchargé ne trouve l'accès sur le disque."""
+    """Seule la publication peut écrire dans le dépôt, et aucun paquet téléchargé ne trouve l'accès sur le disque.
+    Les actions sont figées par leur empreinte : une étiquette (« v4 ») peut être déplacée vers du code piraté."""
     import yaml
 
     for f in (RACINE / ".github" / "workflows").glob("*.yml"):
         flux = yaml.safe_load(f.read_text(encoding="utf-8"))
-        assert flux["permissions"] == {"contents": "write" if f.name == "publication.yml" else "read"}, f.name
+        publie = f.name == "publication.yml"
+        assert flux["permissions"] == ({} if publie else {"contents": "read"}), f.name
         for tache in flux["jobs"].values():
-            assert "permissions" not in tache
+            assert tache.get("permissions") == ({"contents": "write"} if publie else None)
             for etape in tache["steps"]:
+                if "uses" in etape:
+                    assert re.fullmatch(r"actions/[\w-]+@[0-9a-f]{40}", etape["uses"]), etape["uses"]
                 if etape.get("uses", "").startswith("actions/checkout@"):
                     assert etape["with"]["persist-credentials"] is False, f.name
-                assert "github.event." not in etape.get("run", "")  # texte écrit par n'importe qui (tickets, titres)
+                assert "${{" not in etape.get("run", "")  # un texte de GitHub collé dans une commande serait exécuté
+
+
+def test_installateur_et_programmes_compiles():
+    """Ce que PyInstaller et Inno Setup doivent savoir ; essayé pour de vrai sous Windows par compilation.yml."""
+    from gpu_tuner.systeme.windows import OUVERT
+
+    iss = (RACINE / "installateur" / "gpu-tuner.iss").read_text(encoding="utf-8-sig")
+    assert f"\nAppMutex={OUVERT}\n" in iss and "\nDisableDirPage=yes\n" in iss
+    assert re.search(r"#ifndef SansOutils\nFilename: [^\n]+installer-outils[^\n]+\n#endif", iss)
+    spec = (RACINE / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
+    assert spec.count("Analysis([") == spec.count("runtime_hooks=AVANT)") == 3
+    for flux in ("compilation.yml", "publication.yml"):  # l'installateur d'essai n'est jamais publié
+        texte = (RACINE / ".github" / "workflows" / flux).read_text(encoding="utf-8")
+        assert texte.count("SansOutils") == (flux == "compilation.yml")
 
 
 def hook(commande: str) -> str | None:

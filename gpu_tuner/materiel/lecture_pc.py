@@ -21,7 +21,6 @@ from __future__ import annotations
 import codecs
 import ctypes
 import json
-import os
 import platform
 import shutil
 import subprocess
@@ -30,12 +29,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ..systeme.commandes import complete
+from ..systeme.commandes import complete, powershell
 
 Executer = Callable[[list[str]], str]
 
 # --------------------------------------------------------------------------- tests 1 à 4 (commandes)
-_UTF8 = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
 TEST1_POWERSHELL = (
     "Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion | Format-Table -AutoSize; "
     "(Get-CimInstance Win32_OperatingSystem).Caption; "
@@ -49,10 +47,6 @@ TEST4_POWERSHELL = (
     "Select-Object -First 20 TimeCreated, ProviderName, Id, LevelDisplayName; "
     "if ($e) { $e | Format-Table -AutoSize | Out-String -Width 200 } else { 'aucun evenement' }"
 )
-
-
-def powershell(script: str) -> list[str]:
-    return ["powershell", "-NoProfile", "-NonInteractive", "-Command", _UTF8 + script]
 
 
 def _codage_console() -> str:
@@ -222,12 +216,6 @@ def lecture_seule(nvml: Callable[[], dict] = lire_nvml, nvapi: Callable[[], list
 
 
 # --------------------------------------------------------------------------- le rapport
-def dossier_resultats_defaut() -> Path:
-    if os.name == "nt":
-        return Path(os.environ.get("SystemDrive", "C:") + "\\") / "gpu-tuner-tests"
-    return Path.home() / "gpu-tuner-tests"
-
-
 def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Callable[[str], Any] = shutil.which,
              lecture: Callable[[], dict] = lecture_seule, afficher: Callable[[str], None] = print,
              diagnostic: Callable[[], dict] = diagnostic_gpu_tuner, amd: Callable[[], dict] | None = None) -> Path:

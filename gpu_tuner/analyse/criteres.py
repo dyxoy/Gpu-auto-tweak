@@ -11,6 +11,8 @@ from ..modeles import Echantillon, Marque, TypeCharge, Verdict
 
 # Charges où la carte monte au plus haut de sa courbe quand rien ne la bride : elles éprouvent le point visé.
 CHARGES_HAUTES = (TypeCharge.LEGERE, TypeCharge.SCORE)
+# Code donné par Windows à un programme dont on ferme la fenêtre noire (« STATUS_CONTROL_C_EXIT »).
+FENETRE_FERMEE = 0xC000013A
 
 
 def variation_normale(scores: list[float]) -> float:
@@ -42,6 +44,7 @@ class ResultatCharge:
     autre_processus: bool = False
     autres_applications: tuple[str, ...] = ()  # leurs noms, quand le système les connaît (Windows)
     sans_fin: bool = False  # l'outil s'est arrêté sans donner de résultat (ni fin normale, ni erreur)
+    fenetre_fermee: bool = False  # par quelqu'un qui était devant le PC
 
     def fraction_bridee(self) -> float:
         """Part des mesures bridées par la puissance ou la température (SPEC.md §10.3)."""
@@ -68,6 +71,18 @@ class ResultatCharge:
         return max(v) if v else None
 
 
+def passages_compares(charges: list[ResultatCharge]) -> list[ResultatCharge]:
+    """§9.1 : passages du test de score pris à température stable (3 °C d'écart au plus). Les premiers servent de fin de
+    préchauffage si la carte n'a pas encore sa température (elle chauffe encore, ou refroidit après la charge lourde). Il en
+    faut au moins deux : sinon, tous, et `juger` dit la température instable."""
+    tous = [c for c in charges if c.charge == TypeCharge.SCORE]
+    for debut in range(len(tous) - 1):
+        temp = [t for c in tous[debut:] if (t := c.median("temp_gpu")) is not None]
+        if not temp or max(temp) - min(temp) <= config.DERIVE_TEMP_MAX:
+            return tous[debut:]
+    return tous
+
+
 @dataclass
 class Jugement:
     verdict: Verdict
@@ -75,9 +90,11 @@ class Jugement:
     thermique: bool = False
     point_non_atteint: bool = False
     # Causes du « non concluant », pour décider de la suite (SPEC.md §10.3) :
-    environnement: bool = False  # activité, autre application, capteurs, température : pause si ça dure
+    environnement: bool = False  # activité, autre application, capteurs : pause si ça dure
     revenu: bool = False  # réglages revenus à l'origine sans événement : instable si ça se répète
     plafond_depasse: bool = False  # fréquence au-dessus du plafond demandé : le plafond n'est pas appliqué
+    causes: list[str] = field(default_factory=list)  # celles d'`environnement`, dites une seule fois chacune
+    memoire: bool = False  # le test de mémoire a vu des erreurs : c'est elle qui doit reculer le plus
 
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
@@ -95,18 +112,26 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
     instable: list[str] = []
     non_concluant: list[str] = []
     thermique = False
-    environnement = False
+    causes: list[str] = []
     revenu = False
+
+    def empeche(c: ResultatCharge, texte: str) -> None:
+        non_concluant.append(_motif(c, texte))
+        if texte not in causes:
+            causes.append(texte)
+
     for c in charges:
         if c.surchauffe:
             instable.append(_motif(c, c.surchauffe))
             thermique = True
         if c.plantage:
             instable.append(_motif(c, tr("plantage de l'outil (code {code})", code=c.code_sortie)))
+        elif c.fenetre_fermee:  # par quelqu'un : ce n'est pas un plantage, et rien n'est prouvé
+            empeche(c, tr("la fenêtre du test a été fermée"))
         elif c.code_sortie != 0 and not c.erreurs_memoire:
             # §10.2 : un code de sortie anormal compte comme un plantage, même sans message d'erreur.
             instable.append(_motif(c, tr("l'outil s'est terminé anormalement (code {code})", code=c.code_sortie)))
-        if c.sans_fin:
+        if c.sans_fin and not c.fenetre_fermee:
             instable.append(_motif(c, tr("l'outil s'est arrêté sans résultat")))
         if c.bloque:
             instable.append(_motif(c, tr("test bloqué (aucune progression)")))
@@ -123,29 +148,26 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 non_concluant.append(_motif(c, tr("réglages revenus à l'origine sans événement")))
                 revenu = True
         if c.activite:
-            non_concluant.append(_motif(c, tr("activité au clavier ou à la souris pendant le test")))
-            environnement = True
+            empeche(c, tr("activité au clavier ou à la souris pendant le test"))
         if c.autre_processus:
             texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test")
             if c.autres_applications:
                 texte = tr("une autre application a été ouverte ou a utilisé la carte pendant le test ({noms})",
                            noms=liste(c.autres_applications))
-            non_concluant.append(_motif(c, texte))
-            environnement = True
+            empeche(c, texte)
         total = len(c.echantillons) + c.lectures_muettes
         if total and c.lectures_muettes / total > config.FRACTION_MUETTE_MAX:
-            non_concluant.append(_motif(c, trn("{n} mesure de capteurs manquante",
-                                               "{n} mesures de capteurs manquantes", c.lectures_muettes)))
-            environnement = True
+            empeche(c, trn("{n} mesure de capteurs manquante", "{n} mesures de capteurs manquantes",
+                           c.lectures_muettes))
         if c.charge == TypeCharge.SCORE and not c.plantage and not c.sans_fin and c.code_sortie == 0 \
                 and not c.surchauffe and not c.bloque and c.score is None:
-            non_concluant.append(_motif(c, tr("aucun score n'a pu être lu")))
-            environnement = True
+            empeche(c, tr("aucun score n'a pu être lu"))
     if instable:
-        return Jugement(Verdict.INSTABLE, instable, thermique)
+        return Jugement(Verdict.INSTABLE, instable, thermique, memoire=any(c.erreurs_memoire for c in charges))
 
     # Scores
-    scores = [c.score for c in charges if c.charge == TypeCharge.SCORE and c.score is not None]
+    passages = passages_compares(charges) if serie_courte else [c for c in charges if c.charge == TypeCharge.SCORE]
+    scores = [c.score for c in passages if c.score is not None]
     if scores and score_attendu:
         moyenne = statistics.fmean(scores)
         seuil = score_attendu * (1 - max(config.BAISSE_ANORMALE_MIN, 3 * t))
@@ -159,9 +181,8 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des "
                 "erreurs, ou carte trop sous-alimentée qui ralentit)",
                 score=f"{moyenne:.0f}", minimum=f"{score_minimum:.0f}")])
-    temp = [c.median("temp_gpu") for c in charges if c.charge == TypeCharge.SCORE]
-    temp = [x for x in temp if x is not None]
-    if serie_courte and len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
+    temp = [t for c in passages if (t := c.median("temp_gpu")) is not None]
+    if serie_courte and temp and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
         # Pas une cause « environnement » : refaire ne change rien si la carte chauffe pendant la série.
         # Après 3 essais, le réglage reste « non concluant » et n'est pas retenu (prudence).
         non_concluant.append(tr("température instable pendant la série de mesures ({mini}–{maxi} °C)",
@@ -217,7 +238,7 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                                     "ne prouve rien pour ce point", raisons=phrases(raisons)))
     if non_concluant:
         return Jugement(Verdict.NON_CONCLUANT, non_concluant, point_non_atteint=point_ko,
-                        environnement=environnement, revenu=revenu, plafond_depasse=plafond_ko)
+                        environnement=bool(causes), revenu=revenu, plafond_depasse=plafond_ko, causes=causes)
     return Jugement(Verdict.STABLE)
 
 

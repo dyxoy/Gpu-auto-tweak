@@ -144,10 +144,13 @@ def test_recherche_refusee_si_le_surveillant_ne_demarre_pas(tmp_path, monkeypatc
 
 
 def test_surveillant_toujours_actif_apres_une_alerte(tmp_path):
-    (tmp_path / surveillant.FICHIER_SIGNAL).write_text(str(time.time() - 60))  # logiciel figé 60 s
+    surveillant.ecrire_signal(tmp_path)  # le dernier : le logiciel est figé
     t = threading.Thread(target=surveillant.surveiller, args=(tmp_path, os.getpid(), 0.5, 0.05), daemon=True)
     t.start()
-    time.sleep(1.0)
+    fin = time.monotonic() + 20
+    while not (tmp_path / surveillant.FICHIER_ALERTE).exists() and time.monotonic() < fin:
+        time.sleep(0.05)
+    time.sleep(0.2)
     vivant = t.is_alive()
     (tmp_path / surveillant.FICHIER_FIN).write_text("1")
     t.join(2)
@@ -318,7 +321,7 @@ def test_reprise_refusee_sans_terminal(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------- interface graphique
-def test_fermer_la_fenetre_arrete_la_recherche(tmp_path):
+def test_fermer_la_fenetre_met_la_recherche_en_pause(tmp_path):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6 import QtWidgets
 
@@ -335,8 +338,9 @@ def test_fermer_la_fenetre_arrete_la_recherche(tmp_path):
     assert f.fil.isRunning(), "la recherche s'est terminée avant la fermeture : le test ne vérifie rien"
     f.close()  # attend la fin du fil : origine remise avant de rendre la main
     app.processEvents()
-    assert f.travailleur.session.arret_urgence
     assert f.fil.isFinished(), "fenêtre fermée : le fil tourne encore"
+    j = lire_journal(tmp_path / "essais.jsonl")
+    assert j.etat_derniere_session() == "pause" and j.essai_en_cours() is None  # l'avancée est gardée
     carte = etat_carte(tmp_path)
     assert carte.reglage == carte.origine
 

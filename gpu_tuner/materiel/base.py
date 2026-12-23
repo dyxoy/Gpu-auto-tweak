@@ -53,6 +53,9 @@ class PiloteGPU(ABC):
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         """Remet les valeurs d'origine. Réservé à la garde."""
 
+    def fermer(self) -> None:  # noqa: B027 - facultatif
+        """Rend la connexion avec la carte (rien à rendre par défaut)."""
+
     def reglage_usine(self) -> Reglage:
         """Réglages d'usine, d'après les valeurs par défaut déclarées par le pilote (SPEC.md §16 cas 14)."""
         return Reglage({k: p.defaut for k, p in self.plages().items()})

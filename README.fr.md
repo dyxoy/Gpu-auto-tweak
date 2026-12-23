@@ -41,11 +41,11 @@ Ces traductions ont été écrites par une IA et **n'ont pas encore été relues
 
 Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage parfait » : aucun test ne garantit la stabilité dans tous les jeux.
 
-**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
+**Pause** : le bouton « Pause » arrête tout de suite et sauvegarde l'avancée. Fermer la fenêtre, éteindre ou redémarrer Windows, débrancher un PC portable : la recherche se met aussi en pause, rien n'est perdu. Dans « Mes résultats », on peut alors appliquer ce qui est déjà trouvé (pas encore passé le test long : un avertissement le rappelle), puis « Reprendre la recherche » pour repartir de là où elle s'était arrêtée et aller plus loin. La reprise ramène sur l'écran de recherche, avec « Pause » et « Arrêter ». Pendant et après chaque recherche, l'écran liste les réglages stables trouvés avec leurs chiffres exacts (score, watts, degrés, nombre d'essais).
 
 **Vérification longue** : une fois la limite trouvée, le logiciel redescend un peu, puis fait tourner tous les tests en boucle avec ce réglage, pendant 1 h à 1 h 20. Au moindre problème, il baisse encore et recommence.
 
-**Recherche rapide** : cochez la case en haut de l'écran pour une montée et une vérification finale plus courtes (1 h 30 à 2 h 30 au lieu de 3 à 5 h environ). Près de la limite, les tests restent aussi longs que d'habitude. Le réglage final est vérifié moins longtemps : un plantage tardif en jeu est un peu plus probable.
+**Recherche rapide** : cochez la case en haut de l'écran pour une montée et une vérification finale plus courtes (1 h 30 à 3 h 30 au lieu de 3 à 5 h environ). Près de la limite, les tests restent aussi longs que d'habitude. Le réglage final est vérifié moins longtemps : un plantage tardif en jeu est un peu plus probable.
 
 **Lancer le soir** : pendant la recherche, cochez « Éteindre le PC quand c'est fini ». À la fin, vous avez 60 secondes pour annuler, puis le PC s'éteint. Le résultat est montré à la prochaine ouverture ; il reste à l'appliquer. « Pause » et « Arrêter » n'éteignent jamais le PC.
 
@@ -89,7 +89,7 @@ et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
 
 Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
 
-**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new/choose).
+**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur le fichier des résultats : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new/choose).
 
 **Autre méthode, sans installateur** (Python à installer soi-même) :
 

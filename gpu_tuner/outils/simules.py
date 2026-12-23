@@ -44,6 +44,10 @@ class OutilSimule(OutilDeTest):
         erreurs = c.erreurs_vram() if charge == TypeCharge.VRAM else 0
         if erreurs:  # memtest signale les erreurs dès les premières passes
             t_plantage = min(t_plantage, rng.uniform(5, 20))
+        elif charge == TypeCharge.VRAM and t_plantage == math.inf:
+            erreurs = c.erreurs_vram(c.params.get("vram_tardive", 0.0))
+            if erreurs:
+                t_plantage = c.rng("vram tardive", round(c.t, 3)).uniform(70, 250)
         pas = contexte.pas_echantillon_s
         t = 0.0
         try:

@@ -6,6 +6,7 @@ virtuel, les lignes relevées sur le PC (tests/fixtures/pc_rtx5070).
 
 from __future__ import annotations
 
+import ctypes
 import re
 import subprocess
 from collections.abc import Callable
@@ -15,9 +16,9 @@ import pytest
 
 from gpu_tuner.config import Options
 from gpu_tuner.materiel.simulation import creer_carte
-from gpu_tuner.modeles import Duree, Mode, TypeCharge
+from gpu_tuner.modeles import Duree, Mode, TypeCharge, Verdict
 from gpu_tuner.outils.base import Contexte, Fin, OutilInutilisable, Tic
-from gpu_tuner.outils.processus import Temps
+from gpu_tuner.outils.processus import LIMITES, Groupe, Temps, fermer
 from gpu_tuner.outils.reels import (
     ChargeFurmark,
     CheminsOutils,
@@ -30,6 +31,7 @@ from gpu_tuner.outils.reels import (
     type_appareil,
     version_la_plus_recente,
 )
+from gpu_tuner.resultats import texte_fin
 from gpu_tuner.simulation import rechercher_en_simulation
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -506,7 +508,63 @@ def test_banc_reel_liste_les_absents(tmp_path):
     assert set(banc.charges_impossibles()) == set(TypeCharge)
 
 
-def test_moteur_outil_inutilisable_arrete_sans_compter_d_echec(tmp_path):
+class Noyau:
+    """Les fonctions « job » de kernel32, imitées (le vrai essai est dans tests/test_vrai_windows.py)."""
+
+    def __init__(self, refus: str = "") -> None:
+        self.appels: list = []
+        for nom, reponse in (("CreateJobObjectW", 0x1_0000_0001), ("SetInformationJobObject", 1),
+                             ("AssignProcessToJobObject", 1), ("TerminateJobObject", 1), ("CloseHandle", 1)):
+            setattr(self, nom, self._fonction(nom, 0 if nom == refus else reponse))
+
+    def _fonction(self, nom, reponse):
+        def f(*a):
+            self.appels.append((nom, *[getattr(x, "value", x) for x in a]))
+            return reponse
+        return f
+
+
+class FauxProgramme:
+    _handle = 0x2_0000_0002
+
+    def __init__(self) -> None:
+        self.code: int | None = None
+
+    def poll(self):
+        return self.code
+
+    def terminate(self):
+        self.code = 1
+
+    def wait(self, timeout=None):
+        return self.code
+
+
+def test_outil_ferme_avec_les_programmes_qu_il_a_ouverts():
+    """Le lanceur de Blender ouvre blender.exe : ne fermer que le lanceur laissait la carte travailler."""
+    assert ctypes.sizeof(LIMITES) == 144 or ctypes.sizeof(ctypes.c_void_p) != 8  # taille attendue par Windows 64 bits
+    for deja_fini in (False, True):
+        k, p = Noyau(), FauxProgramme()
+        p.groupe = Groupe(p, k)
+        assert [a[0] for a in k.appels] == ["CreateJobObjectW", "SetInformationJobObject", "AssignProcessToJobObject"]
+        assert k.appels[2][1:] == (0x1_0000_0001, 0x2_0000_0002)  # poignées de 64 bits, jamais coupées
+        if deja_fini:
+            p.code = 0
+        assert fermer(p) == (0 if deja_fini else 1)
+        assert k.appels[3:] == [("TerminateJobObject", 0x1_0000_0001, 1), ("CloseHandle", 0x1_0000_0001)]
+        fermer(p)
+        assert len(k.appels) == 5  # une seule fois
+
+
+@pytest.mark.parametrize("refus", ["CreateJobObjectW", "SetInformationJobObject", "AssignProcessToJobObject"])
+def test_groupe_refuse_par_windows(refus):
+    k, p = Noyau(refus), FauxProgramme()
+    p.groupe = Groupe(p, k)
+    assert (("CloseHandle", 0x1_0000_0001) in k.appels) == (refus != "CreateJobObjectW")
+    assert fermer(p) == 1 and not any(a[0] == "TerminateJobObject" for a in k.appels)
+
+
+def test_moteur_outil_inutilisable_en_pause_sans_compter_d_echec(tmp_path):
     carte = creer_carte("nvidia", 2)
     appels = {"n": 0}
 
@@ -522,6 +580,16 @@ def test_moteur_outil_inutilisable_arrete_sans_compter_d_echec(tmp_path):
         outil.executer = executer_piege
 
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE), sur_session=piege)
-    assert res.statut == "arret" and "inutilisable" in res.motif and "lanceur périmé" in res.motif
+    assert res.statut == "pause" and "inutilisable" in res.motif and "lanceur périmé" in res.motif
     assert carte.reglage == carte.origine
     assert not any(any("périmé" in m for m in e.motifs) for e in res.historique)
+    assert not any(e.verdict == Verdict.INSTABLE for e in res.historique)
+    texte = texte_fin(tmp_path, res)  # la raison d'abord, puis comment continuer
+    assert "lanceur périmé" in texte and texte.index("lanceur périmé") < texte.index("Reprendre la recherche")
+
+    # L'outil remis en état : la recherche repart d'où elle en était, et finit comme si de rien n'était.
+    suite, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE), reprise=True,
+                                        confirmer_reprise=lambda: True)
+    entiere, _ = rechercher_en_simulation(creer_carte("nvidia", 2), tmp_path / "entiere",
+                                          Options(mode=Mode.OC, duree=Duree.RAPIDE))
+    assert suite.statut == "valide" and suite.final == entiere.final

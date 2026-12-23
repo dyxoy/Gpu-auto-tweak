@@ -7,7 +7,9 @@ import json
 import os
 from pathlib import Path
 
-from gpu_tuner.systeme import commandes
+import pytest
+
+from gpu_tuner.systeme import commandes, environnement
 from gpu_tuner.systeme.windows import (
     ACCES_DISTANCE,
     ES_CONTINUOUS,
@@ -104,6 +106,33 @@ def test_etat_secteur_inconnu_pas_de_refus():
     assert e.sur_secteur and not e.portable
 
 
+@pytest.mark.parametrize("ac,batterie,debranche", [
+    (0, 1, True), (0, 9, True), (1, 1, False), (1, 8, False),  # portable, sur batterie puis branché (8 : en charge)
+    (0, 128, False), (1, 128, False),  # PC de bureau : pas de batterie
+    (255, 1, False), (0, 255, False)])  # Windows ne sait pas : la recherche n'est pas arrêtée
+def test_portable_debranche(ac, batterie, debranche):
+    k = Kernel32(ac=ac, batterie=batterie)
+    assert systeme(kernel32=k)[0].sur_batterie() is debranche
+    k.GetSystemPowerStatus = lambda ref: 0  # Windows ne répond pas
+    assert systeme(kernel32=k)[0].sur_batterie() is False
+
+
+BRUTAL = '[{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":41},{"ProviderName":"Display","Id":4101}]'
+
+
+@pytest.mark.parametrize("sorties,attendu", [
+    ([BRUTAL], True), (["[]"], False), (['{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":41}'], True),
+    (['[{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":42},{"ProviderName":"Display","Id":41}]'], False),
+    (["", BRUTAL], True), (["\n", "[]"], False), (["", ""], None)])
+def test_dernier_arret_du_pc(sorties, attendu):
+    """Le réglage n'est remis au démarrage que si l'arrêt d'avant est connu et normal."""
+    s, _ = systeme()
+    s.k.GetTickCount64 = lambda: 60_000
+    reste = list(sorties)
+    s.executer = lambda commande: reste.pop(0)
+    assert s.arret_anormal_avant_demarrage() is attendu and not reste
+
+
 def test_logiciels_de_reglage_et_acces_a_distance():
     sortie = TASKLIST + '"MSIAfterburner.exe","10","Console","1","1 K"\n"parsecd.exe","11","Console","1","1 K"\n'
     e = systeme(sorties={"tasklist": sortie})[0].etat()
@@ -198,6 +227,71 @@ def test_programmes_de_windows_par_leur_chemin_complet(monkeypatch):
             return 0
     monkeypatch.setenv("SystemRoot", "V:")
     assert commandes.dossier_systeme(Muet()) == os.path.join("V:", "System32")
+
+
+def test_powershell_seulement_avec_les_modules_de_windows():
+    """PowerShell cherche d'abord ses modules dans « Documents » et lance le profil de l'utilisateur : tout programme
+    sans droits peut y écrire du code, qui tournerait en administrateur."""
+    script = commandes.powershell("Get-Date")[-1]
+    assert commandes.powershell("Get-Date")[:-1] == ["powershell", "-NoProfile", "-NonInteractive", "-Command"]
+    assert script.startswith("$env:PSModulePath = $PSHOME + '\\Modules'; ") and script.endswith("; Get-Date")
+    code = Path(commandes.__file__).parents[1]
+    assert [f.name for f in code.rglob("*.py") if "-NoProfile" in f.read_text(encoding="utf-8")] == ["commandes.py"]
+
+
+def test_variables_d_environnement_hostiles():
+    """HKEY_CURRENT_USER\\Environment : un programme sans droits y met ce qu'il veut, Windows le donne au logiciel ouvert
+    en administrateur (nvml.dll est chargée depuis %WINDIR%, les greffons de Qt depuis QT_QPA_PLATFORM_PLUGIN_PATH…)."""
+    piege = r"C:\Users\x\piege"
+    hostiles = ["QT_QPA_PLATFORM_PLUGIN_PATH", "QT_PLUGIN_PATH", "QML_IMPORT_PATH", "OPENSSL_CONF", "SSLKEYLOGFILE",
+                "SSL_CERT_FILE", "COR_PROFILER_PATH", "COR_ENABLE_PROFILING", "COMPlus_Version", "DOTNET_STARTUP_HOOKS",
+                "PSModulePath", "BROWSER", "PYTHONPATH", "BLENDER_SYSTEM_SCRIPTS"]
+    gardees = {"HTTPS_PROXY": "http://proxy:8080", "LOCALAPPDATA": r"C:\Users\x\AppData\Local", "TEMP": r"C:\T",
+               "GPU_TUNER_LANGUE": "de"}
+    env = {**dict.fromkeys([*hostiles, "WINDIR", "SYSTEMROOT", "SYSTEMDRIVE", "COMSPEC", "PATH", "PROGRAMFILES",
+                            "PROGRAMFILES(X86)", "PROGRAMW6432"], piege), **gardees}
+    registre = {"ProgramFilesDir": r"C:\Program Files", "ProgramFilesDir (x86)": r"C:\Program Files (x86)",
+                "ProgramW6432Dir": r"C:\Program Files", "Path": r"C:\Windows\system32;C:\Windows"}
+    environnement.assainir(env, lambda: r"C:\Windows", lambda cle, valeur: registre[valeur])
+    assert env == {**gardees, "WINDIR": r"C:\Windows", "SYSTEMROOT": r"C:\Windows", "SYSTEMDRIVE": "C:",
+                   "COMSPEC": r"C:\Windows\System32\cmd.exe", "PATH": registre["Path"],
+                   "PROGRAMFILES": r"C:\Program Files", "PROGRAMFILES(X86)": r"C:\Program Files (x86)",
+                   "PROGRAMW6432": r"C:\Program Files"}
+
+
+def test_environnement_quand_windows_ne_repond_pas():
+    """Premier code du programme : une erreur ici l'empêcherait de s'ouvrir."""
+    def absent(*_):
+        raise FileNotFoundError
+
+    env = {"WINDIR": "W", "PATH": "P", "QT_X": "1"}
+    environnement.assainir(env, lambda: "", absent)
+    assert env == {"WINDIR": "W", "PATH": "P"}
+
+    class Noyau:
+        def GetSystemWindowsDirectoryW(self, tampon, taille):  # noqa: N802
+            tampon.value = "W:\\Windows"
+            return len(tampon.value)
+    assert environnement.dossier_windows(Noyau()) == "W:\\Windows"
+    if os.name != "nt":
+        environnement.assainir(env)
+        assert env == {"WINDIR": "W", "PATH": "P"}
+
+
+def test_logiciel_ouvert_connu_de_l_installateur():
+    class Noyau:
+        noms: list = []
+
+        def __init__(self):
+            def creer(attributs, a_nous, nom):
+                self.noms.append((attributs, a_nous, nom))
+                return 0x1234
+            self.CreateMutexW = creer
+
+    from gpu_tuner.systeme.windows import OUVERT, signaler_ouvert
+    assert signaler_ouvert(Noyau()) and Noyau.noms == [(None, False, OUVERT)]
+    if os.name != "nt":
+        assert not signaler_ouvert()
 
 
 def test_aucune_commande_de_windows_sans_chemin_complet(monkeypatch):

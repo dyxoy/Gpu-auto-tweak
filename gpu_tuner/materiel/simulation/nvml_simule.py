@@ -14,6 +14,7 @@ from typing import Any
 from .carte import CarteSimulee, point_nvidia
 
 NVML_SUCCESS = 0
+NVML_ERROR_UNINITIALIZED = 1
 NVML_ERROR_INVALID_ARGUMENT = 2
 NVML_ERROR_NOT_SUPPORTED = 3
 NVML_ERROR_NO_PERMISSION = 4
@@ -90,7 +91,7 @@ class NvmlSimule:
 
     def __init__(self, cartes: list[CarteSimulee]) -> None:
         self._cartes = cartes
-        self._init = False
+        self._ouvertures = 0  # comme la vraie bibliothèque : fermée quand chaque ouverture a été rendue
         for nom, val in globals().items():
             if nom.startswith(("NVML_", "nvmlClocksEventReason")):
                 setattr(self, nom, val)
@@ -105,8 +106,7 @@ class NvmlSimule:
 
     # ------------------------------------------------------------------ base
     def _c(self, h: int) -> CarteSimulee:
-        if not self._init:
-            raise NVMLError(NVML_ERROR_UNKNOWN)
+        self._ouverte()
         c = self._cartes[h]
         if c.appels_muets > 0:  # le pilote vient de planter : Windows le redémarre
             c.appels_muets -= 1
@@ -119,16 +119,23 @@ class NvmlSimule:
         if n and c.lectures > n:
             raise NVMLError(NVML_ERROR_UNKNOWN)
 
+    def _ouverte(self) -> None:
+        if self._ouvertures <= 0:
+            raise NVMLError(NVML_ERROR_UNINITIALIZED)
+
     def nvmlInit(self) -> None:
-        self._init = True
+        self._ouvertures += 1
 
     def nvmlShutdown(self) -> None:
-        self._init = False
+        self._ouverte()
+        self._ouvertures -= 1
 
     def nvmlSystemGetDriverVersion(self) -> str:
+        self._ouverte()
         return self._cartes[0].pilote_version if self._cartes else ""
 
     def nvmlDeviceGetCount(self) -> int:
+        self._ouverte()
         return len(self._cartes)
 
     def nvmlDeviceGetHandleByIndex(self, i: int) -> int:

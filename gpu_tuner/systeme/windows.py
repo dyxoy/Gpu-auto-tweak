@@ -38,7 +38,7 @@ from pathlib import PureWindowsPath
 from typing import Any
 
 from .base import EtatPoste, Systeme
-from .commandes import complete
+from .commandes import complete, powershell
 from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
 
 # Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
@@ -56,6 +56,9 @@ SM_REMOTESESSION = 0x1000
 ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 ES_DISPLAY_REQUIRED = 0x00000002
+NORMAL_PRIORITY_CLASS = 0x20
+PREMIER = 0x3FF  # le plus haut niveau permis à une application (0x280 d'office)
+OUVERT = r"Global\Gpu-auto-tweak-ouvert"  # même nom dans installateur/gpu-tuner.iss (AppMutex)
 MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas exactement alignés
 # Processus à fenêtre qui ne sont PAS « une autre application » : les outils de test et leurs consoles,
 # Gpu-auto-tweak, et ce que Windows démarre seul (écran de verrouillage en rallumant l'écran, menu, recherche…).
@@ -79,6 +82,53 @@ class SYSTEM_POWER_STATUS(ctypes.Structure):  # noqa: N801 - nom de la structure
 
 class LASTINPUTINFO(ctypes.Structure):  # noqa: N801 - nom de la structure Windows
     _fields_ = [("cbSize", ctypes.c_uint32), ("dwTime", ctypes.c_uint32)]  # DWORD : 32 bits
+
+
+def alimentation(kernel32: Any) -> tuple[bool, bool]:
+    """(sur secteur, avec batterie)."""
+    alim = SYSTEM_POWER_STATUS()
+    if not kernel32.GetSystemPowerStatus(ctypes.byref(alim)):
+        return True, False
+    return alim.ACLineStatus != 0, alim.BatteryFlag not in (128, 255)  # 1 = secteur, 255 = inconnu : pas de refus
+
+
+def batterie(kernel32: Any = None) -> bool:
+    try:
+        return alimentation(kernel32 or ctypes.WinDLL("kernel32"))[1]  # type: ignore[attr-defined]
+    except (AttributeError, OSError):  # pas Windows
+        return False
+
+
+def priorite_normale(kernel32: Any = None) -> bool:
+    """Une tâche planifiée tourne en priorité basse, et les outils de test qu'elle lance aussi : leurs scores ne
+    seraient plus comparables à ceux d'avant le plantage."""
+    try:
+        k = kernel32 or ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        return bool(k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), NORMAL_PRIORITY_CLASS))
+    except (AttributeError, OSError):  # pas Windows
+        return False
+
+
+def prevenu_en_premier(kernel32: Any = None) -> bool:
+    """Quand Windows s'éteint, il prévient les programmes l'un après l'autre : celui-ci avant les outils de test, que
+    Windows ferme sinon en plein essai."""
+    try:
+        k = kernel32 or ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
+        return bool(k.SetProcessShutdownParameters(PREMIER, 0))
+    except (AttributeError, OSError):  # pas Windows
+        return False
+
+
+def signaler_ouvert(kernel32: Any = None) -> bool:
+    """Tant que ce processus vit, l'installateur et le désinstalleur savent que Gpu-auto-tweak est ouvert et demandent
+    de le fermer : une désinstallation remettrait l'origine pendant qu'une recherche règle la carte."""
+    try:
+        k = kernel32 or ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
+        k.CreateMutexW.restype = ctypes.c_void_p
+        return bool(k.CreateMutexW(None, False, OUVERT))  # jamais rendu : Windows le retire avec le processus
+    except (AttributeError, OSError):  # pas Windows
+        return False
 
 
 def executer_reel(arguments: list[str]) -> str:
@@ -118,8 +168,7 @@ def script_evenements(secondes: float) -> str:
     """Tout le journal Système de la période, trié ensuite par source. Le filtre par source de `Get-WinEvent`
     signale une erreur pour toute source absente du PC (`amdkmdag` sans carte AMD) : on n'en dépend pas."""
     sources = ", ".join(f"'{s}'" for s in SOURCES_SURVEILLEES)
-    return ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
-            f"$s = @({sources}); "
+    return (f"$s = @({sources}); "
             f"$f = @{{ LogName = 'System'; StartTime = (Get-Date).AddSeconds(-{secondes:.0f}) }}; "
             "$e = @(Get-WinEvent -FilterHashtable $f -ErrorAction SilentlyContinue | "
             "Where-Object { $s -contains $_.ProviderName } | Select-Object ProviderName, Id); "
@@ -129,8 +178,7 @@ def script_evenements(secondes: float) -> str:
 def script_applications(secondes: float) -> str:
     """Noms des processus à fenêtre démarrés depuis `secondes` (l'heure de démarrage de certains processus
     protégés est illisible : ignorés)."""
-    return ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
-            f"$d = (Get-Date).AddSeconds(-{secondes:.0f}); "
+    return (f"$d = (Get-Date).AddSeconds(-{secondes:.0f}); "
             "$p = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and "
             "$(try { $_.StartTime -gt $d } catch { $false }) } | Select-Object -ExpandProperty ProcessName); "
             "ConvertTo-Json -InputObject $p -Compress")
@@ -194,11 +242,7 @@ class SystemeWindows(Systeme):
 
     # ------------------------------------------------------------------ poste
     def etat(self) -> EtatPoste:
-        alim = SYSTEM_POWER_STATUS()
-        sur_secteur, portable = True, False
-        if self.k.GetSystemPowerStatus(ctypes.byref(alim)):
-            sur_secteur = alim.ACLineStatus != 0  # 1 = secteur, 255 = inconnu : pas de refus
-            portable = alim.BatteryFlag not in (128, 255)
+        sur_secteur, portable = alimentation(self.k)
         noms = processus_ouverts(self.executer(["tasklist", "/fo", "csv", "/nh"]))
         return EtatPoste(
             administrateur=bool(self.s.IsUserAnAdmin()),
@@ -210,9 +254,10 @@ class SystemeWindows(Systeme):
             acces_a_distance=correspondants(noms, ACCES_DISTANCE),
         )
 
-    def arret_anormal_avant_demarrage(self, age_max_s: float | None = None) -> bool:
+    def arret_anormal_avant_demarrage(self, age_max_s: float | None = None) -> bool | None:
         """Le dernier arrêt du PC était-il anormal ? Windows note « Kernel-Power 41 » au démarrage qui suit un
         arrêt brutal : on le cherche depuis le démarrage (GetTickCount64). Pour la tâche de démarrage.
+        None : le journal de Windows ne répond pas, on ne sait pas.
 
         ``age_max_s`` : depuis quand le réglage est appliqué. Avec le « démarrage rapide » de Windows, éteindre le
         PC ne remet pas ce compteur à zéro : un arrêt anormal d'AVANT serait retrouvé à chaque ouverture, et le
@@ -222,17 +267,19 @@ class SystemeWindows(Systeme):
         periode = depuis_demarrage_s + 60
         if age_max_s is not None:
             periode = min(periode, age_max_s)
-        evenements = self.evenements_depuis(self.maintenant() - periode)
-        return ("Microsoft-Windows-Kernel-Power", 41) in evenements
+        evenements = self._lire_evenements(self.maintenant() - periode)
+        return None if evenements is None else ("Microsoft-Windows-Kernel-Power", 41) in evenements
 
     # ------------------------------------------------------------------ pendant les tests
     def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
+        return self._lire_evenements(t) or []
+
+    def _lire_evenements(self, t: float) -> list[tuple[str, int]] | None:
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
-        commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_evenements(age)]
-        sortie = self.executer(commande)
-        if not sortie.strip():  # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé
-            sortie = self.executer(commande)
-        return analyser_evenements(sortie)
+        commande = powershell(script_evenements(age))
+        # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé.
+        sortie = self.executer(commande).strip() or self.executer(commande).strip()
+        return analyser_evenements(sortie) if sortie else None
 
     def activite_utilisateur_depuis(self, t: float) -> bool:
         """Le clavier et la souris ne rendent plus un test non concluant (demande de l'utilisateur, partie 6 :
@@ -241,7 +288,7 @@ class SystemeWindows(Systeme):
         return False
 
     def entree_clavier_souris_depuis(self, t: float) -> bool:
-        """Une entrée clavier ou souris depuis `t` (pour information seulement)."""
+        """Une entrée clavier ou souris depuis `t` (ne suffit jamais à annuler un essai)."""
         info = LASTINPUTINFO()
         info.cbSize = ctypes.sizeof(LASTINPUTINFO)
         if not self.u.GetLastInputInfo(ctypes.byref(info)):
@@ -253,8 +300,7 @@ class SystemeWindows(Systeme):
         """Une autre application ouverte depuis `t` : processus avec une fenêtre, démarré pendant le test,
         hors outils de test et processus de Windows attendus (`PROCESSUS_ATTENDUS`)."""
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
-        commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script_applications(age)]
-        noms = analyser_applications(self.executer(commande))
+        noms = analyser_applications(self.executer(powershell(script_applications(age))))
         ouvertes = [n for n in dict.fromkeys(noms)
                     if not any(fnmatch.fnmatch(n.lower(), m) for m in PROCESSUS_ATTENDUS)]
         # Applications déjà ouvertes qui utilisent la carte (compteurs « GPU Engine », relevés en fond).
@@ -262,6 +308,10 @@ class SystemeWindows(Systeme):
         self.applications_ouvertes = tuple(dict.fromkeys(
             [*ouvertes, *(n[:-4] if n.lower().endswith(".exe") else n for n in sur_la_carte)]))
         return bool(self.applications_ouvertes)
+
+    def sur_batterie(self) -> bool:
+        sur_secteur, portable = alimentation(self.k)
+        return portable and not sur_secteur
 
     def empecher_veille(self, actif: bool) -> None:
         """Début et fin de la recherche (appelée par le moteur) : veille bloquée, relevé des compteurs de la

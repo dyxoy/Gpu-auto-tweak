@@ -9,6 +9,10 @@ Dans les deux derniers cas le logiciel principal est peut-être encore là : le 
 fichier d'alerte, que le logiciel principal lit à chaque battement pour s'arrêter, et CONTINUE de
 surveiller jusqu'à la fin de la recherche.
 
+Le silence est compté avec l'horloge du surveillant, tour par tour, en regardant si le CONTENU du signal
+change : l'heure du PC peut avancer ou reculer d'un coup (mise à l'heure par Internet), et une mise en veille
+arrête les deux programmes à la fois.
+
 Le logiciel principal ne lance aucune recherche tant que le surveillant n'a pas signalé qu'il est
 prêt (`LienSurveillant`). À la fin, il ne dépose « fin normale » que si l'origine a été remise et
 relue ; sinon le surveillant tente encore la restauration quand le logiciel principal se ferme.
@@ -24,6 +28,7 @@ Utilisation : python -m gpu_tuner.securite.surveillant --dossier DOSSIER --pid P
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -47,7 +52,8 @@ STILL_ACTIVE = 259  # GetExitCodeProcess : processus toujours actif
 
 
 def ecrire_signal(dossier: Path) -> None:
-    _ecrire_atomique(dossier / FICHIER_SIGNAL, str(time.time()))
+    """Un contenu différent à chaque fois : c'est son changement que le surveillant regarde."""
+    _ecrire_atomique(dossier / FICHIER_SIGNAL, str(time.perf_counter_ns()))
 
 
 def _ecrire_atomique(chemin: Path, texte: str) -> None:
@@ -122,11 +128,15 @@ def ouvrir_pilote(dossier: Path) -> Any:
 
             nvml, index = ouvrir_nvml(), d.get("index")
             nvml.nvmlInit()
-            if nvml.nvmlDeviceGetCount() == 1:
-                index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
-            elif type(index) is not int:
-                raise ValueError("carte inconnue : fichier materiel.json abîmé")
-            _pilote_reel = PiloteNvml(nvml, index)
+            try:
+                if nvml.nvmlDeviceGetCount() == 1:
+                    index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
+                elif type(index) is not int:
+                    raise ValueError("carte inconnue : fichier materiel.json abîmé")
+                _pilote_reel = PiloteNvml(nvml, index)
+            finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
+                with contextlib.suppress(Exception):
+                    nvml.nvmlShutdown()
         return _pilote_reel
     etat = dossier / "etat_carte.json"
     if not etat.exists():
@@ -136,15 +146,23 @@ def ouvrir_pilote(dossier: Path) -> Any:
     return charger_pilote(etat)[1]
 
 
+def fermer_pilote() -> None:
+    """Connexion avec la vraie carte à refaire : la prochaine ouverture sera une vraie."""
+    global _pilote_reel
+    pilote, _pilote_reel = _pilote_reel, None
+    if pilote is not None:
+        pilote.fermer()
+
+
 # ---------------------------------------------------------------- actions
 ESSAIS_RESTAURATION, PAUSE_RESTAURATION_S = 5, 1.0
+INSISTER_SEUL = 12  # logiciel principal disparu : personne d'autre ne remettra l'origine, on insiste une minute
 
 
 def restaurer(dossier: Path, motif: str) -> bool | None:
     """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue. Un pilote qui
     vient de planter refuse tout pendant quelques secondes, et l'ancienne connexion peut ne plus servir : en cas
     d'échec, la carte est rouverte et la remise retentée."""
-    global _pilote_reel
     ok: bool | None = False
     for n in range(ESSAIS_RESTAURATION):
         if n:
@@ -152,7 +170,7 @@ def restaurer(dossier: Path, motif: str) -> bool | None:
         ok = _restaurer_une_fois(dossier, motif + (" (nouvelle tentative)" if n else ""))
         if ok is not False:
             break
-        _pilote_reel = None  # connexion rouverte à la tentative suivante
+        fermer_pilote()  # connexion rouverte à la tentative suivante
     return ok
 
 
@@ -202,27 +220,39 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
     evenements: list[str] = []
     fige = False
     chaud_depuis: float | None = None
+    vu: str | None = None
+    silence, tour = 0.0, time.monotonic()
     while True:
         if (dossier / FICHIER_FIN).exists():
             return " ; ".join(evenements + ["fin normale"])
         if not vivant(pid):
-            restaurer(dossier, "le logiciel principal a disparu")
+            for _ in range(INSISTER_SEUL):  # le pilote a pu planter avec lui : il ne répond qu'une fois redémarré
+                if restaurer(dossier, "le logiciel principal a disparu") is not False:
+                    break
             return " ; ".join(evenements + ["processus disparu"])
         try:
-            age = time.time() - float(signal.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            age = 0.0
-        if age > delai and not fige:
-            ok = restaurer(dossier, f"aucun signal de vie depuis {age:.0f} s (logiciel figé)")
-            _alerter(dossier, tr("aucun signal de vie depuis {duree} s : logiciel figé", duree=f"{age:.0f}"), ok)
+            contenu: str | None = signal.read_text(encoding="utf-8")
+        except (OSError, ValueError):  # effacé, tenu par un antivirus… : rien de nouveau
+            contenu = vu
+        maintenant = time.monotonic()
+        if contenu != vu:
+            vu, silence = contenu, 0.0
+        else:  # un tour très long (PC réveillé d'une veille, pilote bloqué) ne suffit jamais à lui seul
+            silence += min(maintenant - tour, delai / 2)
+        tour = maintenant
+        if silence > delai and not fige:
+            ok = restaurer(dossier, f"aucun signal de vie depuis {silence:.0f} s (logiciel figé)")
+            _alerter(dossier, tr("aucun signal de vie depuis {duree} s : logiciel figé", duree=f"{silence:.0f}"), ok)
             evenements.append("logiciel figé")
-            fige = True
-        elif age <= delai:
+            fige = ok is not False
+            if not fige:  # échec : retenté après un nouveau silence, tant que le logiciel ne donne pas signe de vie
+                silence = 0.0
+        elif silence <= delai:
             fige = False
         t = lire_temperature(dossier)
         if t is not None and t > temp_max:
-            chaud_depuis = chaud_depuis if chaud_depuis is not None else time.time()
-            if time.time() - chaud_depuis >= duree_temp:
+            chaud_depuis = chaud_depuis if chaud_depuis is not None else time.monotonic()
+            if time.monotonic() - chaud_depuis >= duree_temp:
                 ok = restaurer(dossier, f"température {t:.0f} °C au-delà de {temp_max:.0f} °C")
                 _alerter(dossier, tr("température de {degres} °C, au-delà de {limite} °C", degres=f"{t:.0f}",
                                      limite=f"{temp_max:.0f}"), ok)
@@ -252,7 +282,7 @@ class LienSurveillant:
         self.lanceur = lanceur
         self.avant_signal = avant_signal or (lambda: None)  # ex. : enregistrer l'état de la carte simulée
         self.processus: subprocess.Popen | None = None
-        self._dernier = 0.0
+        self._dernier = float("-inf")
 
     def commande(self) -> list[str]:
         args = ["--dossier", str(self.dossier), "--pid", str(os.getpid()), "--delai", str(self.delai),
@@ -271,9 +301,9 @@ class LienSurveillant:
         except OSError as e:
             raise SurveillantAbsent(tr("Le processus de surveillance n'a pas pu être lancé ({erreur}) : recherche "
                                        "refusée, rien n'a été modifié.", erreur=e)) from e
-        t0 = time.time()
+        fin = time.monotonic() + self.attente_s
         pret = self.dossier / FICHIER_PRET
-        while time.time() - t0 < self.attente_s:
+        while time.monotonic() < fin:
             if pret.exists() and pret.read_text(encoding="utf-8").strip() == str(self.processus.pid):
                 return
             if self.processus.poll() is not None:
@@ -285,7 +315,7 @@ class LienSurveillant:
 
     def battement(self) -> None:
         """À chaque tic du moteur. Lève ArretSecurite si le surveillant a agi ou s'est arrêté."""
-        maintenant = time.time()
+        maintenant = time.monotonic()
         if maintenant - self._dernier < 0.5:
             return
         self._dernier = maintenant
@@ -294,9 +324,10 @@ class LienSurveillant:
         alerte = self.dossier / FICHIER_ALERTE
         if alerte.exists():
             raise ArretSecurite(tr("Recherche arrêtée par le surveillant : {motif}.",
-                                   motif=alerte.read_text(encoding="utf-8").strip()))
+                                   motif=alerte.read_text(encoding="utf-8").strip()), reprenable=True)
         if self.processus is not None and self.processus.poll() is not None:
-            raise ArretSecurite(tr("Le processus de surveillance s'est arrêté : recherche arrêtée par prudence."))
+            raise ArretSecurite(tr("Le processus de surveillance s'est arrêté : recherche arrêtée par prudence."),
+                                reprenable=True)
         self.avant_signal()
         ecrire_signal(self.dossier)
 

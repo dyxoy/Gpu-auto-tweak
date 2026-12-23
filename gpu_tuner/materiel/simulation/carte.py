@@ -184,9 +184,10 @@ class CarteSimulee:
         penalite = p["penalite_ecc"] * max(0.0, x - p["vram_ecc"])
         return 1.0 + gain - penalite
 
-    def erreurs_vram(self) -> int:
-        x = self._vram_relatif()
-        return 0 if x <= self.params["vram_crash"] else int(1 + (x - self.params["vram_crash"]) * 7)
+    def erreurs_vram(self, zone: float = 0.0) -> int:
+        """``zone`` : sous la limite, où la mémoire tient quelques minutes avant de faire des erreurs."""
+        x, limite = self._vram_relatif(), self.params["vram_crash"] - zone
+        return 0 if x <= limite else int(1 + (x - limite) * 7)
 
     def _vram_relatif(self) -> float:
         if self.marque == "nvidia":
@@ -297,6 +298,7 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # « Clock stretching » (voir facteur_etirement) : absent par défaut.
         "etirement_mv": None,
         "etirement_k": 0.1,
+        "vram_tardive": 0.0,  # mémoire qui ne fait des erreurs qu'après quelques minutes, sous sa limite (en unités)
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])
     # Générateurs séparés : ajouter ces tirages ne change pas les autres paramètres de la carte.

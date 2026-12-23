@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .. import EDITION_PUBLIEE, __version__, langue
 from ..config import Options, Temperatures
+from ..fichiers import chemin_lisible
 from ..journal import Journal, lire_journal
 from ..langue import OUI, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
@@ -36,8 +37,13 @@ from ..rapport.rapport import ecrire as ecrire_rapport
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
 from ..systeme.simule import SystemeSimule
+from ..systeme.windows import signaler_ouvert
 
 PHRASE_CONFIRMATION = "J'AI COMPRIS"
+# Pas à la racine du disque : n'importe quel compte du PC y prépare un dossier (un lien vers un fichier de Windows, par
+# exemple), où ce programme lancé en administrateur irait écrire.
+DOSSIER_TESTS = "tests"
+AIDE_SORTIE = f"dossier du résultat (défaut : « {DOSSIER_TESTS} », dans le dossier des données)"
 
 
 def dossier_defaut() -> Path:
@@ -114,14 +120,14 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
                                            "éditeur et vérifiés) ; ne touche pas à la carte")
     tp = sp.add_parser("tests-pc", help="tests du PC en LECTURE SEULE (TESTS_PC.md, tests 1 à 5) : lit la "
                                         "vraie carte, ne modifie rien, écrit un fichier à renvoyer")
-    tp.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    tp.add_argument("--sortie", type=Path, default=None, help=AIDE_SORTIE)
     tp.add_argument("--sans-bloc-notes", action="store_true", help="ne pas ouvrir le résultat à la fin")
     er = sp.add_parser("essai-reglages", help="TESTS_PC.md partie 4 (tests 14 à 16) : premiers réglages RÉELS, "
                                               "minimes (plafond 2000 MHz, +15 MHz), remis à l'origine")
     er.add_argument("--etape", type=int, choices=[1, 2], default=1,
                     help="1 : tests 14, 15 et début du 16 ; 2 : après le redémarrage")
     er.add_argument("--furmark", type=Path, default=None, help="chemin de FurMark pour la charge du test 14")
-    er.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    er.add_argument("--sortie", type=Path, default=None, help=AIDE_SORTIE)
     er.add_argument("--confirme", action="store_true",
                     help="obligatoire : sans lui, rien n'est écrit (passé par le script de la partie 4)")
     eo = sp.add_parser("essai-outils", help="TESTS_PC.md partie 5 : les vrais outils de test lancés par Gpu-auto-tweak "
@@ -129,7 +135,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     eo.add_argument("--furmark", type=Path, default=None, help="chemin de FurMark 2 (furmark.exe)")
     eo.add_argument("--blender", type=Path, default=None, help="chemin de benchmark-launcher-cli.exe")
     eo.add_argument("--memtest", type=Path, default=None, help="chemin de l'exécutable de memtest_vulkan")
-    eo.add_argument("--sortie", type=Path, default=None, help="dossier du résultat (défaut : C:\\gpu-tuner-tests)")
+    eo.add_argument("--sortie", type=Path, default=None, help=AIDE_SORTIE)
     eo.add_argument("--confirme", action="store_true",
                     help="obligatoire : sans lui, aucun outil n'est lancé (passé par le script de la partie 5)")
     return p.parse_args(argv)
@@ -462,14 +468,15 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
     reprise_auto.supprimer_tache()  # ni relance d'une recherche coupée par un plantage
     reel = dossier / "materiel" / "profil.json"
+    remises: list[bool | None] = []
     if reel.exists():
-        restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak")
+        remises.append(restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak"))
         reel.replace(reel.with_name("profil.desactive.json"))
-    ok = restaurer(dossier, "désinstallation de Gpu-auto-tweak")
-    if ok is False:
+    remises.append(restaurer(dossier, "désinstallation de Gpu-auto-tweak"))
+    if False in remises:
         print("ÉCHEC de la remise des réglages d'origine : redémarrez le PC ; sur une carte AMD, remettez aussi "
               "les réglages par défaut dans le logiciel AMD.")
-    elif ok:
+    elif True in remises:
         print("Réglages d'origine remis.")
     profil = dossier / "profil.json"
     if profil.exists():  # plus rien ne sera réappliqué au démarrage
@@ -493,7 +500,7 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
         shutil.rmtree(externes, ignore_errors=True)
         print("Outils téléchargés par Gpu-auto-tweak effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
               "dans Windows, se retire depuis les applications installées.")
-    return 5 if ok is False else 0
+    return 5 if False in remises else 0
 
 
 def cmd_installer_outils(dossier: Path) -> int:
@@ -517,9 +524,10 @@ def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
     """Tests 1 à 5 de TESTS_PC.md en lecture seule (raccourci « Tester mon PC » de l'installateur)."""
     from ..materiel import lecture_pc
     print(trt("Tests du PC en LECTURE SEULE : aucun réglage de la carte n'est modifié. Environ une minute."))
-    fichier = lecture_pc.tests_pc(a.sortie or lecture_pc.dossier_resultats_defaut())
+    fichier = lecture_pc.tests_pc(a.sortie or dossier / DOSSIER_TESTS)
     print("\n" + trt("Terminé. Aucun réglage de la carte n'a été modifié."))
-    print(trt("Ouvrez ce fichier, faites Ctrl+A puis Ctrl+C, et collez tout dans votre message :") + f"\n    {fichier}")
+    print(trt("Ouvrez ce fichier, faites Ctrl+A puis Ctrl+C, et collez tout dans votre message :")
+          + f"\n    {chemin_lisible(fichier)}")
     if not a.sans_bloc_notes and os.name == "nt":
         os.startfile(fichier)  # type: ignore[attr-defined]  # Bloc-notes (éditeur .txt par défaut)
     if getattr(sys, "frozen", False) and sys.stdin is not None and sys.stdin.isatty():
@@ -532,7 +540,7 @@ def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
 
 def cmd_essai_reglages(a: argparse.Namespace, nvml: object = None) -> int:
     """Partie 4 de TESTS_PC.md sur la vraie carte NVIDIA. Toute écriture passe par la garde."""
-    from ..materiel import essai_reglages, lecture_pc
+    from ..materiel import essai_reglages
     from ..materiel.nvidia_nvml import PiloteNvml
 
     if not a.confirme:
@@ -540,7 +548,7 @@ def cmd_essai_reglages(a: argparse.Namespace, nvml: object = None) -> int:
               "FurMark, puis +15 MHz), et remet l'origine. Rien n'a été fait : lancez le raccourci "
               "« Tests partie 4 », ou ajoutez --confirme.")
         return 2
-    dossier = a.sortie or lecture_pc.dossier_resultats_defaut()
+    dossier = a.sortie or dossier_defaut() / DOSSIER_TESTS
     n = nvml
     if n is None:
         import pynvml as n  # paquet nvidia-ml-py, inclus dans le .exe
@@ -563,7 +571,6 @@ def cmd_essai_reglages(a: argparse.Namespace, nvml: object = None) -> int:
 
 def cmd_essai_outils(a: argparse.Namespace, nvml: object = None, **options: object) -> int:
     """Partie 5 de TESTS_PC.md : les adaptateurs des vrais outils, carte LUE seulement (rien n'est écrit)."""
-    from ..materiel import lecture_pc
     from ..materiel.nvidia_nvml import PiloteNvml
     from ..outils import essai_outils
     from ..outils.reels import CheminsOutils
@@ -573,7 +580,7 @@ def cmd_essai_outils(a: argparse.Namespace, nvml: object = None, **options: obje
               "de charge aux réglages d'origine (aucun réglage modifié). Rien n'a été lancé : utilisez le raccourci "
               "« Tests partie 5 », ou ajoutez --confirme.")
         return 2
-    dossier = a.sortie or lecture_pc.dossier_resultats_defaut()
+    dossier = a.sortie or dossier_defaut() / DOSSIER_TESTS
     chemins = CheminsOutils(furmark=a.furmark, blender=a.blender, memtest=a.memtest)
     n = nvml
     if n is None:
@@ -617,6 +624,7 @@ def sortie_utf8() -> None:
 def main(argv: list[str] | None = None, entree=input) -> int:
     sortie_utf8()
     a = analyser(argv)
+    signaler_ouvert()
     dossier = a.dossier or dossier_defaut()
     langue.activer(a.langue, base=dossier)
     dossier.mkdir(parents=True, exist_ok=True)

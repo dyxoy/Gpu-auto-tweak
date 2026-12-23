@@ -7,6 +7,7 @@ Le vrai fonctionnement sous Windows reste à tester sur le PC.
 from __future__ import annotations
 
 import json
+import os
 import re
 import types
 
@@ -135,12 +136,30 @@ def test_commande_cli_tests_pc(tmp_path, monkeypatch, capsys):
         return f
 
     monkeypatch.setattr(lecture_pc, "tests_pc", faux_tests)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     sortie = tmp_path / "res"
     code = cli.main(["--dossier", str(tmp_path / "d"), "tests-pc", "--sortie", str(sortie), "--sans-bloc-notes"])
     texte = capsys.readouterr().out
     assert code == 0 and appel["dossier"] == sortie
+    assert f"%LOCALAPPDATA%{os.sep}res" in texte and str(tmp_path) not in texte  # une capture d'écran ne dit pas qui c'est
     assert "LECTURE SEULE" in texte and "resultats_partie1.txt" in texte
     assert "mode simulé" not in texte  # ce sont de vraies lectures : pas de bandeau de simulation
+
+
+def test_resultats_dans_le_dossier_de_donnees(tmp_path, monkeypatch):
+    """Lancé en administrateur par le menu Démarrer : jamais dans un dossier qu'un autre compte du PC peut préparer
+    (la racine du disque), pour écrire à travers un lien dans un fichier de Windows."""
+    dossiers = []
+
+    def faux_tests(dossier, **kw):
+        dossiers.append(dossier)
+        return dossier / "resultats_partie1.txt"
+
+    monkeypatch.setattr(lecture_pc, "tests_pc", faux_tests)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert cli.main(["tests-pc", "--sans-bloc-notes"]) == 0
+    assert cli.main(["--dossier", str(tmp_path / "d"), "tests-pc", "--sans-bloc-notes"]) == 0
+    assert dossiers == [tmp_path / "gpu-tuner" / "tests", tmp_path / "d" / "tests"]
 
 
 def test_installateur_propose_tester_mon_pc():

@@ -20,14 +20,27 @@ AppVersion={#Version}
 AppPublisher=Gpu-auto-tweak
 AppPublisherURL=https://github.com/dyxoy/Gpu-auto-tweak
 DefaultDirName={autopf}\gpu-tuner
+; Toujours dans Program Files, sans page de choix : le logiciel tourne en administrateur, et ailleurs (D:\Jeux…)
+; n'importe quel compte du PC pourrait remplacer ses fichiers. Une ancienne installation garde son dossier.
+DisableDirPage=yes
+; Fenêtre ouverte ou recherche en cours : l'installateur et le désinstalleur demandent de la fermer d'abord (nom créé
+; par gpu_tuner/systeme/windows.py, signaler_ouvert).
+AppMutex=Global\Gpu-auto-tweak-ouvert
+; Qt 6 demande Windows 10 version 1809 ou plus récent, en 64 bits : le dire avant d'installer.
+MinVersion=10.0.17763
+ArchitecturesAllowed=x64compatible
 DefaultGroupName=Gpu-auto-tweak
 ; Le menu Démarrer prend le nouveau nom, même en mettant à jour une ancienne installation.
 UsePreviousGroup=no
 LicenseFile=..\LICENSE
 OutputDir=..\sortie
 OutputBaseFilename=Gpu-auto-tweak-setup-{#Version}
+#ifdef SansOutils
+Compression=none
+#else
 Compression=lzma2
 SolidCompression=yes
+#endif
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 ; La langue suit celle de Windows, sans question ; « UsePreviousLanguage » garderait le français des anciennes
@@ -205,7 +218,7 @@ Source: "..\donnees\polices\OFL-*.txt"; DestDir: "{app}\licences"; Flags: ignore
 
 [Icons]
 Name: "{group}\Gpu-auto-tweak"; Filename: "{app}\gpu-tuner.exe"
-; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans C:\gpu-tuner-tests.
+; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans « tests », dans le dossier de données.
 Name: "{group}\{cm:TestsAvances}\{cm:TesterMonPC}"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
 Name: "{group}\{cm:UninstallProgram,Gpu-auto-tweak}"; Filename: "{uninstallexe}"
 
@@ -219,7 +232,10 @@ Type: filesandordirs; Name: "{commonprograms}\Gpu-auto-tweak"
 [Run]
 ; Outils de test téléchargés chez leur éditeur et vérifiés, sans question (la carte n'est pas touchée).
 ; Code de retour ignoré : hors ligne, l'interface réessaie au premier lancement.
+; SansOutils : installateur d'essai, installé puis retiré sur les machines de GitHub (scripts/essai_installateur.ps1).
+#ifndef SansOutils
 Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: "{cm:OutilsDeTest}"; Flags: runhidden waituntilterminated
+#endif
 ; Une fois tout téléchargé, Gpu-auto-tweak s'ouvre tout seul (pas de case à cocher à la dernière page). Pas de
 ; « Tester mon PC » ici : il ouvrait un terminal et le Bloc-notes (il reste dans « Tests avancés » du menu Démarrer).
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifsilent

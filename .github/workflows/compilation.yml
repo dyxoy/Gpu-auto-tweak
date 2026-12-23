@@ -6,7 +6,7 @@ name: compilation
 on:
   pull_request:
     paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "outils_pc/*.ps1", "pyproject.toml", ".github/workflows/compilation.yml",
-            ".github/workflows/publication.yml", "scripts/outils_inclus.py"]
+            ".github/workflows/publication.yml", "scripts/outils_inclus.py", "scripts/essai_installateur.ps1"]
   workflow_dispatch:
 
 permissions:
@@ -16,10 +16,10 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false  # les paquets installés ensuite n'ont pas à connaître l'accès au dépôt
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.12"
       # Versions et empreintes figées : un paquet piraté ou cassé le jour de la publication n'entre pas dans
@@ -81,7 +81,16 @@ jobs:
           $journal | Select-String -Pattern "^\s*Warning" | Where-Object { $_.Line -notmatch "not recognized" } |
             Select-Object -First 10 |
             ForEach-Object { "::warning title=Inno Setup::$($_.Line)" }
-      - uses: actions/upload-artifact@v4
+      # Le même installateur, sauf qu'il ne va pas chercher les outils de test : posé, ouvert, mis à jour et retiré.
+      - name: Installateur essayé pour de vrai
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=0.0.0" "/DSansOutils" "/O$env:RUNNER_TEMP\essai" installateur/gpu-tuner.iss | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & scripts/essai_installateur.ps1 "$env:RUNNER_TEMP\essai\Gpu-auto-tweak-setup-0.0.0.exe"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: gpu-tuner-setup-essai
           path: sortie/*.exe

@@ -8,13 +8,14 @@ n'est jamais lancé en développement).
 
 from __future__ import annotations
 
+import ctypes
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from .base import Contexte, OutilInutilisable, Tic  # noqa: F401 (réexporté)
 
@@ -27,6 +28,54 @@ class Processus(Protocol):
     def terminate(self) -> None: ...
     def kill(self) -> None: ...
     def wait(self, timeout: float | None = None) -> int: ...
+
+
+class LIMITES_DE_BASE(ctypes.Structure):  # noqa: N801 - JOBOBJECT_BASIC_LIMIT_INFORMATION de Windows
+    _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", ctypes.c_uint32), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", ctypes.c_uint32),
+                ("Affinity", ctypes.c_size_t), ("PriorityClass", ctypes.c_uint32), ("SchedulingClass", ctypes.c_uint32)]
+
+
+class LIMITES(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+    _fields_ = [("base", LIMITES_DE_BASE), ("entrees_sorties", ctypes.c_uint64 * 6), ("memoire", ctypes.c_size_t * 4)]
+
+
+INFORMATION_LIMITES = 9
+TOUT_FERMER = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE : aussi quand Gpu-auto-tweak disparaît
+SORTIE_PERMISE = 0x800  # JOB_OBJECT_LIMIT_BREAKAWAY_OK : un outil qui demande à en sortir n'est pas bloqué
+
+
+class Groupe:
+    """Un outil et tous les programmes qu'il ouvre (le lanceur de Blender ouvre blender.exe), dans un « job » de Windows.
+
+    Fermer un programme ne ferme pas ceux qu'il a ouverts : après « Pause » ou un outil bloqué, Blender continuait son
+    rendu, jusque pendant l'essai suivant. Et si Gpu-auto-tweak est tué, Windows ferme aussi le groupe : la carte n'est
+    plus chargée pendant que le surveillant remet l'origine. Ailleurs que sous Windows : rien."""
+
+    def __init__(self, p: Any, kernel32: Any = None) -> None:
+        self.k: Any = None
+        self.job: ctypes.c_void_p | None = None
+        try:
+            k = kernel32 if kernel32 is not None else ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
+            k.CreateJobObjectW.restype = ctypes.c_void_p
+            job = ctypes.c_void_p(k.CreateJobObjectW(None, None))
+            limites = LIMITES()
+            limites.base.LimitFlags = TOUT_FERMER | SORTIE_PERMISE
+            if job and k.SetInformationJobObject(job, INFORMATION_LIMITES, ctypes.byref(limites),
+                                                 ctypes.sizeof(limites)) \
+                    and k.AssignProcessToJobObject(job, ctypes.c_void_p(int(p._handle))):
+                self.k, self.job = k, job
+            elif job:
+                k.CloseHandle(job)
+        except (AttributeError, OSError):  # pas Windows : seul l'outil lui-même sera fermé
+            pass
+
+    def fermer(self) -> None:
+        if self.job is not None:
+            job, self.job = self.job, None
+            self.k.TerminateJobObject(job, 1)
+            self.k.CloseHandle(job)
 
 
 # lanceur(arguments, dossier de travail, fichier de sortie standard, fichier d'erreurs, nouvelle console)
@@ -47,8 +96,10 @@ def lancer_reel(arguments: list[str], dossier: Path, sortie: Path | None, erreur
         if erreurs is not None:
             err = erreurs.open("wb")
             fichiers.append(err)
-        return subprocess.Popen(arguments, cwd=dossier, stdout=out, stderr=err, stdin=subprocess.DEVNULL,
-                                creationflags=drapeaux)
+        p = subprocess.Popen(arguments, cwd=dossier, stdout=out, stderr=err, stdin=subprocess.DEVNULL,
+                             creationflags=drapeaux)
+        p.groupe = Groupe(p)  # type: ignore[attr-defined]
+        return p
     finally:
         for f in fichiers:
             f.close()
@@ -94,8 +145,13 @@ def pause(duree_s: float, contexte: Contexte, temps: Temps, progression: Callabl
 
 
 def fermer(p: Processus) -> int | None:
-    """Ferme l'outil s'il tourne encore (terminate, puis kill après 10 s). Renvoie son code s'il en a un."""
-    if p.poll() is None:
+    """Ferme l'outil s'il tourne encore (terminate, puis kill après 10 s), et les programmes qu'il a ouverts. Renvoie
+    son code s'il en a un."""
+    code = p.poll()
+    groupe = getattr(p, "groupe", None)
+    if groupe is not None:
+        groupe.fermer()
+    if code is None:
         p.terminate()
         try:
             p.wait(timeout=ATTENTE_FERMETURE_S)

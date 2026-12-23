@@ -433,7 +433,7 @@ def test_bouton_publie_une_vraie_version_seulement_avec_la_phrase():
     assert "refs/heads/main" in verification  # depuis main seulement
     vraie = next(e for e in etapes if e.get("name") == "Publication")
     assert vraie["if"] == "env.DEMO != 'true'" and "--prerelease" not in vraie["run"]
-    assert '--target "${{ github.sha }}"' in vraie["run"]  # étiquette créée sur le commit publié
+    assert '--target "$env:GITHUB_SHA"' in vraie["run"]  # étiquette créée sur le commit publié
     edition = next(e for e in etapes if e.get("name") == "Édition publiée")["run"]
     assert "EDITION_PUBLIEE = True" in edition and "__version__" in edition  # « gpu-tuner --version » juste
     init = (RACINE / "gpu_tuner" / "__init__.py").read_text(encoding="utf-8")

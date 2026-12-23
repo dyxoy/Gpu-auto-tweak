@@ -1,0 +1,59 @@
+{
+  "mode": "oc",
+  "date": "2026-12-23T04:44",
+  "carte": "GeForce RTX 5070 (simulée)",
+  "pilote": "591.44",
+  "empreinte": "nvidia|10de:2701|1da2:e8c7|90.2.90.00.92|591.44|9a20b60417840c45",
+  "carte_id": "nvidia|10de:2701|1da2:e8c7|90.2.90.00.92|9a20b60417840c45",
+  "origine": {
+    "decalage_gpu_mhz": 0,
+    "decalage_vram_mhz": 0,
+    "limite_puissance_w": 450,
+    "plafond_gpu_mhz": 0
+  },
+  "reglage": {
+    "decalage_gpu_mhz": 480,
+    "decalage_vram_mhz": 2950,
+    "limite_puissance_w": 450,
+    "plafond_gpu_mhz": 0
+  },
+  "duree": "rapide",
+  "duree_s": 5948.5,
+  "mesures": [
+    {
+      "mesure": "Score (moyenne)",
+      "avant": 1833,
+      "apres": 1833,
+      "unite": "",
+      "ecart_pct": 0.0
+    },
+    {
+      "mesure": "Puissance en charge de score",
+      "avant": 252.7,
+      "apres": 203.2,
+      "unite": "W",
+      "ecart_pct": -19.6
+    },
+    {
+      "mesure": "Température GPU max",
+      "avant": 35.0,
+      "apres": 35.0,
+      "unite": "°C",
+      "ecart_pct": 0.0
+    },
+    {
+      "mesure": "Fréquence GPU en charge de score",
+      "avant": 2595.0,
+      "apres": 3075.0,
+      "unite": "MHz",
+      "ecart_pct": 18.5
+    },
+    {
+      "mesure": "Fréquence GPU en charge légère",
+      "avant": 2595.0,
+      "apres": 3075.0,
+      "unite": "MHz",
+      "ecart_pct": 18.5
+    }
+  ]
+}

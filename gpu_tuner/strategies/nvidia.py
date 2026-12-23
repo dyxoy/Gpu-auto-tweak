@@ -7,17 +7,22 @@ donc avec moins de tension. La courbe n'a pas besoin d'être lue.
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 from .. import config
 from ..langue import tr
-from ..modeles import Marque, Mode, Reglage
-from .base import Strategie, arrondir_bas
+from ..modeles import Marque, Mode, Reglage, Verdict
+from .base import ETAPE_MEMOIRE, Strategie, arrondir_bas
+
+if TYPE_CHECKING:
+    from ..moteur import ResultatEssai
 
 PAS = 15
+GROS_PAS_VRAM = 5  # 5 pas fins de 50 MHz mesurés
 
 
 class StrategieNvidia(Strategie):
-    _plus_rapide: tuple[Reglage, float] | None = None  # mode 2 : premier réglage final validé, mais trop lent
+    _pas_compares = False  # mode 2 : un pas de décalage de moins a déjà été comparé (_pas_plus_lent)
 
     def _r(self, d: int = 0, f: int = 0, m: int | None = None) -> Reglage:
         return self.base.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=f,
@@ -91,7 +96,7 @@ class StrategieNvidia(Strategie):
             e = self.s.essai(self._r(0, f))
         if not e.stable or (e.score or 0) < seuil:
             return None
-        while f - PAS >= self.pl["plafond_gpu_mhz"].min:
+        while f - PAS >= max(self.pl["plafond_gpu_mhz"].min, self.ref.f_score * config.PLAFOND_UV_MIN):
             e2 = self.s.essai(self._r(0, f - PAS))
             if not e2.stable or (e2.score or 0) < seuil:
                 break
@@ -118,28 +123,29 @@ class StrategieNvidia(Strategie):
 
     # ------------------------------------------------------------------ VRAM (après le GPU, puis ensemble)
     def _vram(self, r: Reglage) -> Reglage:
+        """Mémoire cherchée avec le cœur à l'origine. Avec le cœur poussé à sa limite, c'est lui qui plantait au bout de
+        quelques minutes, et la mémoire était accusée : une carte simulée sur deux perdait presque tout son gain."""
         if not self.s.options.vram_active() or self.pl["decalage_vram_mhz"].max <= self.o["decalage_vram_mhz"]:
             return r
-        facteur = self.s.calibrer_vram("decalage_vram_mhz")
-        if facteur is None:
+        if self.s.calibrer_vram("decalage_vram_mhz") is None:
             return r
-        base = self.s.essai(r)
-        scores: dict[int, float] = {0: base.score or self.ref.score}
+        self.s.observateur("etape", ETAPE_MEMOIRE)
+        seule = self._r()
+        scores: dict[int, float] = {0: self.score_memoire_seule(seule)}
 
         def test(m: int, phase: str) -> bool:
             # Comparaison au meilleur score stable déjà mesuré plus bas (robuste au bruit de mesure).
             minimum = max(v for k, v in scores.items() if k < m) * (1 - self.ref.t)
-            e = self.s.essai(r.avec(decalage_vram_mhz=m), "vram", score_minimum=minimum)
+            e = self.s.essai(seule.avec(decalage_vram_mhz=m), "vram", score_minimum=minimum)
             if e.stable and e.score is not None:
                 scores[m] = e.score
             return e.stable
 
         # Pas exprimés en MHz effectifs (50 et 250 MHz), convertis dans l'unité du pilote mesurée.
         pas_fin = self._pas_vram()
-        m = self.chercher_max(lambda x: r.avec(decalage_vram_mhz=x), 0, 5 * pas_fin, pas_fin,
+        m = self.chercher_max(lambda x: seule.avec(decalage_vram_mhz=x), 0, GROS_PAS_VRAM * pas_fin, pas_fin,
                               self.pl["decalage_vram_mhz"].max, test=test)
-        self.facteur_vram = facteur
-        return r.avec(decalage_vram_mhz=m or 0)
+        return r.avec(decalage_vram_mhz=m) if m else r
 
     # ------------------------------------------------------------------ marges et recul (§8.3)
     def marges(self, r: Reglage) -> Reglage | None:
@@ -155,58 +161,55 @@ class StrategieNvidia(Strategie):
         facteur = self.s.facteur_vram or 1.0
         return max(1, round(50 / facteur))
 
-    def reculer(self, r: Reglage) -> Reglage | None:
-        if r["decalage_vram_mhz"] > 0 and r["decalage_gpu_mhz"] == 0:
-            return r.avec(decalage_vram_mhz=max(0, r["decalage_vram_mhz"] - self._pas_vram()))
-        if r["decalage_gpu_mhz"] >= PAS:
-            if self.s.options.mode == Mode.OC_UV and r["decalage_gpu_mhz"] - PAS < PAS:
-                # Mode 2 sans décalage = un simple plafond : moins de performances, pas le but du mode.
-                self.explication = tr(
-                    "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez de "
-                    "marge pour gagner des performances à chaleur égale. Essayez le mode 3 (undervolting).")
-                return None
-            # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
-            return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
-        return None
+    def reculer(self, r: Reglage, memoire: bool = False, dernier: bool = False) -> Reglage | None:
+        d, m = r["decalage_gpu_mhz"], r["decalage_vram_mhz"]
+        moins = m if dernier else self._pas_vram() * (GROS_PAS_VRAM if memoire else 1)
+        if d < PAS and m <= 0:
+            return None
+        if self.s.options.mode == Mode.OC_UV and d < 2 * PAS:
+            # Mode 2 sans décalage = un simple plafond : moins de performances, pas le but du mode.
+            self.explication = tr(
+                "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez de "
+                "marge pour gagner des performances à chaleur égale. Essayez le mode 3 (undervolting).")
+            return None
+        # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
+        return r.avec(decalage_gpu_mhz=d - PAS if d >= PAS else d,
+                      decalage_vram_mhz=max(min(m, 0), m - moins))
 
-    def _pas_plus_lent(self, r: Reglage) -> Reglage | None:
+    def _pas_plus_lent(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         """Mode 2 : réglage final plus lent qu'à l'origine (au-delà du bruit de mesure) → un pas de décalage de moins est
-        validé aussi, une seule fois, et le plus rapide des deux est gardé. La marge peut faire tomber la carte juste sous
+        mesuré aussi, une seule fois, et le plus rapide des deux est gardé. La marge peut faire tomber la carte juste sous
         un cran de tension : bridée par la puissance, elle perd alors de la fréquence ; un pas plus bas, elle garde le cran
-        du dessus et gagne. Les deux réglages ont passé la validation longue. None : même le plus rapide est nettement
-        plus lent qu'à l'origine, ce n'est pas le but du mode."""
-        e = self.s.essai(r, "mesure")
-        if not e.stable or e.score is None:
+        du dessus et gagne. None : même le plus rapide est nettement plus lent qu'à l'origine, ce n'est pas le but du mode."""
+        score = mesure.score
+        if score is None:
             return r
-        score = e.score
-        if self._plus_rapide is not None:
-            avant, score_avant = self._plus_rapide
-            # Un recul de plus d'un pas : le réglage juste sous `avant` a échoué, `avant` n'est donc plus sûr.
-            un_seul_pas = avant["decalage_gpu_mhz"] - r["decalage_gpu_mhz"] == PAS
-            if un_seul_pas and score < score_avant:
-                r, score = avant, score_avant
-        elif score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS:
-            self._plus_rapide = (r, score)
-            return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
+        if (score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS
+                and not self._pas_compares):
+            self._pas_compares = True
+            plus_bas = r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
+            e = self.s.essai(plus_bas, "mesure")
+            if e.verdict == Verdict.INSTABLE:
+                return plus_bas  # moins poussé et pourtant instable : le moteur recule à partir de lui
+            if e.stable and self.meme_chaleur(e.puissance_w) and (e.score or 0) > score:
+                r, score = plus_bas, e.score or 0
         if score < self.ref.score * (1 - self.ref.t) and self.s.options.revalider is None:
             self.explication = tr("Aucun réglage plus performant à chaleur égale n'a tenu les essais.")
             return None
         return r
 
-    def verifier_final(self, r: Reglage) -> Reglage | None:
+    def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         if self.s.options.mode == Mode.OC_UV:
-            if not self.trop_de_watts_en_validation(r):
-                return self._pas_plus_lent(r)
-            f = r["plafond_gpu_mhz"] - PAS  # plafond un pas plus bas : moins de tension, moins de watts
+            if self.meme_chaleur(mesure.puissance_w):
+                return self._pas_plus_lent(r, mesure)
+            f = r["plafond_gpu_mhz"] - PAS  # trop de watts : plafond plus bas, donc moins de tension
+            if mesure.freq_score is not None:  # au-dessus de la fréquence mesurée, un plafond ne change rien
+                f = min(f, arrondir_bas(mesure.freq_score, PAS))
             if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
                 return None
             return r.avec(plafond_gpu_mhz=f)
-        if self.s.options.mode != Mode.UV:
-            return r
-        e = self.s.essai(r, "mesure")
-        if not e.stable:
-            return r  # mesure instable : le moteur recule (la perte de performance ne veut rien dire ici)
-        if e.score is not None and e.score >= self.ref.score * (1 - self.s.options.perte_max):
+        if (self.s.options.mode != Mode.UV
+                or mesure.score is not None and mesure.score >= self.ref.score * (1 - self.s.options.perte_max)):
             return r
         f = r["plafond_gpu_mhz"] + PAS
         if f > arrondir_bas(self.ref.f_haute, PAS):

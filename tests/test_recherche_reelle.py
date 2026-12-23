@@ -96,6 +96,7 @@ def test_recherche_complete_sur_la_carte_imitee(tmp_path, capsys):
     assert (dossier / "rapport.html").exists() and (dossier / "essais.jsonl").exists()
     assert not lire_journal(dossier / "essais.jsonl").recherche_en_cours()
     assert m.systeme.veille == [True, False]  # veille empêchée puis rendue
+    assert m.nvml._ouvertures == 0  # la bibliothèque les compte : chacune est rendue
     assert "VRAIE carte" in sortie and "Préparation de Blender" in sortie
     copie = (dossier / reel.FICHIER_SORTIE).read_text(encoding="utf-8")  # à renvoyer (partie 6)
     assert "essai   1" in copie and "Résultat : valide" in copie
@@ -115,6 +116,7 @@ def test_plusieurs_cartes_sans_choix_refuse(tmp_path, capsys):
     carte, outils, m = preparer(tmp_path, cartes=2)
     assert lancer(tmp_path, m, arguments(outils)) == 3
     assert "Plusieurs cartes" in capsys.readouterr().out and carte.appels_ecriture == []
+    assert m.nvml._ouvertures == 0
 
 
 def test_poste_non_admin_refuse_sans_ecrire(tmp_path, capsys):

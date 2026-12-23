@@ -85,6 +85,74 @@ def test_pilote_mis_a_jour_reglage_garde_si_case_cochee(tmp_path):
     assert vues[-1] == (TITRE_RETIRE, NOTIFICATIONS["plantage"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")
 
 
+def test_dernier_arret_inconnu_reglage_retire(tmp_path, monkeypatch):
+    """Windows ne dit pas comment le PC s'est arrêté (PowerShell bloqué) : le réglage n'est pas remis tout seul."""
+    from gpu_tuner.systeme.windows import SystemeWindows
+
+    carte, p = _applique(tmp_path, garder_pilote=True)
+    vues: list[tuple[str, str]] = []
+    monkeypatch.setattr(SystemeWindows, "__init__", lambda self: None)
+    monkeypatch.setattr(SystemeWindows, "arret_anormal_avant_demarrage", lambda self, age: None)
+    assert demarrage_dans(tmp_path, p, arret_anormal=None, notifier=lambda t, x: vues.append((t, x))) == 3
+    assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
+    assert vues == [(TITRE_RETIRE, NOTIFICATIONS["refus"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")]
+
+
+@pytest.mark.parametrize("question", range(1, 60, 3))
+@pytest.mark.parametrize("duree", [2, 9, 40, 10**6, None])  # None : jusqu'à ce que la connexion soit vraiment rouverte
+def test_la_carte_se_tait_pendant_la_tache(tmp_path, monkeypatch, question, duree):
+    """Le pilote redémarre pile à ce moment-là : la tâche insiste une minute, et ne dit « réglages d'origine » que si
+    c'est vrai. Avant, un seul essai : une partie du réglage pouvait rester sur la carte sans que rien ne le dise."""
+    from gpu_tuner.interface import materiel as reel
+    from gpu_tuner.materiel.nvidia_nvml import PiloteNvml
+    from gpu_tuner.materiel.simulation import creer_scenario
+    from gpu_tuner.materiel.simulation.nvml_simule import NVMLError, NvmlSimule
+    from gpu_tuner.securite import surveillant as sv
+
+    class Nvml(NvmlSimule):
+        restantes, muette = 0, False
+
+        def _c(self, h):
+            self.restantes -= 1
+            if self.restantes == 0:
+                self._cartes[h].appels_muets = duree or 0
+                self.muette = duree is None
+            if self.muette:
+                raise NVMLError(1)
+            return super()._c(h)
+
+        def nvmlShutdown(self):
+            super().nvmlShutdown()
+            self.muette = self.muette and self._ouvertures > 0
+
+    carte = creer_scenario("nvidia-rtx50", 1)
+    n = Nvml([carte])
+    voulu = {"decalage_gpu_mhz": 150, "decalage_vram_mhz": 1400, "limite_puissance_w": carte.origine["limite_puissance_w"] - 40}
+    avant = PiloteNvml(n, 0)
+    ok, motif = resultats.appliquer_personnalise(avant, tmp_path, voulu)
+    assert ok, motif
+    avant.fermer()  # la tâche est un autre programme
+    resultats.noter_demarrage(tmp_path, True)
+    sv.ecrire_materiel(tmp_path, "nvidia", 0)
+    carte.reglage.update(carte.origine)  # le redémarrage efface tout
+    monkeypatch.setattr(sv, "ouvrir_nvml", lambda: n)
+    monkeypatch.setattr(sv, "_pilote_reel", None)
+    monkeypatch.setattr(reel.time, "sleep", lambda s: None)
+    vues: list[tuple[str, str]] = []
+    n.restantes = question
+    code = demarrage_dans(tmp_path, None, arret_anormal=False, notifier=lambda t, x: vues.append((t, x)))
+    if code == 0:
+        assert all(carte.reglage[k] == v for k, v in voulu.items()) and not vues
+        return
+    (titre, texte), = vues
+    if "redémarrez le PC" in texte:  # toujours muette : dit comme c'est, et le réglage reste noté comme appliqué
+        assert code == 1 and (duree or 0) >= 40 and titre == "Gpu-auto-tweak" and resultats.reglage_applique(tmp_path)
+    else:
+        assert titre == TITRE_RETIRE and texte.startswith(NOTIFICATIONS["refus"])
+        assert carte.reglage == carte.origine
+        assert code == (3 if not resultats.reglage_applique(tmp_path) else 1)
+
+
 def test_tache_lance_l_interface_sans_terminal(monkeypatch, tmp_path):
     from gpu_tuner.systeme import reprise_auto, tache_demarrage
 

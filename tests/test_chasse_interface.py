@@ -344,37 +344,48 @@ class ProcessusTue(BaseException):
     """Mort du processus (la simulation, elle, reprend toute seule après un `RedemarrageSimule`)."""
 
 
-def interrompre(dossier, mode=Mode.OC, apres=7):
-    """Une recherche coupée net (mort du processus) après `apres` verdicts, réglages effacés par le redémarrage."""
+def interrompre(dossier, mode=Mode.OC, apres=None, vram=None):
+    """Une recherche coupée net (mort du processus) après `apres` verdicts, ou au début du test long ; réglages effacés par
+    le redémarrage."""
     carte = carte_pour(dossier, "nvidia-rtx50", 1)
     vus = []
 
     def observateur(evt, d):
-        if evt == "verdict":
+        if evt == ("verdict" if apres else "essai") and (apres or d["phase"] == "validation"):
             vus.append(d)
-        if len(vus) >= apres and evt == "ecriture":
+        if len(vus) >= (apres or 1) and evt == "ecriture":
             raise ProcessusTue()
 
     with pytest.raises(ProcessusTue):
-        rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE), observateur=observateur)
+        rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE, vram=vram),
+                                 observateur=observateur)
     carte.reglage.update(carte.origine)
     carte.sauvegarder()
     assert lire_journal(dossier / "essais.jsonl").etat_derniere_session() == "interrompue"
 
 
-def test_reglage_qui_vient_de_planter_jamais_propose(app, tmp_path):
+@pytest.mark.parametrize("vram", [True, False])
+def test_reglage_qui_vient_de_planter_jamais_propose(app, tmp_path, vram):
     """Le test long d'un réglage fait planter le PC : à la réouverture, « Appliquer ce qui est déjà trouvé » proposait
     justement ce réglage (le dernier stable des essais courts, sa marge prise)."""
-    interrompre(tmp_path)
+    interrompre(tmp_path, vram=vram)
     j = lire_journal(tmp_path / "essais.jsonl")
     coupe = j.essai_en_cours()
     assert coupe["phase"] == "validation"
-    stables = [e["reglage"]["decalage_gpu_mhz"] for e in j.entrees if e["type"] == VERDICT and e["verdict"] == "stable"]
-    assert max(stables) - 15 == coupe["reglage"]["decalage_gpu_mhz"]
+    stables = [e["reglage"] for e in j.entrees if e["type"] == VERDICT and e["verdict"] == "stable"]
+    assert max(r["decalage_gpu_mhz"] for r in stables) - 15 == coupe["reglage"]["decalage_gpu_mhz"]
+    assert coupe["reglage"] in stables  # il venait de réussir la mesure finale
     f, _ = fenetre(tmp_path)
     f.afficher_resultats()
-    assert "RECHERCHE INTERROMPUE" in textes(f.panneau_pause) and "reprenez la recherche" in textes(f.panneau_pause)
-    assert not f.b_appliquer_trouve.isEnabled() and f.b_reprendre.isEnabled()
+    assert "RECHERCHE INTERROMPUE" in textes(f.panneau_pause) and f.b_reprendre.isEnabled()
+    trouve = resultats.recherche_en_pause(tmp_path).trouve
+    assert f.b_appliquer_trouve.isEnabled() == (trouve is not None) == vram
+    if vram:  # reste la mémoire, essayée toute seule et moins poussée que dans le réglage qui a planté
+        assert trouve.mesure["decalage_gpu_mhz"] == 0
+        assert 0 < trouve.reglage["decalage_vram_mhz"] < trouve.mesure["decalage_vram_mhz"]
+        assert trouve.mesure["decalage_vram_mhz"] < coupe["reglage"]["decalage_vram_mhz"]
+    else:
+        assert "reprenez la recherche" in textes(f.panneau_pause)
     f.close()
 
 
@@ -485,15 +496,28 @@ def test_pilote_mis_a_jour_fenetre_ouverte(tmp_path):
     assert c._pilote is not ancien
 
 
-def test_erreur_imprevue_notee_et_montree(tmp_path):
+def test_erreur_imprevue_notee_et_montree(tmp_path, monkeypatch):
+    from gpu_tuner import __version__
+    from gpu_tuner.interface import gui
     from gpu_tuner.interface.gui import FICHIER_ERREURS, erreur_imprevue, texte_carte_inaccessible
     from gpu_tuner.materiel.choix import ChoixImpossible
 
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)  # sous Windows, le dossier des tests est dedans
     try:
         raise ValueError("oups")
     except ValueError:
         texte = erreur_imprevue(tmp_path, *sys.exc_info())
     assert "oups" in texte and str(tmp_path / FICHIER_ERREURS) in texte
     assert "ValueError: oups" in (tmp_path / FICHIER_ERREURS).read_text(encoding="utf-8")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(gui, "TAILLE_MAX_ERREURS", 10)
+    try:
+        open(r"C:\Users\jeanne\AppData\absent")  # noqa: SIM115
+    except OSError:
+        texte = erreur_imprevue(tmp_path, *sys.exc_info())
+    assert f"%LOCALAPPDATA%{os.sep}{FICHIER_ERREURS}" in texte and str(tmp_path) not in texte
+    note = (tmp_path / FICHIER_ERREURS).read_text(encoding="utf-8")  # fait pour être publié sur GitHub
+    assert "jeanne" not in note and "FileNotFoundError" in note and f"Gpu-auto-tweak {__version__}" in note
+    assert "oups" not in note  # trop gros : recommencé
     assert "--carte" not in texte_carte_inaccessible(ChoixImpossible("… avec --carte N"))
     assert "NVIDIA" in texte_carte_inaccessible(OSError("nvml.dll"))

@@ -48,16 +48,16 @@ def test_mode_oc_sans_hausse_de_puissance_si_demande(tmp_path, marque):
     assert all(e.reglage[CLE[marque]] == carte.origine[CLE[marque]] for e in s.historique)
 
 
-def test_trop_chaud_en_validation_baisse_la_puissance_pas_la_frequence(tmp_path):
-    # Carte 13 : avec la limite au maximum, la validation longue dépasse 83 °C. Baisser la fréquence ne
+def test_trop_chaud_a_la_fin_baisse_la_puissance_pas_la_frequence(tmp_path):
+    # Carte 13 : avec la limite au maximum, le réglage final dépasse 83 °C. Baisser la fréquence ne
     # refroidirait pas une carte bridée par la puissance : c'est la limite qui redescend.
     carte = creer_carte("nvidia", 13)
     res, s = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
     assert res.statut == "valide", res.motif
-    chauds = [e for e in s.historique if e.phase == "validation" and e.thermique]
-    assert chauds, "scénario attendu : un échec thermique en validation"
+    chauds = [e for e in s.historique if e.phase in ("mesure", "validation") and e.thermique]
+    assert chauds, "scénario attendu : un échec thermique du réglage final"
     assert res.final["limite_puissance_w"] < chauds[0].reglage["limite_puissance_w"]
-    assert res.final["decalage_gpu_mhz"] == chauds[0].reglage["decalage_gpu_mhz"]
+    assert all(res.final[k] == chauds[0].reglage[k] for k in ("decalage_gpu_mhz", "decalage_vram_mhz"))
 
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])

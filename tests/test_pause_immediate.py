@@ -299,10 +299,10 @@ def test_case_recherche_rapide(app, tmp_path):
     normale = f.durees[Mode.UV].text()
     assert not f.case_rapide.isChecked() and "3 à 5 h" in normale
     f.case_rapide.setChecked(True)
-    assert "1 h 30 à 2 h 30" in f.durees[Mode.UV].text()
+    assert "1 h 30 à 3 h 30" in f.durees[Mode.UV].text()
     f._construire()
     f.afficher_accueil()
-    assert f.case_rapide.isChecked() and "1 h 30 à 2 h 30" in f.durees[Mode.UV].text()
+    assert f.case_rapide.isChecked() and "1 h 30 à 3 h 30" in f.durees[Mode.UV].text()
 
     class Vu(Exception):
         pass
@@ -316,7 +316,7 @@ def test_case_recherche_rapide(app, tmp_path):
         with pytest.raises(Vu):
             f.lancer(Mode.UV, duree=duree)
         assert options[-1].duree == attendue
-    assert "1 h 30 à 2 h 30" in demandes[0] and "3 à 5 h" in demandes[1]
+    assert "1 h 30 à 3 h 30" in demandes[0] and "3 à 5 h" in demandes[1]
     f.case_rapide.setChecked(False)
     assert f.durees[Mode.UV].text() == normale
 

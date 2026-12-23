@@ -41,6 +41,13 @@ def lire_json(chemin: Path) -> dict[str, Any] | None:
     return None
 
 
+def chemin_lisible(chemin: Path) -> str:
+    """« %LOCALAPPDATA%\\gpu-tuner\\… » : l'Explorateur le comprend, et le nom de la personne n'est pas dans la capture
+    d'écran envoyée à quelqu'un d'autre."""
+    personnel = os.environ.get("LOCALAPPDATA")
+    return str(chemin).replace(personnel, "%LOCALAPPDATA%") if personnel else str(chemin)
+
+
 def _refuser(texte: str) -> Any:
     raise ValueError(f"nombre impossible : {texte}")  # NaN, Infinity : acceptés par Python, jamais écrits par nous
 

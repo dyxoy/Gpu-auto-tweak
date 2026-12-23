@@ -41,11 +41,11 @@ These translations were written by an AI and **have not been proofread by native
 
 The result is called **“best validated settings”**, never “perfect settings”: no test can guarantee stability in every game.
 
-**Pause**: the “Pause” button stops right away and saves your progress. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
+**Pause**: the “Pause” button stops right away and saves your progress. Closing the window, shutting down or restarting Windows, or unplugging a laptop also pauses the search: nothing is lost. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 
-**Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 2 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
+**Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 3 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
 
 **Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
 
@@ -89,7 +89,7 @@ and compare it with the matching line of `SHA256SUMS.txt`.
 
 These tests **read** information about your NVIDIA graphics card, without changing any setting. They are used to check that the software understands your card model correctly. The results file is written in French; you do not have to understand it to send it.
 
-**Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on `C:\gpu-tuner-tests\resultats_partie1.txt`: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
+**Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on the results file: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
 
 **Another way, without the installer** (you install Python yourself):
 

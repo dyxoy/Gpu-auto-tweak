@@ -17,7 +17,7 @@ from gpu_tuner.config import Options
 from gpu_tuner.journal import Journal
 from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
 from gpu_tuner.modeles import Duree, Echantillon, Marque, Mode, Reglage, TypeCharge, Verdict
-from gpu_tuner.moteur import Reference, Session
+from gpu_tuner.moteur import Reference, ResultatEssai, Session
 from gpu_tuner.outils.simules import banc_simule
 from gpu_tuner.simulation import PAS_SIMULATION_S
 from gpu_tuner.systeme.simule import SystemeSimule
@@ -25,10 +25,22 @@ from gpu_tuner.systeme.simule import SystemeSimule
 T = TypeCharge
 
 
-def session(tmp_path, mode: Mode, duree: Duree = Duree.NORMALE) -> Session:
-    carte = creer_carte("nvidia", 3)
+def session(tmp_path, mode: Mode, duree: Duree = Duree.NORMALE, marque: str = "nvidia") -> Session:
+    carte = creer_carte(marque, 3)
     return Session(pilote_pour(carte), banc_simule(carte), SystemeSimule(carte), Journal(tmp_path / "j.jsonl"),
                    Options(mode=mode, duree=duree), pas_echantillon_s=PAS_SIMULATION_S)
+
+
+def strategie(s, **ref):
+    """La stratégie de cette session, sans mesure de référence : seulement les valeurs données."""
+    from types import SimpleNamespace
+
+    from gpu_tuner.strategies import strategie_pour
+
+    s.origine = s.pilote.lire_reglage()
+    s.bornes = SimpleNamespace(plages=s.pilote.plages())
+    s.reference = SimpleNamespace(f_score=2000.0, f_haute=2400.0, **ref)
+    return strategie_pour(s)
 
 
 def duree_de(plan, type_):
@@ -59,41 +71,42 @@ def test_rapide_essais_complets_autour_de_la_limite(tmp_path, mode):
         assert sum(d for _, d in rapide.plan(phase)) <= 0.55 * sum(d for _, d in normale.plan(phase))
 
 
-@pytest.mark.parametrize("scores, suite, garde", [
-    ({60: 1010.0}, [], 60),  # plus rapide que l'origine : gardé tout de suite
-    ({60: 998.0}, [], 60),  # écart plus petit que le bruit : gardé
-    ({60: 990.0, 45: 1012.0}, [45], 45),  # un pas plus bas, il est plus rapide
-    ({60: 990.0, 45: 980.0}, [45], 60),  # il est pire : retour au premier, déjà validé
-    ({60: 990.0, 45: None, 30: 991.0}, [45, 30], 30),  # 45 instable : jamais de retour à 60
-    ({15: 990.0}, [], 15),  # plus rien à baisser
+@pytest.mark.parametrize("scores, garde", [
+    ({60: 1010.0}, 60),  # plus rapide que l'origine : gardé tout de suite
+    ({60: 995.0}, 60),  # écart plus petit que le bruit : gardé
+    ({60: 990.0, 45: 1012.0}, 45),  # un pas plus bas, il est plus rapide
+    ({60: 990.0, 45: 980.0}, 60),  # il est pire : le premier reste
+    ({60: 990.0, 45: "trop de watts"}, 60),
+    ({60: 990.0, 45: "rien prouvé"}, 60),
+    ({60: 990.0, 45: "instable", 30: 1000.0}, 30),  # 45 instable : jamais de retour à 60, plus poussé
+    ({60: 990.0, 45: "instable", 30: 985.0}, None),  # comparé une seule fois : 15 n'est pas essayé
+    ({30: 990.0, 15: 1000.0}, 15),
+    ({15: 990.0}, 15),  # plus rien à baisser
     # Même le meilleur des deux perd plus que le bruit de mesure (1 %) : ce n'est pas « plus de performances ».
-    ({60: 989.0, 45: 980.0}, [45], None),
-    ({60: 990.0, 45: None, 30: 980.0}, [45, 30], None),
-    ({15: 985.0}, [], None)])
-def test_mode_2_jamais_plus_lent_si_possible(scores, suite, garde):
-    from types import SimpleNamespace
+    ({60: 989.0, 45: 980.0}, None),
+    ({15: 985.0}, None)])
+def test_mode_2_jamais_plus_lent_si_possible(tmp_path, scores, garde):
+    """Le réglage final, marges prises, est mesuré avant la validation longue ; s'il est plus lent qu'à l'origine, un pas
+    de décalage de moins est mesuré aussi. Un seul réglage passe la validation."""
+    s = session(tmp_path, Mode.OC_UV)
+    r0 = Reglage(decalage_gpu_mhz=max(scores), decalage_vram_mhz=0, plafond_gpu_mhz=2400, limite_puissance_w=200)
+    strat, vus = strategie(s, score=1000.0, t=0.01, puissance_w=200.0), []
 
-    from gpu_tuner.strategies.nvidia import StrategieNvidia
+    def essai(r, phase="gros", score_minimum=None):
+        vus.append((phase, r["decalage_gpu_mhz"]))
+        x = scores[r["decalage_gpu_mhz"]]
+        verdict = {"instable": Verdict.INSTABLE, "rien prouvé": Verdict.NON_CONCLUANT}.get(x, Verdict.STABLE)
+        return ResultatEssai(1, r, verdict, score=x if isinstance(x, float) else 1005.0,
+                             puissance_w=210.0 if x == "trop de watts" else 200.0, phase=phase)
 
-    strat = StrategieNvidia.__new__(StrategieNvidia)
-    strat.ref = SimpleNamespace(score=1000.0, t=0.01)
-    strat.s = SimpleNamespace(essai=lambda r, phase: SimpleNamespace(stable=True, score=scores[r["decalage_gpu_mhz"]]),
-                              options=SimpleNamespace(revalider=None))
-    r, vus = Reglage({"decalage_gpu_mhz": max(scores)}), []
-    while True:
-        d = r["decalage_gpu_mhz"]
-        if scores[d] is None:  # échec de la validation longue : le moteur recule d'un pas
-            r = r.avec(decalage_gpu_mhz=d - 15)
-        elif (suivant := strat._pas_plus_lent(r)) is None:
-            assert garde is None and vus == suite and strat.explication
-            return
-        elif suivant == r:
-            break
-        else:
-            r = suivant
-        if r["decalage_gpu_mhz"] < d:
-            vus.append(r["decalage_gpu_mhz"])
-    assert r["decalage_gpu_mhz"] == garde and vus == suite
+    s.essai = essai
+    final, mesure = s.valider_final(strat, r0, marges=False)
+    if garde is None:
+        assert final is None and mesure is None and strat.explication and not [v for v in vus if v[0] == "validation"]
+    else:
+        assert final == r0.avec(decalage_gpu_mhz=garde) and mesure.phase == "mesure"
+        assert [v for v in vus if v[0] == "validation"] == [("validation", garde)]
+    assert {d for _, d in vus} == set(scores)
 
 
 def test_overclocking_garde_la_charge_lourde_entiere(tmp_path):
