@@ -189,7 +189,8 @@ def test_controle_de_memoire_arrete_a_la_seconde(tmp_path):
     h.t = 700.0
     _, fin = derouler(outil.executer(T.VRAM, 90, CONTEXTE))
     assert fin.erreurs_memoire == 0 and h.t == 790.0 and lanceur.processus[0].arrete
-    assert outil.numeros_essayes == ["1"] and outil.debut_journal == "".join(LIGNES_MEMTEST[:3])
+    assert outil.numeros_essayes == ["1"]
+    assert outil.debut_journal.splitlines() == "".join(LIGNES_MEMTEST[:3]).splitlines()  # Windows : fins « \r\n »
 
 
 @pytest.mark.parametrize("premiere,muet", [(45.0, False), (46.0, True)])
