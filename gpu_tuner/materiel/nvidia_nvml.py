@@ -18,6 +18,7 @@ Points de SPEC.md §2.2 appliqués ici :
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 from collections.abc import Callable
 from typing import Any
@@ -67,7 +68,11 @@ class PiloteNvml(PiloteGPU):
         self.n = nvml
         self._tension = tension  # lecture NVAPI (mV), facultative
         self.n.nvmlInit()
-        self.h = self.n.nvmlDeviceGetHandleByIndex(index)
+        try:
+            self.h = self.n.nvmlDeviceGetHandleByIndex(index)
+        except Exception:
+            self.fermer()
+            raise
         self.portable = portable
         # Dernier plafond écrit par cette instance (NVML ne sait pas le relire). None : inconnu, un autre
         # processus (tâche de démarrage, ancienne fenêtre) a pu en poser un : la première écriture l'écrit toujours.
@@ -76,6 +81,12 @@ class PiloteNvml(PiloteGPU):
         self.voies: dict[str, str] = {}  # paramètre de décalage -> R555 ou ANCIENNE
         self._puissance_ecrite = False  # la carte a déjà accepté une limite de puissance
         self._puissance_figee = 0  # W : limite d'origine d'une carte qui se laisse lire, mais pas régler
+
+    def fermer(self) -> None:
+        """Rend cette ouverture de NVML. La bibliothèque les compte : tant qu'il en reste une, « rouvrir » garde
+        l'ancienne connexion, qui peut ne plus servir quand le pilote a redémarré ou a été mis à jour."""
+        with contextlib.suppress(Exception):  # déjà fermée
+            self.n.nvmlShutdown()
 
     # ------------------------------------------------------------------ identification
     def _a(self, nom: str) -> bool:

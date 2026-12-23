@@ -39,6 +39,7 @@ class DecisionDemarrage:
     motif: str
     nouvelle_validation: bool = False
     cause: str = ""
+    origine_remise: bool = False  # remise ET relue (jamais vrai quand le réglage est réappliqué)
 
 
 def sans_pilote(empreinte: str) -> str:
@@ -109,8 +110,8 @@ def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool | None,
             refus = str(e)
             garde.restaurer("tâche de démarrage : réglage refusé")
         if refus:
-            return DecisionDemarrage(False, f"Réapplication refusée ou différente ({refus}) : origine remise.",
-                                     True, REFUS)
+            return DecisionDemarrage(False, f"Réapplication refusée ou différente ({refus}) : réglages d'origine.",
+                                     True, REFUS, garde.derniere_restauration_ok)
     else:
-        garde.restaurer("tâche de démarrage : " + d.motif)
+        d.origine_remise = garde.restaurer("tâche de démarrage : " + d.motif)
     return d

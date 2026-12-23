@@ -28,6 +28,7 @@ Utilisation : python -m gpu_tuner.securite.surveillant --dossier DOSSIER --pid P
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -127,11 +128,15 @@ def ouvrir_pilote(dossier: Path) -> Any:
 
             nvml, index = ouvrir_nvml(), d.get("index")
             nvml.nvmlInit()
-            if nvml.nvmlDeviceGetCount() == 1:
-                index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
-            elif type(index) is not int:
-                raise ValueError("carte inconnue : fichier materiel.json abîmé")
-            _pilote_reel = PiloteNvml(nvml, index)
+            try:
+                if nvml.nvmlDeviceGetCount() == 1:
+                    index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
+                elif type(index) is not int:
+                    raise ValueError("carte inconnue : fichier materiel.json abîmé")
+                _pilote_reel = PiloteNvml(nvml, index)
+            finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
+                with contextlib.suppress(Exception):
+                    nvml.nvmlShutdown()
         return _pilote_reel
     etat = dossier / "etat_carte.json"
     if not etat.exists():
@@ -139,6 +144,14 @@ def ouvrir_pilote(dossier: Path) -> Any:
     from ..materiel.simulation import charger_pilote
 
     return charger_pilote(etat)[1]
+
+
+def fermer_pilote() -> None:
+    """Connexion avec la vraie carte à refaire : la prochaine ouverture sera une vraie."""
+    global _pilote_reel
+    pilote, _pilote_reel = _pilote_reel, None
+    if pilote is not None:
+        pilote.fermer()
 
 
 # ---------------------------------------------------------------- actions
@@ -150,7 +163,6 @@ def restaurer(dossier: Path, motif: str) -> bool | None:
     """Remet l'origine enregistrée. None : rien à restaurer ; False : ÉCHEC ; True : origine relue. Un pilote qui
     vient de planter refuse tout pendant quelques secondes, et l'ancienne connexion peut ne plus servir : en cas
     d'échec, la carte est rouverte et la remise retentée."""
-    global _pilote_reel
     ok: bool | None = False
     for n in range(ESSAIS_RESTAURATION):
         if n:
@@ -158,7 +170,7 @@ def restaurer(dossier: Path, motif: str) -> bool | None:
         ok = _restaurer_une_fois(dossier, motif + (" (nouvelle tentative)" if n else ""))
         if ok is not False:
             break
-        _pilote_reel = None  # connexion rouverte à la tentative suivante
+        fermer_pilote()  # connexion rouverte à la tentative suivante
     return ok
 
 

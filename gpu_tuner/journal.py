@@ -120,13 +120,14 @@ class ContenuJournal:
         return res
 
     def _derniere_ligne(self) -> dict[str, Any]:
-        """La dernière ligne de la dernière session. La remise de l'origine par la désinstallation, si elle est
-        confirmée, ne compte pas : ce n'est pas un plantage, et une recherche finie le reste après une
-        réinstallation."""
+        """La dernière ligne de la dernière session. L'origine remise (et confirmée) APRÈS une fin propre ne compte
+        pas : désinstallation, commande « restaurer », surveillant qui voit le logiciel se fermer. Ce n'est pas un
+        plantage : une recherche finie le reste, et une pause aussi."""
         lignes = [e for session in self.sessions()[-1:] for e in session]
-        while len(lignes) > 1 and (lignes[-1].get("type") == RESTAURATION and lignes[-1].get("confirme")
-                                   and "désinstallation" in str(lignes[-1].get("motif"))):
-            lignes.pop()
+        if lignes and lignes[-1].get("type") == RESTAURATION and lignes[-1].get("confirme"):
+            avant = next((e for e in reversed(lignes) if e.get("type") != RESTAURATION), {})
+            if avant.get("origine_remise") is not False:
+                return avant
         return lignes[-1] if lignes else {}
 
     def etat_derniere_session(self) -> str:

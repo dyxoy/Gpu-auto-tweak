@@ -168,3 +168,41 @@ def test_desinstallation_dit_ce_qui_s_est_passe(tmp_path, monkeypatch, capsys, r
     assert main(["--dossier", str(tmp_path), "desinstallation"]) == (5 if resultat is False else 0)
     sortie = capsys.readouterr().out
     assert phrase in sortie and "furmark" in sortie and len(taches) == 2
+
+
+@pytest.mark.parametrize("vraie,simulee,code,phrase", [
+    (False, None, 5, "ÉCHEC"), (False, True, 5, "ÉCHEC"), (True, None, 0, "remis."), (None, True, 0, "remis."),
+    (None, None, 0, "")])
+def test_desinstallation_la_vraie_carte_compte(tmp_path, monkeypatch, capsys, vraie, simulee, code, phrase):
+    from gpu_tuner.systeme import reprise_auto, tache_demarrage
+
+    for module in (reprise_auto, tache_demarrage):
+        monkeypatch.setattr(module, "supprimer_tache", lambda *a: None)
+    monkeypatch.setattr(surveillant, "restaurer", lambda d, motif: vraie if d.name == "materiel" else simulee)
+    (tmp_path / "materiel").mkdir()
+    (tmp_path / "materiel" / "profil.json").write_text("{}", encoding="utf-8")
+    assert main(["--dossier", str(tmp_path), "desinstallation"]) == code
+    sortie = capsys.readouterr().out
+    assert (phrase in sortie) and ("remis." in sortie or "ÉCHEC" in sortie) == bool(phrase)
+    assert not (tmp_path / "materiel" / "profil.json").exists()
+
+
+@pytest.mark.parametrize("fini", [True, False])
+def test_restaurer_ne_change_pas_l_etat_de_la_recherche(tmp_path, monkeypatch, capsys, fini):
+    """Avant : une recherche finie (ou en pause) devenait « interrompue » dans la fenêtre, et le réglage appliqué
+    n'était plus remis au démarrage de Windows."""
+    from gpu_tuner import resultats
+
+    if fini:
+        carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
+        assert rechercher_en_simulation(carte, tmp_path, OC)[0].statut == "valide"
+        carte.sauvegarder()
+    else:
+        en_pause(tmp_path)
+    avant = lire_journal(tmp_path / "essais.jsonl")
+    assert main(["--dossier", str(tmp_path), "restaurer"]) == 0 and "confirmée" in capsys.readouterr().out
+    apres = lire_journal(tmp_path / "essais.jsonl")
+    assert len(apres.entrees) == len(avant.entrees) + 1
+    assert apres.etat_derniere_session() == avant.etat_derniere_session() == ("terminee" if fini else "pause")
+    p = resultats.recherche_en_pause(tmp_path)
+    assert p is None if fini else not p.interrompue

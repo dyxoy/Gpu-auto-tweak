@@ -463,14 +463,15 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
     reprise_auto.supprimer_tache()  # ni relance d'une recherche coupée par un plantage
     reel = dossier / "materiel" / "profil.json"
+    remises: list[bool | None] = []
     if reel.exists():
-        restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak")
+        remises.append(restaurer(dossier / "materiel", "désinstallation de Gpu-auto-tweak"))
         reel.replace(reel.with_name("profil.desactive.json"))
-    ok = restaurer(dossier, "désinstallation de Gpu-auto-tweak")
-    if ok is False:
+    remises.append(restaurer(dossier, "désinstallation de Gpu-auto-tweak"))
+    if False in remises:
         print("ÉCHEC de la remise des réglages d'origine : redémarrez le PC ; sur une carte AMD, remettez aussi "
               "les réglages par défaut dans le logiciel AMD.")
-    elif ok:
+    elif True in remises:
         print("Réglages d'origine remis.")
     profil = dossier / "profil.json"
     if profil.exists():  # plus rien ne sera réappliqué au démarrage
@@ -494,7 +495,7 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
         shutil.rmtree(externes, ignore_errors=True)
         print("Outils téléchargés par Gpu-auto-tweak effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
               "dans Windows, se retire depuis les applications installées.")
-    return 5 if ok is False else 0
+    return 5 if False in remises else 0
 
 
 def cmd_installer_outils(dossier: Path) -> int:

@@ -12,12 +12,14 @@ import pytest
 
 from gpu_tuner.analyse.criteres import ResultatCharge, juger, variation_normale
 from gpu_tuner.journal import (
+    ARRET_SECURITE,
     DEBUT_SESSION,
     ESSAI_PREVU,
     FIN_SESSION,
     ORIGINE,
     PAUSE,
     RESTAURATION,
+    VERDICT,
     Journal,
     lire_journal,
 )
@@ -331,19 +333,25 @@ def test_ligne_de_forme_impossible_ignoree(tmp_path, abime):
     assert [e["n"] for e in lire_journal(f).entrees] == [1]
 
 
-def test_desinstallation_apres_une_recherche_finie(tmp_path):
-    """L'origine remise (et confirmée) par la désinstallation n'est pas un plantage, même faite deux fois. Non
-    confirmée, ou pour une autre raison : l'état de la carte n'est pas connu, la recherche reste « interrompue »."""
-    motif = "désinstallation de Gpu-auto-tweak"
-    for suite, etat in (([(motif, True), (motif, True)], "terminee"), ([(motif, False)], "interrompue"),
-                        ([("autre chose", True)], "interrompue")):
-        f = tmp_path / f"{len(suite)}{etat}{suite[0][0][:3]}.jsonl"
-        j = Journal(f)
-        j.ecrire(DEBUT_SESSION, mode="oc")
-        j.ecrire(FIN_SESSION, origine_remise=True)
-        for m, confirme in suite:
-            j.ecrire(RESTAURATION, motif=m, confirme=confirme)
-        assert lire_journal(f).etat_derniere_session() == etat
+@pytest.mark.parametrize("fin,remises,etat", [
+    ((FIN_SESSION, True), [True], "terminee"), ((FIN_SESSION, True), [True, True], "terminee"),
+    ((FIN_SESSION, True), [False, False, True], "terminee"), ((PAUSE, True), [True], "pause"),
+    ((ARRET_SECURITE, True), [False, True], "terminee"),
+    ((FIN_SESSION, True), [False], "interrompue"), ((PAUSE, True), [True, False], "interrompue"),  # non confirmée
+    ((FIN_SESSION, False), [True], "interrompue"), ((PAUSE, False), [True], "interrompue"),  # la fin ne l'était pas
+    ((VERDICT, True), [True], "interrompue"), (None, [True], "interrompue")])
+def test_origine_remise_apres_la_fin(tmp_path, fin, remises, etat):
+    """Désinstallation, commande « restaurer », surveillant qui voit le logiciel se fermer : une recherche finie le
+    reste, et une pause aussi. Seulement si l'origine est confirmée."""
+    j = Journal(tmp_path / "essais.jsonl")
+    j.ecrire(DEBUT_SESSION, mode="oc")
+    if fin:
+        j.ecrire(fin[0], origine_remise=fin[1])
+    for confirme in remises:
+        j.ecrire(RESTAURATION, motif="surveillant : peu importe", confirme=confirme)
+    c = lire_journal(j.chemin)
+    assert c.etat_derniere_session() == etat and c.recherche_en_cours() is (etat != "terminee")
+    assert c.pause_propre() is (etat == "pause")
 
 
 @pytest.mark.parametrize("fin", [FIN_SESSION, PAUSE])

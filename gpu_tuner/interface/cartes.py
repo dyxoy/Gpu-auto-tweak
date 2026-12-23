@@ -14,6 +14,7 @@ de la recherche : rien à chercher dans le menu Démarrer. À tester sur le PC.
 from __future__ import annotations
 
 import argparse
+import contextlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -106,9 +107,13 @@ class CarteReelle:
             m = self.materiel
             m.ouvrir()
             m.nvml.nvmlInit()
-            index = choisir_index(m.nvml, None)
-            ecrire_materiel(self.dossier, "nvidia", index)  # la tâche de démarrage rouvre cette carte-là
-            self._pilote = PiloteNvml(m.nvml, index, tension=m.tension(m.nvml.nvmlDeviceGetCount()))
+            try:
+                index = choisir_index(m.nvml, None)
+                ecrire_materiel(self.dossier, "nvidia", index)  # la tâche de démarrage rouvre cette carte-là
+                self._pilote = PiloteNvml(m.nvml, index, tension=m.tension(m.nvml.nvmlDeviceGetCount()))
+            finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
+                with contextlib.suppress(Exception):
+                    m.nvml.nvmlShutdown()
         return self._pilote
 
     def avec_pilote(self, action: Callable[[Any], Any]) -> Any:
@@ -116,11 +121,8 @@ class CarteReelle:
             try:
                 self._pilote.identifier()
             except Exception:  # noqa: BLE001 - pilote mis à jour ou redémarré, fenêtre ouverte : NVML est à rouvrir
+                self._pilote.fermer()
                 self._pilote = None
-                try:
-                    self.materiel.nvml.nvmlShutdown()
-                except Exception:  # noqa: BLE001 - déjà fermé, ou ancienne connexion inutilisable
-                    pass
         try:
             return action(self.pilote())
         except Exception as e:

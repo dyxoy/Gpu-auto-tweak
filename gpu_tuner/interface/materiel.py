@@ -180,7 +180,13 @@ def choisir_index(n: Any, voulu: int | None) -> int:
     """Carte NVIDIA à régler (NVML ne liste que les cartes NVIDIA, toutes dédiées)."""
     from ..materiel.nvidia_nvml import PiloteNvml
 
-    infos = [PiloteNvml(n, i).identifier() for i in range(n.nvmlDeviceGetCount())]
+    infos = []
+    for i in range(n.nvmlDeviceGetCount()):
+        pilote = PiloteNvml(n, i)
+        try:
+            infos.append(pilote.identifier())
+        finally:
+            pilote.fermer()
     return choisir_carte(infos, voulu)
 
 
@@ -321,7 +327,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         m.refuser(tr("Carte NVIDIA ou Windows inaccessibles ({erreur}). Rien n'a été modifié.",
                      erreur=f"{type(e).__name__}: {e}"))
         return 3
-    n = m.nvml
+    n, pilote = m.nvml, None
     n.nvmlInit()
     try:
         try:
@@ -406,10 +412,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             if lien is not None:
                 lien.terminer(res is not None and res.origine_remise)
     finally:
-        try:
+        if pilote is not None:
+            pilote.fermer()
+        with contextlib.suppress(Exception):
             n.nvmlShutdown()
-        except Exception:  # noqa: BLE001
-            pass
     j, h = ecrire_rapport(res, dossier)
     print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
           + (f" — {res.motif}" if res.motif else ""))
@@ -578,7 +584,7 @@ def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
 def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: bool | None,
                     notifier: Callable[[str, str], Any]) -> int:
     from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
-    from ..securite.surveillant import ouvrir_pilote
+    from ..securite.surveillant import fermer_pilote, ouvrir_pilote
 
     profil = resultats.profil(dossier)
     if profil is None and chemin.exists():  # abîmé : dit une seule fois, le réglage est à remettre à la main
@@ -596,6 +602,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
         return 1
 
+    donne = pilote
     if pilote is None:
         try:
             pilote = _carte_prete(lambda: ouvrir_pilote(dossier))
@@ -620,6 +627,19 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
                 ecrire_json(chemin, profil)
             notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
         return 0
+    remise = d.origine_remise
+    for _ in range(ESSAIS_ORIGINE):  # le pilote a redémarré pile à ce moment-là : personne d'autre ne la remettra
+        if remise:
+            break
+        time.sleep(PAUSE_CARTE_S)
+        fermer_pilote()
+        with contextlib.suppress(Exception):  # la carte ne répond toujours pas
+            remise = executer_tache(donne or ouvrir_pilote(dossier), dossier, arret_anormal, accord=False).origine_remise
+    if not remise:  # le réglage reste noté comme appliqué : il l'est peut-être encore en partie
+        print("ÉCHEC : les réglages d'origine n'ont pas pu être vérifiés.")
+        notifier("Gpu-auto-tweak", suite(tr("Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC."),
+                                         tr(OUVRIR)))
+        return 1
     profil["actif"] = False  # origine remise : « Mes résultats » proposera de revalider ou de réappliquer
     with contextlib.suppress(OSError):
         ecrire_json(chemin, profil)
@@ -629,6 +649,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
 
 
 ESSAIS_CARTE, PAUSE_CARTE_S = 10, 3.0  # à l'ouverture de session, le pilote NVIDIA peut ne pas être encore prêt
+ESSAIS_ORIGINE = 20  # × PAUSE_CARTE_S : une minute pour remettre l'origine
 
 
 def _carte_prete(ouvrir: Callable[[], Any]) -> Any:

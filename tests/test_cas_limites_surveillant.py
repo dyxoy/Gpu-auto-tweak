@@ -13,8 +13,9 @@ from types import SimpleNamespace
 import pytest
 
 from gpu_tuner import config
+from gpu_tuner.materiel.choix import ChoixImpossible
 from gpu_tuner.materiel.simulation import creer_carte
-from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
+from gpu_tuner.materiel.simulation.nvml_simule import NVMLError, NvmlSimule
 from gpu_tuner.moteur import ArretSecurite
 from gpu_tuner.securite import surveillant as sv
 
@@ -210,7 +211,7 @@ def test_bonne_carte_surveillee(tmp_path, monkeypatch, cartes, index, ouverte):
     compter = n.nvmlDeviceGetCount
 
     def compte():
-        assert n._init  # sans cela, la vraie bibliothèque répond « Uninitialized »
+        assert n._ouvertures  # sans cela, la vraie bibliothèque répond « Uninitialized »
         return compter()
     n.nvmlDeviceGetCount = compte
     monkeypatch.setattr(sv, "ouvrir_nvml", lambda: n)
@@ -223,6 +224,54 @@ def test_bonne_carte_surveillee(tmp_path, monkeypatch, cartes, index, ouverte):
     else:
         p = sv.ouvrir_pilote(tmp_path)
         assert p.identifier().nom.endswith(f"numéro {ouverte}") and sv.ouvrir_pilote(tmp_path) is p
+    assert n._ouvertures == (ouverte is not None)  # une de trop, et NVML ne serait jamais vraiment rouvert
+
+
+class NvmlRedemarre(NvmlSimule):
+    """Le pilote vient de redémarrer : l'ancienne connexion ne sert plus, tant qu'elle n'est pas fermée pour de bon."""
+
+    perimee = True
+
+    def _c(self, h):
+        if self.perimee:
+            raise NVMLError(1)
+        return super()._c(h)
+
+    def nvmlShutdown(self):
+        super().nvmlShutdown()
+        self.perimee = self.perimee and self._ouvertures > 0
+
+
+def test_connexion_vraiment_rouverte_apres_un_redemarrage_du_pilote(tmp_path, temps, monkeypatch):
+    carte = creer_carte("nvidia", 1)
+    n = NvmlRedemarre([carte])
+    n.perimee = False
+    monkeypatch.setattr(sv, "ouvrir_nvml", lambda: n)
+    monkeypatch.setattr(sv, "_pilote_reel", None)
+    (tmp_path / "origine.json").write_text(json.dumps(dict(carte.origine)), encoding="utf-8")
+    sv.ecrire_materiel(tmp_path, "nvidia", 0)
+    assert sv.lire_temperature(tmp_path) is not None
+    carte.reglage["decalage_gpu_mhz"] = 90
+    n.perimee = True
+    assert sv.restaurer(tmp_path, "test") is True and carte.reglage == carte.origine
+    assert temps.pauses == [1.0]  # une tentative ratée, une seule
+
+
+def test_la_fenetre_rouvre_vraiment_la_carte(tmp_path):
+    from gpu_tuner.interface import materiel as reel
+    from gpu_tuner.interface.cartes import CarteReelle
+
+    n = NvmlRedemarre([creer_carte("nvidia", i) for i in range(3)])
+    n.perimee = False
+    c = CarteReelle(tmp_path, materiel=reel.Materiel(nvml=n, tension=lambda _: None, systeme=object()))
+    with pytest.raises(ChoixImpossible):  # trois cartes : à choisir
+        c.pilote()
+    assert n._ouvertures == 0
+    del n._cartes[1:]
+    p = c.pilote()
+    for _ in range(3):
+        n.perimee = True
+        assert c.avec_pilote(lambda x: x.identifier()).nom == p.identifier().nom and n._ouvertures == 1
 
 
 # ---------------------------------------------------------------- remise de l'origine
@@ -230,20 +279,26 @@ def test_bonne_carte_surveillee(tmp_path, monkeypatch, cartes, index, ouverte):
     ([True], 1, True), ([None], 1, None), ([False, True], 2, True), ([False] * 4 + [True], 5, True),
     ([False] * 6, 5, False), ([False, None], 2, None)])
 def test_remise_retentee_cinq_fois(tmp_path, temps, monkeypatch, reponses, essais, resultat):
-    motifs, connexions = [], []
+    motifs, connexions, fermees = [], [], []
+
+    class Connexion:
+        def fermer(self):
+            fermees.append(self)
 
     def une_fois(dossier, motif):
         motifs.append(motif)
         connexions.append(sv._pilote_reel)
-        sv._pilote_reel = "connexion"
+        sv._pilote_reel = Connexion()
         return reponses[len(motifs) - 1]
 
+    ancienne = Connexion()
     monkeypatch.setattr(sv, "_restaurer_une_fois", une_fois)
-    monkeypatch.setattr(sv, "_pilote_reel", "ancienne")
+    monkeypatch.setattr(sv, "_pilote_reel", ancienne)
     assert sv.restaurer(tmp_path, "motif") is resultat
     assert motifs == ["motif"] + ["motif (nouvelle tentative)"] * (essais - 1)
     assert temps.pauses == [1.0] * (essais - 1)  # le pilote a le temps de redémarrer
-    assert connexions == ["ancienne"] + [None] * (essais - 1)  # et la connexion est rouverte
+    assert connexions == [ancienne] + [None] * (essais - 1)  # et la connexion est rouverte
+    assert len(fermees) == essais - (resultat is not False)
 
 
 @pytest.mark.parametrize("ok,texte", [(True, "réglages d'origine remis"), (None, "rien à remettre"), (False, "ÉCHEC")])
