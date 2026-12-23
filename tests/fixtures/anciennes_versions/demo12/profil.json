@@ -1,0 +1,23 @@
+{
+  "empreinte": "nvidia|10de:2701|1da2:e8c7|90.2.90.00.92|591.44|9a20b60417840c45",
+  "carte": "GeForce RTX 5070 (simulée)",
+  "pilote": "591.44",
+  "mode": "oc",
+  "reglage": {
+    "decalage_gpu_mhz": 480,
+    "decalage_vram_mhz": 2950,
+    "limite_puissance_w": 450,
+    "plafond_gpu_mhz": 0
+  },
+  "origine": {
+    "decalage_gpu_mhz": 0,
+    "decalage_vram_mhz": 0,
+    "limite_puissance_w": 450,
+    "plafond_gpu_mhz": 0
+  },
+  "valide": true,
+  "actif": true,
+  "pilote_du_test": "591.44",
+  "force": false,
+  "au_demarrage": true
+}

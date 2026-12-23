@@ -491,6 +491,7 @@ def test_erreur_imprevue_notee_et_montree(tmp_path, monkeypatch):
     from gpu_tuner.interface.gui import FICHIER_ERREURS, erreur_imprevue, texte_carte_inaccessible
     from gpu_tuner.materiel.choix import ChoixImpossible
 
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)  # sous Windows, le dossier des tests est dedans
     try:
         raise ValueError("oups")
     except ValueError:

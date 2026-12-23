@@ -36,8 +36,9 @@ def python(code: str) -> list[str]:
     return [sys.executable, "-c", textwrap.dedent(code)]
 
 
-def lancer_python(code: str, **k) -> subprocess.Popen:
-    return subprocess.Popen(python(code), cwd=RACINE, stdout=subprocess.PIPE, text=True, encoding="utf-8", **k)
+def lancer_python(code: str, *arguments: str, env: dict[str, str] | None = None, **k) -> subprocess.Popen:
+    return subprocess.Popen([*python(code), *arguments], cwd=RACINE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+                            env={**os.environ, **(env or {}), "PYTHONIOENCODING": "utf-8"}, **k)
 
 
 def attendre(condition, secondes: float = 30.0) -> bool:
@@ -220,15 +221,18 @@ def test_compteurs_de_windows(monkeypatch):
 def test_logiciel_ouvert_vu_de_l_installateur():
     k = ctypes.WinDLL("kernel32")
     k.OpenMutexW.restype = ctypes.c_void_p
+    nom = windows.OUVERT + "-essai"  # le vrai nom est déjà pris : d'autres tests ouvrent le logiciel dans ce programme-ci
 
     def ouvert() -> bool:
-        h = ctypes.c_void_p(k.OpenMutexW(0x00100000, False, windows.OUVERT))
+        h = ctypes.c_void_p(k.OpenMutexW(0x00100000, False, nom))
         if h:
             k.CloseHandle(h)
         return bool(h)
-    p = lancer_python("""
-        from gpu_tuner.systeme.windows import signaler_ouvert
-        print(signaler_ouvert(), flush=True)
+    assert not ouvert()
+    p = lancer_python(f"""
+        from gpu_tuner.systeme import windows
+        windows.OUVERT = {nom!r}
+        print(windows.signaler_ouvert(), flush=True)
         input()
     """, stdin=subprocess.PIPE)
     assert p.stdout.readline().strip() == "True" and ouvert()
@@ -260,7 +264,7 @@ def test_environnement_assaini():
         from PySide6.QtWidgets import QApplication
         app = QApplication([])
         print(json.dumps([app.platformName(), ssl.create_default_context().keylog_filename, dict(os.environ)]))
-    """, env={**os.environ, "QT_QPA_PLATFORM": "introuvable", "QT_QPA_PLATFORM_PLUGIN_PATH": piege, "WINDIR": piege,
+    """, env={"QT_QPA_PLATFORM": "introuvable", "QT_QPA_PLATFORM_PLUGIN_PATH": piege, "WINDIR": piege,
               "PROGRAMFILES": piege, "OPENSSL_CONF": piege, "SSLKEYLOGFILE": str(RACINE / "cles.txt"),
               "COR_PROFILER_PATH": piege, "PSMODULEPATH": piege, "PATH": f"{piege};{os.environ['PATH']}"})
     affichage, cles, env = json.loads(p.communicate(timeout=60)[0])
@@ -288,7 +292,7 @@ FENETRE = """
         return f
     f, carte, m, dossier = en_pleine_recherche(Path(sys.argv[1]), ouvrir)
     prevenir_avant_l_extinction(app, f)
-    print(int(f.winId()), dossier, sep="|", flush=True)
+    print("FENETRE", int(f.winId()), dossier, sep="|", flush=True)
     app.exec()
     print(carte.reglage == carte.origine, flush=True)
 """
@@ -297,10 +301,9 @@ FENETRE = """
 def test_fin_de_session_pendant_une_recherche(tmp_path):
     """Les vrais messages de Windows, envoyés à la fenêtre : la recherche est mise en pause à temps, l'essai en cours
     n'est pas compté instable, et la reprise reste programmée."""
-    env = {**os.environ, "QT_QPA_PLATFORM": "windows"}
-    p = subprocess.Popen([*python(FENETRE), str(tmp_path)], cwd=RACINE, stdout=subprocess.PIPE, text=True,
-                         encoding="utf-8", env=env)
-    fenetre, dossier = p.stdout.readline().strip().split("|")
+    p = lancer_python(FENETRE, str(tmp_path), env={"QT_QPA_PLATFORM": "windows"})
+    lignes = iter(p.stdout.readline, "")  # avant : ce que dit la recherche
+    fenetre, dossier = next(ligne for ligne in lignes if ligne.startswith("FENETRE|")).strip().split("|")[1:]
     u, reponse = ctypes.WinDLL("user32"), ctypes.c_void_p()
     session = ctypes.c_void_p(0x80000000)  # ENDSESSION_LOGOFF
     for message, accord in ((0x11, 0), (0x16, 1)):  # WM_QUERYENDSESSION, puis WM_ENDSESSION
@@ -308,7 +311,7 @@ def test_fin_de_session_pendant_une_recherche(tmp_path):
                                      ctypes.byref(reponse))
         if message == 0x11:
             assert reponse.value == 1  # la fenêtre n'empêche pas Windows de s'éteindre
-    assert p.communicate(timeout=60)[0].strip() == "True" and p.returncode == 0
+    assert p.communicate(timeout=60)[0].splitlines()[-1] == "True" and p.returncode == 0
     j = lire_journal(Path(dossier) / "essais.jsonl")
     assert j.pause_propre() and j.essai_en_cours() is None
     assert reprise_auto.redemarrage_note(Path(dossier))
