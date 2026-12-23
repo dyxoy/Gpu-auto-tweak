@@ -1035,7 +1035,7 @@ class Session:
     def calibrer_vram(self, parametre: str) -> float | None:
         """Mesure l'unité du réglage VRAM. C'est un essai comme un autre : journalisé avant l'écriture, jugé,
         origine remise avant le verdict (un plantage ici est vu par la reprise et la tâche de démarrage), refait s'il n'a
-        rien pu prouver (une main sur la souris pendant ces 30 s ferait sinon perdre tout le gain de la mémoire)."""
+        rien pu prouver (une application ouverte pendant ces 30 s ferait sinon perdre tout le gain de la mémoire)."""
         if self.facteur_vram is not None:
             return self.facteur_vram
         assert self.garde and self.reference and self.origine and self.bornes

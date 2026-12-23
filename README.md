@@ -89,7 +89,7 @@ and compare it with the matching line of `SHA256SUMS.txt`.
 
 These tests **read** information about your NVIDIA graphics card, without changing any setting. They are used to check that the software understands your card model correctly. The results file is written in French; you do not have to understand it to send it.
 
-**Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on `C:\gpu-tuner-tests\resultats_partie1.txt`: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
+**Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on the results file: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
 
 **Another way, without the installer** (you install Python yourself):
 

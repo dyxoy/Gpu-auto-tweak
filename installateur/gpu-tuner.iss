@@ -218,7 +218,7 @@ Source: "..\donnees\polices\OFL-*.txt"; DestDir: "{app}\licences"; Flags: ignore
 
 [Icons]
 Name: "{group}\Gpu-auto-tweak"; Filename: "{app}\gpu-tuner.exe"
-; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans C:\gpu-tuner-tests.
+; Tests 1 à 5 de TESTS_PC.md, en lecture seule (aucun réglage modifié) : résultat dans « tests », dans le dossier de données.
 Name: "{group}\{cm:TestsAvances}\{cm:TesterMonPC}"; Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "tests-pc"
 Name: "{group}\{cm:UninstallProgram,Gpu-auto-tweak}"; Filename: "{uninstallexe}"
 

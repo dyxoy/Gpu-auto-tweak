@@ -21,7 +21,6 @@ from __future__ import annotations
 import codecs
 import ctypes
 import json
-import os
 import platform
 import shutil
 import subprocess
@@ -217,12 +216,6 @@ def lecture_seule(nvml: Callable[[], dict] = lire_nvml, nvapi: Callable[[], list
 
 
 # --------------------------------------------------------------------------- le rapport
-def dossier_resultats_defaut() -> Path:
-    if os.name == "nt":
-        return Path(os.environ.get("SystemDrive", "C:") + "\\") / "gpu-tuner-tests"
-    return Path.home() / "gpu-tuner-tests"
-
-
 def tests_pc(dossier: Path, executer: Executer = executer_systeme, trouver: Callable[[str], Any] = shutil.which,
              lecture: Callable[[], dict] = lecture_seule, afficher: Callable[[str], None] = print,
              diagnostic: Callable[[], dict] = diagnostic_gpu_tuner, amd: Callable[[], dict] | None = None) -> Path:

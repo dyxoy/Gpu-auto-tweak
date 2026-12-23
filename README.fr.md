@@ -89,7 +89,7 @@ et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
 
 Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
 
-**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur `C:\gpu-tuner-tests\resultats_partie1.txt` : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new/choose).
+**Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur le fichier des résultats : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new/choose).
 
 **Autre méthode, sans installateur** (Python à installer soi-même) :
 

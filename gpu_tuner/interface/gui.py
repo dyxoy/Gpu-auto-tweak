@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import threading
 import time
@@ -44,6 +43,7 @@ from PySide6.QtWidgets import (
 
 from .. import EDITION_PUBLIEE, __version__, langue
 from ..config import Options, Temperatures
+from ..fichiers import chemin_lisible
 from ..journal import lire_journal
 from ..langue import a_traduire, active, tr
 from ..materiel.simulation import SCENARIOS
@@ -403,11 +403,9 @@ def erreur_imprevue(dossier: Any, type_: Any, valeur: Any, trace: Any) -> str:
             f.write(time.strftime(f"%Y-%m-%d %H:%M:%S Gpu-auto-tweak {__version__}\n") + trace_lisible + "\n")
     except OSError:
         pass
-    personnel = os.environ.get("LOCALAPPDATA")
-    chemin = str(fichier).replace(personnel, "%LOCALAPPDATA%") if personnel else str(fichier)
     return tr("Une erreur imprévue s'est produite : {erreur}\n\nRéessayez, ou fermez et rouvrez Gpu-auto-tweak. Si "
               "elle revient, signalez-la sur la page GitHub du projet avec le fichier :\n{fichier}",
-              erreur=str(valeur) or type_.__name__, fichier=chemin)
+              erreur=str(valeur) or type_.__name__, fichier=chemin_lisible(fichier))
 
 
 def montrer(parent: Any, icone: QMessageBox.Icon, titre: str, texte: str) -> None:
