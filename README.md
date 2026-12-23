@@ -41,7 +41,7 @@ These translations were written by an AI and **have not been proofread by native
 
 The result is called **“best validated settings”**, never “perfect settings”: no test can guarantee stability in every game.
 
-**Pause**: the “Pause” button stops right away and saves your progress. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
+**Pause**: the “Pause” button stops right away and saves your progress. Closing the window, shutting down or restarting Windows, or unplugging a laptop also pauses the search: nothing is lost. In “My results”, you can then apply what has already been found (it has not passed the long test yet: a warning reminds you), then “Resume the search” to continue from where it stopped and go further. Resuming brings you back to the search screen, with “Pause” and “Stop”. During and after each search, the screen lists the stable settings found, with their exact figures (score, watts, degrees, number of tests).
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 

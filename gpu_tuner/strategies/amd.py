@@ -42,20 +42,17 @@ class StrategieAmd(Strategie):
     # ------------------------------------------------------------------ mode 1 : fréquence max
     def _monter_frequence(self, v: int | None) -> int:
         o = self.o
-        historique: dict[int, float] = {o[F]: self.ref.score}
-        sans_gain = [0]
+        montee: list[float] = [self.ref.score]
 
         def test(f: int, phase: str) -> bool:
             e = self.s.essai(self._r(f=f, v=v), phase)
             if not e.stable:
                 return False
-            # §8.2 : une hausse qui n'apporte pas au moins T sur 2 pas consécutifs n'est pas poursuivie.
+            # §8.2 : une hausse qui n'apporte pas au moins T en 2 pas n'est pas poursuivie. (Jamais pas par pas : 25 MHz
+            # de plus ne donnent qu'1 % au mieux, moins que T, et la montée s'arrêtait toujours au deuxième.)
             if phase == "gros" and e.score is not None:
-                precedent = historique[max(k for k in historique if k < f)]
-                sans_gain[0] = sans_gain[0] + 1 if e.score < precedent * (1 + self.ref.t) else 0
-                historique[f] = e.score
-                if sans_gain[0] >= 2:
-                    return False
+                montee.append(e.score)
+                return len(montee) < 3 or e.score >= montee[-3] * (1 + self.ref.t)
             return True
 
         pas_gros = self._p(F, 50 if v is None else 25)

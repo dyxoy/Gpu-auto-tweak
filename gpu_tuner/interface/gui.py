@@ -503,10 +503,6 @@ def main() -> int:
     signaler_ouvert()
     app = QApplication.instance() or QApplication(sys.argv)
     appliquer_sens()
-    if "--ecran-outils" in sys.argv[1:]:  # lancé par l'installateur (installateur/gpu-tuner.iss)
-        montrer(None, QMessageBox.Icon.Information, "Gpu-auto-tweak",
-                "L'écran d'installation des outils de test arrive en partie B. Rien n'a été installé.")
-        return 0
     if EDITION_PUBLIEE:  # pas d'avertissement à l'ouverture (21/12/2026) : celui qui installe sait ce que fait
         return _vraie_carte(app)  # le logiciel ; « Avant de commencer » reste avant chaque recherche
     from .accueil import (
