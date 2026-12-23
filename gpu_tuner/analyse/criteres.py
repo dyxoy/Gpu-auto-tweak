@@ -87,7 +87,7 @@ class Jugement:
     thermique: bool = False
     point_non_atteint: bool = False
     # Causes du « non concluant », pour décider de la suite (SPEC.md §10.3) :
-    environnement: bool = False  # activité, autre application, capteurs, température : pause si ça dure
+    environnement: bool = False  # activité, autre application, capteurs : pause si ça dure
     revenu: bool = False  # réglages revenus à l'origine sans événement : instable si ça se répète
     plafond_depasse: bool = False  # fréquence au-dessus du plafond demandé : le plafond n'est pas appliqué
     causes: list[str] = field(default_factory=list)  # celles d'`environnement`, dites une seule fois chacune

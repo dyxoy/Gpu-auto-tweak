@@ -85,6 +85,19 @@ def test_pilote_mis_a_jour_reglage_garde_si_case_cochee(tmp_path):
     assert vues[-1] == (TITRE_RETIRE, NOTIFICATIONS["plantage"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")
 
 
+def test_dernier_arret_inconnu_reglage_retire(tmp_path, monkeypatch):
+    """Windows ne dit pas comment le PC s'est arrêté (PowerShell bloqué) : le réglage n'est pas remis tout seul."""
+    from gpu_tuner.systeme.windows import SystemeWindows
+
+    carte, p = _applique(tmp_path, garder_pilote=True)
+    vues: list[tuple[str, str]] = []
+    monkeypatch.setattr(SystemeWindows, "__init__", lambda self: None)
+    monkeypatch.setattr(SystemeWindows, "arret_anormal_avant_demarrage", lambda self, age: None)
+    assert demarrage_dans(tmp_path, p, arret_anormal=None, notifier=lambda t, x: vues.append((t, x))) == 3
+    assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
+    assert vues == [(TITRE_RETIRE, NOTIFICATIONS["refus"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")]
+
+
 def test_tache_lance_l_interface_sans_terminal(monkeypatch, tmp_path):
     from gpu_tuner.systeme import reprise_auto, tache_demarrage
 

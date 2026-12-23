@@ -2,7 +2,7 @@
 
 Une fois un réglage validé, et seulement si l'utilisateur l'accepte, une tâche le réapplique à
 l'ouverture de session (les réglages NVML disparaissent au redémarrage). Elle ne réapplique RIEN :
-- après un arrêt anormal du PC ;
+- après un arrêt anormal du PC, ou si le journal de Windows ne répond pas (on ne sait pas) ;
 - si une recherche était en cours (non terminée dans le journal, même sans essai ouvert) ; une recherche
   en **pause** propre (origine remise et relue) n'empêche pas de remettre un réglage appliqué ensuite par
   l'utilisateur, qui a demandé de le garder ;
@@ -47,7 +47,7 @@ def sans_pilote(empreinte: str) -> str:
     return "|".join(champs[:4] + champs[5:]) if len(champs) >= 6 else str(empreinte or "")
 
 
-def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool, recherche_interrompue: bool,
+def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool | None, recherche_interrompue: bool,
             accord: bool, garder_pilote: bool = False) -> DecisionDemarrage:
     if recherche_interrompue:
         return DecisionDemarrage(False, "Une recherche a été interrompue : réglages d'origine. Relancez "
@@ -57,6 +57,9 @@ def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool, r
     if not accord:
         return DecisionDemarrage(False, "Application au démarrage non autorisée par l'utilisateur.",
                                  cause=SANS_ACCORD)
+    if arret_anormal is None:
+        return DecisionDemarrage(False, "Le journal de Windows ne répond pas : impossible de savoir si le PC s'est "
+                                        "arrêté normalement. Le réglage n'est pas réappliqué.", True, REFUS)
     if arret_anormal:
         return DecisionDemarrage(False, "Le PC s'est arrêté anormalement : le réglage n'est pas réappliqué. "
                                         "Une nouvelle validation est demandée.", True, PLANTAGE)
@@ -72,7 +75,7 @@ def decider(profil: dict | None, empreinte_actuelle: str, arret_anormal: bool, r
     return DecisionDemarrage(True, "Réglage validé réappliqué.", cause=REMIS)
 
 
-def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool, accord: bool) -> DecisionDemarrage:
+def executer_tache(pilote: PiloteGPU, dossier: Path, arret_anormal: bool | None, accord: bool) -> DecisionDemarrage:
     """Ce que fait la tâche à l'ouverture de session. Toute écriture passe par la garde."""
     from ..resultats import profil as lire_profil
 

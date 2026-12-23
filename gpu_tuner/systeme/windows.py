@@ -254,9 +254,10 @@ class SystemeWindows(Systeme):
             acces_a_distance=correspondants(noms, ACCES_DISTANCE),
         )
 
-    def arret_anormal_avant_demarrage(self, age_max_s: float | None = None) -> bool:
+    def arret_anormal_avant_demarrage(self, age_max_s: float | None = None) -> bool | None:
         """Le dernier arrêt du PC était-il anormal ? Windows note « Kernel-Power 41 » au démarrage qui suit un
         arrêt brutal : on le cherche depuis le démarrage (GetTickCount64). Pour la tâche de démarrage.
+        None : le journal de Windows ne répond pas, on ne sait pas.
 
         ``age_max_s`` : depuis quand le réglage est appliqué. Avec le « démarrage rapide » de Windows, éteindre le
         PC ne remet pas ce compteur à zéro : un arrêt anormal d'AVANT serait retrouvé à chaque ouverture, et le
@@ -266,17 +267,19 @@ class SystemeWindows(Systeme):
         periode = depuis_demarrage_s + 60
         if age_max_s is not None:
             periode = min(periode, age_max_s)
-        evenements = self.evenements_depuis(self.maintenant() - periode)
-        return ("Microsoft-Windows-Kernel-Power", 41) in evenements
+        evenements = self._lire_evenements(self.maintenant() - periode)
+        return None if evenements is None else ("Microsoft-Windows-Kernel-Power", 41) in evenements
 
     # ------------------------------------------------------------------ pendant les tests
     def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
+        return self._lire_evenements(t) or []
+
+    def _lire_evenements(self, t: float) -> list[tuple[str, int]] | None:
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
         commande = powershell(script_evenements(age))
-        sortie = self.executer(commande)
-        if not sortie.strip():  # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé
-            sortie = self.executer(commande)
-        return analyser_evenements(sortie)
+        # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé.
+        sortie = self.executer(commande).strip() or self.executer(commande).strip()
+        return analyser_evenements(sortie) if sortie else None
 
     def activite_utilisateur_depuis(self, t: float) -> bool:
         """Le clavier et la souris ne rendent plus un test non concluant (demande de l'utilisateur, partie 6 :

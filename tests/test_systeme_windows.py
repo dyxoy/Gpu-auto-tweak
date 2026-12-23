@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from gpu_tuner.systeme import commandes, environnement
 from gpu_tuner.systeme.windows import (
     ACCES_DISTANCE,
@@ -102,6 +104,33 @@ def test_portable_sur_batterie_sans_droits_a_distance_redemarrage():
 def test_etat_secteur_inconnu_pas_de_refus():
     e = systeme(kernel32=Kernel32(ac=255, batterie=255))[0].etat()
     assert e.sur_secteur and not e.portable
+
+
+@pytest.mark.parametrize("ac,batterie,debranche", [
+    (0, 1, True), (0, 9, True), (1, 1, False), (1, 8, False),  # portable, sur batterie puis branché (8 : en charge)
+    (0, 128, False), (1, 128, False),  # PC de bureau : pas de batterie
+    (255, 1, False), (0, 255, False)])  # Windows ne sait pas : la recherche n'est pas arrêtée
+def test_portable_debranche(ac, batterie, debranche):
+    k = Kernel32(ac=ac, batterie=batterie)
+    assert systeme(kernel32=k)[0].sur_batterie() is debranche
+    k.GetSystemPowerStatus = lambda ref: 0  # Windows ne répond pas
+    assert systeme(kernel32=k)[0].sur_batterie() is False
+
+
+BRUTAL = '[{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":41},{"ProviderName":"Display","Id":4101}]'
+
+
+@pytest.mark.parametrize("sorties,attendu", [
+    ([BRUTAL], True), (["[]"], False), (['{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":41}'], True),
+    (['[{"ProviderName":"Microsoft-Windows-Kernel-Power","Id":42},{"ProviderName":"Display","Id":41}]'], False),
+    (["", BRUTAL], True), (["\n", "[]"], False), (["", ""], None)])
+def test_dernier_arret_du_pc(sorties, attendu):
+    """Le réglage n'est remis au démarrage que si l'arrêt d'avant est connu et normal."""
+    s, _ = systeme()
+    s.k.GetTickCount64 = lambda: 60_000
+    reste = list(sorties)
+    s.executer = lambda commande: reste.pop(0)
+    assert s.arret_anormal_avant_demarrage() is attendu and not reste
 
 
 def test_logiciels_de_reglage_et_acces_a_distance():

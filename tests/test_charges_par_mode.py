@@ -25,8 +25,8 @@ from gpu_tuner.systeme.simule import SystemeSimule
 T = TypeCharge
 
 
-def session(tmp_path, mode: Mode, duree: Duree = Duree.NORMALE) -> Session:
-    carte = creer_carte("nvidia", 3)
+def session(tmp_path, mode: Mode, duree: Duree = Duree.NORMALE, marque: str = "nvidia") -> Session:
+    carte = creer_carte(marque, 3)
     return Session(pilote_pour(carte), banc_simule(carte), SystemeSimule(carte), Journal(tmp_path / "j.jsonl"),
                    Options(mode=mode, duree=duree), pas_echantillon_s=PAS_SIMULATION_S)
 
