@@ -4,6 +4,7 @@ Les vrais processus sont essayés ailleurs (`test_surveillant_demarrage.py`, `te
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -12,6 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from gpu_tuner import config
+from gpu_tuner.materiel.simulation import creer_carte
+from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
 from gpu_tuner.moteur import ArretSecurite
 from gpu_tuner.securite import surveillant as sv
 
@@ -122,7 +125,7 @@ def test_remise_ratee_retentee_tant_qu_il_est_fige(m, tmp_path):
 
     m.reponses = [False, False, True]
     m.surveiller(scenario)
-    assert [round(t, -1) for t, _ in m.remises] == [10, 20, 30]
+    assert [round(t) for t, _ in m.remises] == [10, 20, 30]  # un nouveau silence entier entre deux essais
     assert any("ÉCHEC" in t for t in textes) and "réglages d'origine remis" in alerte(tmp_path)
 
 
@@ -138,8 +141,8 @@ def test_un_seul_tour_tres_long_ne_suffit_pas(m, tmp_path, temps, tour, fige_apr
 
     m.surveiller(scenario)
     assert len(m.remises) == 1
-    # Un tour compte au plus pour la moitié du délai : il en faut au moins trois sans signal.
-    assert len([t for t in tours if t <= m.remises[0][0]]) >= fige_apres
+    # Un tour compte au plus pour la moitié du délai : après le premier (signal vu), il en faut trois sans signal.
+    assert len([t for t in tours if t <= m.remises[0][0]]) == 1 + fige_apres
 
 
 def test_signal_efface_ou_illisible(m, tmp_path):
@@ -193,6 +196,33 @@ def test_trois_secondes_de_suite_trop_chaud(m, tmp_path, secondes, alertes, creu
 
     m.surveiller(scenario)
     assert len(m.remises) == alertes
+
+
+# ---------------------------------------------------------------- quelle carte est surveillée
+@pytest.mark.parametrize("cartes,index,ouverte", [
+    (1, 0, 0), (1, 3, 0), (1, None, 0), (1, "abîmé", 0), (2, 0, 0), (2, 1, 1), (2, None, None), (2, "1", None),
+    (2, 1.0, None), (2, True, None)])
+def test_bonne_carte_surveillee(tmp_path, monkeypatch, cartes, index, ouverte):
+    """Deux cartes NVIDIA et un fichier abîmé : mieux vaut ne rien faire que d'écrire sur la mauvaise."""
+    n = NvmlSimule([creer_carte("nvidia", i) for i in range(cartes)])
+    for i in range(cartes):
+        n._cartes[i].nom = f"NVIDIA GeForce RTX numéro {i}"
+    compter = n.nvmlDeviceGetCount
+
+    def compte():
+        assert n._init  # sans cela, la vraie bibliothèque répond « Uninitialized »
+        return compter()
+    n.nvmlDeviceGetCount = compte
+    monkeypatch.setattr(sv, "ouvrir_nvml", lambda: n)
+    monkeypatch.setattr(sv, "_pilote_reel", None)
+    (tmp_path / sv.FICHIER_MATERIEL).write_text(json.dumps({"marque": "nvidia", "index": index}), encoding="utf-8")
+    if ouverte is None:
+        with pytest.raises(ValueError, match="carte inconnue"):
+            sv.ouvrir_pilote(tmp_path)
+        assert sv._pilote_reel is None and sv.lire_temperature(tmp_path) is None
+    else:
+        p = sv.ouvrir_pilote(tmp_path)
+        assert p.identifier().nom.endswith(f"numéro {ouverte}") and sv.ouvrir_pilote(tmp_path) is p
 
 
 # ---------------------------------------------------------------- remise de l'origine

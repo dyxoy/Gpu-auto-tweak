@@ -45,7 +45,7 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 
-**Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 2 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
+**Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 3 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
 
 **Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
 

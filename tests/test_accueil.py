@@ -64,7 +64,7 @@ def test_gains_en_mots_simples():
 
 def test_duree_estimee_corrigee_par_la_mesure(tmp_path):
     assert resultats.duree_estimee(Mode.OC, tmp_path) == "environ 3 à 5 h"
-    assert resultats.duree_estimee(Mode.OC, tmp_path, Duree.RAPIDE) == "environ 1 h 30 à 2 h 30"
+    assert resultats.duree_estimee(Mode.OC, tmp_path, Duree.RAPIDE) == "environ 1 h 30 à 3 h 30"
     chercher(tmp_path, Mode.OC)
     assert "mesuré sur ce PC" in resultats.duree_estimee(Mode.OC, tmp_path, Duree.RAPIDE)
     assert resultats.duree_estimee(Mode.OC, tmp_path) == "environ 3 à 5 h"  # autre durée : pas de mesure

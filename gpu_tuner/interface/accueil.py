@@ -192,9 +192,8 @@ def etapes_courtes(etapes: list[Any], mode: Mode) -> list[str]:
         precedent = valeurs
         nom = resume_reglage(Reglage(change)) or resume_reglage(e.mesure)
         if mode == Mode.UV:
-            morceaux = [f"{resultats._signe(5 * math.ceil(e.watts / 5))}\u00a0W" if e.watts else "",
-                        f"{resultats._signe(math.ceil(e.degres))}\u00a0°C" if e.degres else ""]
-            mesure = liste(m for m in morceaux if m and not m.startswith("0"))
+            ecarts = (5 * math.ceil((e.watts or 0) / 5), "W"), (math.ceil(e.degres or 0), "°C")
+            mesure = liste(f"{resultats._signe(x)}\u00a0{unite}" for x, unite in ecarts if x)
         else:
             mesure = pourcent(resultats._signe(math.floor(e.perf_pct))) if e.perf_pct and e.perf_pct >= 1 else ""
         textes.append(accoler(nom, f"({mesure})") if mesure else nom)
@@ -1453,13 +1452,22 @@ class FenetreAccueil(QMainWindow):
                                 [tr("Le garder aussi après une mise à jour")]) != 0:
             self._maj_case_demarrage()
             return
-        resultats.noter_maj_pilote(self.dossier, oui)
+        try:
+            resultats.noter_maj_pilote(self.dossier, oui)
+        except OSError as e:
+            self._non_note(tr("Même après une mise à jour du pilote"), e)
+            return
         self._maj_case_demarrage()
         self.informer(tr("Même après une mise à jour du pilote"), (
             tr("C'est noté : après une mise à jour du pilote, votre réglage sera remis quand même, et une "
                "notification en bas à droite vous le dira.") if oui else
             tr("C'est noté : après une mise à jour du pilote, votre réglage ne sera plus remis. Une notification en "
                "bas à droite vous le dira ; pour le remettre, revenez dans « Mes résultats ».")))
+
+    def _non_note(self, titre: str, erreur: OSError) -> None:
+        """Disque plein : la case revient à ce qui est vraiment noté."""
+        self._maj_case_demarrage()
+        self.informer(titre, tr(DISQUE_PLEIN, erreur=erreur))
 
     def garder_au_demarrage(self, oui: bool) -> None:
         """La case en bas de la fenêtre : l'accord explicite pour remettre le réglage appliqué à chaque
@@ -1479,7 +1487,11 @@ class FenetreAccueil(QMainWindow):
                            "un plantage ou une mise à jour du pilote : il sera alors laissé d'origine, et « Mes "
                            "résultats » vous proposera de le revalider. Pour arrêter : décochez la case.")
         else:
-            resultats.noter_demarrage(self.dossier, False)
+            try:
+                resultats.noter_demarrage(self.dossier, False)
+            except OSError as e:
+                self._non_note(tr("Garder après un redémarrage"), e)
+                return
             if self.taches is not None:
                 tache_demarrage.supprimer_tache(self.taches)
             texte = tr("C'est noté : le réglage ne sera plus remis au démarrage. Il reste appliqué jusqu'au prochain "

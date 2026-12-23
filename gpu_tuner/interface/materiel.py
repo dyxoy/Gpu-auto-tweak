@@ -188,21 +188,38 @@ FICHIER_SORTIE = "sortie_recherche.txt"  # tout ce qui est affiché, à renvoyer
 
 
 class _Copie:
-    """Écrit ce qui est affiché à l'écran ET dans un fichier (UTF-8), au fil de l'eau."""
+    """Écrit ce qui est affiché à l'écran ET dans un fichier (UTF-8), au fil de l'eau. Fichier verrouillé ou disque
+    plein : la copie s'arrête là, jamais la recherche."""
 
-    def __init__(self, ecran: Any, fichier: Any) -> None:
-        self.ecran, self.fichier = ecran, fichier
+    def __init__(self, ecran: Any, chemin: Path, a_la_suite: bool) -> None:
+        self.ecran, self.fichier = ecran, None
+        with contextlib.suppress(OSError):
+            self.fichier = chemin.open("a" if a_la_suite else "w", encoding="utf-8")
+            if self.fichier.tell() > 0:
+                self._copier("\n" + "=" * 70 + "\n")
+
+    def _copier(self, texte: str) -> None:
+        if self.fichier is not None:
+            try:
+                self.fichier.write(texte)
+                self.fichier.flush()
+            except OSError:
+                self.fermer()
+
+    def fermer(self) -> None:
+        if self.fichier is not None:
+            with contextlib.suppress(OSError):
+                self.fichier.close()
+            self.fichier = None
 
     # Application fenêtrée (écran pour débutants, .exe sans console) : sys.stdout vaut None, seul le fichier reste.
     def write(self, texte: str) -> int:
-        self.fichier.write(texte)
-        self.fichier.flush()
+        self._copier(texte)
         return self.ecran.write(texte) if self.ecran is not None else len(texte)
 
     def flush(self) -> None:
         if self.ecran is not None:
             self.ecran.flush()
-        self.fichier.flush()
 
     def isatty(self) -> bool:
         return self.ecran is not None and bool(self.ecran.isatty())
@@ -231,15 +248,14 @@ def _rechercher_seul(a: argparse.Namespace, dossier: Path, options: Options, rep
     ecran = sys.stdout
     # Une recherche en pause ou interrompue peut être reprise : on garde alors ce qui a déjà été affiché.
     garder = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
-    with (dossier / FICHIER_SORTIE).open("a" if garder else "w", encoding="utf-8") as f:
-        if garder and f.tell() > 0:
-            f.write("\n" + "=" * 70 + "\n")
-        sys.stdout = _Copie(ecran, f)  # type: ignore[assignment]
-        try:
-            return _rechercher(a, dossier, options, reprise, m)
-        finally:
-            sys.stdout = ecran
-            _copier_sortie(a, dossier)
+    copie = _Copie(ecran, dossier / FICHIER_SORTIE, garder)
+    sys.stdout = copie  # type: ignore[assignment]
+    try:
+        return _rechercher(a, dossier, options, reprise, m)
+    finally:
+        sys.stdout = ecran
+        copie.fermer()
+        _copier_sortie(a, dossier)
 
 
 def _copier_sortie(a: argparse.Namespace, dossier: Path) -> None:

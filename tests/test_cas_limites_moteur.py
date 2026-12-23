@@ -31,12 +31,15 @@ from gpu_tuner.moteur import (
 )
 from gpu_tuner.outils.base import Banc, DescriptionOutil, Fin, OutilDeTest, Tic
 from gpu_tuner.outils.simules import banc_simule
+from gpu_tuner.securite.garde import RefusReglage
 from gpu_tuner.simulation import PAS_SIMULATION_S, rechercher_en_simulation
+from gpu_tuner.strategies.base import ETAPE_MEMOIRE
 from gpu_tuner.systeme.base import EtatPoste
 from gpu_tuner.systeme.simule import SystemeSimule
 
 T = TypeCharge
 INF = float("inf")
+FENETRE_NOIRE = 0xC000013A  # code donné par Windows à un programme dont on ferme la fenêtre noire
 STABLE, INSTABLE, RIEN_PROUVE = Verdict.STABLE, Verdict.INSTABLE, Verdict.NON_CONCLUANT
 
 
@@ -439,6 +442,18 @@ def test_reference_genee_puis_refaite(scene, genees):
     assert len(x.outil.lances) == 5 * min(3, genees + 1)
 
 
+@pytest.mark.parametrize("fois", [1, 2, 3])
+def test_reference_fenetre_fermee(scene, fois):
+    """Fermer la fenêtre du test pendant cette mesure faisait dire « la carte n'est pas stable à ses réglages d'origine »."""
+    x = scene(reference=False)
+    x.outil.suite = [(5, Fin(code_sortie=FENETRE_NOIRE)), *[(5, Fin(score=100.0))] * 4] * fois
+    if fois == 3:
+        with pytest.raises(PauseDemandee, match="3 fois de suite.*fenêtre du test a été fermée"):
+            x.s.mesurer_reference()
+    else:
+        assert x.s.mesurer_reference().scores == [100.0] * 3
+
+
 @pytest.mark.parametrize("silences,repond", [(1, True), (2, True), (3, True), (1, False)])
 def test_reference_carte_muette(scene, silences, repond):
     """Un à-coup aux réglages d'origine n'est pas un plantage : la mesure est refaite, deux fois au plus."""
@@ -540,11 +555,22 @@ def test_limite_de_la_memoire_adaptee_a_la_carte(scene, origine, fabricant, seui
     assert x.s.seuil_memoire == seuil
 
 
-def test_recherche_refusee_sur_une_carte_trop_chaude(tmp_path):
-    carte = creer_carte("nvidia", 3)
-    carte.params["r_th"] *= 1.45
-    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
-    assert res.statut == "arret" and ("Seul le mode 3" in res.motif or "pas stable" in res.motif), res.motif
+@pytest.mark.parametrize("temp,refusee", [(81.0, False), (82.0, True)])
+def test_recherche_refusee_sur_une_carte_trop_chaude(tmp_path, temp, refusee):
+    """Carte à 2 °C du seuil sans aucun réglage : rien n'est essayé, et le mode 3 est conseillé."""
+    def chaude(s):
+        vraie = s.mesurer_reference
+
+        def mesurer():
+            ref = vraie()
+            ref.temp_max_gpu = temp
+            return ref
+        s.mesurer_reference = mesurer
+
+    res, _ = rechercher_en_simulation(creer_carte("nvidia", 3), tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE),
+                                      sur_session=chaude)
+    assert (res.statut == "arret" and "Seul le mode 3" in res.motif) == refusee == (not res.historique), res.motif
+    assert bool(lignes(tmp_path, "essai_prevu")) != refusee
 
 
 # ---------------------------------------------------------------- un essai
@@ -635,6 +661,29 @@ def test_essai_gene_refait_deux_fois_puis_pause(scene, genes):
     else:
         assert x.s.essai(r).verdict == STABLE
     assert len(lignes(x.dossier, "verdict")) == min(3, genes + 1)
+
+
+@pytest.mark.parametrize("fin,present,fermee", [
+    (Fin(code_sortie=FENETRE_NOIRE), False, True), (Fin(code_sortie=FENETRE_NOIRE - 2**32), False, True),
+    (Fin(code_sortie=FENETRE_NOIRE + 1), True, False), (None, True, True), (None, False, False),
+    (Fin(plantage=True), True, False)])
+def test_fenetre_de_test_fermee(scene, fin, present, fermee):
+    """La fenêtre d'un test est là, sous les yeux de l'utilisateur : la fermer n'accuse pas le réglage, l'essai est refait.
+    `None` : arrêt sans un mot. Personne devant le PC (`present`) : c'est un plantage silencieux."""
+    x = scene()
+    x.systeme.entree_clavier_souris_depuis = lambda t: present
+    x.outil.suite = [(5, fin)]
+    assert x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75)).verdict == (STABLE if fermee else INSTABLE)
+    verdicts = lignes(x.dossier, "verdict")
+    assert len(verdicts) == (2 if fermee else 1) and verdicts[0]["environnement"] == fermee
+    assert ("fenêtre du test a été fermée" in verdicts[0]["motifs"][0]) == fermee
+
+
+def test_quelqu_un_devant_le_pc_n_annule_rien(scene):
+    """Le clavier et la souris ne comptent que pour expliquer une fenêtre fermée, jamais pour refaire un essai réussi."""
+    x = scene()
+    x.systeme.entree_clavier_souris_depuis = lambda t: True
+    assert x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75)).verdict == STABLE and len(lignes(x.dossier, "verdict")) == 1
 
 
 def test_essai_connu_pas_refait(scene):
@@ -782,9 +831,26 @@ def test_unite_de_la_memoire_qui_echoue(scene, panne):
         x.s.pilote.capteurs = capteurs
     remises = len(lignes(x.dossier, "restauration"))
     assert x.s.calibrer_vram("decalage_vram_mhz") is None and x.carte.reglage == x.carte.origine
-    (verdict,) = lignes(x.dossier, "verdict")
-    assert verdict["verdict"] == ("instable" if panne == "plantage" else "non concluant")
+    verdicts = [e["verdict"] for e in lignes(x.dossier, "verdict")]
+    assert verdicts == (["instable"] if panne == "plantage" else ["non concluant"] * 3)
     assert len(lignes(x.dossier, "restauration")) > remises
+
+
+@pytest.mark.parametrize("genees", [1, 2, 3])
+def test_unite_de_la_memoire_genee_par_une_application(scene, genees):
+    """Une application ouverte pendant ces 30 secondes faisait perdre tout le gain de la mémoire."""
+    x = scene()
+    x.s.pilote.capteurs = lambda t: mesure(t, freq_vram=1200.0)
+    x.systeme.tests_avec_autre_processus = genees
+    if genees == 3:
+        with pytest.raises(PauseDemandee, match="Trois essais de suite.*autre application"):
+            x.s.calibrer_vram("decalage_vram_mhz")
+        assert not [e for e in lignes(x.dossier, "info") if e["cle"] == "facteur_vram"]  # mesurée à la reprise
+    else:
+        assert x.s.calibrer_vram("decalage_vram_mhz") == 2.0 and "désactivé" not in "".join(x.s.avertissements)
+    verdicts = lignes(x.dossier, "verdict")
+    assert [e["environnement"] for e in verdicts] == [True] * genees + [False] * (genees < 3)
+    assert [e["essai"] for e in verdicts] == list(range(1, len(verdicts) + 1)) and x.carte.reglage == x.carte.origine
 
 
 # ---------------------------------------------------------------- fin de recherche : reculs
@@ -1032,3 +1098,196 @@ def test_essai_arrete_au_premier_echec(scene):
         x.outil.suite = [(5, fin)]
         r = x.s._executer_plan([(T.LOURDE, 5.0), (T.LEGERE, 5.0)], None)
         assert len(r) == 1 and isinstance(r[0], ResultatCharge)
+
+
+# ---------------------------------------------------------------- arrêts et barrières que rien d'autre ne vérifiait
+@pytest.mark.parametrize("demande,erreur", [("arret_urgence", ArretSecurite), ("pause_demandee", PauseDemandee)])
+def test_arreter_agit_dans_la_seconde(scene, demande, erreur):
+    """Le bouton pressé à la troisième seconde d'un test de 100 s : l'outil est fermé tout de suite."""
+    x = scene()
+    x.outil.suite = [(100, Fin())]
+    debut = x.carte.t
+
+    def capteurs(t):
+        if t >= 3:
+            setattr(x.s, demande, True)
+        return mesure(t)
+    x.s.pilote.capteurs = capteurs
+    with pytest.raises(erreur):
+        x.s.executer_charge(T.LOURDE, 100)
+    assert x.carte.t - debut == 3 and x.outil.ferme == 1
+
+
+def test_pause_entre_deux_essais_rien_n_est_ecrit(scene):
+    x = scene()
+    x.s.pause_demandee = True
+    ecritures = len(x.carte.appels_ecriture)
+    with pytest.raises(PauseDemandee, match="Reprise possible plus tard"):
+        x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75))
+    assert len(x.carte.appels_ecriture) == ecritures and not lignes(x.dossier, "essai_prevu") and not x.outil.lances
+
+
+def test_arret_entre_deux_essais_rien_n_est_ecrit(scene):
+    x = scene()
+    x.s.arret_urgence = True
+    ecritures = len(x.carte.appels_ecriture)
+    for lancer in (lambda: x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75)), lambda: x.s.calibrer_vram("decalage_vram_mhz")):
+        with pytest.raises(ArretSecurite, match="Arrêt d'urgence demandé"):
+            lancer()
+    assert len(x.carte.appels_ecriture) == ecritures and not lignes(x.dossier, "essai_prevu") and not x.outil.lances
+
+
+def test_reglage_refuse_par_la_garde_jamais_annonce(scene):
+    """Une stratégie qui se tromperait : le refus arrive avant la ligne « essai prévu ». Sinon, à la reprise, un réglage
+    jamais posé sur la carte serait compté instable."""
+    x = scene()
+    ecritures = len(x.carte.appels_ecriture)
+    with pytest.raises(RefusReglage):
+        x.s.essai(x.s.origine.avec(decalage_gpu_mhz=5000))
+    p = x.s.bornes.plages["decalage_vram_mhz"]
+    x.s.garde.bornes.plages["decalage_vram_mhz"] = type(p)(p.min, 40, p.pas)
+    x.s.bornes = SimpleNamespace(plages={"decalage_vram_mhz": p})
+    with pytest.raises(RefusReglage):
+        x.s.calibrer_vram("decalage_vram_mhz")
+    assert not lignes(x.dossier, "essai_prevu") and len(x.carte.appels_ecriture) == ecritures and not x.outil.lances
+
+
+@pytest.mark.parametrize("ecart,trop_rares", [(1.0, False), (1.5, True)])
+def test_releves_trop_espaces(scene, ecart, trop_rares):
+    """Un outil qui ne rend la main que toutes les 1,5 s : la température n'est plus assez surveillée."""
+    x = scene()
+    x.outil.suite = [([(ecart, i / 60) for i in range(1, 61)], Fin())]
+    if trop_rares:
+        with pytest.raises(CapteursPerdus, match="n'ont pas pu être relevés pendant"):
+            x.s.executer_charge(T.LOURDE, 60)
+        assert x.outil.ferme == 1
+    else:
+        assert x.s.executer_charge(T.LOURDE, 60).termine
+
+
+def test_outil_toujours_ferme(scene):
+    """Trop chaud : l'outil est fermé avant la suite, même si quelque chose le retient."""
+    x, gardes = scene(), []
+    executer = x.outil.executer
+    x.outil.executer = lambda *a: gardes.append(executer(*a)) or gardes[-1]
+    x.outil.suite = [(20, Fin())]
+    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=90.0)
+    assert x.s.executer_charge(T.LOURDE, 20).surchauffe and x.outil.ferme == 1 and len(gardes) == 1
+
+
+def test_outil_qui_n_avance_jamais(scene):
+    x = scene()
+    x.outil.suite = [([(1.0, 0.0)] * 100, Fin())]
+    debut = x.carte.t
+    assert x.s.executer_charge(T.LOURDE, 100).bloque and x.carte.t - debut == 60
+
+
+@pytest.mark.parametrize("mode,vram,permise", [
+    (Mode.OC, None, True), (Mode.OC, False, False), (Mode.OC_UV, None, False), (Mode.OC_UV, True, True),
+    (Mode.UV, None, False), (Mode.UV, True, False)])
+def test_memoire_non_demandee_jamais_ecrite(scene, mode, vram, permise):
+    """Deuxième barrière : même si une stratégie se trompait, la garde refuse de toucher à la mémoire."""
+    x = scene(mode, vram=vram)
+    r = x.s.origine.avec(decalage_vram_mhz=50)
+    if permise:
+        x.s.garde.valider(r)
+    else:
+        with pytest.raises(RefusReglage):
+            x.s.garde.valider(r)
+
+
+def test_retour_a_l_usine_demande_sur_amd(scene):
+    """Carte AMD déjà réglée dans son logiciel, départ de l'usine demandé : la mesure de référence se fait à l'usine."""
+    x = scene(marque="amd", demarrer=False)
+    x.carte.reglage["freq_max_gpu"] -= 60
+    x.s.proposer_usine = lambda actuel, usine: True
+    x.s.demarrer()
+    assert x.carte.reglage == x.carte.origine == x.s.origine.en_dict()
+
+
+def test_unite_de_la_memoire_d_une_carte_deja_reglee(scene):
+    """Mémoire déjà à +40 au départ, +60 au plus : il reste 20 à essayer, pas 100."""
+    x = scene()
+    x.s.origine = x.s.origine.avec(decalage_vram_mhz=40)
+    p = x.s.bornes.plages["decalage_vram_mhz"]
+    x.s.bornes.plages["decalage_vram_mhz"] = type(p)(p.min, 60, p.pas)
+    x.s.pilote.capteurs = lambda t: mesure(t, freq_vram=1040.0)
+    assert x.s.calibrer_vram("decalage_vram_mhz") == 2.0
+    assert [e["reglage"]["decalage_vram_mhz"] for e in lignes(x.dossier, "essai_prevu")] == [60]
+
+
+def test_reference_a_temperature_instable_acceptee(scene):
+    """Refaire ne changerait rien : la carte chauffe pendant la série. La mesure sert quand même, sans pause."""
+    x = scene(reference=False)
+    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=50.0 + 5 * len(x.outil.lances))
+    assert x.s.mesurer_reference().scores == [100.0] * 3 and len(x.outil.lances) == 5
+
+
+def test_chiffres_de_la_validation_longue(scene):
+    """Score et watts de la validation : ceux du test de score, pas des autres charges."""
+    x = scene()
+    x.s.pilote.capteurs = lambda t: mesure(t, freq_gpu=2075.0,
+                                           puissance_w=180.0 if x.outil.lances[-1][0] == T.SCORE else 300.0)
+    r = x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75), "validation")
+    assert (r.verdict, r.score, r.puissance_w) == (STABLE, 100.0, 180.0)
+
+
+@pytest.mark.parametrize("mode,duree,garde_tout", [
+    (Mode.OC, Duree.RAPIDE, True), (Mode.UV, Duree.RAPIDE, False), (Mode.OC, Duree.NORMALE, False)])
+def test_recherche_coupee_puis_autre_choix(tmp_path, mode, duree, garde_tout):
+    """Le PC a planté, puis une recherche est lancée avec un autre mode ou une autre durée : le réglage fautif reste
+    interdit, mais aucun résultat n'est repris. Et il reste interdit (et visible) à la reprise suivante."""
+    carte = creer_scenario("nvidia-rtx50")
+
+    def session(mode, duree, **kw):
+        return Session(pilote_pour(carte), banc_simule(carte), SystemeSimule(carte), Journal(tmp_path / "essais.jsonl"),
+                       Options(mode=mode, duree=duree), dossier=tmp_path, pas_echantillon_s=PAS_SIMULATION_S, **kw)
+
+    s = session(Mode.OC, Duree.RAPIDE)
+    s.demarrer()
+    a, b = (s.origine.avec(decalage_gpu_mhz=x) for x in (75, 90))
+    s.journal.ecrire("essai_prevu", essai=1, reglage=a.en_dict(), phase="gros")
+    s._noter_verdict(ResultatEssai(1, a, STABLE, phase="gros", score=100.0))
+    s.journal.ecrire("essai_prevu", essai=2, reglage=b.en_dict(), phase="gros")  # le PC plante ici
+    s2 = session(mode, duree, confirmer_reprise=lambda: True)
+    s2.demarrer()
+    assert (a.cle() in s2.cache) == garde_tout and set(s2.instables_reprise) == {b.cle()}
+    s2.journal.ecrire("pause", motif="", origine_remise=True)
+    s3 = session(mode, duree, reprise=True)
+    s3.demarrer()
+    assert set(s3.instables_reprise) == {b.cle()}
+    assert [r.numero for r in s3.historique if r.reglage == b and r.verdict == INSTABLE]
+
+
+def test_etapes_annoncees_et_duree_totale(tmp_path):
+    carte = creer_carte("nvidia", 3)
+    carte.t = 500.0
+    vus = []
+    options = Options(mode=Mode.OC, duree=Duree.RAPIDE)
+    res, s = rechercher_en_simulation(carte, tmp_path, options, observateur=lambda e, d: vus.append((e, d)))
+    assert res.statut == "valide" and 3600 < res.duree_s == carte.t - 500
+    assert [d for e, d in vus if e == "etape"] == [
+        "Mesure de référence aux réglages d'origine", "Recherche à gros pas puis à pas fins", ETAPE_MEMOIRE,
+        "Marges de sécurité, validation longue et mesure finale"]
+    assert [d for e, d in vus if e == "duree_validation"] == [sum(d for _, d in s.plan("validation"))]
+    vus.clear()
+    options.revalider = res.final.en_dict()
+    res, _ = rechercher_en_simulation(carte, tmp_path, options, observateur=lambda e, d: vus.append((e, d)))
+    assert res.statut == "valide"
+    assert [d for e, d in vus if e == "etape"] == ["Mesure de référence aux réglages d'origine",
+                                                   "Revalidation du réglage enregistré"]
+
+
+@pytest.mark.parametrize("revalider,explication,phrase", [
+    (False, "", "Aucun réglage meilleur"), (True, "", "ne tient plus"), (False, "Raison précise.", "Raison précise.")])
+def test_rien_de_valide_est_explique(tmp_path, monkeypatch, revalider, explication, phrase):
+    def valider(self, strat, r, marges=True):
+        strat.explication = explication
+        return None, None
+    monkeypatch.setattr(Session, "valider_final", valider)
+    options = Options(mode=Mode.OC, duree=Duree.RAPIDE)
+    carte = creer_carte("nvidia", 3)
+    if revalider:
+        options.revalider = {**carte.origine, "decalage_gpu_mhz": 45}
+    res, _ = rechercher_en_simulation(carte, tmp_path, options)
+    assert res.statut == "aucun" and phrase in res.motif and res.final is None

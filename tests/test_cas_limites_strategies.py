@@ -232,6 +232,14 @@ def test_mode_3_plafond_le_plus_bas_sans_perte(carte, attendu, plafonds):
     assert [r[P] for _, r in s.vus if r[D] == 0] == plafonds
 
 
+def test_mode_3_score_qui_ne_depend_pas_de_la_frequence():
+    """Test bridé par autre chose que la carte : jamais sous les trois quarts de la fréquence d'origine (pas 300 MHz)."""
+    r, s = mode3(lambda r: {"stable": r[D] == 0})
+    assert r == (0, 1500) and min(s.valeurs(P)) == 1500 == 0.75 * 2000
+    r, s = mode3(lambda r: {"stable": r[D] == 0}, f_score=2001.0)
+    assert r == (0, 1515) and min(s.valeurs(P)) == 1515
+
+
 def test_mode_3_plafond_jusqu_au_minimum_du_pilote():
     r, s = mode3(lambda r: {"stable": r[D] == 0}, plages={**NVIDIA, P: Plage(1935, 3000, 15)})
     assert r == (0, 1935) and min(s.valeurs(P)) == 1935

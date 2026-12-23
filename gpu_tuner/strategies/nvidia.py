@@ -96,7 +96,7 @@ class StrategieNvidia(Strategie):
             e = self.s.essai(self._r(0, f))
         if not e.stable or (e.score or 0) < seuil:
             return None
-        while f - PAS >= self.pl["plafond_gpu_mhz"].min:
+        while f - PAS >= max(self.pl["plafond_gpu_mhz"].min, self.ref.f_score * config.PLAFOND_UV_MIN):
             e2 = self.s.essai(self._r(0, f - PAS))
             if not e2.stable or (e2.score or 0) < seuil:
                 break

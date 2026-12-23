@@ -26,6 +26,7 @@ from typing import Any
 from . import config
 from .analyse.criteres import (
     CHARGES_HAUTES,
+    FENETRE_FERMEE,
     Jugement,
     ResultatCharge,
     juger,
@@ -692,6 +693,11 @@ class Session:
             res.sans_fin = True  # l'outil s'est arrêté sans fin normale ni code d'erreur
         if self.pause_demandee and (res.plantage or res.sans_fin or res.code_sortie):
             raise PauseDemandee(tr(PAUSE_IMMEDIATE))  # Windows qui s'éteint ferme aussi l'outil : pas un plantage
+        # La fenêtre d'un test est là, sous les yeux de l'utilisateur : la fermer n'accuse pas le réglage (ni la carte,
+        # pendant la mesure de référence). Une fenêtre noire le dit par son code ; une fenêtre de jeu s'arrête sans rien
+        # dire, comme un plantage silencieux : seul le clavier ou la souris fait la différence.
+        res.fenetre_fermee = (res.code_sortie & 0xFFFFFFFF == FENETRE_FERMEE
+                              or res.sans_fin and self.systeme.entree_clavier_souris_depuis(t0))
         res.activite = self.systeme.activite_utilisateur_depuis(t0)
         res.autre_processus = self._pendant(lambda: self.systeme.autre_processus_gpu_depuis(t0))
         if res.autre_processus:
@@ -871,11 +877,14 @@ class Session:
             # §10.3 : au-delà de 2 nouveaux essais, la recherche se met en pause avec une explication.
             # (Point non atteint, relecture refusée, température qui dérive : refaire ne changerait rien ; le
             # réglage reste « non concluant » et n'est jamais retenu.)
-            raise PauseDemandee(suite(tr("Trois essais de suite n'ont rien pu prouver ({raisons}).",
-                                         raisons=phrases(jug.causes if jug is not None else r.motifs)),
-                                      tr(CONSEIL_ENVIRONNEMENT)))
+            raise self._pause_environnement(jug.causes if jug is not None else r.motifs)
         self.cache[cle] = r
         return r
+
+    @staticmethod
+    def _pause_environnement(causes: list[str]) -> PauseDemandee:
+        return PauseDemandee(suite(tr("Trois essais de suite n'ont rien pu prouver ({raisons}).", raisons=phrases(causes)),
+                                   tr(CONSEIL_ENVIRONNEMENT)))
 
     def _tentative(self, reglage: Reglage, phase: str,
                    score_minimum: float | None) -> tuple[ResultatEssai, Jugement | None]:
@@ -1025,7 +1034,8 @@ class Session:
     # ------------------------------------------------------------------ calibration de l'unité VRAM (§2.2)
     def calibrer_vram(self, parametre: str) -> float | None:
         """Mesure l'unité du réglage VRAM. C'est un essai comme un autre : journalisé avant l'écriture, jugé,
-        origine remise avant le verdict (un plantage ici est vu par la reprise et la tâche de démarrage)."""
+        origine remise avant le verdict (un plantage ici est vu par la reprise et la tâche de démarrage), refait s'il n'a
+        rien pu prouver (une main sur la souris pendant ces 30 s ferait sinon perdre tout le gain de la mémoire)."""
         if self.facteur_vram is not None:
             return self.facteur_vram
         assert self.garde and self.reference and self.origine and self.bornes
@@ -1041,6 +1051,28 @@ class Session:
                                            "de la VRAM désactivé par prudence."))
             self.journal.ecrire(INFO, cle="facteur_vram", valeur=None)
             return None
+        for _tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
+            res, causes, mesure = self._essai_unite_vram(r, ref)
+            self._noter_verdict(res)
+            if res.verdict != Verdict.NON_CONCLUANT:
+                break
+        if res.environnement:
+            raise self._pause_environnement(causes)
+        if res.stable and mesure is not None:
+            brut = (mesure - ref.freq_vram_legere) / petit
+            for candidat in (0.5, 1.0, 2.0):
+                if abs(brut - candidat) <= 0.1 * candidat:
+                    facteur = candidat
+        self.journal.ecrire(INFO, cle="facteur_vram", valeur=facteur)
+        if facteur is None:
+            self.avertissements.append(tr("L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la "
+                                          "VRAM désactivé par prudence."))
+        self.facteur_vram = facteur
+        return facteur
+
+    def _essai_unite_vram(self, r: Reglage, ref: Reference) -> tuple[ResultatEssai, list[str], float | None]:
+        """Une application du petit réglage de VRAM → verdict (pas encore écrit), causes, fréquence mesurée."""
+        assert self.garde is not None
         self._controles_avant_essai()
         self._numero += 1
         n = self._numero
@@ -1048,38 +1080,23 @@ class Session:
         self.journal.ecrire(ESSAI_PREVU, essai=n, reglage=r.en_dict(), phase=PHASE_CALIBRATION)
         self.observateur("essai", {"numero": n, "reglage": r, "phase": PHASE_CALIBRATION})
         ecr = self.garde.appliquer(r, essai=n)
-        if ecr.conforme:
-            t0 = self._maintenant()
-            c: ResultatCharge | None = None
-            perdue: ResultatEssai | None = None
-            try:
-                c = self.executer_charge(TypeCharge.LEGERE, 30)
-            except (PauseDemandee, OutilEnPanne):
-                self._abandonner(n, r, PHASE_CALIBRATION, ecr.applique)
-                raise
-            except CapteursPerdus as e:
-                perdue = self._carte_perdue(n, r, PHASE_CALIBRATION, ecr.applique, t0, e)
-            self._restaurer_ou_arreter("fin de la mesure de l'unité VRAM")
-            jug = juger(self.marque, [c] if c else [], score_attendu=None, t=ref.t, frequence_visee=None)
-            res = perdue or ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION,
-                                          applique=ecr.applique)
-            mesure = c.median("freq_vram") if c else None
-            if res.stable and mesure is not None:
-                brut = (mesure - ref.freq_vram_legere) / petit
-                for candidat in (0.5, 1.0, 2.0):
-                    if abs(brut - candidat) <= 0.1 * candidat:
-                        facteur = candidat
-        else:
+        if not ecr.conforme:
             if not self.garde.derniere_restauration_ok:
                 self._restaurer_ou_arreter("mesure de l'unité VRAM")
-            res = ResultatEssai(n, r, Verdict.NON_CONCLUANT, [ecr.motif], phase=PHASE_CALIBRATION, relecture=True)
-        self._noter_verdict(res)
-        self.journal.ecrire(INFO, cle="facteur_vram", valeur=facteur)
-        if facteur is None:
-            self.avertissements.append(tr("L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la "
-                                          "VRAM désactivé par prudence."))
-        self.facteur_vram = facteur
-        return facteur
+            return (ResultatEssai(n, r, Verdict.NON_CONCLUANT, [ecr.motif], phase=PHASE_CALIBRATION, relecture=True),
+                    [], None)
+        t0 = self._maintenant()
+        try:
+            c = self.executer_charge(TypeCharge.LEGERE, 30)
+        except (PauseDemandee, OutilEnPanne):
+            self._abandonner(n, r, PHASE_CALIBRATION, ecr.applique)
+            raise
+        except CapteursPerdus as e:
+            return self._carte_perdue(n, r, PHASE_CALIBRATION, ecr.applique, t0, e), [], None
+        self._restaurer_ou_arreter("fin de la mesure de l'unité VRAM")
+        jug = juger(self.marque, [c] if c else [], score_attendu=None, t=ref.t, frequence_visee=None)
+        return (ResultatEssai(n, r, jug.verdict, jug.motifs, phase=PHASE_CALIBRATION, applique=ecr.applique,
+                              environnement=jug.environnement), jug.causes, c.median("freq_vram") if c else None)
 
     # ------------------------------------------------------------------ marges et validation (§8.3)
     def valider_final(self, strat: Any, dernier: Reglage,

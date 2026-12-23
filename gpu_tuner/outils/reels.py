@@ -93,9 +93,14 @@ class JournalFurmark:
         fps = [x for x in fps if x is not None and x > 0]
         return statistics.median(fps) if fps else None
 
-    def cartes_chargees(self) -> set[str]:
-        return {ligne.get("gpu_name", "") for ligne in self.lignes
-                if (_nombre(ligne.get("gpu_usage")) or 0) >= CHARGE_MIN_PCT}
+    def utilisation(self) -> dict[str, float]:
+        """Utilisation de chaque carte du PC, médiane en % : une pointe d'une seconde ne compte pas."""
+        par_carte: dict[str, list[float]] = {}
+        for ligne in self.lignes:
+            u = _nombre(ligne.get("gpu_usage"))
+            if u is not None:
+                par_carte.setdefault(ligne.get("gpu_name", ""), []).append(u)
+        return {nom: statistics.median(u) for nom, u in par_carte.items()}
 
 
 def _introuvable(outil: str, exe: Path) -> str:
@@ -213,21 +218,26 @@ class ChargeFurmark(OutilDeTest):
         self.journal_vivant = vivant
         journal.lire()
         self.journal_lignes = len(journal.de(self.carte))
-        self._verifier_carte(journal)
+        self._verifier_carte(charge, journal)
         if code not in (0, None):
             return Fin(code_sortie=code, message=_code("FurMark", code))
         if ecoule < FRACTION_DUREE_MIN * duree_s:
             return None  # fermé trop tôt sans erreur : « arrêté sans résultat » pour le moteur
         return Fin(images_par_seconde=journal.images_par_seconde(self.carte))
 
-    def _verifier_carte(self, journal: JournalFurmark) -> None:
+    def _verifier_carte(self, charge: TypeCharge, journal: JournalFurmark) -> None:
         """Sur un PC à plusieurs cartes (GPU intégré, écran virtuel de Parsec…), la charge doit tomber sur la
-        carte réglée : sinon le réglage serait « validé » sans avoir été testé."""
-        if self.carte is None or not journal.lignes:
-            return  # journal absent : rien à vérifier ici (le moteur voit la charge par les capteurs)
-        chargees = journal.cartes_chargees()
-        if chargees and self.carte not in chargees:
-            raise OutilInutilisable(_autre_carte("FurMark", sorted(chargees), self.carte))
+        carte réglée : sinon le réglage serait « validé » sans avoir été testé.
+
+        Pas en charge légère (images limitées à celles de l'écran) : la carte réglée n'y est jamais remplie, et il
+        suffisait que le petit GPU du processeur le soit une seconde pour arrêter toute la recherche. FurMark choisit la
+        même carte pour toutes ses charges."""
+        travail = journal.utilisation()
+        if charge == T.LEGERE or self.carte not in travail:
+            return  # journal absent, ou carte écrite sous un autre nom : rien à vérifier ici
+        autres = sorted(nom for nom, u in travail.items() if nom != self.carte and u >= CHARGE_MIN_PCT)
+        if autres and travail[self.carte] < CHARGE_MIN_PCT / 2:
+            raise OutilInutilisable(_autre_carte("FurMark", autres, self.carte))
 
 
 # ====================================================================== Blender Benchmark

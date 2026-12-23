@@ -187,7 +187,7 @@ Objectif : **mêmes performances, moins de chaleur**. Conserver les performances
 
 | | NVIDIA | AMD |
 |---|---|---|
-| Réglé | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte)), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
+| Réglé | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte), jamais sous les trois quarts de la fréquence d'origine : garde-fou du 23/12/2026 si le score ne dépendait pas de la carte), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
 | Retenu | Tension la plus basse stable avec score ≥ référence × (1 − perte) | Idem |
 
 ## 8. Algorithmes de recherche par marque
@@ -258,11 +258,11 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 | Durée | Charge par essai (gros pas) | Pas fins | Répétitions du score | Durée totale typique* |
 |---|---|---|---|---|
-| Rapide | 2 min | 6 min (3 min avant le 22/12/2026) | 2 pendant la montée, puis 3 | 1 h 30 à 2 h 30 |
+| Rapide | 2 min | 6 min (3 min avant le 22/12/2026) | 2 pendant la montée, puis 3 | 1 h 30 à 3 h 30 (2 h 30 avant le 23/12/2026) |
 | Normale | 4 min | 6 min | 3 | 3 à 5 h |
 | Approfondie | 8 min | 12 min | 5 | 7 à 12 h |
 
-\* Calculée avant le départ d'après le mode, les outils installés et le nombre de pas prévus dans les plages du pilote ; affichée et mise à jour en direct.
+\* Calculée avant le départ d'après le mode, les outils installés et le nombre de pas prévus dans les plages du pilote ; affichée et mise à jour en direct. Le mode 1 est le plus long (il cherche aussi la mémoire) : en simulation, 2 h 20 en rapide et 2 h 55 en normale (médianes), contre 1 h à 2 h 25 pour les modes 2 et 3, sans compter le lancement des vrais outils. Vraies durées : à tester sur le PC.
 
 ## 9. Déroulement
 
@@ -407,7 +407,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 | Signe | Seuil |
 |---|---|
-| Plantage ou blocage de l'outil | Code de sortie anormal ; aucune progression (sortie console, images, journal) pendant 60 s ; durée > 1,5 × la durée prévue + 60 s |
+| Plantage ou blocage de l'outil | Code de sortie anormal ou arrêt sans résultat (sauf fenêtre fermée par quelqu'un, §10.3) ; aucune progression (sortie console, images, journal) pendant 60 s ; durée > 1,5 × la durée prévue + 60 s |
 | Artefacts | Détecteur de FurMark > 0 (si disponible 🧪) |
 | Réinitialisation du pilote | Journal Système pendant la fenêtre du test : `Display` 4101 ; `nvlddmkm` 13, 14, 153 ou tout niveau Erreur ; `amdkmdag` ou `amdwddmg` niveau Erreur |
 | Erreur matérielle | `WHEA-Logger` 17, 18, 19, 47 (marquée « peut venir d'autre chose que le GPU » dans le rapport) |
@@ -429,6 +429,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 | Température instable | Plus de 3 °C d'écart entre les passages du score gardés (§9.1) |
 | Capteurs | Plus de 10 % de mesures manquantes ; aucune mesure pendant 5 s = arrêt de sécurité |
 | Activité ou autre application | §9.3 |
+| Fenêtre du test fermée (23/12/2026) | Code `0xC000013A` (fenêtre noire fermée), ou arrêt sans résultat alors que le clavier ou la souris ont servi pendant cette charge. Avant, le réglage était compté instable, et pendant la mesure de référence la recherche s'arrêtait sur « la carte n'est pas stable à ses réglages d'origine ». Codes à confirmer sur le PC |
 | Outil absent ou version différente de la référence | Mesure refaite ou référence recalculée |
 
 ### 10.4 Températures maximales par défaut (profil « standard », ton choix)
@@ -527,6 +528,9 @@ Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par l
 - **Dossier d'installation** : toujours `Program Files` ; un dossier choisi ailleurs pouvait être modifié par un autre compte. L'installateur et le désinstalleur demandent de fermer le logiciel (`AppMutex`) : une désinstallation remettait l'origine en pleine recherche.
 - **Outils de test** : tout ce qu'un outil a ouvert est fermé avec lui, même si Gpu-auto-tweak est tué (`outils/processus.Groupe`, groupe de processus de Windows).
 - **Erreur imprévue de la bibliothèque du fabricant pendant une écriture** : origine remise tout de suite par la garde.
+- **Fenêtre d'un test fermée par quelqu'un** (`ResultatCharge.fenetre_fermee`, §10.3) : elle n'accuse plus le réglage en cours, ni la carte pendant la mesure de référence. L'essai est refait ; la recherche se met en pause après trois fois.
+- **Mesure de l'unité de la mémoire vidéo** (30 s, §8.1) : refaite si une autre application l'a gênée ; avant, tout le gain de la mémoire était perdu.
+- **PC à deux cartes** (petit GPU du processeur activé) : une seule seconde de travail de ce petit GPU pendant la charge légère arrêtait la recherche (« FurMark a fait travailler une autre carte »). L'utilisation médiane de chaque carte est maintenant comparée, et seulement pendant les charges qui remplissent la carte réglée.
 - **Tâche de démarrage** : si le journal de Windows ne répond pas, on ne sait pas comment le PC s'est arrêté ; le réglage n'est pas remis et la notification le dit.
 - **Vie privée** : le rapport « anonymisé » et `erreurs.txt` ne contiennent plus le nom de la personne, même avec un espace.
 - **Certificats des outils** : nom de l'éditeur lu en respectant les guillemets (une virgule dans le nom n'en fait plus un autre).

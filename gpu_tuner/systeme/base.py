@@ -57,7 +57,7 @@ class Systeme(ABC):
     def activite_utilisateur_depuis(self, t: float) -> bool: ...
 
     def entree_clavier_souris_depuis(self, t: float) -> bool:
-        """Pour information : quelqu'un est-il devant le PC ? (jamais pour juger un essai)"""
+        """Quelqu'un est-il devant le PC ? Ne suffit jamais à annuler un essai : explique une fenêtre de test fermée."""
         return False
 
     @abstractmethod

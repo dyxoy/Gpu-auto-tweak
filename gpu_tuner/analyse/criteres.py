@@ -11,6 +11,8 @@ from ..modeles import Echantillon, Marque, TypeCharge, Verdict
 
 # Charges où la carte monte au plus haut de sa courbe quand rien ne la bride : elles éprouvent le point visé.
 CHARGES_HAUTES = (TypeCharge.LEGERE, TypeCharge.SCORE)
+# Code donné par Windows à un programme dont on ferme la fenêtre noire (« STATUS_CONTROL_C_EXIT »).
+FENETRE_FERMEE = 0xC000013A
 
 
 def variation_normale(scores: list[float]) -> float:
@@ -42,6 +44,7 @@ class ResultatCharge:
     autre_processus: bool = False
     autres_applications: tuple[str, ...] = ()  # leurs noms, quand le système les connaît (Windows)
     sans_fin: bool = False  # l'outil s'est arrêté sans donner de résultat (ni fin normale, ni erreur)
+    fenetre_fermee: bool = False  # par quelqu'un qui était devant le PC
 
     def fraction_bridee(self) -> float:
         """Part des mesures bridées par la puissance ou la température (SPEC.md §10.3)."""
@@ -123,10 +126,12 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             thermique = True
         if c.plantage:
             instable.append(_motif(c, tr("plantage de l'outil (code {code})", code=c.code_sortie)))
+        elif c.fenetre_fermee:  # par quelqu'un : ce n'est pas un plantage, et rien n'est prouvé
+            empeche(c, tr("la fenêtre du test a été fermée"))
         elif c.code_sortie != 0 and not c.erreurs_memoire:
             # §10.2 : un code de sortie anormal compte comme un plantage, même sans message d'erreur.
             instable.append(_motif(c, tr("l'outil s'est terminé anormalement (code {code})", code=c.code_sortie)))
-        if c.sans_fin:
+        if c.sans_fin and not c.fenetre_fermee:
             instable.append(_motif(c, tr("l'outil s'est arrêté sans résultat")))
         if c.bloque:
             instable.append(_motif(c, tr("test bloqué (aucune progression)")))

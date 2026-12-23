@@ -288,7 +288,7 @@ class SystemeWindows(Systeme):
         return False
 
     def entree_clavier_souris_depuis(self, t: float) -> bool:
-        """Une entrée clavier ou souris depuis `t` (pour information seulement)."""
+        """Une entrée clavier ou souris depuis `t` (ne suffit jamais à annuler un essai)."""
         info = LASTINPUTINFO()
         info.cbSize = ctypes.sizeof(LASTINPUTINFO)
         if not self.u.GetLastInputInfo(ctypes.byref(info)):
