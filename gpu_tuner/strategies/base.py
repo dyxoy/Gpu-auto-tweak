@@ -5,10 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from ..langue import a_traduire
 from ..modeles import Reglage
 
 if TYPE_CHECKING:
-    from ..moteur import Session
+    from ..moteur import ResultatEssai, Session
+
+ETAPE_MEMOIRE = a_traduire("Recherche du meilleur réglage de la mémoire vidéo…")
 
 
 class Strategie:
@@ -33,10 +36,20 @@ class Strategie:
     def marges(self, r: Reglage) -> Reglage | None:
         raise NotImplementedError
 
-    def reculer(self, r: Reglage) -> Reglage | None:
+    def reculer(self, r: Reglage, memoire: bool = False, dernier: bool = False) -> Reglage | None:
+        """Un pas vers l'origine, cœur et mémoire ensemble : on ne sait pas lequel des deux a fait échouer la validation.
+        ``memoire`` : son test a vu des erreurs, elle recule d'un gros pas. ``dernier`` : plus d'autre essai après celui-ci,
+        elle revient à l'origine (ne pas perdre toute la recherche à cause d'elle)."""
         raise NotImplementedError
 
-    def verifier_final(self, r: Reglage) -> Reglage | None:
+    def score_memoire_seule(self, seule: Reglage) -> float:
+        """Score de départ de la mémoire : cœur d'origine, avec la limite de puissance du mode."""
+        return self.ref.score if seule == self.o else self.s.essai(seule, "vram").score or self.ref.score
+
+    def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
+        """Le réglage final (marges prises, `mesure` stable) atteint-il le but du mode ? Lui-même si oui, un réglage corrigé à
+        mesurer à son tour sinon, None s'il n'y en a pas. Les marges peuvent faire monter la consommation (avec un
+        plafond, moins de décalage = plus de tension pour la même fréquence)."""
         return r
 
     def reculer_puissance(self, r: Reglage) -> Reglage | None:
@@ -54,15 +67,6 @@ class Strategie:
             return None
         from .. import config
         return self.ref.puissance_w * (1 + config.TOLERANCE_PUISSANCE_MODE2)
-
-    def trop_de_watts_en_validation(self, r: Reglage) -> bool:
-        """Mode 2 : la validation longue de `r` (dernier essai de ce réglage) a consommé plus qu'à l'origine.
-        Les marges peuvent faire monter la consommation (avec un plafond, moins de décalage = plus de tension
-        pour la même fréquence) : elle est donc revérifiée sur le réglage final."""
-        for e in reversed(self.s.historique):
-            if e.reglage == r:
-                return e.stable and not self.meme_chaleur(e.puissance_w)
-        return False
 
     def meme_chaleur(self, puissance_w: float | None) -> bool:
         cap = self.puissance_max_mode2()

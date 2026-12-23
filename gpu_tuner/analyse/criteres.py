@@ -68,6 +68,18 @@ class ResultatCharge:
         return max(v) if v else None
 
 
+def passages_compares(charges: list[ResultatCharge]) -> list[ResultatCharge]:
+    """§9.1 : passages du test de score pris à température stable (3 °C d'écart au plus). Les premiers servent de fin de
+    préchauffage si la carte n'a pas encore sa température (elle chauffe encore, ou refroidit après la charge lourde). Il en
+    faut au moins deux : sinon, tous, et `juger` dit la température instable."""
+    tous = [c for c in charges if c.charge == TypeCharge.SCORE]
+    for debut in range(len(tous) - 1):
+        temp = [t for c in tous[debut:] if (t := c.median("temp_gpu")) is not None]
+        if not temp or max(temp) - min(temp) <= config.DERIVE_TEMP_MAX:
+            return tous[debut:]
+    return tous
+
+
 @dataclass
 class Jugement:
     verdict: Verdict
@@ -79,6 +91,7 @@ class Jugement:
     revenu: bool = False  # réglages revenus à l'origine sans événement : instable si ça se répète
     plafond_depasse: bool = False  # fréquence au-dessus du plafond demandé : le plafond n'est pas appliqué
     causes: list[str] = field(default_factory=list)  # celles d'`environnement`, dites une seule fois chacune
+    memoire: bool = False  # le test de mémoire a vu des erreurs : c'est elle qui doit reculer le plus
 
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
@@ -145,10 +158,11 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 and not c.surchauffe and not c.bloque and c.score is None:
             empeche(c, tr("aucun score n'a pu être lu"))
     if instable:
-        return Jugement(Verdict.INSTABLE, instable, thermique)
+        return Jugement(Verdict.INSTABLE, instable, thermique, memoire=any(c.erreurs_memoire for c in charges))
 
     # Scores
-    scores = [c.score for c in charges if c.charge == TypeCharge.SCORE and c.score is not None]
+    passages = passages_compares(charges) if serie_courte else [c for c in charges if c.charge == TypeCharge.SCORE]
+    scores = [c.score for c in passages if c.score is not None]
     if scores and score_attendu:
         moyenne = statistics.fmean(scores)
         seuil = score_attendu * (1 - max(config.BAISSE_ANORMALE_MIN, 3 * t))
@@ -162,9 +176,8 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                 "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des "
                 "erreurs, ou carte trop sous-alimentée qui ralentit)",
                 score=f"{moyenne:.0f}", minimum=f"{score_minimum:.0f}")])
-    temp = [c.median("temp_gpu") for c in charges if c.charge == TypeCharge.SCORE]
-    temp = [x for x in temp if x is not None]
-    if serie_courte and len(temp) >= 2 and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
+    temp = [t for c in passages if (t := c.median("temp_gpu")) is not None]
+    if serie_courte and temp and max(temp) - min(temp) > config.DERIVE_TEMP_MAX:
         # Pas une cause « environnement » : refaire ne change rien si la carte chauffe pendant la série.
         # Après 3 essais, le réglage reste « non concluant » et n'est pas retenu (prudence).
         non_concluant.append(tr("température instable pendant la série de mesures ({mini}–{maxi} °C)",

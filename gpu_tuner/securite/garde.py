@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
 from ..langue import liste, trt
-from ..materiel.base import ErreurPilote, PiloteGPU
+from ..materiel.base import PiloteGPU
 from ..modeles import Reglage
 from .bornes import Bornes
 
@@ -63,9 +63,6 @@ class Garde:
         self.origine = bornes.origine
         self.non_relisibles = non_relisibles
         self._jeton = _nouveau_jeton()
-        self.dernier_demande: Reglage = self.origine
-        self.dernier_applique: Reglage = self.origine
-        self.ecritures: list[ResultatEcriture] = []
         self.derniere_restauration_ok = True
 
     def valider(self, reglage: object, essai: int | None = None) -> Reglage:
@@ -94,8 +91,8 @@ class Garde:
                                 origine=self.origine.en_dict())
         try:
             self.pilote.ecrire_reglage(self._jeton, r)
-        except ErreurPilote as e:
-            self.restaurer(f"refus du pilote ({e})")
+        except Exception as e:  # noqa: BLE001 - refus (ErreurPilote), ou erreur propre à la bibliothèque du fabricant
+            self.restaurer(f"refus du pilote ({e})")  # une partie du réglage est peut-être déjà posée
             res = ResultatEcriture(r, None, self.origine, False, trt("le pilote a refusé : {erreur}", erreur=e))
             self._noter(res, essai)
             return res
@@ -116,7 +113,6 @@ class Garde:
                                    list(self.non_relisibles))
         else:
             applique = Reglage({k: (r[k] if k in self.non_relisibles else relu[k]) for k in r})
-            self.dernier_demande, self.dernier_applique = r, applique
             res = ResultatEcriture(r, applique, self.origine, True, "", list(self.non_relisibles))
         self._noter(res, essai)
         return res
@@ -131,7 +127,6 @@ class Garde:
         except Exception as e:  # noqa: BLE001 - on veut tout noter, et ne jamais lever ici
             motif = f"{motif} ; ÉCHEC de la restauration : {e}"
             ok = False
-        self.dernier_demande = self.dernier_applique = self.origine
         self.derniere_restauration_ok = ok
         if self.journal:
             with contextlib.suppress(OSError):  # disque plein : l'origine est remise, c'est ce qui compte
@@ -139,7 +134,6 @@ class Garde:
         return ok
 
     def _noter(self, res: ResultatEcriture, essai: int | None) -> None:
-        self.ecritures.append(res)
         if self.journal:
             self.journal.ecrire(ECRITURE, etape="apres", essai=essai, demande=res.demande.en_dict(),
                                 applique=res.applique.en_dict() if res.applique else None,

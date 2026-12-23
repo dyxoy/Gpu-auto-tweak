@@ -585,7 +585,8 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = F
 
 
 # ====================================================================== recherche en pause (bouton « Pause »)
-PHASES_FINALES = ("validation", "mesure")  # réglages déjà pris avec leurs marges (fin de recherche)
+PHASES_FINALES = ("mesure", "validation")  # réglages déjà pris avec leurs marges (fin de recherche)
+MEMOIRE = ("decalage_vram_mhz", "freq_max_vram")
 
 
 @dataclass
@@ -601,7 +602,7 @@ class EtapeTrouvee:
     score_origine: float | None = None  # score à l'origine (référence)
     puissance_w: float | None = None  # consommation moyenne mesurée
     temp_max: float | None = None  # température maximale moyenne mesurée
-    test_long: bool = False  # a tenu le test long de fin de recherche (validation ou mesure finale)
+    test_long: bool = False  # a tenu le test long de fin de recherche (la validation)
 
     def gains(self) -> str:
         return texte_gains(self.perf_pct, self.watts, self.degres)
@@ -726,10 +727,12 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     """Les réglages stables de la recherche, dans l'ordre où ils ont été trouvés. La recherche monte pas à pas :
     le dernier est donc le plus poussé qui a tenu. Sont écartés :
 
-    - tout réglage jugé instable au moins une fois (même s'il a tenu une autre fois) ou au moins aussi poussé qu'un
-      réglage vu instable (`_aussi_pousse`), et la mesure de l'unité VRAM ;
+    - tout réglage jugé instable au moins une fois (même s'il a tenu une autre fois) ou aussi poussé qu'un réglage vu
+      instable (`_aussi_pousse`), et la mesure de l'unité VRAM ;
     - ceux qui manquent le but du mode : mode 2, consommation au-delà de l'origine + 3 % ou performances en
-      baisse ; mode 3, perte de performances au-delà de la perte tolérée.
+      baisse ; mode 3, perte de performances au-delà de la perte tolérée ;
+    - la mémoire essayée seule, cœur à l'origine, dès que le cœur a donné quelque chose (la mesure finale essaie les
+      deux ensemble).
 
     Chaque réglage reçoit les marges de fin de recherche (SPEC.md §8.3), sauf s'il vient déjà de la validation
     (marges déjà prises). Il n'a PAS passé la validation longue : l'écran le dit avant de l'appliquer."""
@@ -743,6 +746,8 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     temp_ref = ref.get("temp_max_gpu")
     instables = [e for e in verdicts if e.get("reglage") and (e.get("type") == "recuperation"
                                                               or e.get("verdict") == Verdict.INSTABLE.value)]
+    valides = {Reglage(e["reglage"]).cle() for e in verdicts
+               if e.get("phase") == "validation" and e.get("verdict") == Verdict.STABLE.value and e.get("reglage")}
     cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
     seuil_uv = score_ref * (1 - Options().perte_max)
 
@@ -751,7 +756,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
                 or e.get("phase") == PHASE_CALIBRATION or e.get("score") is None or not e.get("reglage")):
             return False
         r = Reglage(e["reglage"])
-        if r == origine or any(_aussi_pousse(r, i) for i in instables):
+        if r == origine or any(_aussi_pousse(r, i, origine, r.cle() in valides) for i in instables):
             return False
         if mode == Mode.OC_UV:
             return e["score"] >= score_ref * (1 - t) and (
@@ -760,11 +765,16 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
             return e["score"] >= seuil_uv
         return True
 
+    def memoire_seule(e: dict[str, Any]) -> bool:
+        return e.get("phase") == "vram" and all(
+            v == origine[k] for k, v in e["reglage"].items() if k not in MEMOIRE and not k.startswith("limite"))
+
+    retenus = [e for e in verdicts if retenu(e)]
+    if not all(memoire_seule(e) for e in retenus):
+        retenus = [e for e in retenus if not memoire_seule(e)]
     par_reglage: dict[str, list[dict[str, Any]]] = {}
     ordre: list[str] = []
-    for e in verdicts:
-        if not retenu(e):
-            continue
+    for e in retenus:
         cle = Reglage(e["reglage"]).cle()
         if cle in ordre:
             ordre.remove(cle)  # remesuré plus tard : il prend la place de son dernier essai
@@ -779,7 +789,8 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     for cle in ordre:
         es = par_reglage[cle]
         mesure = Reglage(es[-1]["reglage"])
-        deja_marge = any(e.get("phase") in PHASES_FINALES for e in es)
+        phases = {e.get("phase") for e in es}
+        deja_marge = not phases.isdisjoint(PHASES_FINALES)
         reglage = mesure if deja_marge else _avec_marges(marque, mesure, origine, facteur_vram)
         if reglage == origine:
             continue
@@ -791,7 +802,8 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
             perf_pct=(score / score_ref - 1) * 100 if score is not None and score_ref else None,
             watts=watts - p_ref if watts is not None and p_ref is not None else None,
             degres=temp - temp_ref if temp is not None and temp_ref is not None else None,
-            score=score, score_origine=score_ref or None, puissance_w=watts, temp_max=temp, test_long=deja_marge))
+            score=score, score_origine=score_ref or None, puissance_w=watts, temp_max=temp,
+            test_long="validation" in phases))
     return etapes
 
 
@@ -802,18 +814,24 @@ def meilleur_trouve(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     return etapes[-1].reglage if etapes else None
 
 
-def _aussi_pousse(r: Reglage, instable: dict[str, Any]) -> bool:
+def _aussi_pousse(r: Reglage, instable: dict[str, Any], origine: Reglage, valide: bool = False) -> bool:
     """`r` est-il au moins aussi poussé que ce réglage vu instable ? Exemple : +105 MHz tient les essais courts, puis
-    +90 (sa marge prise) plante pendant le test long : ni l'un ni l'autre n'est proposé. Si c'est le test long qui a
-    échoué, on ne sait pas qui a planté : moins de mémoire ne suffit pas, il faut aussi moins de GPU."""
+    +90 (sa marge prise) plante pendant le test long : ni l'un ni l'autre n'est proposé. Si c'est la fin de la recherche
+    (mesure, test long) qui a échoué, on ne sait pas qui a planté : il faut moins de cœur ET moins de mémoire, sauf pour
+    un réglage qui a lui-même tenu le test long (`valide`). Trop chaud : la mémoire n'y est pour rien."""
     def niveau(cle: str, v: int) -> float:
         if cle == "plafond_gpu_mhz" and v == 0:
             return math.inf  # aucun plafond
         return -v if cle == "tension_gpu" else v
 
     i = Reglage(instable["reglage"])
-    ignores = ("decalage_vram_mhz", "freq_max_vram") if instable.get("phase") in PHASES_FINALES else ()
-    return set(r) == set(i) and all(niveau(k, r[k]) >= niveau(k, i[k]) for k in i if k not in ignores)
+    if set(r) != set(i):
+        return False
+    pousses = {k for k in i if niveau(k, r[k]) >= niveau(k, i[k])}
+    if valide or instable.get("phase") not in PHASES_FINALES:
+        return len(pousses) == len(i)
+    return pousses.issuperset(k for k in i if k not in MEMOIRE) or (
+        not instable.get("thermique") and any(k in pousses and i[k] > origine[k] for k in MEMOIRE if k in i))
 
 
 def _avec_marges(marque: Any, r: Reglage, origine: Reglage, facteur_vram: float | None) -> Reglage:

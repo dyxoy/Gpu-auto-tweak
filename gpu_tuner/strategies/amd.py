@@ -6,10 +6,15 @@ travaille qu'en écarts par rapport à l'origine.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage
-from .base import Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, Strategie, arrondir_bas
+
+if TYPE_CHECKING:
+    from ..moteur import ResultatEssai
 
 F, V, M = "freq_max_gpu", "tension_gpu", "freq_max_vram"
 
@@ -122,20 +127,21 @@ class StrategieAmd(Strategie):
             return r
         if self.s.calibrer_vram(M) is None:
             return r
-        base = self.s.essai(r)
-        scores: dict[int, float] = {o[M]: base.score or self.ref.score}
+        self.s.observateur("etape", ETAPE_MEMOIRE)
+        seule = self._r()  # cœur à l'origine : ce qui plante, c'est la mémoire (voir strategies/nvidia.py)
+        scores: dict[int, float] = {o[M]: self.score_memoire_seule(seule)}
 
         def test(m: int, phase: str) -> bool:
             # Comparaison au meilleur score stable déjà mesuré plus bas (robuste au bruit de mesure).
             minimum = max(v for k, v in scores.items() if k < m) * (1 - self.ref.t)
-            e = self.s.essai(r.avec(**{M: m}), "vram", score_minimum=minimum)
+            e = self.s.essai(seule.avec(**{M: m}), "vram", score_minimum=minimum)
             if e.stable and e.score is not None:
                 scores[m] = e.score
             return e.stable
 
-        m = self.chercher_max(lambda x: r.avec(**{M: x}), o[M], self._p(M, 40), self._p(M, 10), self.pl[M].max,
+        m = self.chercher_max(lambda x: seule.avec(**{M: x}), o[M], self._p(M, 40), self._p(M, 10), self.pl[M].max,
                               test=test)
-        return r.avec(**{M: m if m is not None else o[M]})
+        return r if m is None else r.avec(**{M: m})
 
     # ------------------------------------------------------------------ marges et recul (§8.3)
     def marges(self, r: Reglage) -> Reglage | None:
@@ -150,11 +156,11 @@ class StrategieAmd(Strategie):
             m = max(o[M], m - mg["vram_mhz"])
         return self._r(f=f, v=v, m=m)
 
-    def reculer(self, r: Reglage) -> Reglage | None:
+    def reculer(self, r: Reglage, memoire: bool = False, dernier: bool = False) -> Reglage | None:
         o = self.o
         f, v, m = r[F], r[V], r[M]
         if m > o[M]:
-            m = max(o[M], m - self._p(M, 10))
+            m = o[M] if dernier else max(o[M], m - self._p(M, 40 if memoire else 10))
         if f > o[F]:
             f = max(o[F], f - self._p(F, 10))
         if v < o[V]:
@@ -162,19 +168,15 @@ class StrategieAmd(Strategie):
         nouveau = self._r(f=f, v=v, m=m)
         return None if nouveau == r or nouveau == o else nouveau
 
-    def verifier_final(self, r: Reglage) -> Reglage | None:
+    def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         if self.s.options.mode == Mode.OC_UV:
-            if not self.trop_de_watts_en_validation(r):
+            if self.meme_chaleur(mesure.puissance_w):
                 return r
             if r[F] - self._p(F, 10) < self.o[F]:
                 return None
             return r.avec(**{F: r[F] - self._p(F, 10)})  # fréquence max un pas plus bas : moins de watts
-        if self.s.options.mode != Mode.UV:
-            return r
-        e = self.s.essai(r, "mesure")
-        if not e.stable:
-            return r  # mesure instable : le moteur recule (la perte de performance ne veut rien dire ici)
-        if e.score is not None and e.score >= self.ref.score * (1 - self.s.options.perte_max):
+        if (self.s.options.mode != Mode.UV
+                or mesure.score is not None and mesure.score >= self.ref.score * (1 - self.s.options.perte_max)):
             return r
         if r[F] + 10 > self.o[F]:
             return None

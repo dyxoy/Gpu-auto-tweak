@@ -143,6 +143,7 @@ def ouvrir_pilote(dossier: Path) -> Any:
 
 # ---------------------------------------------------------------- actions
 ESSAIS_RESTAURATION, PAUSE_RESTAURATION_S = 5, 1.0
+INSISTER_SEUL = 12  # logiciel principal disparu : personne d'autre ne remettra l'origine, on insiste une minute
 
 
 def restaurer(dossier: Path, motif: str) -> bool | None:
@@ -213,7 +214,9 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
         if (dossier / FICHIER_FIN).exists():
             return " ; ".join(evenements + ["fin normale"])
         if not vivant(pid):
-            restaurer(dossier, "le logiciel principal a disparu")
+            for _ in range(INSISTER_SEUL):  # le pilote a pu planter avec lui : il ne répond qu'une fois redémarré
+                if restaurer(dossier, "le logiciel principal a disparu") is not False:
+                    break
             return " ; ".join(evenements + ["processus disparu"])
         try:
             contenu: str | None = signal.read_text(encoding="utf-8")
@@ -229,7 +232,9 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
             ok = restaurer(dossier, f"aucun signal de vie depuis {silence:.0f} s (logiciel figé)")
             _alerter(dossier, tr("aucun signal de vie depuis {duree} s : logiciel figé", duree=f"{silence:.0f}"), ok)
             evenements.append("logiciel figé")
-            fige = True
+            fige = ok is not False
+            if not fige:  # échec : retenté après un nouveau silence, tant que le logiciel ne donne pas signe de vie
+                silence = 0.0
         elif silence <= delai:
             fige = False
         t = lire_temperature(dossier)

@@ -30,6 +30,8 @@ from ..langue import trt
 from .manifeste import OutilExterne, domaine_autorise, github
 
 TAILLE_MAX_PROGRAMME = 512 * 1024 * 1024  # un fichier d'archive plus gros n'est pas décompressé
+# « CN=Nom, O="Nom, Inc." » : une virgule entre guillemets ne sépare rien (sinon, « OU="x, CN=Autre" » tromperait).
+PARTIES_DU_NOM = re.compile(r'([^,="]+)=\s*("(?:[^"]|"")*"|[^,]*)')
 
 
 class HorsLigne(Exception):
@@ -110,12 +112,13 @@ def signataire_conforme(sujet: str, attendu: str) -> bool:
     """Nom commun (CN) du certificat ÉGAL au signataire attendu (casse ignorée) : « Maxon » ne valide pas
     « Maxon Imitation Ltd ». Le nom exact de chaque éditeur est relevé sur le PC (« à tester sur le PC »)."""
     cn = sujet
-    for partie in sujet.split(","):
-        cle, _, valeur = partie.strip().partition("=")
-        if cle.strip().upper() == "CN" and valeur:
-            cn = valeur
+    for cle, valeur in PARTIES_DU_NOM.findall(sujet):
+        if cle.strip().upper() == "CN" and valeur.strip():
+            cn = valeur.strip()
             break
-    return cn.strip().strip('"').casefold() == attendu.strip().casefold()
+    if cn.startswith('"') and cn.endswith('"'):
+        cn = cn[1:-1].replace('""', '"')
+    return cn.strip().casefold() == attendu.strip().casefold()
 
 
 def _mauvaise_empreinte(o: OutilExterne, attendue: str) -> str:

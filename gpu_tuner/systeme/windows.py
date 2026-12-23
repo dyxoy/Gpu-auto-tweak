@@ -306,6 +306,10 @@ class SystemeWindows(Systeme):
             [*ouvertes, *(n[:-4] if n.lower().endswith(".exe") else n for n in sur_la_carte)]))
         return bool(self.applications_ouvertes)
 
+    def sur_batterie(self) -> bool:
+        sur_secteur, portable = alimentation(self.k)
+        return portable and not sur_secteur
+
     def empecher_veille(self, actif: bool) -> None:
         """Début et fin de la recherche (appelée par le moteur) : veille bloquée, relevé des compteurs de la
         carte démarré puis arrêté."""

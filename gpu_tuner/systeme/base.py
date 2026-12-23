@@ -63,5 +63,9 @@ class Systeme(ABC):
     @abstractmethod
     def autre_processus_gpu_depuis(self, t: float) -> bool: ...
 
+    def sur_batterie(self) -> bool:
+        """Portable débranché (ou onduleur pendant une coupure). Appelée chaque seconde : doit répondre tout de suite."""
+        return False
+
     @abstractmethod
     def empecher_veille(self, actif: bool) -> None: ...

@@ -24,7 +24,14 @@ from pathlib import Path
 from typing import Any
 
 from . import config
-from .analyse.criteres import CHARGES_HAUTES, Jugement, ResultatCharge, juger, variation_normale
+from .analyse.criteres import (
+    CHARGES_HAUTES,
+    Jugement,
+    ResultatCharge,
+    juger,
+    passages_compares,
+    variation_normale,
+)
 from .config import Options
 from .fichiers import ecrire_json, lire_json
 from .horloge import Horloge, HorlogeReelle, HorlogeVirtuelle
@@ -100,6 +107,7 @@ class PiloteChange(ArretRecherche):
 
 PAUSE_IMMEDIATE = a_traduire("Pause : avancée sauvegardée, réglages d'origine remis. L'essai interrompu sera refait à "
                              "la reprise.")
+DEBRANCHE = a_traduire("Le PC n'est plus branché au secteur : rebranchez-le, puis reprenez la recherche.")
 MOTIF_PAUSE = a_traduire("interrompu par la pause : refait à la reprise")
 MOTIF_COUPE = a_traduire("interrompu par un arrêt brutal ou un redémarrage : marqué instable")
 ARRET_DEMANDE = a_traduire("Arrêt d'urgence demandé : réglages d'origine remis.")
@@ -139,6 +147,7 @@ class ResultatEssai:
     environnement: bool = False  # non concluant à cause du PC (activité, autre application, capteurs…)
     revenu: bool = False  # non concluant : réglages revenus à l'origine sans événement
     relecture: bool = False  # non concluant : le pilote a refusé ou appliqué une autre valeur
+    memoire: bool = False  # instable : erreurs vues par le test de mémoire
 
     @property
     def stable(self) -> bool:
@@ -671,6 +680,7 @@ class Session:
                     raise ArretSecurite(tr(ARRET_DEMANDE))
                 if self.pause_demandee:  # sans attendre la fin de l'essai (une validation dure jusqu'à 1 h)
                     raise PauseDemandee(tr(PAUSE_IMMEDIATE))
+                self._verifier_secteur()
         except OutilInutilisable as e:
             # Problème de l'outil (fichier absent, lanceur périmé, autre carte chargée…), pas du réglage :
             # jamais compté comme instable.
@@ -784,10 +794,10 @@ class Session:
                            raisons=phrases(jug.causes)), tr(CONSEIL_ENVIRONNEMENT)))
                 continue
             break
-        scores = [c.score for c in charges if c.charge == TypeCharge.SCORE and c.score is not None]
+        sc = passages_compares(charges)
+        scores = [c.score for c in sc if c.score is not None]
         if not scores:
             raise ArretRecherche(tr("Aucun score n'a pu être mesuré."))
-        sc = [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
         tout = list(charges)
         f_hautes: dict[str, float] = {}
@@ -893,8 +903,9 @@ class Session:
             return self._carte_perdue(n, reglage, phase, ecr.applique, t0, e), None
         # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
         self._restaurer_ou_arreter(f"fin de l'essai {n}")
-        jug = self._juger(reglage, charges, score_minimum, serie_courte=phase != "validation")
-        sc = [c for c in charges if c.charge == TypeCharge.SCORE]
+        courte = phase != "validation"
+        jug = self._juger(reglage, charges, score_minimum, serie_courte=courte)
+        sc = passages_compares(charges) if courte else [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
         scores = [c.score for c in sc if c.score is not None]
         r = ResultatEssai(
@@ -906,7 +917,7 @@ class Session:
             freq_legere=_moy([c.median("freq_gpu") for c in lg]),
             tension_mv=_moy([c.median("tension_mv") for c in sc]),
             thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
-            applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu)
+            applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu, memoire=jug.memoire)
         return r, jug
 
     def _carte_perdue(self, n: int, reglage: Reglage, phase: str, applique: Reglage | None, t0: float,
@@ -945,11 +956,17 @@ class Session:
             raise ArretSecurite(tr(ARRET_DEMANDE))
         if self.pause_demandee:
             raise PauseDemandee(tr("Pause demandée : réglages d'origine remis. Reprise possible plus tard."))
+        self._verifier_secteur()
         v = self._insister(self.pilote.version_pilote, trt("version du pilote"))
         if v != self.info.pilote_version:
             raise PiloteChange(tr(
                 "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables "
                 ": une nouvelle recherche est nécessaire.", avant=self.info.pilote_version, apres=v))
+
+    def _verifier_secteur(self) -> None:
+        """Portable débranché : la carte ralentit, et son score qui baisse accuserait le réglage à tort."""
+        if self.systeme.sur_batterie():
+            raise PauseDemandee(suite(tr(DEBRANCHE), tr(PAUSE_IMMEDIATE)))
 
     def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None) -> list[ResultatCharge]:
         charges: list[ResultatCharge] = []
@@ -1067,26 +1084,27 @@ class Session:
     # ------------------------------------------------------------------ marges et validation (§8.3)
     def valider_final(self, strat: Any, dernier: Reglage,
                       marges: bool = True) -> tuple[Reglage | None, ResultatEssai | None]:
-        """Marges, validation longue puis mesure finale. Un échec fait reculer d'un pas fin vers l'origine,
-        au plus 3 fois ; la mesure finale doit elle aussi être stable. Sans marges : revalidation d'un
-        réglage déjà validé (ses marges sont déjà prises)."""
+        """Marges, mesure finale puis validation longue. La mesure (quelques minutes) passe d'abord : un réglage qui manque
+        le but du mode (trop de watts, trop lent) est corrigé avant la validation, qui dure des heures. Un échec fait
+        reculer d'un pas fin vers l'origine, au plus 3 fois. Sans marges : revalidation d'un réglage déjà validé (ses
+        marges sont déjà prises)."""
         final = strat.marges(dernier) if marges else dernier
         reculs = 0
         reculs_puissance = 0
         for _tour in range(4 * (config.RECULS_VALIDATION_MAX + config.RECULS_PUISSANCE_MAX + 1)):
             if final is None or final == self.origine:
                 return None, None
-            echec = self.essai(final, "validation")
-            if echec.stable:
-                ajuste = strat.verifier_final(final)  # ex. perte de performance du mode 3
+            mesure = echec = self.essai(final, "mesure")
+            if mesure.stable:
+                ajuste = strat.verifier_final(final, mesure)  # ex. perte de performance du mode 3
                 if ajuste is None:
                     return None, None
                 if ajuste != final:
                     final = ajuste
                     continue
-                echec = self.essai(final, "mesure")
+                echec = self.essai(final, "validation")
                 if echec.stable:
-                    return final, echec
+                    return final, mesure
             # Trop chaud avec une limite de puissance relevée (mode 1) : c'est la puissance qu'il faut baisser,
             # pas la fréquence (une carte bridée par la puissance chaufferait autant).
             if echec.thermique and reculs_puissance < config.RECULS_PUISSANCE_MAX:
@@ -1101,7 +1119,8 @@ class Session:
                     "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur "
                     "cette carte.")
                 return None, None
-            final = strat.reculer(final)  # un pas fin de plus vers l'origine
+            # Un pas de plus vers l'origine.
+            final = strat.reculer(final, echec.memoire, dernier=reculs == config.RECULS_VALIDATION_MAX)
         return None, None
 
     # ------------------------------------------------------------------ déroulé complet

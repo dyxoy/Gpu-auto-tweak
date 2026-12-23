@@ -87,7 +87,7 @@ def test_surveillant_arrete(tmp_path):
 
     def battement():
         appels.append(1)
-        if len(appels) == 300:
+        if len(appels) == 70:
             lien.processus, lien._dernier = Mort(), float("-inf")  # type: ignore[assignment]
         lien.battement()
 
