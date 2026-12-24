@@ -1,4 +1,4 @@
-# Publication d'une version Windows, lancée par la personne qui tient le projet (jamais par Claude).
+# Publication d'une version Windows, lancée par la personne qui tient le projet, ou par Claude (règles : CLAUDE.md).
 # Étiquette « vX.Y.Z-demoN » : pré-version d'essai ; étiquette « vX.Y.Z » : version publiée. Les deux sont
 # des éditions publiées (vraie carte, depuis le 20/12/2026) et incluent memtest_vulkan (étape B5).
 #
