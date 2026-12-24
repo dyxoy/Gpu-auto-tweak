@@ -16,6 +16,11 @@
 - Tout texte montré à l'utilisateur est écrit en français dans `tr("…")` (`trn`, `trt`, `a_traduire` : voir `gpu_tuner/langue.py`), en phrase entière, puis traduit dans chaque `donnees/langues/*.json` (docs/TRADUCTIONS.md). `tests/test_langues.py` échoue sinon.
 - Ne jamais prétendre avoir testé ce qui demande Windows ou une vraie carte : écrire « à tester sur le PC ».
 
+## Publication (accord de l'utilisateur, 24/12/2026)
+- **Démos** : après chaque fusion dans `main` qui change le logiciel, si toutes les vérifications GitHub sont vertes, Claude publie la démo suivante sans redemander : `gh api -X POST repos/dyxoy/Gpu-auto-tweak/actions/workflows/publication.yml/dispatches -f ref=main -f 'inputs[version]=v0.1.0-demoN'` (N : la dernière de `releases`, plus un ; ~10 min). Vérifier ensuite que la version est en ligne avec son installateur, et donner le lien.
+- **Vraie version** (`vX.Y.Z`) : seulement si l'utilisateur la demande clairement, à ce moment-là. Elle ne se refait pas.
+- Jamais d'étiquette ni de version créée à la main, ni de version publiée supprimée ou remplacée.
+
 ## Pièges non évidents
 - Le temps est **virtuel** en simulation : une recherche complète prend ~15 ms. Pas de `time.sleep` dans le moteur ; seul le surveillant utilise le vrai temps (option cachée `--ralentir-ms` pour les tests d'arrêt brutal).
 - `RedemarrageSimule` hérite de `BaseException` (comme la mort du processus) : le filet `except Exception` du moteur ne doit pas l'intercepter.
