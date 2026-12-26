@@ -175,7 +175,9 @@ mod tests {
         ] {
             assert_eq!(ecrire(t), None, "{t}");
         }
-        assert_eq!(ecrire(&" ".repeat(TAILLE_MAX as usize + 1)), None);
+        let bon = "{\"choix\": \"frais\", \"courbe\": [[60, 30], [90, 100]]}";
+        assert!(ecrire(bon).is_some());
+        assert_eq!(ecrire(&format!("{bon}{}", " ".repeat(TAILLE_MAX as usize))), None); // jamais lu en entier
     }
 
     #[test]

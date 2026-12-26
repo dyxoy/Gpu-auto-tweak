@@ -16,6 +16,7 @@ pub struct Etat {
     pub temperature: u32,
     pub vitesse: i32, // -1 : la carte s'en occupe
     pub mini: i32,
+    pub maxi: i32,
     pub reglable: bool,
     pub muette: u32, // nombre d'appels encore en échec
     pub refuse: Option<u32>,
@@ -33,6 +34,7 @@ impl Simulee {
             temperature: 40,
             vitesse: -1,
             mini: 30,
+            maxi: 100,
             reglable: true,
             muette: 0,
             refuse: None,
@@ -73,7 +75,7 @@ impl Carte for Simulee {
     fn limites(&self) -> Result<Option<Limites>, Erreur> {
         self.parler()?;
         let v = self.vue();
-        Ok(v.reglable.then_some(Limites { nombre: 2, mini: v.mini, maxi: 100 }))
+        Ok(v.reglable.then_some(Limites { nombre: 2, mini: v.mini, maxi: v.maxi }))
     }
     fn temperature(&self) -> Result<f64, Erreur> {
         self.parler()?;

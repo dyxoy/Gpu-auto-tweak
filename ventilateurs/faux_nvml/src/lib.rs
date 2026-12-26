@@ -8,6 +8,8 @@
 //! - `appels` : une ligne par écriture reçue ;
 //! - `lectures` : un octet par lecture de la température, seulement si ce fichier existe.
 
+#![allow(clippy::missing_safety_doc)] // les mêmes règles que la vraie bibliothèque : pointeurs valides
+
 use std::ffi::{c_char, c_int, c_uint, c_void};
 use std::fs::{self, OpenOptions};
 use std::io::Write;

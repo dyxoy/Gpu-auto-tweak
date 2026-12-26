@@ -288,7 +288,49 @@ mod tests {
     }
 
     #[test]
-    fn chaud_un_instant_ne_suffit_pas() {
+    fn pc_reveille_d_une_veille() {
+        // Un tour qui a duré très longtemps ne veut pas dire que l'autre programme est figé : il se réveille aussi.
+        let c = imposee(40, 50);
+        let mut dit = Vec::new();
+        let signes = bientot(650, |e| {
+            e.send(VIVANT).unwrap();
+            e.send(FIN).unwrap();
+        });
+        let ouvrir = || {
+            thread::sleep(Duration::from_millis(600));
+            Ok(c.clone())
+        };
+        garder(&mut Acces::nouveau(ouvrir), &signes, |o| dit.push(o), &delais());
+        assert_eq!(dit, [PRET, VIVANT]);
+    }
+
+    #[test]
+    fn lents_deux_fois_mais_jamais_longtemps() {
+        let c = imposee(0, 80);
+        c.vue().mini = 0;
+        let ms = Duration::from_millis;
+        let signes = bientot(150, move |e| {
+            for _ in 0..2 {
+                e.send(VIVANT).unwrap();
+                thread::sleep(ms(150));
+            }
+            e.send(FIN).unwrap();
+        });
+        let mut dit = Vec::new();
+        let repondre = |o| {
+            dit.push(o);
+            if o == VIVANT {
+                let t = c.vue().temperature;
+                c.vue().temperature = 120 - t; // 80, 40, puis 80
+            }
+        };
+        let d = Delais { silence: ms(5000), trop_lent: ms(250), ..delais() };
+        garder(&mut Acces::nouveau(|| Ok(c.clone())), &signes, repondre, &d);
+        assert_eq!(dit, [PRET, VIVANT, VIVANT]);
+    }
+
+    #[test]
+    fn carte_muette_un_instant() {
         let c = imposee(0, 80);
         c.vue().mini = 0;
         let c2 = c.clone();

@@ -118,6 +118,9 @@ where
         if choix.courbe != self.choix.courbe {
             self.regulateur = None;
         }
+        if choix.carte != self.choix.carte {
+            self.limites = None; // à reconnaître
+        }
         self.choix = choix;
     }
 
@@ -157,13 +160,13 @@ where
             Err(Rate::Carte) => {
                 self.erreurs += 1;
                 if self.erreurs >= ERREURS_MAX || self.ecrite.is_none() {
-                    let rendus = self.rendre(maintenant);
+                    self.rendre(maintenant);
                     self.fermer();
                     self.rouvrir_a = maintenant + self.rouvrir_s;
-                    self.rouvrir_s = if rendus || self.ecrite.is_none() {
-                        (self.rouvrir_s * 2.0).min(ROUVRIR_MAX_S)
-                    } else {
+                    self.rouvrir_s = if self.touches {
                         ROUVRIR_S // notre vitesse est peut-être restée en place : on insiste
+                    } else {
+                        (self.rouvrir_s * 2.0).min(ROUVRIR_MAX_S)
                     };
                 }
                 PAUSE_S
@@ -218,7 +221,7 @@ where
                 }
             }
         }
-        if self.ecrite == Some(voulue) {
+        if self.ecrite == Some(voulue) && self.lien.is_some() {
             return Ok(pause);
         }
         if self.lien.is_none() {
@@ -430,6 +433,26 @@ mod tests {
     }
 
     #[test]
+    fn quelques_lectures_ratees_de_temps_en_temps() {
+        let b = Banc::nouveau(70);
+        let mut c = b.conducteur();
+        for i in 0..30 {
+            b.carte.vue().temperature = if i % 3 == 0 { 70 } else { 0 };
+            c.tour(f64::from(i), false);
+            assert_eq!(b.vitesse(), 42, "tour {i}");
+        }
+        assert_eq!(b.carte.vue().ecritures.len(), 2);
+    }
+
+    #[test]
+    fn jamais_plus_vite_que_la_carte_ne_l_accepte() {
+        let b = Banc::nouveau(91);
+        b.carte.vue().maxi = 80;
+        b.conducteur().tour(0.0, false);
+        assert_eq!(b.vitesse(), 80);
+    }
+
+    #[test]
     fn carte_absente_cherchee_de_moins_en_moins_souvent() {
         let b = Banc::nouveau(70);
         b.carte.vue().muette = u32::MAX;
@@ -507,6 +530,34 @@ mod tests {
             c.tour(f64::from(i), false);
         }
         assert_eq!(c.arret, Some(Motif::SansGardien));
+        let mut c = b.conducteur();
+        for i in 0..8 {
+            c.tour(f64::from(i) * 1900.0, false);
+            b.g.perdu.set(true); // deux fois par heure : on continue
+        }
+        assert!(c.arret.is_none() && b.vitesse() == 42);
+    }
+
+    #[test]
+    fn gardien_perdu_et_carte_qui_refuse_de_reprendre_ses_ventilateurs() {
+        let b = Banc::nouveau(70);
+        let mut c = b.conducteur();
+        c.tour(0.0, false);
+        b.g.perdu.set(true);
+        b.carte.vue().ignore = true; // elle dit oui et ne fait rien : la vitesse imposée reste
+        c.tour(1.0, false);
+        assert!(b.vitesse() == 42 && b.g.lances.get() == 2); // jamais sans gardien
+    }
+
+    #[test]
+    fn courbe_choisie_ensuite_pour_une_autre_carte() {
+        let mut b = Banc::nouveau(70);
+        b.choix.carte = "simulée".into();
+        let mut c = b.conducteur();
+        c.tour(0.0, false);
+        c.suivre(Choix { carte: "une autre".into(), ..b.choix.clone() });
+        c.tour(1.0, false);
+        assert!(c.arret == Some(Motif::AutreCarte) && c.finir(1, Duration::ZERO) && b.vitesse() == -1);
     }
 
     #[test]
@@ -594,7 +645,13 @@ mod tests {
         let mut c = b.conducteur();
         c.tour(0.0, false);
         b.carte.vue().muette = u32::MAX;
+        b.carte.vue().ouvertures = 0;
         assert!(!c.finir(3, Duration::ZERO));
-        assert_eq!(*b.g.fins.borrow(), [false]);
+        assert_eq!((b.carte.vue().ouvertures, &*b.g.fins.borrow()), (2, &vec![false])); // rouverte à chaque tentative
+        b.carte.vue().muette = 0;
+        let mut c = b.conducteur();
+        c.tour(0.0, false);
+        b.carte.vue().muette = 2;
+        assert!(c.finir(3, Duration::ZERO) && b.vitesse() == -1);
     }
 }
