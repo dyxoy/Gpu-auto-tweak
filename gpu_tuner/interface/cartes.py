@@ -25,7 +25,10 @@ from ..config import Options
 from ..langue import a_traduire, tr
 from ..materiel.choix import ChoixImpossible
 from ..materiel.simulation import pilote_pour
+from ..modeles import Mode
+from ..securite import ventilateurs
 from ..systeme import extinction, reprise_auto
+from ..ventilation import Choix, lire_choix, noter_choix, noter_mesures
 from .cli import carte_pour
 from .gui import Travailleur
 
@@ -65,6 +68,40 @@ class CarteDemo:
     def windows_ferme(self, oui: bool) -> None:
         pass  # la démonstration ne reprend pas toute seule
 
+    # ventilateurs : la courbe est retenue ; sans vrai programme derrière, la carte simulée garde les siens
+    def choisir_ventilateurs(self, choix: Choix) -> str:
+        noter_choix(self.dossier, choix)
+        return ""
+
+    def ventilateurs_arretes(self) -> str:
+        return ""
+
+    def relancer_ventilateurs(self) -> None:
+        pass
+
+    def logiciels_en_conflit(self) -> tuple[str, ...]:
+        return ()
+
+    def travailleur_ventilateurs(self) -> Any:
+        return TravailleurVentilateurs(self)
+
+    def tester_ventilateurs(self, chemins: dict[str, Path], observateur: Any, sur_session: Any) -> Any:
+        from ..journal import Journal
+        from ..optimiser_ventilateurs import TestsVentilateurs
+        from ..outils.simules import banc_simule
+        from ..simulation import PAS_SIMULATION_S
+        from ..systeme.simule import SystemeSimule
+
+        carte = carte_pour(self.dossier, self.scenario, self.graine)
+        tests = TestsVentilateurs(pilote_pour(carte), banc_simule(carte), SystemeSimule(carte),
+                                  Journal(self.dossier / "essais.jsonl"), Options(mode=Mode.OC), dossier=self.dossier,
+                                  observateur=observateur, pas_echantillon_s=PAS_SIMULATION_S)
+        sur_session(tests)
+        try:
+            return tests.optimiser()
+        finally:
+            carte.sauvegarder()
+
     def travailleur(self, options: Options, reprise: bool = False) -> Any:
         return Travailleur(self.scenario, self.graine, options, self.dossier, accord_reprise=True, reprise=reprise)
 
@@ -83,6 +120,7 @@ class CarteReelle:
         self.materiel = materiel or Materiel()
         self.sans_surveillant = sans_surveillant  # tests seulement
         self.outils = outils or preparer  # trouve ou installe les outils de test (lève OutilsIndisponibles)
+        self.lancer_programme = ventilateurs.lancer_detache  # remplacé dans les tests
         self._pilote: Any = None
         self._info: Any = None
 
@@ -147,6 +185,41 @@ class CarteReelle:
             reprise_auto.noter_redemarrage(self.dossier)
         else:
             desarmer_reprise(self.dossier, self.materiel)
+
+    # ------------------------------------------------------------------ ventilateurs (SPEC.md §12 bis)
+    def choisir_ventilateurs(self, choix: Choix) -> str:
+        """« » si c'est fait, sinon ce qui n'a pas marché."""
+        return ventilateurs.choisir(self.dossier, choix, self.materiel.taches, self.lancer_programme)
+
+    def ventilateurs_arretes(self) -> str:
+        """Pourquoi la courbe choisie n'est plus suivie ; « » si tout va bien."""
+        if not lire_choix(self.dossier).actif or ventilateurs.en_marche(self.dossier):
+            return ""
+        return ventilateurs.texte_motif(ventilateurs.motif_arret(self.dossier))
+
+    def relancer_ventilateurs(self) -> None:
+        """À l'ouverture de la fenêtre : après une mise à jour du logiciel, le programme ne tourne plus. S'il s'était
+        arrêté de lui-même, c'est à l'utilisateur de le relancer."""
+        if ventilateurs.motif_arret(self.dossier) is None:
+            ventilateurs.lancer(self.dossier, self.lancer_programme)
+
+    def logiciels_en_conflit(self) -> tuple[str, ...]:
+        m = self.materiel
+        return tuple(m.systeme.etat().logiciels_en_conflit) if m.systeme is not None else ()
+
+    def travailleur_ventilateurs(self) -> Any:
+        return TravailleurVentilateurs(self)
+
+    def tester_ventilateurs(self, chemins: dict[str, Path], observateur: Any, sur_session: Any) -> Any:
+        from .materiel import tester_ventilateurs
+
+        m = self.materiel
+        m.observateur, m.sur_session = observateur, sur_session
+        try:
+            return tester_ventilateurs(argparse.Namespace(sans_surveillant=self.sans_surveillant, **chemins),
+                                       self.dossier, m)
+        finally:
+            self._pilote = None  # rouvert à la prochaine lecture : le pilote a pu redémarrer pendant les tests
 
     def travailleur(self, options: Options, reprise: bool = False) -> Any:
         return TravailleurReel(self, options, reprise)
@@ -224,3 +297,62 @@ class TravailleurReel(QObject):
             setattr(self.session, demande, True)
         else:
             reseau.ARRET.set()  # encore en train de télécharger les outils
+
+
+class TravailleurVentilateurs(QObject):
+    """Les tests qui trouvent les préréglages de ventilation, hors du fil de l'interface. ``termine`` : les mesures, ou
+    un texte (pourquoi il n'y en a pas)."""
+
+    evenement = Signal(str, object)
+    termine = Signal(object)
+
+    def __init__(self, carte: Any) -> None:
+        super().__init__()
+        self.carte = carte
+        self.session: Any = None
+        self._arret = False
+
+    def executer(self) -> None:
+        self.termine.emit(self._travailler())
+
+    def _travailler(self) -> Any:
+        from ..installation import reseau
+        from ..moteur import ArretRecherche
+        from ..optimiser_ventilateurs import ARRETES
+
+        reseau.ARRET.clear()
+        if self._arret:  # demandé avant que ce fil démarre
+            return tr(ARRETES)
+        try:
+            chemins = {}
+            if self.carte.reelle:
+                chemins = self.carte.outils(self.carte.dossier, lambda texte: self.evenement.emit("etape", texte))
+            if self._arret:
+                return tr(ARRETES)
+            mesures = self.carte.tester_ventilateurs(chemins, lambda e, d: self.evenement.emit(e, d), self._noter)
+            noter_mesures(self.carte.dossier, mesures)
+            return mesures
+        except ArretRecherche as e:
+            return e.motif
+        except Exception as e:  # noqa: BLE001 - l'interface ne doit jamais rester bloquée
+            if self._arret:
+                return tr(ARRETES)
+            if self.carte.reelle and self.carte.muette(e):
+                return tr(MUETTE, erreur=e)
+            return tr("Erreur interne : {erreur}", erreur=e)
+
+    def _noter(self, session: Any) -> None:
+        self.session = session
+        session.arret_urgence = self._arret
+
+    def pause(self) -> None:  # fenêtre fermée ou Windows qui s'éteint : rien à reprendre
+        self.urgence()
+
+    def urgence(self) -> None:
+        from ..installation import reseau
+
+        self._arret = True
+        if self.session is not None:
+            self.session.arret_urgence = True
+        else:
+            reseau.ARRET.set()  # encore en train de préparer les outils

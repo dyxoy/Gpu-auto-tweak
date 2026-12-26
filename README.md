@@ -53,6 +53,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Keep the settings after a restart**: the card's settings are cleared when the PC restarts. Tick “Keep my settings after a PC restart” at the bottom of the window: the applied settings are then restored by themselves each time Windows starts (except after a crash or a driver update). Nothing is kept without this click. Untick it to stop. After a driver update, the settings are removed for safety and a notification at the bottom right of the screen says so (one click opens Gpu-auto-tweak to restore them). To keep them anyway, also tick “Even after a driver update”.
 
+**Fans** (new, “Fans” tab, desktop NVIDIA cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 hour): the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. Not tried on a real card yet.
+
 ## Safety
 
 - Never any voltage above the original, unlocking or BIOS flashing.

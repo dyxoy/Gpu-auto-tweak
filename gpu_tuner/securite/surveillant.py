@@ -154,6 +154,31 @@ def fermer_pilote() -> None:
         pilote.fermer()
 
 
+class Silence:
+    """Depuis combien de temps le CONTENU du signal de vie n'a pas changé, avec l'horloge de celui qui regarde."""
+
+    def __init__(self, signal: Path, delai: float) -> None:
+        self.signal, self.delai = signal, delai
+        self.vu: str | None = None
+        self.duree, self._tour = 0.0, time.monotonic()
+
+    def tour(self) -> float:
+        try:
+            contenu: str | None = self.signal.read_text(encoding="utf-8")
+        except (OSError, ValueError):  # effacé, tenu par un antivirus… : rien de nouveau
+            contenu = self.vu
+        maintenant = time.monotonic()
+        if contenu != self.vu:
+            self.vu, self.duree = contenu, 0.0
+        else:  # un tour très long (PC réveillé d'une veille, pilote bloqué) ne suffit jamais à lui seul
+            self.duree += min(maintenant - self._tour, self.delai / 2)
+        self._tour = maintenant
+        return self.duree
+
+    def repartir(self) -> None:
+        self.duree = 0.0
+
+
 # ---------------------------------------------------------------- actions
 ESSAIS_RESTAURATION, PAUSE_RESTAURATION_S = 5, 1.0
 INSISTER_SEUL = 12  # logiciel principal disparu : personne d'autre ne remettra l'origine, on insiste une minute
@@ -215,13 +240,11 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
                duree_temp: float = config.DEPASSEMENT_TEMP_S,
                vivant: Callable[[int], bool] = processus_vivant) -> str:
     """Surveille jusqu'à la fin normale ou la disparition du logiciel principal. Renvoie ce qui s'est passé."""
-    signal = dossier / FICHIER_SIGNAL
+    signal = Silence(dossier / FICHIER_SIGNAL, delai)
     _ecrire_atomique(dossier / FICHIER_PRET, str(os.getpid()))
     evenements: list[str] = []
     fige = False
     chaud_depuis: float | None = None
-    vu: str | None = None
-    silence, tour = 0.0, time.monotonic()
     while True:
         if (dossier / FICHIER_FIN).exists():
             return " ; ".join(evenements + ["fin normale"])
@@ -230,23 +253,14 @@ def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_
                 if restaurer(dossier, "le logiciel principal a disparu") is not False:
                     break
             return " ; ".join(evenements + ["processus disparu"])
-        try:
-            contenu: str | None = signal.read_text(encoding="utf-8")
-        except (OSError, ValueError):  # effacé, tenu par un antivirus… : rien de nouveau
-            contenu = vu
-        maintenant = time.monotonic()
-        if contenu != vu:
-            vu, silence = contenu, 0.0
-        else:  # un tour très long (PC réveillé d'une veille, pilote bloqué) ne suffit jamais à lui seul
-            silence += min(maintenant - tour, delai / 2)
-        tour = maintenant
+        silence = signal.tour()
         if silence > delai and not fige:
             ok = restaurer(dossier, f"aucun signal de vie depuis {silence:.0f} s (logiciel figé)")
             _alerter(dossier, tr("aucun signal de vie depuis {duree} s : logiciel figé", duree=f"{silence:.0f}"), ok)
             evenements.append("logiciel figé")
             fige = ok is not False
             if not fige:  # échec : retenté après un nouveau silence, tant que le logiciel ne donne pas signe de vie
-                silence = 0.0
+                signal.repartir()
         elif silence <= delai:
             fige = False
         t = lire_temperature(dossier)
@@ -350,6 +364,11 @@ class LienSurveillant:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    if "--ventilateurs" in arguments:  # même exécutable, sans fenêtre : courbe des ventilateurs et son gardien
+        from .ventilateurs import main as ventilateurs
+
+        return ventilateurs(arguments)
     p = argparse.ArgumentParser(description="Surveillant Gpu-auto-tweak")
     p.add_argument("--dossier", required=True)
     p.add_argument("--pid", type=int, required=True)

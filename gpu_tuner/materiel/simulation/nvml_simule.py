@@ -46,6 +46,10 @@ class c_nvmlClockOffset_t(ctypes.Structure):  # noqa: N801 - nom de la biblioth�
 # Nom noté dans `appels_ecriture` pour chaque type d'horloge écrit par la fonction R555+.
 ECRITURE_R555 = {NVML_CLOCK_GRAPHICS: "nvmlDeviceSetClockOffsets:gpu", NVML_CLOCK_MEM: "nvmlDeviceSetClockOffsets:vram"}
 
+NVML_FAN_POLICY_TEMPERATURE_CONTINOUS_SW = 0
+NVML_FAN_POLICY_MANUAL = 1
+NOMBRE_VENTILATEURS, TOURS_MAX = 2, 3400
+
 nvmlClocksEventReasonGpuIdle = 0x1
 nvmlClocksEventReasonSwPowerCap = 0x4
 nvmlClocksEventReasonHwSlowdown = 0x8
@@ -168,7 +172,7 @@ class NvmlSimule:
         c = self._c(h)
         self._lecture(c)
         if type_ == NVML_CLOCK_GRAPHICS:
-            return int(point_nvidia(c, c.charge)["f"])
+            return int(point_nvidia(c, c.charge)["f"] * (1.0 - c.perte_chaleur()))
         base = c.params["vram_base_mhz"] if c.charge != "repos" else 405.0
         return int(base + (c.reglage["decalage_vram_mhz"] * c.params["facteur_unite_vram"]
                            if c.charge != "repos" else 0))
@@ -327,6 +331,48 @@ class NvmlSimule:
         c.reglage[cle] = self._valeur_appliquee(c, nom, info.clockOffsetMHz)
         self._apres_ecriture(c)
         return NVML_SUCCESS
+
+    # ------------------------------------------------------------------ ventilateurs
+    def _ventilee(self, h: int, i: int = 0) -> CarteSimulee:
+        c = self._c(h)
+        if c.portable or c.params.get("ventilateurs_fixes"):
+            raise NVMLError(NVML_ERROR_NOT_SUPPORTED)
+        if not 0 <= i < NOMBRE_VENTILATEURS:
+            raise NVMLError(NVML_ERROR_INVALID_ARGUMENT)
+        return c
+
+    def nvmlDeviceGetNumFans(self, h: int) -> int:
+        self._ventilee(h)
+        return NOMBRE_VENTILATEURS
+
+    def nvmlDeviceGetMinMaxFanSpeed(self, h: int) -> list[int]:
+        return [int(self._ventilee(h).params.get("ventilateur_min", 30)), 100]
+
+    def nvmlDeviceGetFanSpeed_v2(self, h: int, i: int) -> int:
+        return self._ventilee(h, i).vitesse_ventilateur()
+
+    def nvmlDeviceGetTargetFanSpeed(self, h: int, i: int) -> int:
+        return self._ventilee(h, i).vitesse_ventilateur()
+
+    def nvmlDeviceGetFanSpeedRPM(self, h: int) -> int:
+        return round(self._ventilee(h).vitesse_ventilateur() / 100 * TOURS_MAX)
+
+    def nvmlDeviceGetFanControlPolicy_v2(self, h: int, i: int) -> int:
+        manuel = self._ventilee(h, i).ventilateur >= 0
+        return NVML_FAN_POLICY_MANUAL if manuel else NVML_FAN_POLICY_TEMPERATURE_CONTINOUS_SW
+
+    def nvmlDeviceSetFanSpeed_v2(self, h: int, i: int, vitesse: int) -> None:
+        c = self._ventilee(h, i)
+        mini, maxi = self.nvmlDeviceGetMinMaxFanSpeed(h)
+        self._ecrire(c, "nvmlDeviceSetFanSpeed_v2", vitesse, mini, maxi)
+        c.ventilateur = vitesse
+        c.sauvegarder()
+
+    def nvmlDeviceSetDefaultFanSpeed_v2(self, h: int, i: int) -> None:
+        c = self._ventilee(h, i)
+        self._ecrire(c, "nvmlDeviceSetDefaultFanSpeed_v2", 0, 0, 0)
+        c.ventilateur = -1
+        c.sauvegarder()
 
     # ------------------------------------------------------------------ plafond (non relisible par NVML)
     def nvmlDeviceSetGpuLockedClocks(self, h: int, f_min: int, f_max: int) -> None:

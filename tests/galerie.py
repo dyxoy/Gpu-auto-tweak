@@ -17,13 +17,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-from gpu_tuner import langue, resultats  # noqa: E402
+from gpu_tuner import langue, resultats, ventilation  # noqa: E402
 from gpu_tuner.config import Options  # noqa: E402
 from gpu_tuner.interface import accueil, gui  # noqa: E402
+from gpu_tuner.interface import ventilateurs as page_ventilateurs  # noqa: E402
 from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo  # noqa: E402
 from gpu_tuner.interface.cli import carte_pour  # noqa: E402
 from gpu_tuner.langue import tr  # noqa: E402
 from gpu_tuner.modeles import Duree, Mode  # noqa: E402
+from gpu_tuner.securite import ventilateurs  # noqa: E402
 from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
 from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
 
@@ -118,6 +120,11 @@ class _CarteVide(CarteDemo):
         return Rien()
 
 
+def mesurer_ventilateurs(dossier: Path) -> None:
+    carte = CarteDemo(dossier)
+    ventilation.noter_mesures(dossier, carte.tester_ventilateurs({}, lambda e, d: None, lambda s: None))
+
+
 def ouvrir_boite(faire: Any) -> Any:
     """La boîte de dialogue que `faire` ouvre, sans attendre un clic."""
     vues: list[Any] = []
@@ -145,7 +152,7 @@ def preparer(dossier: Path) -> Any:
 
 
 def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
-    """(nom, fenêtre affichée) : les quatre onglets, une recherche, et chaque boîte de dialogue. ``res`` : ce qu'a
+    """(nom, fenêtre affichée) : les cinq onglets, une recherche, et chaque boîte de dialogue. ``res`` : ce qu'a
     rendu `preparer`, si le dossier est déjà prêt."""
     app = application()
     res = res or preparer(dossier)
@@ -165,7 +172,15 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "resultats", f
     f.onglets.setCurrentIndex(2)
     yield "carte", f
-    f.onglets.setCurrentIndex(3)
+    f.onglets.setCurrentWidget(f._defil[f.page_ventilateurs])
+    yield "ventilateurs", f
+    mesurer_ventilateurs(dossier)
+    f.page_ventilateurs.afficher(f.page_ventilateurs.resultat(ventilation.lire_mesures(dossier, f._identifier().carte())))
+    f.page_ventilateurs.boutons[ventilation.MANUELLE].setChecked(True)
+    f.page_ventilateurs.alerte.setText(ventilateurs.texte_motif(ventilateurs.AUTRE_LOGICIEL))
+    f.page_ventilateurs.alerte.setVisible(True)
+    yield "ventilateurs_testes", f
+    f.onglets.setCurrentWidget(f._defil[f.page_options])
     yield "options", f
     f.lancer(Mode.OC_UV, reprise=True)
     f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
@@ -189,6 +204,7 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
             [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),
         "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
                                               [tr("Le garder aussi après une mise à jour")]),
+        "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
         "occupe": lambda: f._informer_dialogue(tr("Recherche déjà en cours"), tr(verrou.OCCUPE)),
         "sans_carte": lambda: f._informer_dialogue(tr("Attention"), gui.texte_carte_inaccessible("NVML 9")),
         "personnalise": lambda: f._saisir_dialogue(ok, plages),

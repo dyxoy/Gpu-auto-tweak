@@ -116,6 +116,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     sp.add_parser("desinstallation", help="appelée par le désinstalleur : remet l'origine, désactive le profil")
     ra = sp.add_parser("rapport", help="exporter le rapport")
     ra.add_argument("--anonyme", action="store_true", help="retirer toute information personnelle")
+    sp.add_parser("arreter-ventilateurs", help="appelée par l'installateur avant une mise à jour : arrête le programme "
+                  "qui suit la courbe des ventilateurs (la carte s'en occupe en attendant)")
     sp.add_parser("installer-outils", help="trouve ou installe les outils de test (téléchargés chez leur "
                                            "éditeur et vérifiés) ; ne touche pas à la carte")
     tp = sp.add_parser("tests-pc", help="tests du PC en LECTURE SEULE (TESTS_PC.md, tests 1 à 5) : lit la "
@@ -462,9 +464,15 @@ def cmd_demarrage(a: argparse.Namespace, dossier: Path) -> int:
 
 def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
+    from ..securite import ventilateurs
     from ..securite.surveillant import restaurer
     from ..systeme import reprise_auto, tache_demarrage
+    from ..ventilation import AUTOMATIQUE, lire_choix
 
+    choix = lire_choix(dossier / "materiel")
+    if choix.actif or ventilateurs.en_marche(dossier / "materiel"):  # son programme s'arrête, la carte reprend la main
+        choix.choix = AUTOMATIQUE
+        ventilateurs.choisir(dossier / "materiel", choix, reprise_auto.executer_reel)
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
     reprise_auto.supprimer_tache()  # ni relance d'une recherche coupée par un plantage
     reel = dossier / "materiel" / "profil.json"
@@ -518,6 +526,14 @@ def cmd_installer_outils(dossier: Path) -> int:
     for nom, chemin in chemins.items():
         print(f"{nom} : {chemin}")
     return 0
+
+
+def cmd_arreter_ventilateurs(dossier: Path) -> int:
+    """Avant une mise à jour ([Code] de installateur/gpu-tuner.iss) : le programme qui suit la courbe tient les anciens
+    fichiers ouverts. Le choix de l'utilisateur est gardé : la fenêtre, ou le démarrage de Windows, le relance."""
+    from ..securite import ventilateurs
+
+    return 0 if ventilateurs.arreter(dossier / "materiel") else 1
 
 
 def cmd_tests_pc(a: argparse.Namespace, dossier: Path) -> int:
@@ -634,6 +650,8 @@ def main(argv: list[str] | None = None, entree=input) -> int:
         return mode_materiel(a, dossier, entree)
     if a.commande == "installer-outils":  # appelée par l'installateur : la carte n'est pas touchée
         return cmd_installer_outils(dossier)
+    if a.commande == "arreter-ventilateurs":
+        return cmd_arreter_ventilateurs(dossier)
     if a.commande == "tests-pc":  # lecture seule de la vraie carte : ni simulation ni confirmation
         return cmd_tests_pc(a, dossier)
     if a.commande == "essai-reglages":  # vraie carte : réglages minimes, seulement avec --confirme

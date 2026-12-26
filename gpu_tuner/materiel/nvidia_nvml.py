@@ -24,7 +24,17 @@ from collections.abc import Callable
 from typing import Any
 
 from ..langue import tr, trt
-from ..modeles import Capacite, Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, hacher_identifiant
+from ..modeles import (
+    Capacite,
+    Capacites,
+    Echantillon,
+    InfoGPU,
+    Marque,
+    Plage,
+    Reglage,
+    Ventilateurs,
+    hacher_identifiant,
+)
 from ..securite.garde import verifier_jeton
 from .base import CapteursMuets, ErreurPilote, PiloteGPU
 
@@ -47,6 +57,8 @@ FONCTIONS_REQUISES = {
                            "nvmlDeviceGetPowerManagementLimitConstraints",
                            "nvmlDeviceGetPowerManagementDefaultLimit"),
 }
+VENTILATEURS_REQUISES = ("nvmlDeviceGetNumFans", "nvmlDeviceGetMinMaxFanSpeed", "nvmlDeviceSetFanSpeed_v2",
+                         "nvmlDeviceSetDefaultFanSpeed_v2")
 # Codes NVML (nvidia-ml-py 13.620.70) d'une carte qui ne répond pas EN CE MOMENT (pilote qui redémarre après un
 # plantage, mise à jour en cours) : non initialisé, pilote non chargé, délai dépassé, interruption, carte perdue,
 # remise à zéro nécessaire, système, versions différentes, occupé, pas prêt, carte introuvable, état invalide.
@@ -451,3 +463,61 @@ class PiloteNvml(PiloteGPU):
                 erreurs.append(f"{cle} : {e}")
         if erreurs:
             raise ErreurPilote(trt("restauration"), "; ".join(erreurs))
+
+    # ------------------------------------------------------------------ ventilateurs (SPEC.md §12 bis)
+    # NVML impose une vitesse fixe, dans la plage de la carte (souvent 30 à 100 %) : elle n'a pas de courbe, et
+    # prévient que c'est alors au logiciel de surveiller la température. L'arrêt complet n'existe qu'en automatique.
+    def ventilateurs(self) -> Ventilateurs | None:
+        """Lève l'erreur NVML si la carte ne répond pas en ce moment ; None : elle ne laisse pas régler les siens."""
+        n, h = self.n, self.h
+        if self._est_portable() or not all(self._a(f) for f in VENTILATEURS_REQUISES):
+            return None  # portable : ventilateurs partagés avec le processeur, gérés par son fabricant
+        try:
+            nombre = int(n.nvmlDeviceGetNumFans(h))
+            mini, maxi = (int(x) for x in n.nvmlDeviceGetMinMaxFanSpeed(h))
+        except n.NVMLError as e:
+            if self._passagere(e):
+                raise
+            return None
+        if nombre < 1 or not 0 <= mini < maxi:
+            return None
+
+        def lire(nom: str, *arguments: int) -> int | None:
+            try:
+                return int(getattr(n, nom)(h, *arguments))
+            except (n.NVMLError, AttributeError):
+                return None
+
+        def tous(nom: str) -> list[int]:
+            return [v for i in range(nombre) if (v := lire(nom, i)) is not None]
+
+        vitesses, demandees = tous("nvmlDeviceGetFanSpeed_v2"), tous("nvmlDeviceGetTargetFanSpeed")
+        politiques = tous("nvmlDeviceGetFanControlPolicy_v2")
+        return Ventilateurs(
+            nombre, mini, min(maxi, 100), max(vitesses, default=None), lire("nvmlDeviceGetFanSpeedRPM"),
+            # La plus lente : un seul ventilateur resté en arrière doit se voir.
+            min(demandees, default=None),
+            any(p == n.NVML_FAN_POLICY_MANUAL for p in politiques) if politiques else None)
+
+    def ecrire_ventilateurs(self, jeton: object, vitesse: int) -> None:
+        verifier_jeton(jeton)
+        self._chaque_ventilateur(lambda i: self.n.nvmlDeviceSetFanSpeed_v2(self.h, i, vitesse))
+
+    def ventilateurs_automatiques(self, jeton: object) -> None:
+        verifier_jeton(jeton)
+        self._chaque_ventilateur(lambda i: self.n.nvmlDeviceSetDefaultFanSpeed_v2(self.h, i))
+
+    def _chaque_ventilateur(self, ecrire: Callable[[int], Any]) -> None:
+        """Tous, même si l'un d'eux refuse : les autres ne doivent pas rester à une ancienne vitesse."""
+        try:
+            nombre = int(self.n.nvmlDeviceGetNumFans(self.h))
+        except (self.n.NVMLError, AttributeError) as e:
+            raise ErreurPilote(trt("ventilateurs"), str(e)) from e
+        erreurs = []
+        for i in range(nombre):
+            try:
+                ecrire(i)
+            except (self.n.NVMLError, AttributeError) as e:
+                erreurs.append(str(e))
+        if erreurs:
+            raise ErreurPilote(trt("ventilateurs"), "; ".join(erreurs))

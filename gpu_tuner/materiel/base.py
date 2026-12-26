@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from ..modeles import Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage
+from ..modeles import Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, Ventilateurs
 
 
 class ErreurPilote(Exception):
@@ -52,6 +52,18 @@ class PiloteGPU(ABC):
     @abstractmethod
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         """Remet les valeurs d'origine. Réservé à la garde."""
+
+    # Ventilateurs : facultatif (SPEC.md §12 bis). Une carte qui ne les laisse pas régler les garde pour elle.
+    def ventilateurs(self) -> Ventilateurs | None:
+        """Leur état. None : cette carte ne les laisse pas régler."""
+        return None
+
+    def ecrire_ventilateurs(self, jeton: object, vitesse: int) -> None:
+        """Impose une vitesse à tous les ventilateurs. Réservé à la garde."""
+        raise ErreurPilote("ventilateurs", "non réglables sur cette carte")
+
+    def ventilateurs_automatiques(self, jeton: object) -> None:  # noqa: B027 - facultatif
+        """Rend les ventilateurs à la carte. Réservé à la garde."""
 
     def fermer(self) -> None:  # noqa: B027 - facultatif
         """Rend la connexion avec la carte (rien à rendre par défaut)."""

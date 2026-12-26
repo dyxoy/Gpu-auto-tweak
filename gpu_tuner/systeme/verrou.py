@@ -35,8 +35,8 @@ def _bloquer(f: Any) -> None:
 
 
 class Verrou:
-    def __init__(self, dossier: Path) -> None:
-        self.chemin = dossier / FICHIER
+    def __init__(self, dossier: Path, fichier: str = FICHIER) -> None:
+        self.chemin = dossier / fichier
         self._f: Any = None
 
     def prendre(self) -> bool:
@@ -75,9 +75,9 @@ class Verrou:
         self.rendre()
 
 
-def occupe(dossier: Path) -> bool:
+def occupe(dossier: Path, fichier: str = FICHIER) -> bool:
     """Une recherche ou une écriture est en cours, dans ce processus ou un autre."""
-    v = Verrou(dossier)
+    v = Verrou(dossier, fichier)
     try:
         return not v.prendre()
     finally:

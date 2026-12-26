@@ -35,13 +35,14 @@ from ..journal import Journal, lire_journal
 from ..langue import OUI, a_traduire, suite, tr, trt
 from ..materiel.choix import ChoixImpossible, choisir_carte
 from ..modeles import Duree, Mode, Reglage
-from ..moteur import Session
+from ..moteur import ArretRecherche, Session
 from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
+from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..systeme import communaute, extinction, reprise_auto, verrou
 from ..systeme.base import Systeme
 from ..systeme.windows import priorite_normale
@@ -244,20 +245,24 @@ def rechercher(a: argparse.Namespace, base: Path, options: Options, reprise: boo
     if not cle.prendre():  # une autre recherche tourne : ni son journal, ni sa sortie, ni sa tâche ne sont touchés
         m.refuser(tr(verrou.OCCUPE))
         return 7
+    ventilateurs = Effacement(dossier)  # la recherche se fait avec les ventilateurs gérés par la carte
     try:
-        return _rechercher_seul(a, dossier, options, reprise, m)
+        ventilateurs.commencer()
+        return _rechercher_seul(a, dossier, options, reprise, m, ventilateurs)
     finally:
+        ventilateurs.finir()
         cle.rendre()
 
 
-def _rechercher_seul(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel) -> int:
+def _rechercher_seul(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel,
+                     ventilateurs: Effacement) -> int:
     ecran = sys.stdout
     # Une recherche en pause ou interrompue peut être reprise : on garde alors ce qui a déjà été affiché.
     garder = reprise or lire_journal(dossier / "essais.jsonl").recherche_en_cours()
     copie = _Copie(ecran, dossier / FICHIER_SORTIE, garder)
     sys.stdout = copie  # type: ignore[assignment]
     try:
-        return _rechercher(a, dossier, options, reprise, m)
+        return _rechercher(a, dossier, options, reprise, m, ventilateurs)
     finally:
         sys.stdout = ecran
         copie.fermer()
@@ -315,7 +320,8 @@ def _texte(chemin: object) -> str | None:
     return None if chemin is None else str(chemin)
 
 
-def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel) -> int:
+def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel,
+                ventilateurs: Effacement) -> int:
     from ..materiel.nvidia_nvml import PiloteNvml
     from .cli import afficher
 
@@ -341,28 +347,21 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         info = pilote.identifier()
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
+        ventilateurs.attendre_automatique(pilote)
 
         _depart_communaute(dossier, options, reprise, info.nom, m)
 
-        chemins = CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
-                                memtest=getattr(a, "memtest", None), jeu=getattr(a, "jeu", None))
+        chemins = _chemins(a)
         donnes = {"furmark": chemins.furmark, "blender": chemins.blender, "memtest": chemins.memtest}
         if all(c is not None and Path(c).is_file() for c in donnes.values()):
             if chemins.jeu is not None and Path(chemins.jeu).is_file():
                 donnes["jeu"] = chemins.jeu
             noter_chemins_outils(dossier, {k: str(c) for k, c in donnes.items()},
                                  jeu_essaye="jeu" in donnes or jeu_deja_essaye(dossier))
-        if chemins.blender is not None and Path(chemins.blender).is_file():
-            print("\n" + trt("Préparation de Blender Benchmark (téléchargements la première fois)…"))
-            prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
-            if ARRET.is_set():  # « Pause », « Arrêter » ou fenêtre fermée pendant cette préparation
-                m.refuser(tr(ARRETE_AVANT))
-                return 1
-            if prepare is not None:
-                chemins.blender_version, chemins.blender_appareil = prepare
-        temps = m.temps
-        chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
-        banc = banc_reel(chemins, dossier / "outils", info.nom, lanceur=m.lanceur, temps=temps)
+        banc = _banc(chemins, dossier, pilote, info.nom, m)
+        if banc is None:  # « Pause », « Arrêter » ou fenêtre fermée pendant la préparation des outils
+            m.refuser(tr(ARRETE_AVANT))
+            return 1
 
         # Tâche planifiée AVANT le surveillant : elle peut être lente, et il croirait le logiciel figé.
         _armer_reprise(a, dossier, chemins, m)
@@ -430,6 +429,87 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
+
+
+def _chemins(a: argparse.Namespace) -> CheminsOutils:
+    return CheminsOutils(furmark=getattr(a, "furmark", None), blender=getattr(a, "blender", None),
+                         memtest=getattr(a, "memtest", None), jeu=getattr(a, "jeu", None))
+
+
+def _banc(chemins: CheminsOutils, dossier: Path, pilote: Any, nom: str, m: Materiel) -> Any:
+    """Les outils de test, prêts. None : arrêt demandé pendant leur préparation."""
+    if chemins.blender is not None and Path(chemins.blender).is_file():
+        print("\n" + trt("Préparation de Blender Benchmark (téléchargements la première fois)…"))
+        prepare = preparer_blender(Path(chemins.blender), m.commande, _afficher)
+        if ARRET.is_set():
+            return None
+        if prepare is not None:
+            chemins.blender_version, chemins.blender_appareil = prepare
+    temps = m.temps
+    chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
+    return banc_reel(chemins, dossier / "outils", nom, lanceur=m.lanceur, temps=temps)
+
+
+def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> Any:
+    """Préréglages de ventilation de cette carte (`optimiser_ventilateurs`). Lève `ArretRecherche` (motif à montrer) :
+    les ventilateurs sont alors rendus à la carte. Le réglage appliqué ne change pas."""
+    from ..materiel.nvidia_nvml import PiloteNvml
+    from ..optimiser_ventilateurs import GardienIntervenu, TestsVentilateurs
+
+    cle, effacement = verrou.Verrou(dossier), Effacement(dossier)
+    if not cle.prendre():
+        raise ArretRecherche(tr(verrou.OCCUPE))
+    n: Any = None
+    pilote: Any = None
+    lien: LienGardien | None = None
+    try:
+        effacement.commencer()
+        m.ouvrir()
+        m.nvml.nvmlInit()
+        n = m.nvml
+        index = choisir_index(n, None)
+        pilote = PiloteNvml(n, index)
+        effacement.attendre_automatique(pilote)
+        banc = _banc(_chemins(a), dossier, pilote, pilote.identifier().nom, m)
+        if banc is None:
+            raise ArretRecherche(tr(ARRETE_AVANT))
+        if not getattr(a, "sans_surveillant", False):
+            nouveau = LienGardien(dossier, "tests", index)  # prêt AVANT la moindre écriture
+            try:
+                nouveau.demarrer()
+            except GardienPerdu:
+                raise ArretRecherche(tr("Le programme qui veille sur les ventilateurs n'a pas démarré : tests refusés, "
+                                        "rien n'a été modifié.")) from None
+            lien = nouveau
+
+        def battement() -> None:
+            if lien is not None:
+                try:
+                    lien.battement()
+                except GardienPerdu as e:
+                    raise GardienIntervenu(str(e)) from e
+
+        assert m.systeme is not None
+        tests = TestsVentilateurs(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), Options(mode=Mode.OC),
+                                  horloge=m.horloge, battement=battement, dossier=dossier, observateur=m.observateur,
+                                  pas_echantillon_s=config.PAS_ECHANTILLON_S)
+        if m.sur_session is not None:
+            m.sur_session(tests)
+        return tests.optimiser()
+    finally:
+        if lien is not None:
+            rendus = False
+            with contextlib.suppress(Exception):
+                v = pilote.ventilateurs()
+                rendus = v is None or v.manuel is not True
+            lien.terminer(rendus)
+        if pilote is not None:
+            pilote.fermer()
+        if n is not None:
+            with contextlib.suppress(Exception):
+                n.nvmlShutdown()
+        effacement.finir()
+        cle.rendre()
 
 
 def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = None) -> int:
