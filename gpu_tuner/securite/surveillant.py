@@ -365,10 +365,10 @@ class LienSurveillant:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
-    if "--ventilateurs" in arguments:  # même exécutable, sans fenêtre : courbe des ventilateurs et son gardien
-        from .ventilateurs import main as ventilateurs
+    if "--ventilateurs" in arguments:
+        from .ventilateurs import relancer_ancienne_tache
 
-        return ventilateurs(arguments)
+        return relancer_ancienne_tache(Path(arguments[arguments.index("--dossier") + 1]))
     p = argparse.ArgumentParser(description="Surveillant Gpu-auto-tweak")
     p.add_argument("--dossier", required=True)
     p.add_argument("--pid", type=int, required=True)

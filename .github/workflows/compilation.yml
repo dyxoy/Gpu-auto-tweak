@@ -5,8 +5,9 @@ name: compilation
 
 on:
   pull_request:
-    paths: ["gpu_tuner/**", "installateur/**", "donnees/**", "outils_pc/*.ps1", "pyproject.toml", ".github/workflows/compilation.yml",
-            ".github/workflows/publication.yml", "scripts/outils_inclus.py", "scripts/essai_installateur.ps1"]
+    paths: ["gpu_tuner/**", "ventilateurs/**", "installateur/**", "donnees/**", "outils_pc/*.ps1", "pyproject.toml", ".github/workflows/compilation.yml",
+            ".github/workflows/publication.yml", "scripts/outils_inclus.py", "scripts/compiler_ventilateurs.py",
+            "scripts/essai_installateur.ps1"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
           pip install --no-deps --no-build-isolation -e .
       - name: Compilation (PyInstaller, mode dossier)
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
+      - name: Programme des ventilateurs (Rust, version figée dans rust-toolchain.toml)
+        run: python scripts/compiler_ventilateurs.py dist/gpu-tuner
       - name: Le .exe compilé démarre (simulation)
         shell: pwsh
         run: |

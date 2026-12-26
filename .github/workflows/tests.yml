@@ -54,6 +54,19 @@ jobs:
             else { Write-Host "OK : $($_.Name)" }
           }
           exit $erreurs
+      - name: Programme des ventilateurs (Rust)
+        shell: bash
+        working-directory: ventilateurs
+        run: |
+          set -o pipefail
+          for c in "fmt --all --check" "clippy --locked --workspace --all-targets --all-features -- -D warnings" "test --locked"; do
+            cargo $c 2>&1 | tee "$RUNNER_TEMP/cargo.txt" || {
+              # Le journal ne se lit pas de partout : la fin est aussi écrite en annotation.
+              fin=$(tail -n 40 "$RUNNER_TEMP/cargo.txt" | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::error title=cargo::$fin"
+              exit 1
+            }
+          done
       - name: Tests (GPU simulés, dont 100 cartes par marque et par mode)
         env:
           QT_QPA_PLATFORM: offscreen

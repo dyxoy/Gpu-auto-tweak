@@ -1,0 +1,12 @@
+# Imitation de NVML pour les essais, jamais livrée : l'état de la carte est dans les fichiers d'un dossier.
+[package]
+name = "faux-nvml"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doc = false

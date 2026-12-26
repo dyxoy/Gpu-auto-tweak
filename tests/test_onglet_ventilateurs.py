@@ -15,6 +15,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 
 from gpu_tuner import langue  # noqa: E402
 from gpu_tuner import ventilation as v  # noqa: E402
+from gpu_tuner.fichiers import ecrire_json  # noqa: E402
 from gpu_tuner.interface.accueil import FenetreAccueil  # noqa: E402
 from gpu_tuner.interface.cartes import CarteDemo, CarteReelle  # noqa: E402
 from gpu_tuner.interface.materiel import ARRETE_AVANT  # noqa: E402
@@ -302,7 +303,7 @@ def test_programme_relance_a_l_ouverture(vraie, ouvrir):
     f = ouvrir(vraie.dossier, vraie)
     f.ouverture(lambda: (False, None))
     assert len(vraie.lances) == 1
-    sven.ecrire_json(vraie.dossier / sven.FICHIER_MOTIF, {"motif": sven.AUTRE_LOGICIEL})
+    ecrire_json(vraie.dossier / sven.FICHIER_MOTIF, {"motif": sven.AUTRE_LOGICIEL})
     f = ouvrir(vraie.dossier, vraie)
     f.ouverture(lambda: (False, None))
     assert len(vraie.lances) == 1  # il a laissé la place : à l'utilisateur de décider

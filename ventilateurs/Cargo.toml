@@ -1,0 +1,29 @@
+# Programme qui fait suivre la courbe aux ventilateurs (SPEC.md §12 bis). Il tourne en permanence : aucune dépendance,
+# un seul petit fichier, et le strict minimum de mémoire.
+[package]
+name = "gpu-tuner-ventilateurs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# Essais seulement : NVML remplacée par l'imitation dont le chemin est dans une variable d'environnement. Jamais dans le
+# programme livré, qui tourne en administrateur (contrôlé par scripts/compiler_ventilateurs.py).
+essai = []
+
+[workspace]
+members = ["faux_nvml"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = true
+# Une erreur imprévue arrête tout de suite le programme : le gardien rend alors les ventilateurs à la carte.
+panic = "abort"
+overflow-checks = true

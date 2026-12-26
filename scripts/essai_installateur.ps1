@@ -20,7 +20,7 @@ function Lancer($programme, $arguments) {
 
 $code = Lancer $Installateur $silence
 if ($code -ne 0) { Echec "installation : code $code" }
-foreach ($f in "gpu-tuner.exe", "gpu-tuner-cli.exe", "gpu-tuner-surveillant.exe", "LICENSE.txt", "NOTICE.txt", "licences") {
+foreach ($f in "gpu-tuner.exe", "gpu-tuner-cli.exe", "gpu-tuner-surveillant.exe", "gpu-tuner-ventilateurs.exe", "LICENSE.txt", "NOTICE.txt", "licences") {
   if (-not (Test-Path "$dossier\$f")) { Echec "$f absent après l'installation" }
 }
 $raccourcis = @(Get-ChildItem $menu -Recurse -Filter *.lnk).Count
@@ -57,21 +57,28 @@ $null = New-Item -ItemType Directory -Force $carte
 $courbe = '{"choix": "manuelle", "courbe": [[60, 30], [90, 100]], "au_demarrage": true}'
 [IO.File]::WriteAllText("$carte\ventilation.json", $courbe)
 [IO.File]::WriteAllText("$carte\materiel.json", '{"marque": "nvidia", "index": 0}')
-function Suivre-Courbe {
-  $code = Lancer "$dossier\gpu-tuner-surveillant.exe" "--ventilateurs", "lancer", "--dossier", $carte
+function Suivre-Courbe($programme, $arguments) {
+  $code = Lancer "$dossier\$programme" ($arguments + "--dossier" + $carte)
   if ($code -ne 0) { Echec "ventilateurs : code $code" }
   Start-Sleep 5
-  if (-not (Get-Process gpu-tuner-surveillant -ErrorAction SilentlyContinue)) { Echec "le programme des ventilateurs ne reste pas" }
+  $p = @(Get-Process gpu-tuner-ventilateurs -ErrorAction SilentlyContinue)
+  if ($p.Count -ne 1) { Echec "$($p.Count) programme des ventilateurs au lieu d'un" }
+  $script:memoire = [math]::Round($p[0].PrivateMemorySize64 / 1MB, 1)
+  if ($memoire -gt 5) { Echec "le programme des ventilateurs prend $memoire Mo" }  # sans la bibliothèque du pilote NVIDIA
 }
 
-Suivre-Courbe
+# La démo 23 a noté cette commande-là dans Windows : elle doit lancer le programme d'aujourd'hui, et le noter à sa place.
+Suivre-Courbe "gpu-tuner-surveillant.exe" @("--ventilateurs", "lancer")
+$tache = (Get-ScheduledTask -TaskName "gpu-tuner - ventilateurs").Actions[0].Execute
+if ($tache -notmatch "gpu-tuner-ventilateurs") { Echec "la tâche de démarrage lance encore « $tache »" }
 $code = Lancer $Installateur $silence  # mise à jour par-dessus
 if ($code -ne 0) { Echec "mise à jour : code $code" }
-if (Get-Process gpu-tuner-surveillant -ErrorAction SilentlyContinue) { Echec "mise à jour faite sans arrêter le programme des ventilateurs" }
-Suivre-Courbe
+if (Get-Process gpu-tuner-ventilateurs -ErrorAction SilentlyContinue) { Echec "mise à jour faite sans arrêter le programme des ventilateurs" }
+Suivre-Courbe "gpu-tuner-ventilateurs.exe" @("lancer")
 $code = Lancer $desinstalleur $silence
 if ($code -ne 0) { Echec "désinstallation : code $code" }
+if (Get-ScheduledTask -TaskName "gpu-tuner - ventilateurs" -ErrorAction SilentlyContinue) { Echec "tâche des ventilateurs encore là" }
 foreach ($i in 1..40) { if (Test-Path $dossier) { Start-Sleep -Milliseconds 500 } }  # le désinstalleur s'efface en dernier
 if (Test-Path $dossier) { Echec "restes après la désinstallation : $((Get-ChildItem $dossier -Recurse -Name) -join ', ')" }
 if (Test-Path $menu) { Echec "raccourcis encore là après la désinstallation" }
-Write-Host "::notice title=Installateur::installé, ouvert (« $titre »), mis à jour et désinstallé"
+Write-Host "::notice title=Installateur::installé, ouvert (« $titre »), mis à jour et désinstallé ; ventilateurs : $memoire Mo"

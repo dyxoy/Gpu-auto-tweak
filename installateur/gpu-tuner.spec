@@ -33,5 +33,6 @@ pyz_c = PYZ(c.pure)  # noqa: F821
 surveillant = EXE(pyz_c, c.scripts, [], exclude_binaries=True, name="gpu-tuner-surveillant",  # noqa: F821
                   console=False)
 
+# gpu-tuner-ventilateurs.exe (Rust) est ajouté ensuite dans le même dossier : scripts/compiler_ventilateurs.py
 COLLECT(gui, a.binaries, a.datas, cli, b.binaries, b.datas, surveillant, c.binaries, c.datas,  # noqa: F821
         name="gpu-tuner")

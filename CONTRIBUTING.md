@@ -15,7 +15,8 @@ Merci ! Toute aide est bienvenue, en particulier si vous avez une carte graphiqu
 ## Règles pour le code
 
 - Python 3.12, style vérifié par `ruff check .`, tests par `python -m pytest -q`. Les deux doivent passer.
-- **Toute écriture de réglage passe par `gpu_tuner/securite/garde.py`.** Une contribution qui contourne la garde est refusée (vérifié par `scripts/verifier_ecritures.py`).
+- Le programme qui suit la courbe des ventilateurs est en Rust (`ventilateurs/`), sans dépendance : `cargo fmt`, `cargo clippy` et `cargo test` doivent passer aussi. Il tourne en permanence : rien qui le réveille ou l'alourdisse sans raison.
+- **Toute écriture de réglage passe par `gpu_tuner/securite/garde.py`** (pour les ventilateurs, dans le programme en Rust : `ventilateurs/src/garde.rs`)**.** Une contribution qui contourne la garde est refusée (vérifié par `scripts/verifier_ecritures.py`).
 - Aucun modèle de carte, chemin ou seuil propre à une machine n'est codé en dur : on lit ce que le pilote déclare.
 - Rien de ce qui demande Windows ou une vraie carte ne doit être présenté comme testé s'il ne l'a pas été : marquez-le « à tester sur le PC ».
 - Code et commentaires en français. Tout texte montré à l'utilisateur est écrit en français dans `tr("…")`, puis traduit dans chaque fichier de `donnees/langues` ([docs/TRADUCTIONS.md](docs/TRADUCTIONS.md)) ; `python scripts/traductions.py` dit ce qui manque.

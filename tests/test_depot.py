@@ -25,6 +25,29 @@ def test_le_verificateur_detecte_une_ecriture_hors_garde(tmp_path):
     assert len(v) == 3
 
 
+def test_le_verificateur_lit_aussi_le_programme_en_rust():
+    def vues(texte, fichier="conducteur.rs"):
+        return len(verifier_ecritures.analyser_rust(texte, fichier))
+    assert vues('chercher(&b, c"nvmlDeviceSetFanSpeed_v2")', "nvml.rs") == 0
+    assert vues('chercher(&b, c"nvmlDeviceSetFanSpeed_v2")') == 1
+    assert vues('chercher(&b, c"nvmlDeviceSetGpcClkVfOffset")', "nvml.rs") == 1  # les ventilateurs, et rien d'autre
+    assert vues("carte.imposer(&Jeton(()), 0, 50)") == 1 and vues("&Jeton(())", "garde.rs") == 0
+    assert vues("chercher(&b, &nom)", "nvml.rs") == 1 and vues("// Jeton(()) : réservé à la garde") == 0
+
+
+def test_programme_des_ventilateurs_livre():
+    """Il tourne en administrateur : la version d'essai, qui accepte une imitation de NVML, n'est jamais livrée."""
+    import compiler_ventilateurs as cv
+
+    assert cv.refus(b"MZ" + bytes(1000)) is None
+    assert "essai" in cv.refus(b"..GPU_TUNER_NVML_ESSAI..") and "gros" in cv.refus(bytes(cv.TAILLE_MAX + 1))
+    assert cv.RACCOURCI in (cv.RUST / "src" / "systeme" / "mod.rs").read_bytes()
+    assert "dependencies" not in tomllib.loads((cv.RUST / "Cargo.toml").read_text(encoding="utf-8"))
+    for flux in ("compilation.yml", "publication.yml"):
+        texte = (RACINE / ".github" / "workflows" / flux).read_text(encoding="utf-8")
+        assert texte.index("pyinstaller inst") < texte.index("compiler_ventilateurs.py dist") < texte.index("ISCC.exe")
+
+
 def test_depot_complet():
     r = subprocess.run([sys.executable, "scripts/verifier_depot.py", "--ci"], cwd=RACINE, capture_output=True,
                        text=True)
