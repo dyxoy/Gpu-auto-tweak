@@ -80,7 +80,7 @@ class JournalFurmark:
         return n
 
     def de(self, carte: str | None) -> list[dict[str, str]]:
-        return [ligne for ligne in self.lignes if carte is None or ligne.get("gpu_name") == carte]
+        return [ligne for ligne in self.lignes if carte is None or meme_carte(ligne.get("gpu_name") or "", carte)]
 
     def temps(self, carte: str | None) -> float | None:
         t = [_nombre(ligne.get("time")) for ligne in self.de(carte)]
@@ -101,6 +101,15 @@ class JournalFurmark:
             if u is not None:
                 par_carte.setdefault(ligne.get("gpu_name", ""), []).append(u)
         return {nom: statistics.median(u) for nom, u in par_carte.items()}
+
+
+def meme_carte(a: str, b: str) -> bool:
+    """AMD : le pilote et les outils n'écrivent pas toujours le même nom (« AMD Radeon(TM) RX 7600 », « Radeon RX 7600
+    Series »). Le modèle, lui, doit être exactement le même."""
+    def modele(nom: str) -> list[str]:
+        mots = re.sub(r"\((tm|r|c)\)|[™®]", " ", nom.casefold()).split()
+        return [m for m in mots if m not in ("amd", "nvidia", "ati", "series", "graphics")]
+    return a == b or bool(modele(a)) and modele(a) == modele(b)
 
 
 def _introuvable(outil: str, exe: Path) -> str:
@@ -233,10 +242,11 @@ class ChargeFurmark(OutilDeTest):
         suffisait que le petit GPU du processeur le soit une seconde pour arrêter toute la recherche. FurMark choisit la
         même carte pour toutes ses charges."""
         travail = journal.utilisation()
-        if charge == T.LEGERE or self.carte not in travail:
+        siennes = [u for nom, u in travail.items() if self.carte is not None and meme_carte(nom, self.carte)]
+        if charge == T.LEGERE or self.carte is None or not siennes:
             return  # journal absent, ou carte écrite sous un autre nom : rien à vérifier ici
-        autres = sorted(nom for nom, u in travail.items() if nom != self.carte and u >= CHARGE_MIN_PCT)
-        if autres and travail[self.carte] < CHARGE_MIN_PCT / 2:
+        autres = sorted(nom for nom, u in travail.items() if not meme_carte(nom, self.carte) and u >= CHARGE_MIN_PCT)
+        if autres and max(siennes) < CHARGE_MIN_PCT / 2:
             raise OutilInutilisable(_autre_carte("FurMark", autres, self.carte))
 
 
@@ -340,7 +350,7 @@ class ScoreBlender(OutilDeTest):
             yield Fin(message=trt("aucun score dans la sortie de Blender"))  # « non concluant » pour le moteur
             return
         score, cartes = lu
-        if self.carte is not None and cartes and self.carte not in cartes:
+        if self.carte is not None and cartes and not any(meme_carte(c, self.carte) for c in cartes):
             raise OutilInutilisable(_autre_carte("Blender", cartes, self.carte))
         yield Fin(score=score)
 

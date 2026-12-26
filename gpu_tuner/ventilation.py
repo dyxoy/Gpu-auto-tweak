@@ -10,6 +10,7 @@ Ici, aucun accès à la carte : la vitesse voulue seulement. `securite/ventilate
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,10 @@ CHOIX = (AUTOMATIQUE, *NIVEAUX, MANUELLE)
 # Température à ne pas dépasser en charge lourde, pour chaque niveau de silence. 80 °C au plus : la recherche de
 # réglages s'arrête à 83 °C, et une validation faite à 83 °C au plus reste donc valable avec ces courbes.
 CIBLES_C = {SILENCIEUX: 80.0, EQUILIBRE: 73.0, FRAIS: 66.0}
+
+# AMD : le pilote suit la courbe lui-même, et peut regarder le point le plus chaud de la puce, plus chaud que « la »
+# température de la carte. L'écart est mesuré par les tests ; 15 °C au plus : 100 % à 105 °C au plus tard.
+DECALAGE_MAX_C = 15
 
 FICHIER = "ventilation.json"  # le choix de l'utilisateur
 FICHIER_MESURES = "ventilation_mesures.json"  # les préréglages trouvés sur cette carte
@@ -90,6 +95,31 @@ def courbe_pour(temperature: float, vitesse: int, mini: int) -> Courbe:
     return Courbe.lue([*points, (t + PLATEAU_C, vitesse), (PLEIN_C, 100)])
 
 
+def points_pour(courbe: Courbe, nombre: int, vitesses: tuple[int, int], temperatures: tuple[int, int],
+                decalage: int = 0) -> tuple[tuple[int, int], ...]:
+    """La courbe en ``nombre`` points, pour une carte dont le pilote la suit lui-même (AMD). ``decalage`` : ce que lit ce
+    pilote en plus de la température de la carte. ValueError : ses limites ne le permettent pas."""
+    mini, maxi = temperatures[0] - decalage, min(PLEIN_C, temperatures[1] - decalage)
+    debut = max(ARRET_C, mini)
+    if nombre < 2 or maxi - debut < nombre - 1:
+        raise ValueError("courbe impossible sur cette carte")
+    # Ses coudes d'abord ; s'il y a moins de coudes que de points, on coupe les plus longs morceaux en deux.
+    milieu = sorted({t for t, _ in courbe.points if debut < t < maxi})
+    while len(milieu) < nombre - 2:
+        bords = [debut, *milieu, maxi]
+        a, b = max(zip(bords, bords[1:], strict=False), key=lambda m: m[1] - m[0])
+        milieu = sorted([*milieu, (a + b) // 2])
+
+    def ecart(choisis: tuple[int, ...]) -> float:
+        """Entre la courbe voulue et celle passant par ces seuls points."""
+        essai = Courbe(tuple((t, courbe.vitesse(t)) for t in (debut, *choisis, maxi)))
+        return sum(abs(essai.vitesse(t) - courbe.vitesse(t)) for t in range(debut, maxi))
+
+    choisis = min(combinations(milieu, nombre - 2), key=ecart)
+    points = [(t, max(vitesses[0], min(vitesses[1], courbe.vitesse(t)))) for t in (debut, *choisis)]
+    return tuple((t + decalage, v) for t, v in [*points, (maxi, vitesses[1])])
+
+
 @dataclass
 class Regulateur:
     """De la température lue à la vitesse voulue. None : laisser la carte faire (ventilateurs coupés si elle sait)."""
@@ -129,6 +159,7 @@ class Choix:
     manuelle: Courbe | None = None  # la courbe de l'utilisateur, gardée même quand il choisit autre chose
     au_demarrage: bool = True
     carte: str = ""
+    decalage: int = 0  # AMD, voir `points_pour`
 
     @property
     def actif(self) -> bool:
@@ -146,7 +177,7 @@ def lire_choix(dossier: Path) -> Choix:
             return None
 
     c = Choix(manuelle=courbe("manuelle"), au_demarrage=d.get("au_demarrage") is not False,
-              carte=str(d.get("carte") or ""))
+              carte=str(d.get("carte") or ""), decalage=_decalage(d.get("decalage")))
     suivie = courbe("courbe")
     if d.get("choix") in CHOIX and d["choix"] != AUTOMATIQUE and suivie is not None:
         c.choix, c.courbe = d["choix"], suivie
@@ -156,7 +187,12 @@ def lire_choix(dossier: Path) -> Choix:
 def noter_choix(dossier: Path, c: Choix) -> None:
     ecrire_json(dossier / FICHIER, {
         "choix": c.choix, "courbe": c.courbe.en_liste() if c.courbe else None,
-        "manuelle": c.manuelle.en_liste() if c.manuelle else None, "au_demarrage": c.au_demarrage, "carte": c.carte})
+        "manuelle": c.manuelle.en_liste() if c.manuelle else None, "au_demarrage": c.au_demarrage, "carte": c.carte,
+        **({"decalage": c.decalage} if c.decalage else {})})
+
+
+def _decalage(x: object) -> int:
+    return x if type(x) is int and 0 <= x <= DECALAGE_MAX_C else 0
 
 
 # ---------------------------------------------------------------- les préréglages mesurés
@@ -218,6 +254,7 @@ class Mesures:
     temperature_usine: float | None = None
     vitesse_usine: int | None = None
     tours_usine: int | None = None
+    decalage: int = 0  # AMD, voir `points_pour`
 
 
 def noter_mesures(dossier: Path, m: Mesures) -> None:
@@ -225,7 +262,8 @@ def noter_mesures(dossier: Path, m: Mesures) -> None:
         "carte": m.carte, "reglage": m.reglage, "date": m.date,
         "usine": {"temperature": m.temperature_usine, "vitesse": m.vitesse_usine, "tours": m.tours_usine},
         "prereglages": {n: {"vitesse": p.vitesse, "temperature": p.temperature, "tours": p.tours,
-                            "courbe": p.courbe.en_liste()} for n, p in m.prereglages.items()}})
+                            "courbe": p.courbe.en_liste()} for n, p in m.prereglages.items()},
+        **({"decalage": m.decalage} if m.decalage else {})})
 
 
 def _nombre(x: object) -> float | None:
@@ -259,4 +297,4 @@ def lire_mesures(dossier: Path, carte: str) -> Mesures | None:
     usine = d.get("usine") if isinstance(d.get("usine"), dict) else {}
     reglage = d.get("reglage") if isinstance(d.get("reglage"), dict) else {}
     return Mesures(carte, reglage, str(d.get("date") or ""), trouves, _nombre(usine.get("temperature")),
-                   _entier(usine.get("vitesse")), _entier(usine.get("tours")))
+                   _entier(usine.get("vitesse")), _entier(usine.get("tours")), _decalage(d.get("decalage")))

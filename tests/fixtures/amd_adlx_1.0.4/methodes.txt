@@ -211,3 +211,22 @@ IADLXSystem.GetVariableGraphicsMemory
 IADLXSystem.HybridGraphicsType
 IADLXSystem.QueryInterface
 IADLXSystem.TotalSystemRAM
+# Ventilateurs : interfaces absentes de ADLX.pyi. Relevées le 26/12/2026 dans le code source public de la liaison
+# (GPUOpen-LibrariesAndSDKs/ADLX, ADLXPybind/bind_tuning.cpp et bind_core.cpp, licence MIT) ; chaque nom a été retrouvé
+# dans le module compilé de la roue 1.0.4.
+IADLXManualFanTuning.GetDefaultFanTuningStatesRaw
+IADLXManualFanTuning.GetDefaultZeroRPMState
+IADLXManualFanTuning.GetFanTuningRanges
+IADLXManualFanTuning.GetFanTuningStatesRaw
+IADLXManualFanTuning.GetZeroRPMState
+IADLXManualFanTuning.IsSupportedZeroRPM
+IADLXManualFanTuning.IsValidFanTuningStates
+IADLXManualFanTuning.SetFanTuningStates
+IADLXManualFanTuning.SetZeroRPMState
+IADLXManualFanTuningState.GetFanSpeed
+IADLXManualFanTuningState.GetTemperature
+IADLXManualFanTuningState.SetFanSpeed
+IADLXManualFanTuningState.SetTemperature
+IADLXManualFanTuningStateList.At
+IADLXManualFanTuningStateList.Begin
+IADLXManualFanTuningStateList.End

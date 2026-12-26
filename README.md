@@ -4,11 +4,11 @@
 
 **Automatically find the best validated settings for your graphics card, on Windows.**
 
-Gpu-auto-tweak is free, open source software (GPL-3.0) for **NVIDIA GeForce** cards (GTX 16, RTX 20 and newer). One click starts the search: it tries settings on your card, tests them for a long time, keeps the best ones that stay stable, then shows you what you gain. You apply them with one click, and you can keep them after every PC restart.
+Gpu-auto-tweak is free, open source software (GPL-3.0) for **NVIDIA GeForce** (GTX 16, RTX 20 and newer) and **AMD Radeon** (RX 6000, RX 7000, RX 9000). One click starts the search: it tries settings on your card, tests them for a long time, keeps the best ones that stay stable, then shows you what you gain. You apply them with one click, and you can keep them after every PC restart.
 
-It tunes the card through NVIDIA's official interface, which comes with the driver (NVML), and uses well-known test tools (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart) that it installs by itself.
+It tunes the card through the manufacturer's official interface, which comes with the driver (NVML for NVIDIA, ADLX for AMD), and uses well-known test tools (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart) that it installs by itself.
 
-> **AMD and Intel cards: not yet.** This version only tunes NVIDIA cards. Code for AMD exists, but it has never been tried on a real card, so the software does not offer it.
+> **AMD: never tested on a real AMD card.** Support for Radeon cards (search, settings, fans) was written from AMD's official documentation and has only run on simulated cards. It may not work, or not as expected on yours: tell us in a [GitHub issue](../../issues/new/choose). On a PC with both an NVIDIA and an AMD card, the NVIDIA card is tuned. Intel cards are not supported.
 >
 > **Entirely “vibe-coded” project.** All the code, tests and documentation were written by an AI (Claude), from the author's requests. Keep this in mind, especially since the software changes your graphics card's settings.
 >
@@ -53,7 +53,7 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Keep the settings after a restart**: the card's settings are cleared when the PC restarts. Tick “Keep my settings after a PC restart” at the bottom of the window: the applied settings are then restored by themselves each time Windows starts (except after a crash or a driver update). Nothing is kept without this click. Untick it to stop. After a driver update, the settings are removed for safety and a notification at the bottom right of the screen says so (one click opens Gpu-auto-tweak to restore them). To keep them anyway, also tick “Even after a driver update”.
 
-**Fans** (new, “Fans” tab, desktop NVIDIA cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 hour): the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. Not tried on a real card yet.
+**Fans** (new, “Fans” tab, desktop cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 hour): the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. On an AMD card, the AMD driver follows the curve itself: nothing runs in the background, and the driver decides when a cold card stops its fans. Not tried on a real card yet.
 
 ## Safety
 
@@ -89,7 +89,7 @@ and compare it with the matching line of `SHA256SUMS.txt`.
 
 ## Help the project by testing your PC (5 minutes, read-only)
 
-These tests **read** information about your NVIDIA graphics card, without changing any setting. They are used to check that the software understands your card model correctly. The results file is written in French; you do not have to understand it to send it.
+These tests **read** information about your graphics card, without changing any setting. They are used to check that the software understands your card model correctly. The results file is written in French; you do not have to understand it to send it.
 
 **Easiest way**: once Gpu-auto-tweak is installed, Start menu → Gpu-auto-tweak → Advanced tests → **Test my PC (read-only)**. Notepad opens on the results file: press **Ctrl+A**, **Ctrl+C**, and paste the text into a [new GitHub issue](../../issues/new/choose).
 
@@ -158,7 +158,7 @@ The text of the licence prevails, not this summary. The exact source code of eac
 | Python | Running the software | PSF |
 | Qt / PySide6 | The window | LGPL-3.0 (unmodified, replaceable libraries) |
 | nvidia-ml-py | Talking to the NVIDIA driver | BSD |
-| amd-adlx | Reading information from an AMD card | MIT |
+| amd-adlx | Talking to the AMD driver | MIT |
 | PyInstaller launcher | Starting the `.exe` files | GPL-2.0 or later, with an exception |
 | Inno Setup | The installer and its translations | Inno Setup licence |
 | Chakra Petch, Titillium Web | Fonts | SIL OFL 1.1 |

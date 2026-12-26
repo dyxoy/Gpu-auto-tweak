@@ -34,6 +34,7 @@ CHARGES = {"lourde": 1.0, "score": 0.97, "jeu": 0.8, "legere": 0.45, "creneaux":
            "repos": 0.05}
 # Charges qui atteignent le point le plus haut de la courbe (fréquence la plus haute).
 CHARGES_POINT_HAUT = ("legere", "creneaux", "jeu")
+ECART_POINT_CHAUD_C = 12  # AMD : « hotspot », au-dessus de la température de la carte
 VENTILATEUR_USINE = 48  # % : vitesse de l'automatique en charge lourde, à laquelle r_th est donnée
 
 
@@ -96,6 +97,9 @@ class CarteSimulee:
     appels_ecriture: list[list[Any]] = field(default_factory=list)  # [fonction, valeur]
     tension_max_vue: float = 0.0
     ventilateur: int = -1  # vitesse imposée (%) ; -1 : automatique
+    courbe: list[list[int]] = field(default_factory=list)  # AMD : courbe suivie par le pilote ; vide : celle d'usine
+    arret_a_froid: bool = True  # AMD : mode 0 tour/minute
+    reglage_auto: bool = False  # AMD : overclocking automatique choisi dans le logiciel d'AMD
     pannes: Pannes = field(default_factory=Pannes)
     params: dict[str, Any] = field(default_factory=dict)
     origine: dict[str, int] = field(default_factory=dict)
@@ -123,11 +127,14 @@ class CarteSimulee:
     def remettre_origine(self) -> None:
         self.reglage = dict(self.origine)
 
+    def ventilateurs_usine(self) -> None:
+        self.ventilateur, self.courbe, self.arret_a_froid = -1, [], True
+
     def evenement(self, source: str, id_: int, niveau: str = "Erreur") -> None:
         self.evenements.append(asdict(EvenementWindows(source, id_, self.t, niveau)))
 
     def redemarrer(self) -> None:
-        """Redémarrage du PC : NVML efface ses réglages, ADLX/Adrenalin les garde."""
+        """Redémarrage du PC : NVML efface ses réglages, ADLX/Adrenalin les garde (courbe des ventilateurs comprise)."""
         self.redemarrages += 1
         self.charge = "repos"
         self.ventilateur = -1
@@ -149,7 +156,7 @@ class CarteSimulee:
         self.evenement("Display", 4101, "Avertissement")
         self.evenement("nvlddmkm" if self.marque == "nvidia" else "amdkmdag", 153 if self.marque == "nvidia" else 1)
         self.remettre_origine()
-        self.ventilateur = -1
+        self.ventilateurs_usine()
         self.appels_muets = self.pannes.muet_apres_plantage
         self.sauvegarder()
         return "pilote"
@@ -157,25 +164,44 @@ class CarteSimulee:
     # ------------------------------------------------------------------ modèle commun
     def thermique(self, puissance: float, dt: float) -> float:
         p = self.params
-        r_th = p["r_th"] * (3.0 if self.pannes.surchauffe else 1.0) * self._refroidissement()
-        t_eq = p["t_amb"] + r_th * puissance
-        k = 1 - math.exp(-dt / 40.0)
-        self.temperature += (t_eq - self.temperature) * k
+        # Le pilote AMD suit sa courbe en continu : seconde par seconde, même quand la simulation avance de 15 s.
+        pas = min(dt, 1.0) if self.courbe else dt
+        while dt > 0:
+            pas = min(pas, dt)
+            dt -= pas
+            r_th = p["r_th"] * (3.0 if self.pannes.surchauffe else 1.0) * self._refroidissement()
+            t_eq = p["t_amb"] + r_th * puissance
+            self.temperature += (t_eq - self.temperature) * (1 - math.exp(-pas / 40.0))
         return self.temperature
 
     def _refroidissement(self) -> float:
         """Résistance thermique selon la vitesse imposée aux ventilateurs, comparée à l'automatique (1,0)."""
-        if self.ventilateur < 0:
+        if self.ventilateur < 0 and not self.courbe:
             return 1.0
-        return 0.4 + 0.6 * (VENTILATEUR_USINE / max(self.ventilateur, 5)) ** 0.8
+        return 0.4 + 0.6 * (VENTILATEUR_USINE / max(self.vitesse_ventilateur(), 5)) ** 0.8
 
     def vitesse_ventilateur(self) -> int:
         """Vitesse lue : imposée, ou celle de l'automatique (arrêt complet à froid si la carte sait faire)."""
         if self.ventilateur >= 0:
             return self.ventilateur
+        if self.courbe:
+            return self._vitesse_courbe()
         if self.temperature < 50 and self.params.get("arret_ventilateurs", True):
             return 0
         return round(min(100.0, max(30.0, 30 + (self.temperature - 55) * 1.6)))
+
+    def _vitesse_courbe(self) -> int:
+        """AMD : le pilote suit la courbe, selon la température de la carte ou celle de son point le plus chaud."""
+        t = self.temperature + (ECART_POINT_CHAUD_C if self.params.get("courbe_point_chaud") else 0)
+        if self.arret_a_froid and self.temperature < 50:
+            return 0
+        avant = self.courbe[0]
+        for p in self.courbe:
+            if t <= p[0]:
+                part = (t - avant[0]) / max(1, p[0] - avant[0])
+                return round(avant[1] + max(0.0, part) * (p[1] - avant[1]))
+            avant = p
+        return avant[1]
 
     def perte_chaleur(self) -> float:
         """Part de la fréquence perdue parce que la carte est chaude. Absente par défaut."""
@@ -438,6 +464,10 @@ def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
         "facteur_unite_vram": 1,
         "memoire_chaude": rng.random() < 0.4,  # par exemple certaines mémoires SK hynix
         "limite_temp_memoire": 110,
+        "courbe_usine": [[50, 20], [62, 33], [75, 48], [87, 70], [95, 100]],
+        "plage_ventilateurs": [15, 100],
+        "plage_temperatures": [25, 100],
+        "courbe_point_chaud": False,
     }
     p["vram_ecc"] = rng.uniform(40, 160)
     p["vram_crash"] = p["vram_ecc"] + rng.uniform(25, 90)

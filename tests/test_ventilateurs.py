@@ -177,7 +177,11 @@ def test_cartes_sans_ventilateurs_reglables():
     ancien.pannes.fonctions_absentes = (IMPOSER,)
     portable = creer_scenario("nvidia-rtx50", 1)
     portable.portable = True
-    for c in (fixes, ancien, portable, creer_carte("amd", 1)):
+    amd_fixes, amd_portable, amd_sans_usine = (creer_carte("amd", 1) for _ in range(3))
+    amd_fixes.params["ventilateurs_fixes"] = True
+    amd_portable.nom = "AMD Radeon RX 7900M"
+    amd_sans_usine.params["courbe_usine"] = []
+    for c in (fixes, ancien, portable, amd_fixes, amd_portable, amd_sans_usine):
         p = pilote_pour(c)
         assert p.ventilateurs() is None
         g = GardeVentilateurs(p)

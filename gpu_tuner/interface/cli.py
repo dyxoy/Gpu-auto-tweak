@@ -2,7 +2,7 @@
 français, sinon anglais ; l'aide (--help) et les essais sur la vraie carte de TESTS_PC.md restent en français.
 
 Mode SIMULÉ par défaut. Le vrai matériel exige --hardware ET une confirmation tapée au clavier
-(lancé par l'utilisateur uniquement) : recherche sur la vraie carte NVIDIA (B6, interface/materiel.py),
+(lancé par l'utilisateur uniquement) : recherche sur la vraie carte (interface/materiel.py),
 reprise, et remise de l'origine (sans phrase). AMD : pas encore (B8).
 Exceptions :
 - `tests-pc` LIT la vraie carte (TESTS_PC.md, tests 1 à 5) sans rien modifier ;
@@ -157,10 +157,9 @@ def confirmer_materiel(entree=input) -> bool:
 
 
 def mode_materiel(a: argparse.Namespace, dossier: Path, entree=input, materiel: object = None) -> int:
-    """Vraie carte NVIDIA (B6). `restaurer` remet l'origine sans phrase (retour arrière) ; `rechercher` et
+    """Vraie carte, NVIDIA ou AMD. `restaurer` remet l'origine sans phrase (retour arrière) ; `rechercher` et
     `reprendre` exigent la phrase tapée, sauf `reprendre --automatique` (tâche planifiée après un plantage) :
-    elle ne reprend que la recherche pour laquelle la phrase a été tapée (accord noté), au plus 5 fois.
-    AMD : pas encore (B8)."""
+    elle ne reprend que la recherche pour laquelle la phrase a été tapée (accord noté), au plus 5 fois."""
     from . import materiel as reel
 
     if a.commande == "restaurer":
@@ -464,13 +463,14 @@ def cmd_demarrage(a: argparse.Namespace, dossier: Path) -> int:
 
 def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
-    from ..securite import ventilateurs
+    from ..securite import ventilateurs, ventilateurs_amd
     from ..securite.surveillant import restaurer
     from ..systeme import reprise_auto, tache_demarrage
     from ..ventilation import AUTOMATIQUE, lire_choix
 
     choix = lire_choix(dossier / "materiel")
-    if choix.actif or ventilateurs.en_marche(dossier / "materiel"):  # son programme s'arrête, la carte reprend la main
+    essais = dossier / "materiel" / ventilateurs_amd.FICHIER_ESSAIS  # courbe d'un test coupé net, encore dans le pilote
+    if choix.actif or essais.exists() or ventilateurs.en_marche(dossier / "materiel"):  # la carte reprend la main
         choix.choix = AUTOMATIQUE
         ventilateurs.choisir(dossier / "materiel", choix, reprise_auto.executer_reel)
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows

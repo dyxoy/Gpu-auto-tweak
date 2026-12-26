@@ -19,7 +19,7 @@ relue ; sinon le surveillant tente encore la restauration quand le logiciel prin
 
 En simulation, il pilote le GPU simulé dont l'état est enregistré dans un fichier (comme un vrai
 pilote). Pendant une recherche sur la vraie carte, le logiciel principal dépose `materiel.json` (marque et
-numéro de la carte) : le surveillant ouvre alors SA PROPRE connexion NVML (plusieurs processus peuvent
+numéro de la carte) : le surveillant ouvre alors SA PROPRE connexion NVML ou ADLX (plusieurs processus peuvent
 l'utiliser en même temps), une seule fois, et remet l'origine par la même garde (partie B, à tester sur le PC).
 
 Utilisation : python -m gpu_tuner.securite.surveillant --dossier DOSSIER --pid PID [--delai 10]
@@ -105,7 +105,14 @@ def _importer_nvml() -> Any:
     return pynvml
 
 
-ouvrir_nvml: Callable[[], Any] = _importer_nvml  # remplacé par une imitation dans les tests
+def _importer_adlx() -> Any:
+    from ..materiel.lecture_amd import ouvrir_adlx as ouvrir
+
+    return ouvrir()
+
+
+ouvrir_nvml: Callable[[], Any] = _importer_nvml  # remplacés par une imitation dans les tests
+ouvrir_adlx: Callable[[], Any] = _importer_adlx
 _pilote_reel: Any = None
 
 
@@ -121,22 +128,20 @@ def ouvrir_pilote(dossier: Path) -> Any:
     materiel = dossier / FICHIER_MATERIEL
     if materiel.exists():
         if _pilote_reel is None:
-            d = lire_json(materiel) or {}
-            if d.get("marque") == "amd":
-                raise ValueError("marque non prise en charge par le surveillant : amd")
-            from ..materiel.nvidia_nvml import PiloteNvml
+            from ..materiel.ouverture import rouvrir
 
-            nvml, index = ouvrir_nvml(), d.get("index")
-            nvml.nvmlInit()
-            try:
-                if nvml.nvmlDeviceGetCount() == 1:
-                    index = 0  # la seule carte NVIDIA du PC, même si le fichier est abîmé
-                elif type(index) is not int:
-                    raise ValueError("carte inconnue : fichier materiel.json abîmé")
-                _pilote_reel = PiloteNvml(nvml, index)
-            finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
+            d = lire_json(materiel) or {}
+            if d.get("marque") == "nvidia":
+                nvml, adlx = ouvrir_nvml(), None
+            elif d.get("marque") == "amd":
+                nvml, adlx = None, ouvrir_adlx()
+            else:  # fichier abîmé
+                nvml = adlx = None
                 with contextlib.suppress(Exception):
-                    nvml.nvmlShutdown()
+                    nvml = ouvrir_nvml()
+                with contextlib.suppress(Exception):
+                    adlx = ouvrir_adlx()
+            _pilote_reel = rouvrir(d, nvml, adlx)
         return _pilote_reel
     etat = dossier / "etat_carte.json"
     if not etat.exists():
@@ -366,9 +371,12 @@ class LienSurveillant:
 def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
     if "--ventilateurs" in arguments:
-        from .ventilateurs import relancer_ancienne_tache
+        from . import ventilateurs, ventilateurs_amd
 
-        return relancer_ancienne_tache(Path(arguments[arguments.index("--dossier") + 1]))
+        dossier = Path(arguments[arguments.index("--dossier") + 1])
+        if ventilateurs_amd.concerne(dossier):
+            return ventilateurs_amd.au_demarrage(dossier)
+        return ventilateurs.relancer_ancienne_tache(dossier)
     p = argparse.ArgumentParser(description="Surveillant Gpu-auto-tweak")
     p.add_argument("--dossier", required=True)
     p.add_argument("--pid", type=int, required=True)
