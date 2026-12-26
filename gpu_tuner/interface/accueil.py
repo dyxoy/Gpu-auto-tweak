@@ -15,6 +15,7 @@ import contextlib
 import math
 import sys
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from typing import Any
 from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QBoxLayout,
     QCheckBox,
     QComboBox,
@@ -51,9 +53,11 @@ from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
 from ..systeme import communaute, extinction, mise_a_jour, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
+from ..ventilation import AUTOMATIQUE, Courbe, Mesures, lire_choix
 from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
+from .ventilateurs import TITRE_TESTS, PageVentilateurs
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
@@ -323,6 +327,14 @@ def theme(polices: tuple[str, str]) -> str:
         background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #ff2e4d, stop:1 #ff8a1f); }}
     QCheckBox#case_demarrage::indicator:disabled {{ border-color: #2a2238; background: #16101f; }}
     QCheckBox#case_demarrage::indicator:checked:disabled {{ background: #3a2c55; border-color: #3a2c55; }}
+    QRadioButton#niveau {{ color: #ffffff; font-size: 17px; font-weight: 700; spacing: 10px; padding-top: 6px; }}
+    QRadioButton#niveau:disabled {{ color: #5e5478; }}
+    QRadioButton#niveau::indicator {{ width: 16px; height: 16px; border-radius: 10px; border: 2px solid #6b5a8f;
+        background: #1f1630; }}
+    QRadioButton#niveau::indicator:hover {{ border-color: #c07bff; }}
+    QRadioButton#niveau::indicator:checked {{ border-color: #ff8a1f; background: qradialgradient(cx:0.5, cy:0.5,
+        radius:0.5, fx:0.5, fy:0.5, stop:0 #ff8a1f, stop:0.55 #ff8a1f, stop:0.6 #1f1630, stop:1 #1f1630); }}
+    QRadioButton#niveau::indicator:disabled {{ border-color: #2a2238; background: #16101f; }}
     QProgressBar {{ background: #1f1630; border: none; border-radius: 6px; max-height: 12px; }}
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
@@ -549,6 +561,9 @@ class FenetreAccueil(QMainWindow):
         self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
+        self.courbe_manuelle: Courbe | None = None  # en cours de dessin, gardée si la langue change
+        self.ventilateurs_lances = -math.inf  # quand leur programme a été lancé
+        self.tests_ventilateurs = False  # le fil fait les tests des ventilateurs, pas une recherche
         self.details: FenetrePrincipale | None = None
         self.cartes_resultat: dict[Mode, dict[str, QWidget]] = {}
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -595,6 +610,10 @@ class FenetreAccueil(QMainWindow):
         self._verification.fini.connect(self._version_verifiee)
         self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
         self.retrouver_parametres()
+        if lire_choix(self.dossier).actif:
+            self.ventilateurs_lances = time.monotonic()
+            with contextlib.suppress(OSError):
+                self.carte.relancer_ventilateurs()
         texte = extinction.reprendre_fin(self.dossier)
         if texte:
             self.informer(tr("Recherche finie, puis PC éteint"), texte)
@@ -761,6 +780,8 @@ class FenetreAccueil(QMainWindow):
         self.onglets.addTab(self.pages, tr("Réglage automatique"))
         self.onglets.addTab(self._defilant(self.page_resultats), tr("Mes résultats"))
         self.onglets.addTab(self._defilant(self.page_carte), tr("Ma carte"))
+        self.page_ventilateurs = PageVentilateurs(self)
+        self.onglets.addTab(self._defilant(self.page_ventilateurs), tr("Ventilateurs"))
         self.page_options = self._page_options()
         self.onglets.addTab(self._defilant(self.page_options), tr("Options"))
         self.onglets.currentChanged.connect(self._onglet)
@@ -934,8 +955,11 @@ class FenetreAccueil(QMainWindow):
         if self._en_cours() and w is not self.pages:  # Ctrl+Tab passe même quand les onglets sont grisés
             self.onglets.setCurrentWidget(self.pages)
             return
+        self.page_ventilateurs.minuteur.stop()
         if w is self._defil[self.page_resultats]:
             self.afficher_resultats()
+        elif w is self._defil[self.page_ventilateurs]:
+            self.page_ventilateurs.afficher()
         elif w is self._defil[self.page_carte]:
             self.afficher_carte()
 
@@ -1227,31 +1251,15 @@ class FenetreAccueil(QMainWindow):
             if not ok:
                 self.informer(tr("Impossible de commencer"), motif)
                 return
-        self.mode_en_cours, self.resultat = mode, None
+        self.mode_en_cours, self.resultat, self.tests_ventilateurs = mode, None, False
         self.revalidation = revalider is not None
         titre = tr(resultats.TITRES[mode])
-        self.titre_recherche.setText(tr("Revalidation : {mode}", mode=titre) if revalider is not None
-                                     else tr("Reprise : {mode}", mode=titre) if reprise else titre)
-        self.titre_recherche.setProperty("mode", mode.value)
-        self.titre_recherche.style().unpolish(self.titre_recherche)
-        self.titre_recherche.style().polish(self.titre_recherche)
-        self.choisir_mode(mode)
-        self.etape.setText(tr("Préparation…"))
-        self.fin.setText("")
-        self.progression.setVisible(True)
-        self.arret_voulu = self.windows_ferme = False
+        self._ouvrir_page_recherche(mode, tr("Revalidation : {mode}", mode=titre) if revalider is not None
+                                    else tr("Reprise : {mode}", mode=titre) if reprise else titre)
         self.case_eteindre.blockSignals(False)
         self.case_eteindre.setChecked(False)  # jamais gardée d'une recherche à l'autre
         extinction.noter(self.dossier, False)
         self.case_eteindre.setVisible(self.eteindre is not None)
-        for b in (self.b_pause, self.b_arreter):
-            b.setEnabled(True)
-        self.onglets.tabBar().setEnabled(False)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
-                  self.case_pilote):
-            b.setEnabled(False)
-        self.pages.setCurrentWidget(self._defil[self.page_recherche])
-        self.onglets.setCurrentWidget(self.pages)  # lancé depuis « Mes résultats » : on montre la recherche
         self.verdicts_vus = False
         deja = resultats.recherche_en_pause(self.dossier) if reprise and revalider is None else None
         self._montrer_stables(deja if deja is not None and deja.mode == mode else None,
@@ -1265,6 +1273,69 @@ class FenetreAccueil(QMainWindow):
         self.travailleur.termine.connect(self._termine)
         self.fil = _Fil(self.travailleur)
         self.fil.start()
+
+    def _ouvrir_page_recherche(self, mode: Mode, titre: str) -> None:
+        """La page « en cours », tout le reste de la fenêtre grisé."""
+        self.titre_recherche.setText(titre)
+        self.titre_recherche.setProperty("mode", mode.value)
+        self.titre_recherche.style().unpolish(self.titre_recherche)
+        self.titre_recherche.style().polish(self.titre_recherche)
+        self.choisir_mode(mode)
+        self.etape.setText(tr("Préparation…"))
+        self.fin.setText("")
+        self.progression.setVisible(True)
+        self.arret_voulu = self.windows_ferme = False
+        self.b_pause.setVisible(True)
+        for b in (self.b_pause, self.b_arreter):
+            b.setEnabled(True)
+        self.onglets.tabBar().setEnabled(False)
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
+                  self.case_pilote):
+            b.setEnabled(False)
+        self.pages.setCurrentWidget(self._defil[self.page_recherche])
+        self.onglets.setCurrentWidget(self.pages)  # lancé depuis un autre onglet : on montre la recherche
+
+    def _fermer_page_recherche(self) -> None:
+        self.progression.setVisible(False)
+        for b in (self.b_pause, self.b_arreter):
+            b.setEnabled(False)
+        self.onglets.tabBar().setEnabled(True)
+        for b in (self.b_retour, self.b_origine, self.b_details):
+            b.setEnabled(True)
+        self.etape.setText("")
+
+    # ------------------------------------------------------------------ tests des ventilateurs (onglet « Ventilateurs »)
+    def lancer_ventilateurs(self) -> None:
+        if self.fil is not None and self.fil.isRunning():
+            return
+        info = self._identifier()
+        if not info.prise_en_charge:
+            self.informer(tr("Carte non prise en charge"), suite(
+                tr("{nom} : {texte}", nom=info.nom, texte=info.raison or tr("carte trop ancienne.")),
+                tr("Rien n'a été modifié.")))
+            return
+        if verrou.occupe(self.dossier):
+            self.informer(tr("Recherche déjà en cours"), tr(verrou.OCCUPE))
+            return
+        self.resultat, self.tests_ventilateurs, self.verdicts_vus = None, True, False
+        self._ouvrir_page_recherche(Mode.OC_UV, tr(TITRE_TESTS))
+        self.case_eteindre.setVisible(False)
+        self.b_pause.setVisible(False)
+        self._montrer_stables(None, "")
+        self.travailleur = self.carte.travailleur_ventilateurs()
+        self.travailleur.evenement.connect(self._evenement)
+        self.travailleur.termine.connect(self._ventilateurs_testes)
+        self.fil = _Fil(self.travailleur)
+        self.fil.start()
+
+    def _ventilateurs_testes(self, res: Any) -> None:
+        self.resultat = res
+        self._fermer_page_recherche()
+        self._maj_barre()
+        self.onglets.setCurrentWidget(self._defil[self.page_ventilateurs])
+        self.page_ventilateurs.afficher(self.page_ventilateurs.resultat(res))
+        if isinstance(res, Mesures):
+            QApplication.alert(self)  # l'icône de la barre des tâches clignote : une heure est passée
 
     def _evenement(self, type_: str, donnee: Any) -> None:
         if type_ == "etape":
@@ -1294,15 +1365,9 @@ class FenetreAccueil(QMainWindow):
 
     def _termine(self, res: Any) -> None:
         self.resultat = res
-        self.progression.setVisible(False)
-        for b in (self.b_pause, self.b_arreter):
-            b.setEnabled(False)
-        self.onglets.tabBar().setEnabled(True)
-        for b in (self.b_retour, self.b_origine, self.b_details):
-            b.setEnabled(True)
+        self._fermer_page_recherche()
         self.b_voir.setEnabled(res.statut in ("valide", "pause"))
         texte = resultats.texte_fin(self.dossier, res, self.revalidation)
-        self.etape.setText("")
         self.fin.setText(texte)
         if self.verdicts_vus and not self.revalidation:
             self._maj_stables(tr("RÉGLAGES STABLES TROUVÉS PENDANT CETTE RECHERCHE"))
@@ -1367,14 +1432,18 @@ class FenetreAccueil(QMainWindow):
         self.case_eteindre.setChecked(False)  # l'utilisateur est là
         if self.travailleur is not None:
             self.travailleur.pause()
-            self.etape.setText(tr("Pause : sauvegarde de l'avancée et remise des réglages d'origine…"))
+            self.etape.setText(self._arret_ventilateurs()
+                               or tr("Pause : sauvegarde de l'avancée et remise des réglages d'origine…"))
 
     def arreter(self) -> None:
         self.arret_voulu = True
         self.case_eteindre.setChecked(False)
         if self.travailleur is not None:
             self.travailleur.urgence()
-            self.etape.setText(tr("Arrêt : remise des réglages d'origine…"))
+            self.etape.setText(self._arret_ventilateurs() or tr("Arrêt : remise des réglages d'origine…"))
+
+    def _arret_ventilateurs(self) -> str:
+        return tr("Arrêt : la carte reprend ses ventilateurs…") if self.tests_ventilateurs else ""
 
     def appliquer(self, r: resultats.ResultatMode) -> None:
         info = self._identifier()
@@ -1519,11 +1588,21 @@ class FenetreAccueil(QMainWindow):
         ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier))
         if self.taches is not None:
             tache_demarrage.supprimer_tache(self.taches)  # plus rien n'est remis au démarrage
+        choix = lire_choix(self.dossier)
+        if choix.actif:  # les ventilateurs aussi reviennent à la carte ; la courbe dessinée est gardée
+            choix.choix, choix.courbe = AUTOMATIQUE, None
+            try:
+                raison = self.carte.choisir_ventilateurs(choix)
+            except OSError as e:
+                raison = tr(DISQUE_PLEIN, erreur=e)
+            motif = suite(motif, raison or tr("La carte s'occupe de nouveau elle-même de ses ventilateurs."))
         self.informer(tr("Réglages d'origine") if ok else tr("Attention"), motif)
         if self.onglets.currentWidget() is self._defil[self.page_resultats]:
             self.afficher_resultats()
         else:
             self._maj_barre()
+        if self.onglets.currentWidget() is self._defil[self.page_ventilateurs]:
+            self.page_ventilateurs.afficher()
 
     def ouvrir_details(self) -> None:
         if self.carte.reelle:  # la fenêtre technique est celle de la simulation : sur la vraie carte, le rapport

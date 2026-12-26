@@ -53,6 +53,8 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Garder le réglage après un redémarrage** : les réglages de la carte s'effacent quand le PC redémarre. Cochez « Garder mon réglage après un redémarrage du PC », en bas de la fenêtre : le réglage appliqué est alors remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Rien n'est gardé sans ce clic. Décochez pour arrêter. Après une mise à jour du pilote, le réglage est retiré par sécurité et une notification en bas à droite de l'écran le dit (un clic ouvre Gpu-auto-tweak pour le remettre). Pour le garder quand même, cochez aussi « Même après une mise à jour du pilote ».
 
+**Ventilateurs** (nouveau, onglet « Ventilateurs », cartes NVIDIA de bureau) : choisissez « Silencieux », « Équilibré » ou « Frais », ou dessinez votre propre courbe à la souris. Les trois préréglages sont trouvés par des tests sur votre carte (environ 1 heure) : les vitesses les plus silencieuses sans perte de performances mesurable (moins de 1 %). Avec toutes les courbes, les ventilateurs sont coupés sous 60 °C si la carte sait le faire, et à 100 % à partir de 90 °C. La courbe est suivie même quand la fenêtre est fermée. Si quelque chose ne va pas, la carte reprend ses ventilateurs. Pas encore essayé sur une vraie carte.
+
 ## Sécurité
 
 - Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.

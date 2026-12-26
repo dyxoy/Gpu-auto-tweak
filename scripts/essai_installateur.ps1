@@ -50,8 +50,25 @@ $null = $fenetre.CloseMainWindow()
 if (-not $fenetre.WaitForExit(30000)) { $fenetre.Kill(); Echec "la fenêtre ne se ferme pas" }
 if ($fenetre.ExitCode -ne 0) { Echec "fenêtre fermée avec le code $($fenetre.ExitCode)" }
 
+# Une courbe de ventilateurs est suivie : son programme tourne fenêtre fermée, et tient les fichiers du logiciel. Ici, sans
+# carte graphique, il attend qu'une carte réponde.
+$carte = "$env:LOCALAPPDATA\gpu-tuner\materiel"
+$null = New-Item -ItemType Directory -Force $carte
+$courbe = '{"choix": "manuelle", "courbe": [[60, 30], [90, 100]], "au_demarrage": true}'
+[IO.File]::WriteAllText("$carte\ventilation.json", $courbe)
+[IO.File]::WriteAllText("$carte\materiel.json", '{"marque": "nvidia", "index": 0}')
+function Suivre-Courbe {
+  $code = Lancer "$dossier\gpu-tuner-surveillant.exe" "--ventilateurs", "lancer", "--dossier", $carte
+  if ($code -ne 0) { Echec "ventilateurs : code $code" }
+  Start-Sleep 5
+  if (-not (Get-Process gpu-tuner-surveillant -ErrorAction SilentlyContinue)) { Echec "le programme des ventilateurs ne reste pas" }
+}
+
+Suivre-Courbe
 $code = Lancer $Installateur $silence  # mise à jour par-dessus
 if ($code -ne 0) { Echec "mise à jour : code $code" }
+if (Get-Process gpu-tuner-surveillant -ErrorAction SilentlyContinue) { Echec "mise à jour faite sans arrêter le programme des ventilateurs" }
+Suivre-Courbe
 $code = Lancer $desinstalleur $silence
 if ($code -ne 0) { Echec "désinstallation : code $code" }
 foreach ($i in 1..40) { if (Test-Path $dossier) { Start-Sleep -Milliseconds 500 } }  # le désinstalleur s'efface en dernier

@@ -205,6 +205,19 @@ class Capacites:
                 for p, c in self.parametres.items() if not c.disponible]
 
 
+@dataclass(frozen=True)
+class Ventilateurs:
+    """Les ventilateurs de la carte, lus à l'instant. Vitesses en % de leur maximum ; None : pas donné."""
+
+    nombre: int
+    mini: int  # vitesses que la carte accepte ; un arrêt complet n'est possible qu'en automatique
+    maxi: int
+    vitesse: int | None
+    tours: int | None  # tours par minute
+    demandee: int | None  # vitesse visée en ce moment, par la carte ou par un logiciel
+    manuel: bool | None  # vrai si un logiciel impose la vitesse
+
+
 @dataclass(slots=True)
 class Echantillon:
     """Une mesure des capteurs. None = capteur muet ou non disponible."""

@@ -279,6 +279,25 @@ C'est le logiciel complet sur ta vraie carte : il cherche tout seul le meilleur 
 Résultat attendu : « Mesure de référence », puis des essais « stable » / « instable » ; « Résultat : valide » avec un « Meilleur réglage validé », ou « aucun » avec une explication. Si Gpu-auto-tweak s'arrête tout de suite avec « refroidissement insuffisant » : la carte atteint déjà 81 °C sous la charge lourde aux réglages d'origine (82 °C vu à la partie 5), seuil standard 83 °C : c'est le comportement prévu, dis-le-moi.
 Résultat obtenu : ____________________
 
+## Partie 7 — Ventilateurs (onglet « Ventilateurs », vitesse des ventilateurs MODIFIÉE)
+
+Ferme d'abord les autres logiciels qui règlent les ventilateurs. À tout moment, « Automatique » puis « Appliquer » rend les ventilateurs à la carte ; redémarrer le PC aussi.
+
+### 19. Ma courbe
+Choisis « Ma courbe », puis « Appliquer ». Lance un jeu, puis ferme-le.
+Résultat attendu : la ligne « En ce moment » suit la température ; au repos sous 60 °C, les ventilateurs s'arrêtent si ta carte sait le faire (note la température où ils s'arrêtent) ; ils repartent dans le jeu ; pas d'à-coups.
+Résultat obtenu : ____________________
+
+### 20. Fenêtre fermée, puis redémarrage
+Ferme la fenêtre pendant un jeu : la courbe est toujours suivie. Coche « Remettre cette courbe à chaque démarrage de Windows », applique, redémarre, attends une minute, ouvre Gpu-auto-tweak.
+Résultat attendu : l'onglet montre « Ma courbe », et les ventilateurs la suivent.
+Résultat obtenu : ____________________
+
+### 21. Trouver les meilleurs préréglages (environ 1 heure)
+Applique d'abord ton réglage habituel, ferme tes jeux, puis « Trouver les meilleurs préréglages ».
+Résultat attendu : trois niveaux avec leur température et leur vitesse ; la carte plus silencieuse avec « Silencieux ». Envoie-moi une photo de l'onglet, ou le message affiché si les tests s'arrêtent.
+Résultat obtenu : ____________________
+
 ---
 
 ## Ce qu'il faut me renvoyer

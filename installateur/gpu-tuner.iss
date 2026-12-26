@@ -240,6 +240,19 @@ Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: 
 ; « Tester mon PC » ici : il ouvrait un terminal et le Bloc-notes (il reste dans « Tests avancés » du menu Démarrer).
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifsilent
 
+[Code]
+// Mise à jour : le programme qui suit la courbe des ventilateurs (gpu-tuner-surveillant.exe) tourne même quand la fenêtre
+// est fermée, et tient les anciens fichiers. Il rend les ventilateurs à la carte, puis s'arrête ; le nouveau
+// logiciel le relance. Une ancienne version ne connaît pas cette commande, et n'a pas ce programme : rien à faire.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{app}\gpu-tuner-cli.exe')) then
+    Exec(ExpandConstant('{app}\gpu-tuner-cli.exe'), 'arreter-ventilateurs', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 [UninstallRun]
 ; Remet les réglages d'origine et demande quels outils garder (seuls ceux installés par Gpu-auto-tweak sont proposés).
 Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "desinstallation"; RunOnceId: "RestaurerOrigine"; Flags: waituntilterminated runhidden

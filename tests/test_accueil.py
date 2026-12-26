@@ -168,7 +168,7 @@ def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):
     assert "le plus de performances" in resultats.EXPLICATIONS[Mode.OC]  # le mode 1 va le plus loin
     assert all(lab.text().startswith("Durée estimée : environ") for lab in f.durees.values())
     assert "RTX 5070" in f.nom_carte.text()
-    assert f.onglets.count() == 4 and f.onglets.tabText(1) == "Mes résultats"
+    assert f.onglets.count() == 5 and f.onglets.tabText(1) == "Mes résultats"
     f.onglets.setCurrentIndex(2)
     assert "Réglages d'origine" in textes(f.page_carte)
     f.onglets.setCurrentIndex(1)

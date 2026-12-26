@@ -347,7 +347,7 @@ def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
     choisir("de")
     assert langue.code_actif == "de" and langue.choix_garde(tmp_path) == "de"
     assert f.onglets.tabText(1) == "Meine Ergebnisse" and "9.9.9" in f.b_version.text() and f.b_version.isVisible()
-    assert f.choix_langue.currentData() == "de" and f.onglets.currentIndex() == 3
+    assert f.choix_langue.currentData() == "de" and f.onglets.currentIndex() == 4
     assert (f.width(), f.height()) == (1111, 777)
     f._communaute_lue(True, f.partages)  # réponse de GitHub arrivée après le changement
     f.afficher_resultats()

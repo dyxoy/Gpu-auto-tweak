@@ -34,6 +34,7 @@ CHARGES = {"lourde": 1.0, "score": 0.97, "jeu": 0.8, "legere": 0.45, "creneaux":
            "repos": 0.05}
 # Charges qui atteignent le point le plus haut de la courbe (fréquence la plus haute).
 CHARGES_POINT_HAUT = ("legere", "creneaux", "jeu")
+VENTILATEUR_USINE = 48  # % : vitesse de l'automatique en charge lourde, à laquelle r_th est donnée
 
 
 class RedemarrageSimule(BaseException):  # comme un arrêt du processus : rien ne l'intercepte
@@ -94,6 +95,7 @@ class CarteSimulee:
     evenements: list[dict[str, Any]] = field(default_factory=list)
     appels_ecriture: list[list[Any]] = field(default_factory=list)  # [fonction, valeur]
     tension_max_vue: float = 0.0
+    ventilateur: int = -1  # vitesse imposée (%) ; -1 : automatique
     pannes: Pannes = field(default_factory=Pannes)
     params: dict[str, Any] = field(default_factory=dict)
     origine: dict[str, int] = field(default_factory=dict)
@@ -128,6 +130,7 @@ class CarteSimulee:
         """Redémarrage du PC : NVML efface ses réglages, ADLX/Adrenalin les garde."""
         self.redemarrages += 1
         self.charge = "repos"
+        self.ventilateur = -1
         self.temperature = 35.0
         if self.marque == "nvidia":
             self.remettre_origine()
@@ -146,6 +149,7 @@ class CarteSimulee:
         self.evenement("Display", 4101, "Avertissement")
         self.evenement("nvlddmkm" if self.marque == "nvidia" else "amdkmdag", 153 if self.marque == "nvidia" else 1)
         self.remettre_origine()
+        self.ventilateur = -1
         self.appels_muets = self.pannes.muet_apres_plantage
         self.sauvegarder()
         return "pilote"
@@ -153,11 +157,29 @@ class CarteSimulee:
     # ------------------------------------------------------------------ modèle commun
     def thermique(self, puissance: float, dt: float) -> float:
         p = self.params
-        r_th = p["r_th"] * (3.0 if self.pannes.surchauffe else 1.0)
+        r_th = p["r_th"] * (3.0 if self.pannes.surchauffe else 1.0) * self._refroidissement()
         t_eq = p["t_amb"] + r_th * puissance
         k = 1 - math.exp(-dt / 40.0)
         self.temperature += (t_eq - self.temperature) * k
         return self.temperature
+
+    def _refroidissement(self) -> float:
+        """Résistance thermique selon la vitesse imposée aux ventilateurs, comparée à l'automatique (1,0)."""
+        if self.ventilateur < 0:
+            return 1.0
+        return 0.4 + 0.6 * (VENTILATEUR_USINE / max(self.ventilateur, 5)) ** 0.8
+
+    def vitesse_ventilateur(self) -> int:
+        """Vitesse lue : imposée, ou celle de l'automatique (arrêt complet à froid si la carte sait faire)."""
+        if self.ventilateur >= 0:
+            return self.ventilateur
+        if self.temperature < 50 and self.params.get("arret_ventilateurs", True):
+            return 0
+        return round(min(100.0, max(30.0, 30 + (self.temperature - 55) * 1.6)))
+
+    def perte_chaleur(self) -> float:
+        """Part de la fréquence perdue parce que la carte est chaude. Absente par défaut."""
+        return max(0.0, self.temperature - 65.0) * self.params.get("perte_par_degre", 0.0)
 
     # Les méthodes suivantes sont spécialisées par marque.
     def point(self, charge: str) -> dict[str, float]:
@@ -198,7 +220,7 @@ class CarteSimulee:
         """Score sans bruit (sert aux tests pour vérifier la perte de performance)."""
         pt = self.point(charge)
         return (self.params["score_base"] * (pt["f"] / self.params["f_score_origine"]) ** 0.92 * self.facteur_vram()
-                * self.facteur_etirement(pt))
+                * self.facteur_etirement(pt) * (1.0 - self.perte_chaleur()))
 
     def facteur_etirement(self, pt: dict[str, float]) -> float:
         """« Clock stretching » (NVIDIA) : sous-alimentée au-delà d'une certaine profondeur, la carte reste stable

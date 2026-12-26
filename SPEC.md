@@ -95,7 +95,6 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 ### Hors périmètre
 
 - Augmentation de tension, déverrouillage de surtension, flash de BIOS, modification des protections.
-- Réglage des ventilateurs (courbe d'origine conservée ; seule leur vitesse est relevée).
 - Overclocking du processeur ou de la RAM système.
 - GPU Intel Arc, GPU intégrés, cartes NVIDIA antérieures à Turing, cartes AMD antérieures à RDNA2.
 - Linux et macOS.
@@ -278,7 +277,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 ### 9.1 Référence et température
 
 - Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max), avant la référence et avant chaque série de mesures de score.
-- **Correction du 18 décembre** : l'ancienne règle « comparer seulement à ± 3 °C de la référence » est impossible en undervolting, puisque le but est justement de chauffer moins. Règle retenue : une série de mesures n'est valable que si la température **reste stable pendant la série** (écart ≤ 3 °C entre le début et la fin) ; sinon, préchauffage et série refaite (non concluant). Option écartée : forcer les ventilateurs pour égaliser les températures (hors périmètre, on ne touche pas aux ventilateurs).
+- **Correction du 18 décembre** : l'ancienne règle « comparer seulement à ± 3 °C de la référence » est impossible en undervolting, puisque le but est justement de chauffer moins. Règle retenue : une série de mesures n'est valable que si la température **reste stable pendant la série** (écart ≤ 3 °C entre le début et la fin) ; sinon, préchauffage et série refaite (non concluant). Option écartée : forcer les ventilateurs pour égaliser les températures (une recherche de réglages laisse les ventilateurs à la carte, §12 bis).
 - **Correction du 23 décembre 2026** : les premiers passages de la série servent de fin de préchauffage tant que l'écart dépasse 3 °C (carte encore froide, ou qui refroidit après la charge lourde) ; au moins deux passages sont gardés, sinon tous, et la règle s'applique. Avant, un tiers des recherches simulées en mode 2 perdait des essais entiers, refaits trois fois pour rien.
 - **Correction du 22 décembre 2026** : cette règle ne s'applique pas à la **validation longue**, où la carte chauffe et refroidit d'une charge à l'autre. La validation cherche des plantages ; le score retenu vient de la mesure finale, qui garde la règle.
 
@@ -551,6 +550,39 @@ Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par l
 - **Fabrication de l'installateur** : programmes figés à une version et une empreinte (`installateur/dependances.txt`), droits minimaux pour les automatisations GitHub.
 - **Limites connues** : FurMark et Blender sont rangés dans le dossier de l'utilisateur et lancés en administrateur : un virus déjà présent sur sa session pourrait les remplacer. Un portable non reconnu, dont la limite de puissance se règle mais bouge toute seule, arrête la recherche avec un message. Disque plein pendant le tout premier essai : cet essai compte comme coupé, donc instable.
 
+## 12 bis. Ventilateurs (demande de l'utilisateur, 26/12/2026)
+
+> « Un système pour faire une courbe de ventilation manuelle et des préréglages optimisés selon nos températures et à quel
+> point on veut que la carte est silencieuse : couper les ventilateurs (si la carte a un mode 0 rpm) en dessous de 60 °C,
+> 100 % à partir de 90, puis pour le mode optimisé faire des tests pour avoir les compromis température / vitesse sans
+> jamais perdre de performances. »
+
+**Choix, onglet « Ventilateurs »** : « Automatique » (la carte décide, comme à l'origine), « Silencieux », « Équilibré », « Frais » (trouvés par des tests sur cette carte ; grisés avant), « Ma courbe » (six points, de 60 à 85 °C, à la souris ou au clavier). Rien ne change sans « Appliquer ». Case « Remettre cette courbe à chaque démarrage de Windows ».
+
+**Deux règles, quelle que soit la courbe** (`ventilation.py`) : sous 60 °C, ventilateurs coupés si la carte sait le faire ; à partir de 90 °C, 100 %. Entre les deux, la vitesse ne descend jamais quand la température monte. Pas d'à-coups : elle ne redescend que 3 °C plus bas, et la coupure attend 20 s.
+
+**Arrêt complet** : NVML n'accepte qu'une vitesse dans la plage de la carte (souvent 30 à 100 %) ; l'arrêt n'existe alors que dans le mode automatique de la carte. Sous 60 °C, les ventilateurs lui sont donc rendus : elle les coupe à son propre seuil. Une carte dont la plage commence à 0 les reçoit à 0 %. À tester sur le PC.
+
+**Programme permanent** (`securite/ventilateurs.py`) : NVIDIA n'a pas de courbe, un logiciel doit donc lire la température et écrire la vitesse en continu, fenêtre ouverte ou non.
+
+- Le **conducteur** (un seul, verrou) lit la température chaque seconde. Température illisible, carte muette, autre carte, vitesse non prise en compte : il rend les ventilateurs à la carte.
+- Le **gardien**, un second programme lancé avant la première écriture, les rend si le conducteur disparaît ou se fige, ou s'ils restent trop lents sur une carte très chaude.
+- Un **autre logiciel** règle aussi les ventilateurs : on lui laisse la place, et l'onglet le dit.
+- Pendant une **recherche** ou les tests des ventilateurs, le conducteur s'efface (`Effacement`), puis reprend tout seul.
+- **Mise à jour et désinstallation** : arrêt demandé d'abord (`gpu-tuner-cli.exe arreter-ventilateurs`), ventilateurs rendus. Un redémarrage du PC efface aussi la vitesse imposée. Tâche planifiée à part : « gpu-tuner - ventilateurs ».
+- « Revenir aux réglages d'origine » remet aussi « Automatique ».
+- Toute écriture passe par `GardeVentilateurs` (`securite/garde.py`) : jamais plus lent que 20 % (ni que le minimum de la carte), sauf l'arrêt complet.
+
+**Tests des préréglages** (`optimiser_ventilateurs.py`, environ 1 h), avec le réglage de la carte appliqué à ce moment-là :
+
+1. référence, ventilateurs laissés à la carte : score, fréquence, température en charge lourde ;
+2. paliers : des vitesses fixes, chacune 5 minutes en charge lourde puis 3 scores. Un palier est gardé seulement si la carte reste stable, ne dépasse pas 81 °C, et perd moins de 1 % de score **et** de fréquence ;
+3. vérification de la courbe la plus silencieuse, suivie pour de vrai pendant toutes les charges. Si elle ne tient pas, elle recule d'un palier et recommence.
+
+Chaque niveau prend la vitesse la plus lente qui garde la carte sous sa température visée : 80 °C (Silencieux), 73 °C (Équilibré), 66 °C (Frais). « Sans perte » veut dire : **sans perte mesurable (moins de 1 %)**, la précision de la mesure. Si le réglage de la carte change ensuite, l'onglet demande de refaire les tests.
+
+**Limites** : cartes NVIDIA de bureau seulement. Portables : ventilateurs gérés par le fabricant. AMD : pas encore. Sur la vraie carte : **à tester sur le PC** (partie 7 de TESTS_PC.md).
+
 ## 13. Architecture
 
 - **Langage : Python 3.12** (wheels officiels `amd-adlx` et `nvidia-ml-py`, développement rapide, tests faciles). Aucun autre langage n'est nettement meilleur pour ADLX (le binding Python est officiel) ni pour l'installation (PyInstaller + Inno Setup).
@@ -666,8 +698,8 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     partie **« OVERCLOCKING »** avec, pour chaque réglage, un nom en capitales (« CORE CLOCK (MHz) »,
     « MEMORY CLOCK (MHz) », « POWER LIMIT (W) » ou « (%) » sur AMD), un curseur et une case liés (« +150 »
     pour un ajout), une phrase simple, les limites et l'origine ; la puissance en W indique aussi le
-    pourcentage de l'origine. Pas de tension au-dessus de l'origine, ni ventilateurs ni limite de
-    température (non pilotés par gpu-tuner). Les dernières valeurs entrées pour cette carte sont proposées ;
+    pourcentage de l'origine. Pas de tension au-dessus de l'origine, ni limite de température (non pilotée
+    par gpu-tuner) ; les ventilateurs ont leur onglet (§12 bis). Les dernières valeurs entrées pour cette carte sont proposées ;
   - Memory Clock : c'est la valeur de gpu-tuner (décalage NVML) ; son lien avec la valeur d'Afterburner
     n'est pas vérifié (voir « Voir les valeurs pour MSI Afterburner ») : la fenêtre le dit ;
   - bouton **« Undervolting ▸ »**, qui ouvre une partie à part, comme un éditeur de courbe. NVIDIA (pas de

@@ -32,6 +32,8 @@ import ctypes
 import fnmatch
 import json
 import subprocess
+import sys
+import threading
 import time
 from collections.abc import Callable
 from pathlib import PureWindowsPath
@@ -129,6 +131,94 @@ def signaler_ouvert(kernel32: Any = None) -> bool:
         return bool(k.CreateMutexW(None, False, OUVERT))  # jamais rendu : Windows le retire avec le processus
     except (AttributeError, OSError):  # pas Windows
         return False
+
+
+WM_DESTROY, WM_CLOSE, WM_QUERYENDSESSION, WM_ENDSESSION = 0x0002, 0x0010, 0x0011, 0x0016
+
+
+class FinDeSession:
+    """Prévient un programme SANS fenêtre que Windows ferme la session ou s'éteint. Windows ne le dit qu'aux fenêtres :
+    une fenêtre invisible l'attend dans un fil à part. ``fin`` est levé, puis Windows patiente (4 s au plus) jusqu'à
+    `pret_a_finir`. Hors de Windows : ne fait rien."""
+
+    ATTENTE_S = 4.0  # Windows coupe un programme qui ne répond pas après 5 s
+
+    def __init__(self, fin: threading.Event) -> None:
+        self.fin = fin
+        self.fenetre: int | None = None
+        self._fini, self._prete = threading.Event(), threading.Event()
+        self._user32: Any = None
+
+    def __enter__(self) -> FinDeSession:
+        if sys.platform == "win32":
+            threading.Thread(target=self._attendre, name="gpu-tuner-fin-de-session", daemon=True).start()
+            self._prete.wait(5.0)
+        return self
+
+    def pret_a_finir(self) -> None:
+        self._fini.set()
+
+    def __exit__(self, *_: object) -> None:
+        self._fini.set()
+        if self.fenetre:
+            self._user32.PostMessageW(self.fenetre, WM_CLOSE, 0, 0)
+
+    def recevoir(self, message: int, vrai: int) -> int | None:
+        """Réponse à un message de Windows. None : rien de particulier, réponse habituelle."""
+        if message == WM_QUERYENDSESSION:
+            return 1  # d'accord : rien ne retient l'arrêt de Windows
+        if message == WM_ENDSESSION:
+            if vrai:  # faux : arrêt annulé par quelqu'un d'autre
+                self.fin.set()
+                self._fini.wait(self.ATTENTE_S)
+            return 0
+        return None
+
+    def _attendre(self) -> None:
+        try:
+            self._ouvrir_fenetre()
+        except (OSError, AttributeError):
+            pass
+        finally:
+            self._prete.set()
+
+    def _ouvrir_fenetre(self) -> None:
+        from ctypes import wintypes as w
+
+        u = self._user32 = ctypes.WinDLL("user32")  # type: ignore[attr-defined]
+        procedure = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)  # type: ignore[attr-defined]
+
+        class WNDCLASSW(ctypes.Structure):  # nom de la structure Windows
+            _fields_ = [("style", w.UINT), ("lpfnWndProc", procedure), ("cbClsExtra", ctypes.c_int),
+                        ("cbWndExtra", ctypes.c_int), ("hInstance", w.HINSTANCE), ("hIcon", w.HANDLE),
+                        ("hCursor", w.HANDLE), ("hbrBackground", w.HANDLE), ("lpszMenuName", w.LPCWSTR),
+                        ("lpszClassName", w.LPCWSTR)]
+
+        u.DefWindowProcW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+        u.DefWindowProcW.restype = ctypes.c_ssize_t
+        u.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                      ctypes.c_int, w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
+        u.CreateWindowExW.restype = w.HWND
+        u.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+
+        def recevoir(fenetre: Any, message: int, wparam: int, lparam: int) -> int:
+            if message == WM_DESTROY:
+                u.PostQuitMessage(0)
+                return 0
+            reponse = self.recevoir(message, wparam)
+            return u.DefWindowProcW(fenetre, message, wparam, lparam) if reponse is None else reponse
+
+        classe = WNDCLASSW()
+        self._procedure = classe.lpfnWndProc = procedure(recevoir)  # gardée : Windows l'appelle plus tard
+        classe.lpszClassName = nom = f"gpu-tuner-fin-{id(self)}"
+        if not u.RegisterClassW(ctypes.byref(classe)):
+            return
+        self.fenetre = u.CreateWindowExW(0, nom, nom, 0, 0, 0, 0, 0, None, None, None, None)
+        self._prete.set()
+        message = w.MSG()
+        while self.fenetre and u.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            u.DispatchMessageW(ctypes.byref(message))
+        self.fenetre = None
 
 
 def executer_reel(arguments: list[str]) -> str:

@@ -14,10 +14,12 @@ import contextlib
 import weakref
 from dataclasses import dataclass, field
 
+from .. import config
 from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
 from ..langue import liste, trt
-from ..materiel.base import PiloteGPU
+from ..materiel.base import ErreurPilote, PiloteGPU
 from ..modeles import Reglage
+from ..ventilation import ARRET_C
 from .bornes import Bornes
 
 
@@ -139,3 +141,43 @@ class Garde:
                                 applique=res.applique.en_dict() if res.applique else None,
                                 origine=res.origine.en_dict(), conforme=res.conforme, motif=res.motif,
                                 non_relisibles=res.non_relisibles)
+
+
+VITESSE_MIN = 20  # % : jamais moins, sauf l'arrêt complet d'une carte froide qui l'accepte
+
+
+class GardeVentilateurs:
+    """Seul chemin d'écriture des ventilateurs (SPEC.md §12 bis). Une vitesse imposée reste en place si plus personne ne
+    s'en occupe : celui qui s'en sert lance d'abord le gardien (`securite/ventilateurs.py`)."""
+
+    def __init__(self, pilote: PiloteGPU) -> None:
+        self.pilote = pilote
+        self._jeton = _nouveau_jeton()
+
+    def regler(self, vitesse: int) -> None:
+        """Lève `RefusReglage` (hors des limites de la carte) ou `ErreurPilote` (la carte a refusé)."""
+        v = self.pilote.ventilateurs()
+        if v is None:
+            raise RefusReglage(trt("les ventilateurs de cette carte ne sont pas réglables"))
+        arret = vitesse == 0 == v.mini and self._froide()  # carte qui accepte l'arrêt complet demandé par un logiciel
+        if type(vitesse) is not int or not (arret or max(v.mini, VITESSE_MIN) <= vitesse <= v.maxi):
+            raise RefusReglage(trt("vitesse de ventilateur hors limites : {vitesse} %", vitesse=vitesse))
+        self.pilote.ecrire_ventilateurs(self._jeton, vitesse)
+        relu = self.pilote.ventilateurs()
+        if relu is None or relu.manuel is False:
+            raise ErreurPilote(trt("ventilateurs"), trt("la vitesse demandée n'a pas été prise en compte"))
+
+    def _froide(self) -> bool:
+        t = self.pilote.capteurs(0.0).temp_gpu
+        return t is not None and config.TEMP_PLAUSIBLE_MIN <= t < ARRET_C
+
+    def automatique(self) -> bool:
+        """Rend les ventilateurs à la carte. Vrai si la relecture ne dit pas le contraire. Ne lève rien."""
+        try:
+            if self.pilote.ventilateurs() is None:
+                return True  # jamais réglables : rien à rendre
+            self.pilote.ventilateurs_automatiques(self._jeton)
+            relu = self.pilote.ventilateurs()
+        except Exception:  # noqa: BLE001 - carte muette (pilote qui redémarre) : à retenter par l'appelant
+            return False
+        return relu is None or relu.manuel is not True

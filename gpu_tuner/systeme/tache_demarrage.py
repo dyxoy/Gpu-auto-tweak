@@ -42,3 +42,17 @@ def creer_tache(base: Path, executer: Executer = executer_reel) -> str:
 
 def supprimer_tache(executer: Executer = executer_reel) -> None:
     executer(["schtasks", "/Delete", "/TN", NOM_TACHE, "/F"])
+
+
+# Courbe des ventilateurs (SPEC.md §12 bis) : la tâche lance le programme qui la suit, puis se termine aussitôt. Windows
+# arrête une tâche qui dure plus de trois jours, ou quand un portable est débranché : pas ce programme-là.
+NOM_TACHE_VENTILATEURS = "gpu-tuner - ventilateurs"
+DELAI_VENTILATEURS = "0000:15"
+
+
+def creer_tache_ventilateurs(commande: list[str], executer: Executer = executer_reel) -> str:
+    return planifier(NOM_TACHE_VENTILATEURS, subprocess.list2cmdline(commande), DELAI_VENTILATEURS, executer)
+
+
+def supprimer_tache_ventilateurs(executer: Executer = executer_reel) -> None:
+    executer(["schtasks", "/Delete", "/TN", NOM_TACHE_VENTILATEURS, "/F"])
