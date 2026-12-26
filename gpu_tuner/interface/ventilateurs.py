@@ -60,6 +60,9 @@ AIDES = {AUTOMATIQUE: a_traduire("La carte décide toute seule."),
                               "peut ralentir un peu.")}
 REGLES = a_traduire("Sous 60 °C, les ventilateurs sont coupés, si la carte sait le faire. À partir de 90 °C, ils sont "
                     "toujours à 100 %.")
+REGLES_AMD = a_traduire("À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à "
+                        "100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer "
+                        "un peu plus tôt.")
 SANS_COURBE = a_traduire("Choisissez « Ma courbe » pour dessiner la vôtre, ou lancez les tests pour avoir les trois "
                          "préréglages de votre carte.")
 AVANT_TESTS = a_traduire(
@@ -231,6 +234,7 @@ class PageVentilateurs(QWidget):
         self.f = f
         self.mesures: Mesures | None = None
         self.reglables = False
+        self.suit_une_courbe = False  # AMD : le pilote de la carte la garde, même après un redémarrage
         v = QVBoxLayout(self)
         v.setContentsMargins(24, 16, 24, 16)
         v.setSpacing(12)
@@ -319,13 +323,18 @@ class PageVentilateurs(QWidget):
     def _carte(self) -> str:
         """L'identité de la carte, et si ses ventilateurs se règlent (« » : elle ne répond pas)."""
         lu: list[Any] = []
-        self.f._avec_pilote(lambda p: (lu.append((p.identifier().carte(), p.ventilateurs())), (True, ""))[1])
-        carte, ventilateurs = lu[0] if lu else ("", None)
+        self.f._avec_pilote(lambda p: (lu.append((
+            p.identifier().carte(), p.ventilateurs(), p.points_ventilateurs() if p.suit_une_courbe else None)),
+            (True, ""))[1])
+        carte, ventilateurs, points = lu[0] if lu else ("", None, None)
         self.reglables = ventilateurs is not None
         if ventilateurs is not None:
             self.editeur.mini = max(ventilateurs.mini, VITESSE_MIN)
-        for w in (self.panneau, self.case, self.b_tests, self.b_appliquer):
+            self.suit_une_courbe = points is not None
+            self.editeur.coupe = points is None or points.arret is not None
+        for w in (self.panneau, self.b_tests, self.b_appliquer):
             w.setVisible(self.reglables)
+        self.case.setVisible(self.reglables and not self.suit_une_courbe)
         return carte
 
     def _montrer(self, choix: str) -> None:
@@ -335,7 +344,7 @@ class PageVentilateurs(QWidget):
             self.editeur.montrer(self.mesures.prereglages[choix].courbe, False)
         else:
             self.editeur.montrer(None, False)
-        self.regles.setText(tr(REGLES if choix != AUTOMATIQUE else SANS_COURBE))
+        self.regles.setText(tr(SANS_COURBE if choix == AUTOMATIQUE else REGLES_AMD if self.suit_une_courbe else REGLES))
         self.case.setEnabled(choix != AUTOMATIQUE)
 
     def _courbe_modifiee(self) -> None:
@@ -388,7 +397,8 @@ class PageVentilateurs(QWidget):
             self.f.informer(tr("Ventilateurs"), conflit)
             return
         nouveau = Choix(choix, courbe, self.f.courbe_manuelle if choix == MANUELLE else note.manuelle,
-                        self.case.isChecked(), self._carte())
+                        self.case.isChecked() or self.suit_une_courbe, self._carte(),
+                        self.mesures.decalage if self.mesures else 0)
         try:
             raison = self.f.carte.choisir_ventilateurs(nouveau)
         except OSError as e:

@@ -4,7 +4,8 @@ Noms des méthodes et formes de retour relevés le 21/12/2026 dans le fichier de
 avec cette liaison (`adlx/ADLX.pyi`, licence MIT) : lectures renvoyant la valeur (ou None si le capteur
 manque), plages en dictionnaire {"min_value", "max_value", "step"}, plages de capteurs en (min, max),
 `BIOSInfo` en (partNumber, version, date), `UniqueId` entier, `Type` en énumération ADLX_GPU_TYPE, écritures
-renvoyant un ADLX_RESULT (mêmes valeurs numériques). Le comportement réel sur une Radeon : à tester sur le PC.
+renvoyant un ADLX_RESULT (mêmes valeurs numériques). Ventilateurs : noms et formes de retour lus dans le code source
+public de la liaison (GPUOpen, `bind_tuning.cpp`). Le comportement réel sur une Radeon : à tester sur le PC.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
-from .carte import CarteSimulee, point_amd
+from .carte import ECART_POINT_CHAUD_C, CarteSimulee, point_amd
 
 
 class ADLX_RESULT(Enum):  # noqa: N801 - même nom (et mêmes valeurs) que dans ADLX
@@ -32,7 +33,7 @@ class ADLX_GPU_TYPE(Enum):  # noqa: N801 - noms relevés ; valeurs numériques n
 
 
 FONCTIONS_ECRITURE = ("SetGPUMaxFrequency", "SetGPUVoltage", "SetMaxVRAMFrequency", "SetPowerLimit",
-                      "ResetToFactory")
+                      "ResetToFactory", "SetFanTuningStates", "SetZeroRPMState")
 
 
 def _plage(mn: int, mx: int, pas: int = 1) -> dict[str, int]:
@@ -48,6 +49,10 @@ class _Base:
             c = object.__getattribute__(self, "_c")
             if nom in c.pannes.fonctions_absentes:
                 raise AttributeError(nom)
+            if c.appels_muets > 0 and not isinstance(self, ManualFanTuningState | ManualFanTuningStateList):
+                c.appels_muets -= 1  # pilote qui redémarre : la liaison ne lève rien, elle répond « échec », non ou None
+                rien = ADLX_RESULT.ADLX_FAIL if nom.startswith(("Set", "Reset")) else False if nom[:2] == "Is" else None
+                return lambda *_: rien
         return object.__getattribute__(self, nom)
 
     def _ecrire(self, fonction: str, cle: str, valeur: int, mn: int, mx: int) -> ADLX_RESULT:
@@ -58,6 +63,8 @@ class _Base:
         seuil = c.pannes.refus.get(fonction)
         if seuil is not None and abs(valeur) >= seuil:
             return ADLX_RESULT.ADLX_NOT_SUPPORTED
+        if c.reglage_auto:
+            return ADLX_RESULT.ADLX_RESET_NEEDED
         c.reglage[cle] = valeur + c.pannes.applique_autre.get(fonction, 0)
         c.ecritures += 1
         n = c.pannes.version_change_apres_ecritures
@@ -86,8 +93,8 @@ class GPU(_Base):
     def TotalVRAM(self) -> int:  # noqa: N802
         return self._c.vram_mo
 
-    def IsExternal(self) -> bool:  # noqa: N802
-        return not self._c.portable
+    def IsExternal(self) -> bool:  # noqa: N802 - boîtier externe : jamais, même sur un PC de bureau
+        return False
 
     def UniqueId(self) -> int:  # noqa: N802
         return int(self._c.uuid.removeprefix("GPU-")[:16], 16)  # entier, comme la liaison officielle
@@ -167,6 +174,100 @@ class ManualPowerTuning(_Base):
         return self._ecrire("SetPowerLimit", "limite_puissance_pct", v, mn, mx)
 
 
+class ManualFanTuningState(_Base):
+    """Un point de la courbe : une copie, que `SetFanTuningStates` donne ensuite au pilote."""
+
+    def __init__(self, carte: CarteSimulee, temperature: int, vitesse: int) -> None:
+        super().__init__(carte)
+        self._point = [temperature, vitesse]
+
+    def GetTemperature(self) -> int:  # noqa: N802
+        return self._point[0]
+
+    def GetFanSpeed(self) -> int:  # noqa: N802
+        return self._point[1]
+
+    def SetTemperature(self, v: int) -> ADLX_RESULT:  # noqa: N802
+        self._point[0] = v
+        return ADLX_RESULT.ADLX_OK
+
+    def SetFanSpeed(self, v: int) -> ADLX_RESULT:  # noqa: N802
+        self._point[1] = v
+        return ADLX_RESULT.ADLX_OK
+
+
+class ManualFanTuningStateList(_Base):
+    def __init__(self, carte: CarteSimulee, etats: list[ManualFanTuningState]) -> None:
+        super().__init__(carte)
+        self._etats = etats
+
+    def Begin(self) -> int:  # noqa: N802
+        return 0
+
+    def End(self) -> int:  # noqa: N802
+        return len(self._etats)
+
+    def At(self, i: int) -> ManualFanTuningState:  # noqa: N802
+        return self._etats[i]
+
+
+class ManualFanTuning(_Base):
+    def _etats(self, points: list[list[int]]) -> list[ManualFanTuningState]:
+        return [ManualFanTuningState(self._c, t, v) for t, v in points]
+
+    def GetFanTuningRanges(self) -> dict[str, dict[str, int]]:  # noqa: N802
+        p = self._c.params
+        return {"speed_range": _plage(*p["plage_ventilateurs"]), "temperature_range": _plage(*p["plage_temperatures"])}
+
+    def GetFanTuningStatesRaw(self) -> ManualFanTuningStateList:  # noqa: N802
+        return ManualFanTuningStateList(self._c, self._etats(self._c.courbe or self._c.params["courbe_usine"]))
+
+    def GetDefaultFanTuningStatesRaw(self) -> ManualFanTuningStateList | None:  # noqa: N802
+        usine = self._c.params["courbe_usine"]
+        return ManualFanTuningStateList(self._c, self._etats(usine)) if usine else None
+
+    def IsValidFanTuningStates(self, etats: list[ManualFanTuningState]) -> int:  # noqa: N802 - -1 : valide
+        points = [e._point for e in etats]
+        (vmin, vmax), (tmin, tmax) = self._c.params["plage_ventilateurs"], self._c.params["plage_temperatures"]
+        for i, (t, v) in enumerate(points):
+            if not (vmin <= v <= vmax and tmin <= t <= tmax) or i and (t <= points[i - 1][0] or v < points[i - 1][1]):
+                return i
+        return -1
+
+    def _ecrire_ventilateurs(self, fonction: str, valeur: Any) -> ADLX_RESULT:
+        c = self._c
+        c.appels_ecriture.append([fonction, valeur])
+        if fonction in c.pannes.refus:
+            return ADLX_RESULT.ADLX_FAIL
+        return ADLX_RESULT.ADLX_RESET_NEEDED if c.reglage_auto else ADLX_RESULT.ADLX_OK
+
+    def SetFanTuningStates(self, etats: list[ManualFanTuningState]) -> ADLX_RESULT:  # noqa: N802
+        points = [list(e._point) for e in etats]
+        if self.IsValidFanTuningStates(etats) != -1:
+            return ADLX_RESULT.ADLX_INVALID_ARGS
+        res = self._ecrire_ventilateurs("SetFanTuningStates", points)
+        if res == ADLX_RESULT.ADLX_OK and "SetFanTuningStates" not in self._c.pannes.applique_autre:
+            self._c.courbe = [] if points == self._c.params["courbe_usine"] else points
+            self._c.sauvegarder()
+        return res
+
+    def IsSupportedZeroRPM(self) -> bool:  # noqa: N802
+        return bool(self._c.params.get("arret_ventilateurs", True))
+
+    def GetZeroRPMState(self) -> bool:  # noqa: N802
+        return self._c.arret_a_froid
+
+    def GetDefaultZeroRPMState(self) -> bool:  # noqa: N802
+        return True
+
+    def SetZeroRPMState(self, oui: int) -> ADLX_RESULT:  # noqa: N802
+        res = self._ecrire_ventilateurs("SetZeroRPMState", oui)
+        if res == ADLX_RESULT.ADLX_OK:
+            self._c.arret_a_froid = bool(oui)
+            self._c.sauvegarder()
+        return res
+
+
 class GPUTuningServices(_Base):
     def _ok(self) -> bool:
         return self._c.prise_en_charge and not self._c.portable
@@ -186,8 +287,16 @@ class GPUTuningServices(_Base):
     def ResetToFactory(self, gpu: GPU) -> ADLX_RESULT:  # noqa: N802
         self._c.appels_ecriture.append(["ResetToFactory", 0])
         self._c.remettre_origine()
+        self._c.ventilateurs_usine()  # la remise d'usine efface tout, courbe des ventilateurs comprise
+        self._c.reglage_auto = False
         self._c.sauvegarder()
         return ADLX_RESULT.ADLX_OK
+
+    def IsSupportedManualFanTuning(self, gpu: GPU) -> bool:  # noqa: N802
+        return not self._c.params.get("ventilateurs_fixes")
+
+    def GetManualFanTuning(self, gpu: GPU) -> ManualFanTuning:  # noqa: N802
+        return ManualFanTuning(self._c)
 
     def GetManualGFXTuning2(self, gpu: GPU) -> ManualGraphicsTuning2:  # noqa: N802
         return ManualGraphicsTuning2(self._c)
@@ -223,7 +332,7 @@ class Metriques(_Base):
         return round(self._c.temperature, 1)
 
     def GPUHotspotTemperature(self) -> float:  # noqa: N802
-        return round(self._c.temperature + 12, 1)
+        return round(self._c.temperature + ECART_POINT_CHAUD_C, 1)
 
     def GPUMemoryTemperature(self) -> float:  # noqa: N802
         c = self._c
@@ -235,6 +344,12 @@ class Metriques(_Base):
 
     def GPUVoltage(self) -> int:  # noqa: N802
         return int(point_amd(self._c, self._c.charge)["v"])
+
+    def GPUFanDuty(self) -> int:  # noqa: N802 - %
+        return self._c.vitesse_ventilateur()
+
+    def GPUFanSpeed(self) -> int:  # noqa: N802 - tours par minute
+        return self._c.vitesse_ventilateur() * 32
 
     def GPUUsage(self) -> float:  # noqa: N802
         return 0.0 if self._c.charge == "repos" else 99.0
@@ -292,16 +407,19 @@ class _MonitoringMulti:
 
 
 class ADLXHelper:
-    def __init__(self, cartes: list[CarteSimulee]) -> None:
-        self._cartes = cartes
+    def __init__(self, cartes: list[CarteSimulee], module: AdlxSimule) -> None:
+        self._cartes, self._module = cartes, module
         self._init = False
 
     def Initialize(self) -> ADLX_RESULT:  # noqa: N802
-        self._init = True
+        if self._module.ouvert:
+            return ADLX_RESULT.ADLX_ALREADY_INITIALIZED
+        self._module.ouvert = self._init = True
+        self._module.ouvertures += 1
         return ADLX_RESULT.ADLX_OK
 
     def Terminate(self) -> ADLX_RESULT:  # noqa: N802
-        self._init = False
+        self._module.ouvert = self._init = False
         return ADLX_RESULT.ADLX_OK
 
     def GetSystemServices(self) -> SystemServices:  # noqa: N802
@@ -315,6 +433,8 @@ class AdlxSimule:
 
     def __init__(self, cartes: list[CarteSimulee]) -> None:
         self._cartes = cartes
+        self.ouvert = False  # une seule ouverture par processus, comme la vraie bibliothèque
+        self.ouvertures = 0
 
     def ADLXHelper(self) -> ADLXHelper:  # noqa: N802
-        return ADLXHelper(self._cartes)
+        return ADLXHelper(self._cartes, self)

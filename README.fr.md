@@ -4,11 +4,11 @@
 
 **Trouver automatiquement le meilleur réglage validé de votre carte graphique, sous Windows.**
 
-Gpu-auto-tweak est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16, RTX 20 et plus récentes). Un clic lance la recherche : il essaie des réglages sur votre carte, les teste longuement, garde le meilleur qui reste stable, puis vous montre ce que vous gagnez. Vous l'appliquez d'un clic, et vous pouvez le garder après chaque redémarrage du PC.
+Gpu-auto-tweak est un logiciel gratuit et open source (GPL-3.0) pour les cartes **NVIDIA GeForce** (GTX 16, RTX 20 et plus récentes) et **AMD Radeon** (RX 6000, RX 7000, RX 9000). Un clic lance la recherche : il essaie des réglages sur votre carte, les teste longuement, garde le meilleur qui reste stable, puis vous montre ce que vous gagnez. Vous l'appliquez d'un clic, et vous pouvez le garder après chaque redémarrage du PC.
 
-Il règle la carte par l'interface officielle de NVIDIA, fournie avec le pilote (NVML), et se sert d'outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), installés tout seuls.
+Il règle la carte par l'interface officielle du fabricant, fournie avec le pilote (NVML pour NVIDIA, ADLX pour AMD), et se sert d'outils de test reconnus (FurMark, Blender Benchmark, memtest_vulkan, SuperTuxKart), installés tout seuls.
 
-> **Cartes AMD et Intel : pas encore.** Cette version ne règle que les cartes NVIDIA. Le code pour AMD existe, mais il n'a été essayé sur aucune vraie carte : il n'est pas proposé dans le logiciel.
+> **AMD : jamais testé sur une vraie carte AMD.** Ce qui concerne les Radeon (recherche, réglages, ventilateurs) a été écrit d'après la documentation officielle d'AMD et n'a tourné que sur des cartes simulées. Cela peut ne pas marcher, ou pas comme prévu, sur la vôtre : dites-le dans un [ticket GitHub](../../issues/new/choose). Sur un PC qui a une carte NVIDIA et une carte AMD, c'est la carte NVIDIA qui est réglée. Les cartes Intel ne sont pas prises en charge.
 >
 > **Projet entièrement « vibe codé ».** Tout le code, les tests et la documentation ont été écrits par une IA (Claude), à partir des demandes de l'auteur. Gardez-le en tête, d'autant que le logiciel modifie les réglages de votre carte graphique.
 >
@@ -53,7 +53,7 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Garder le réglage après un redémarrage** : les réglages de la carte s'effacent quand le PC redémarre. Cochez « Garder mon réglage après un redémarrage du PC », en bas de la fenêtre : le réglage appliqué est alors remis tout seul à chaque démarrage de Windows (sauf après un plantage ou une mise à jour du pilote). Rien n'est gardé sans ce clic. Décochez pour arrêter. Après une mise à jour du pilote, le réglage est retiré par sécurité et une notification en bas à droite de l'écran le dit (un clic ouvre Gpu-auto-tweak pour le remettre). Pour le garder quand même, cochez aussi « Même après une mise à jour du pilote ».
 
-**Ventilateurs** (nouveau, onglet « Ventilateurs », cartes NVIDIA de bureau) : choisissez « Silencieux », « Équilibré » ou « Frais », ou dessinez votre propre courbe à la souris. Les trois préréglages sont trouvés par des tests sur votre carte (environ 1 heure) : les vitesses les plus silencieuses sans perte de performances mesurable (moins de 1 %). Avec toutes les courbes, les ventilateurs sont coupés sous 60 °C si la carte sait le faire, et à 100 % à partir de 90 °C. La courbe est suivie même quand la fenêtre est fermée. Si quelque chose ne va pas, la carte reprend ses ventilateurs. Pas encore essayé sur une vraie carte.
+**Ventilateurs** (nouveau, onglet « Ventilateurs », cartes de bureau) : choisissez « Silencieux », « Équilibré » ou « Frais », ou dessinez votre propre courbe à la souris. Les trois préréglages sont trouvés par des tests sur votre carte (environ 1 heure) : les vitesses les plus silencieuses sans perte de performances mesurable (moins de 1 %). Avec toutes les courbes, les ventilateurs sont coupés sous 60 °C si la carte sait le faire, et à 100 % à partir de 90 °C. La courbe est suivie même quand la fenêtre est fermée. Si quelque chose ne va pas, la carte reprend ses ventilateurs. Sur une carte AMD, c'est le pilote AMD qui suit la courbe : rien ne tourne en arrière-plan, et c'est lui qui décide quand une carte froide coupe ses ventilateurs. Pas encore essayé sur une vraie carte.
 
 ## Sécurité
 
@@ -89,7 +89,7 @@ et comparez-la à la ligne correspondante de `SHA256SUMS.txt`.
 
 ## Aider le projet en testant votre PC (5 minutes, lecture seule)
 
-Ces tests **lisent** des informations sur votre carte graphique NVIDIA, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
+Ces tests **lisent** des informations sur votre carte graphique, sans modifier aucun réglage. Ils servent à vérifier que le logiciel comprend bien votre modèle de carte.
 
 **Méthode la plus simple** : une fois Gpu-auto-tweak installé, menu Démarrer → Gpu-auto-tweak → Tests avancés → **Tester mon PC (lecture seule)**. Le Bloc-notes s'ouvre sur le fichier des résultats : **Ctrl+A**, **Ctrl+C**, et collez le texte dans un [nouveau ticket GitHub](../../issues/new/choose).
 
@@ -158,7 +158,7 @@ Le texte de la licence fait foi, ce résumé non. Le code source exact de chaque
 | Python | Faire tourner le logiciel | PSF |
 | Qt / PySide6 | La fenêtre | LGPL-3.0 (bibliothèques non modifiées, remplaçables) |
 | nvidia-ml-py | Parler au pilote NVIDIA | BSD |
-| amd-adlx | Lire les informations d'une carte AMD | MIT |
+| amd-adlx | Parler au pilote AMD | MIT |
 | Lanceur de PyInstaller | Démarrer les `.exe` | GPL-2.0 ou plus récente, avec exception |
 | Inno Setup | L'installateur et ses traductions | Licence Inno Setup |
 | Chakra Petch, Titillium Web | Les polices de caractères | SIL OFL 1.1 |

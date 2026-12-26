@@ -1,7 +1,8 @@
-"""Recherche sur la VRAIE carte NVIDIA (étape B6 de SPEC.md), lancée par l'utilisateur seulement.
+"""Recherche sur la VRAIE carte, NVIDIA ou AMD (étapes B6 et B8 de SPEC.md), lancée par l'utilisateur seulement.
 
 Même moteur, même garde et même journal que la simulation. Ce qui change :
-- le pilote : NVML (`PiloteNvml`, sa propre connexion), tension par NVAPI en lecture si une seule carte ;
+- le pilote : `materiel/ouverture.py` choisit la carte et l'ouvre. NVIDIA : NVML (`PiloteNvml`, sa propre connexion),
+  tension par NVAPI en lecture si une seule carte. AMD : ADLX (`PiloteAdlx`) ;
 - les outils : FurMark 2, Blender Benchmark et memtest_vulkan par leurs adaptateurs (B3, confirmés à la
   partie 5), chemins donnés par le script de la partie 6 ;
 - Windows : `SystemeWindows` (B4) ; temps réel ; capteurs relevés au moins chaque seconde ;
@@ -10,7 +11,8 @@ Même moteur, même garde et même journal que la simulation. Ce qui change :
 - un dossier à part (`…\\gpu-tuner\\materiel`) : jamais mélangé avec une simulation.
 
 Blender est préparé AVANT le lancement du surveillant (téléchargements : aucun signal de vie pendant ce temps).
-AMD : pas encore (B8). Statut : testé avec une carte simulée derrière l'imitation de NVML. À tester sur le PC.
+Statut : testé avec une carte simulée derrière les imitations de NVML et d'ADLX. NVIDIA : essayé sur une RTX 5070.
+AMD : jamais sur une vraie carte, à tester sur le PC.
 """
 
 from __future__ import annotations
@@ -33,8 +35,9 @@ from ..horloge import Horloge, HorlogeReelle
 from ..installation.reseau import ARRET
 from ..journal import Journal, lire_journal
 from ..langue import OUI, a_traduire, suite, tr, trt
-from ..materiel.choix import ChoixImpossible, choisir_carte
-from ..modeles import Duree, Mode, Reglage
+from ..materiel import ouverture
+from ..materiel.choix import ChoixImpossible
+from ..modeles import Duree, Marque, Mode, Reglage
 from ..moteur import ArretRecherche, Session
 from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.processus import Lanceur, Temps, lancer_reel
@@ -43,6 +46,7 @@ from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
+from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
 from ..systeme import communaute, extinction, reprise_auto, verrou
 from ..systeme.base import Systeme
 from ..systeme.windows import priorite_normale
@@ -55,7 +59,8 @@ ARRETE_AVANT = a_traduire("Arrêté avant de commencer : rien n'a été modifié
 class Materiel:
     """Ce qui touche au vrai PC (remplacé par des imitations dans les tests)."""
 
-    nvml: Any = None  # module pynvml
+    nvml: Any = None  # module pynvml ; None une fois ouvert : absent
+    adlx: Any = None  # module ADLX (cartes AMD), de même
     systeme: Systeme | None = None
     lanceur: Lanceur = lancer_reel
     temps: Temps = field(default_factory=Temps)
@@ -78,10 +83,8 @@ class Materiel:
         print(f"\n{self.motif}")
 
     def ouvrir(self) -> None:
-        if self.nvml is None:
-            import pynvml  # paquet nvidia-ml-py, inclus dans le .exe
-
-            self.nvml = pynvml
+        if self.nvml is None and self.adlx is None:
+            self.nvml, self.adlx = ouverture.importer()
         if self.systeme is None:
             from ..systeme.windows import SystemeWindows
 
@@ -90,6 +93,12 @@ class Materiel:
             from ..materiel.nvapi_tension import lecteur_pour_carte_unique
 
             self.tension = lambda n: lecteur_pour_carte_unique(n)[0]
+
+    def choisir(self, voulu: int | None = None) -> tuple[Marque, int]:
+        return ouverture.choisir(self.nvml, self.adlx, voulu)
+
+    def pilote(self, marque: Marque, index: int) -> Any:
+        return ouverture.ouvrir(marque, index, self.nvml, self.adlx, self.tension)
 
 
 def _ouvrir_reel(chemin: Path) -> None:
@@ -175,20 +184,6 @@ def _proposer_usine(a: argparse.Namespace) -> Callable[[Reglage, Reglage], bool]
                         "Partir des réglages d'usine ? [o/N]", ecarts=ecarts) + " ")
         return rep.strip().lower() in OUI
     return proposer
-
-
-def choisir_index(n: Any, voulu: int | None) -> int:
-    """Carte NVIDIA à régler (NVML ne liste que les cartes NVIDIA, toutes dédiées)."""
-    from ..materiel.nvidia_nvml import PiloteNvml
-
-    infos = []
-    for i in range(n.nvmlDeviceGetCount()):
-        pilote = PiloteNvml(n, i)
-        try:
-            infos.append(pilote.identifier())
-        finally:
-            pilote.fermer()
-    return choisir_carte(infos, voulu)
 
 
 FICHIER_SORTIE = "sortie_recherche.txt"  # tout ce qui est affiché, à renvoyer (script de la partie 6)
@@ -322,28 +317,24 @@ def _texte(chemin: object) -> str | None:
 
 def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise: bool, m: Materiel,
                 ventilateurs: Effacement) -> int:
-    from ..materiel.nvidia_nvml import PiloteNvml
     from .cli import afficher
 
     print(trt("Gpu-auto-tweak : recherche sur la vraie carte, mode {mode}, durée {duree}", mode=options.mode.value,
               duree=options.duree.value) + (f" ({trt('reprise')})" if reprise else ""))
     try:
         m.ouvrir()
-    except Exception as e:  # noqa: BLE001 - pynvml absent, pas Windows…
-        m.refuser(tr("Carte NVIDIA ou Windows inaccessibles ({erreur}). Rien n'a été modifié.",
+    except Exception as e:  # noqa: BLE001 - pynvml et ADLX absents, pas Windows…
+        m.refuser(tr("Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.",
                      erreur=f"{type(e).__name__}: {e}"))
         return 3
-    n, pilote = m.nvml, None
-    n.nvmlInit()
+    pilote = None
     try:
         try:
-            index = choisir_index(n, getattr(a, "carte", None))
+            marque, index = m.choisir(getattr(a, "carte", None))
         except ChoixImpossible as e:
             m.refuser(suite(str(e), tr("Rien n'a été modifié.")))
             return 3
-        assert m.tension is not None
-        tension = m.tension(n.nvmlDeviceGetCount())
-        pilote = PiloteNvml(n, index, tension=tension)
+        pilote = m.pilote(marque, index)
         info = pilote.identifier()
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
@@ -366,7 +357,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         # Tâche planifiée AVANT le surveillant : elle peut être lente, et il croirait le logiciel figé.
         _armer_reprise(a, dossier, chemins, m)
         # Le surveillant ouvre la même carte (sa propre connexion) : prêt AVANT la moindre écriture.
-        ecrire_materiel(dossier, "nvidia", index)
+        ecrire_materiel(dossier, marque, index)
         lien = None
         if not getattr(a, "sans_surveillant", False):
             lien = LienSurveillant(dossier, temp_max=options.temperatures.gpu)
@@ -412,9 +403,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                 lien.terminer(res is not None and res.origine_remise)
     finally:
         if pilote is not None:
+            remettre_courbe(pilote, dossier)
             pilote.fermer()
-        with contextlib.suppress(Exception):
-            n.nvmlShutdown()
     j, h = ecrire_rapport(res, dossier)
     print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
           + (f" — {res.motif}" if res.motif else ""))
@@ -453,27 +443,25 @@ def _banc(chemins: CheminsOutils, dossier: Path, pilote: Any, nom: str, m: Mater
 def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> Any:
     """Préréglages de ventilation de cette carte (`optimiser_ventilateurs`). Lève `ArretRecherche` (motif à montrer) :
     les ventilateurs sont alors rendus à la carte. Le réglage appliqué ne change pas."""
-    from ..materiel.nvidia_nvml import PiloteNvml
     from ..optimiser_ventilateurs import GardienIntervenu, TestsVentilateurs
 
     cle, effacement = verrou.Verrou(dossier), Effacement(dossier)
     if not cle.prendre():
         raise ArretRecherche(tr(verrou.OCCUPE))
-    n: Any = None
     pilote: Any = None
-    lien: LienGardien | None = None
+    lien: LienGardien | EssaisEnCours | None = None
     try:
         effacement.commencer()
         m.ouvrir()
-        m.nvml.nvmlInit()
-        n = m.nvml
-        index = choisir_index(n, None)
-        pilote = PiloteNvml(n, index)
+        marque, index = m.choisir()
+        pilote = m.pilote(marque, index)
         effacement.attendre_automatique(pilote)
         banc = _banc(_chemins(a), dossier, pilote, pilote.identifier().nom, m)
         if banc is None:
             raise ArretRecherche(tr(ARRETE_AVANT))
-        if not getattr(a, "sans_surveillant", False):
+        if pilote.suit_une_courbe:  # AMD : pas de vitesse fixe à surveiller, seulement une courbe à retirer
+            lien = EssaisEnCours(dossier)
+        elif not getattr(a, "sans_surveillant", False):
             nouveau = LienGardien(index)  # prêt AVANT la moindre écriture
             try:
                 nouveau.demarrer()
@@ -504,10 +492,8 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
                 rendus = v is None or v.manuel is not True
             lien.terminer(rendus)
         if pilote is not None:
+            remettre_courbe(pilote, dossier)
             pilote.fermer()
-        if n is not None:
-            with contextlib.suppress(Exception):
-                n.nvmlShutdown()
         effacement.finir()
         cle.rendre()
 
@@ -557,8 +543,8 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         n = reprise_auto.compter_reprise(dossier, accord)
         if n > reprise_auto.REPRISES_MAX:
             print(trt("Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. "
-                      "Les réglages NVIDIA reviennent à l'origine au redémarrage. Pour continuer quand même, ouvrez "
-                      "Gpu-auto-tweak.", n=n))
+                      "Pour continuer quand même, ouvrez Gpu-auto-tweak.", n=n))
+            remettre_origine(base)  # une carte AMD garde ses réglages au redémarrage
             return 4
         print(trt("Reprise automatique n° {n} (au plus {maxi}).", n=n, maxi=reprise_auto.REPRISES_MAX))
         priorite_normale()
@@ -728,7 +714,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
     return 3
 
 
-ESSAIS_CARTE, PAUSE_CARTE_S = 10, 3.0  # à l'ouverture de session, le pilote NVIDIA peut ne pas être encore prêt
+ESSAIS_CARTE, PAUSE_CARTE_S = 10, 3.0  # à l'ouverture de session, le pilote de la carte peut ne pas être encore prêt
 ESSAIS_ORIGINE = 20  # × PAUSE_CARTE_S : une minute pour remettre l'origine
 
 
@@ -763,7 +749,8 @@ def remettre_origine(base: Path) -> int:
         return 1
     if not ok:
         print("ÉCHEC : les réglages d'origine n'ont pas pu être remis et relus. Redémarrez le PC (les réglages "
-              "NVIDIA s'effacent au redémarrage).")
+              "NVIDIA s'effacent au redémarrage) ; sur une carte AMD, remettez aussi les réglages par défaut dans le "
+              "logiciel AMD.")
         return 5
     print("Réglages d'origine remis (relecture confirmée).")
     return 0

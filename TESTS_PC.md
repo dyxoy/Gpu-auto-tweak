@@ -343,3 +343,13 @@ py -c "from adlx import ADLX; h=ADLX.ADLXHelper(); print(h.Initialize()); s=h.Ge
 ```
 Résultat attendu : le nom de la carte et des `True` ; `IsAtFactory = True` si rien n'a été modifié dans Adrenalin. (Les noms exacts de la liaison Python ne sont pas vérifiés : note toute erreur.)
 Résultat obtenu : ____________________
+
+A2. Recherche et ventilateurs sur une vraie Radeon (jamais essayé par personne ; A0 d'abord, sans aucune ligne `ERREUR:`) :
+1. Dans le logiciel d'AMD : réglages par défaut (aucun overclocking automatique, aucune courbe de ventilateurs), puis le fermer. Noter la version du pilote.
+2. Ouvrir Gpu-auto-tweak : la barre du haut montre le nom de la Radeon. Lancer le mode 1, puis **Arrêter** après 5 minutes. Vérifier dans le logiciel d'AMD que les réglages sont revenus par défaut.
+3. Relancer le mode 1 jusqu'au bout, puis « Appliquer ». Redémarrer le PC : le réglage est toujours là (« Mes résultats »). « Revenir aux réglages d'origine » : il a disparu.
+4. Onglet « Ventilateurs » : « Ma courbe », « Appliquer ». La même courbe apparaît dans le logiciel d'AMD. Noter le nombre de points, et si les ventilateurs suivent la température affichée ou le point le plus chaud (« hotspot »).
+5. « Trouver les meilleurs préréglages » (environ 1 h), puis « Appliquer » un niveau, puis « Automatique » : le logiciel d'AMD montre de nouveau la courbe d'usine.
+
+En cas de problème : « Revenir aux réglages d'origine », ou « Réinitialiser » dans le logiciel d'AMD. À envoyer : `essais.jsonl` et `rapport.html` (dossier `%LOCALAPPDATA%\gpu-tuner\materiel`).
+Résultat obtenu : ____________________

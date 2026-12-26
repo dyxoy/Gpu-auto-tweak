@@ -8,6 +8,10 @@ Le réglage de la carte (origine ou overclocking appliqué) ne change pas. Trois
 3. vérification : la courbe la plus silencieuse, suivie pour de vrai pendant toutes les charges. Si elle ne tient
    pas ses promesses, elle recule d'un palier et recommence.
 
+AMD : le pilote suit une courbe. Un palier est donc une courbe plate (qui remonte à 100 % au plus chaud), et la
+vérification lui confie la vraie courbe. S'il fait tourner les ventilateurs plus vite que prévu parce qu'il regarde le
+point le plus chaud de la puce, l'écart est mesuré et la courbe décalée d'autant (`ventilation.points_pour`).
+
 À la moindre anomalie, les ventilateurs sont rendus à la carte et rien n'est gardé. Le gardien
 (`securite/ventilateurs.py`) fait de même si ce programme disparaît.
 """
@@ -15,16 +19,28 @@ Le réglage de la carte (origine ou overclocking appliqué) ne change pas. Trois
 from __future__ import annotations
 
 import statistics
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
 from . import config
 from .analyse.criteres import ResultatCharge, juger, passages_compares
 from .langue import a_traduire, phrases, suite, tr
-from .modeles import TypeCharge, Ventilateurs, Verdict
+from .modeles import Echantillon, TypeCharge, Ventilateurs, Verdict
 from .moteur import CONSEIL_ENVIRONNEMENT, DEBRANCHE, ArretRecherche, CapteursPerdus, Session
 from .securite.garde import VITESSE_MIN, GardeVentilateurs
-from .ventilation import CIBLES_C, FRAIS, SILENCIEUX, Mesures, Palier, Prereglage, Regulateur, prereglages
+from .ventilation import (
+    CIBLES_C,
+    DECALAGE_MAX_C,
+    FRAIS,
+    SILENCIEUX,
+    Courbe,
+    Mesures,
+    Palier,
+    Prereglage,
+    Regulateur,
+    prereglages,
+)
 
 LOURDE_S = 300.0  # assez pour que la carte ne chauffe plus
 PASSAGES = 3  # de score, à chaque palier
@@ -33,6 +49,7 @@ VITESSE_HAUTE = 80  # % : au-delà, beaucoup de bruit pour presque rien
 LIMITE_PALIER_C = CIBLES_C[SILENCIEUX] + 1  # plus chaud : palier abandonné
 PERTE_MAX = 0.01  # score et fréquence : la précision de la mesure
 VERIFICATIONS_MAX = 3
+ECART_VITESSE = 4  # % : AMD, ventilateurs plus rapides que demandé
 FIN_CHARGE = 0.25  # la température retenue est celle du dernier quart de la charge
 
 ARRETES = a_traduire("Tests des ventilateurs arrêtés : la carte s'en occupe de nouveau elle-même.")
@@ -55,6 +72,7 @@ class TestsVentilateurs(Session):
         self.garde_ventilateurs = GardeVentilateurs(self.pilote)
         self.regulateur: Regulateur | None = None  # vérification : la courbe suivie pendant les charges
         self._imposee: int | None = None
+        self.decalage = 0  # AMD : ce que lit le pilote en plus de la température de la carte
         self.score: float | None = None  # référence, ventilateurs gérés par la carte
         self.frequence: float | None = None
         self.vus: Ventilateurs | None = None  # lus à la fin de la dernière charge lourde
@@ -107,7 +125,8 @@ class TestsVentilateurs(Session):
             raise ArretRecherche(suite(tr("Le réglage de la carte a changé pendant les tests des ventilateurs."),
                                        tr(RENDUS)))
         return Mesures(self.info.carte(), reglage, datetime.now().isoformat(timespec="minutes"), trouves,
-                       temperature, usine.demandee or usine.vitesse if usine else None, usine.tours if usine else None)
+                       temperature, usine.demandee or usine.vitesse if usine else None, usine.tours if usine else None,
+                       self.decalage)
 
     def _reglage(self) -> dict[str, int]:
         """Le réglage de la carte, sans ce qu'elle ne sait pas relire (plafond de fréquence de NVIDIA)."""
@@ -137,7 +156,7 @@ class TestsVentilateurs(Session):
             p = Palier(vitesse, LIMITE_PALIER_C, False, self.vus.tours if self.vus else None)
         else:
             t = _temperature(charges)
-            p = Palier(vitesse, t, t <= LIMITE_PALIER_C and self._sans_perte(charges),
+            p = Palier(vitesse, t, t <= LIMITE_PALIER_C and self._sans_perte(charges) and not self._trop_vite(vitesse),
                        self.vus.tours if self.vus else None)
         self.observateur("palier", p)
         return p
@@ -148,16 +167,35 @@ class TestsVentilateurs(Session):
             if not trouves:
                 break
             self.observateur("etape", tr("Vérification de la courbe la plus silencieuse avec toutes les charges"))
-            self.regulateur = Regulateur(trouves[SILENCIEUX].courbe, mini)
-            try:
-                charges = self._mesurer(config.Temperatures().gpu, complete=True)
-            finally:
-                self.regulateur = None
+            charges = self._suivre_et_mesurer(trouves[SILENCIEUX].courbe, mini)
             if charges is not None and self._sans_perte(charges):
                 return trouves
             min((p for p in paliers if p.bon), key=lambda p: p.vitesse).bon = False
         raise ArretRecherche(suite(tr("Aucune vitesse plus silencieuse n'évite une perte de performances sur cette "
                                       "carte."), tr(RENDUS)))
+
+    def _suivre_et_mesurer(self, courbe: Courbe, mini: int) -> list[ResultatCharge] | None:
+        if not self.pilote.suit_une_courbe:
+            self.regulateur = Regulateur(courbe, mini)
+            try:
+                return self._mesurer(config.Temperatures().gpu, complete=True)
+            finally:
+                self.regulateur = None
+        self._confier(courbe)
+        charges = self._mesurer(config.Temperatures().gpu, complete=True)
+        if charges is None or self.decalage or not self._trop_vite(courbe.vitesse(_temperature(charges))):
+            return charges
+        chaud = _fin_de_charge(charges, lambda e: e.temp_point_chaud)
+        if chaud is None or chaud <= _temperature(charges):
+            return charges
+        self.decalage = min(DECALAGE_MAX_C, round(chaud - _temperature(charges)))
+        self._confier(courbe)
+        return self._mesurer(config.Temperatures().gpu, complete=True)
+
+    def _trop_vite(self, prevue: int) -> bool:
+        """AMD : le pilote fait tourner les ventilateurs plus vite que prévu."""
+        return (self.pilote.suit_une_courbe and self.vus is not None and self.vus.vitesse is not None
+                and self.vus.vitesse > prevue + ECART_VITESSE)
 
     # ------------------------------------------------------------------ mesures
     def _mesurer(self, limite: float, complete: bool = False) -> list[ResultatCharge] | None:
@@ -208,6 +246,14 @@ class TestsVentilateurs(Session):
                                               erreur=e), tr(RENDUS))) from e
             self._imposee = vitesse
 
+    def _confier(self, courbe: Courbe) -> None:
+        self._imposee = None
+        try:
+            self.garde_ventilateurs.suivre(courbe, self.decalage)
+        except Exception as e:
+            raise ArretRecherche(suite(tr("La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de "
+                                          "ses ventilateurs.", erreur=e))) from e
+
     def _rendre(self) -> None:
         self._imposee = None
         for n in range(config.RESTAURATION_ESSAIS):
@@ -238,22 +284,22 @@ class TestsVentilateurs(Session):
             self._imposer(voulue)
 
 
-def _fin_de_charge(charges: list[ResultatCharge], attribut: str) -> float | None:
+def _fin_de_charge(charges: list[ResultatCharge], mesure: Callable[[Echantillon], float | None]) -> float | None:
     for c in charges:
         if c.charge == TypeCharge.LOURDE:
             fin = c.echantillons[-max(1, round(len(c.echantillons) * FIN_CHARGE)):]
-            valeurs = [x for e in fin if (x := (e.temp_gpu if attribut == "temperature" else e.freq_gpu)) is not None]
+            valeurs = [x for e in fin if (x := mesure(e)) is not None]
             return statistics.median(valeurs) if valeurs else None
     return None
 
 
 def _temperature(charges: list[ResultatCharge]) -> float:
-    t = _fin_de_charge(charges, "temperature")
+    t = _fin_de_charge(charges, lambda e: e.temp_gpu)
     return config.Temperatures().gpu if t is None else t  # jamais vu : sans température, le moteur s'arrête
 
 
 def _frequence(charges: list[ResultatCharge]) -> float | None:
-    return _fin_de_charge(charges, "frequence")
+    return _fin_de_charge(charges, lambda e: e.freq_gpu)
 
 
 def _score(charges: list[ResultatCharge]) -> float | None:

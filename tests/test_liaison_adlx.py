@@ -26,6 +26,9 @@ CORRESPONDANCE = {
     s.ManualGraphicsTuning2: "IADLXManualGraphicsTuning2",
     s.ManualVRAMTuning2: "IADLXManualVRAMTuning2",
     s.ManualPowerTuning: "IADLXManualPowerTuning",
+    s.ManualFanTuning: "IADLXManualFanTuning",
+    s.ManualFanTuningStateList: "IADLXManualFanTuningStateList",
+    s.ManualFanTuningState: "IADLXManualFanTuningState",
     s.PerformanceMonitoringServices: "IADLXPerformanceMonitoringServices",
     s.Metriques: "IADLXGPUMetrics",
     s.MetriquesPrisesEnCharge: "IADLXGPUMetricsSupport",
@@ -54,7 +57,8 @@ def test_l_adaptateur_n_appelle_que_des_noms_officiels() -> None:
     code = Path(amd_adlx.__file__).read_text(encoding="utf-8")
     appeles = set(re.findall(r"\.([A-Z]\w*)\(", code)) | set(re.findall(r'"([A-Z]\w*)"', code))
     classes = {nom.split(".", 1)[0] for nom in OFFICIELS}  # ADLX.ADLXHelper() : une classe du module
-    autorises = METHODES | classes | {"ADLX_OK", "INTEGRATED"}  # code de résultat, morceau du type de GPU
+    # « ADLX » : début d'un message ; les autres : codes de résultat, morceau du type de GPU.
+    autorises = METHODES | classes | {"ADLX", "ADLX_OK", "ADLX_RESET_NEEDED", "ADLX_ALREADY_INITIALIZED", "INTEGRATED"}
     assert appeles - autorises == set()
     assert {"GetManualGFXTuning2", "GetManualVRAMTuning2", "GetSupportedGPUMetrics"} <= appeles
 
@@ -103,10 +107,11 @@ def test_diagnostic_amd_sans_pilote_amd(capsys) -> None:
     assert code == 3 and "ADLX_FAIL" in capsys.readouterr().out
 
 
-def test_liaison_incluse_dans_le_programme_en_ligne_de_commande() -> None:
+def test_liaison_incluse_dans_les_trois_programmes() -> None:
     spec = (RACINE / "installateur/gpu-tuner.spec").read_text(encoding="utf-8")
-    cli = spec.split('"lanceur_cli.py"', 1)[1].split("pyz_b", 1)[0]
-    assert '"adlx.ADLX"' in cli  # module compilé chargé à la demande : PyInstaller ne le voit pas seul
+    for lanceur in ("lanceur_gui.py", "lanceur_cli.py", "lanceur_surveillant.py"):
+        morceau = spec.split(f'"{lanceur}"', 1)[1].split("PYZ(", 1)[0]
+        assert '"adlx.ADLX"' in morceau, lanceur  # module compilé chargé à la demande : PyInstaller ne le voit pas seul
     pyproject = (RACINE / "pyproject.toml").read_text(encoding="utf-8")
     assert 'amd = ["amd-adlx==1.0.4"]' in pyproject  # la version dont les noms ont été relevés
     # Version et empreintes figées de ce qui entre dans l'installateur (tests/test_depot.py).
@@ -128,3 +133,21 @@ def test_capteur_absent_donne_none_et_puissance_de_la_puce_en_secours() -> None:
     assert amd_adlx._mesure(m, "GPUTemperature") == 61.0
     assert amd_adlx._mesure(m, "GPUTotalBoardPower") is None
     assert amd_adlx._mesure(m, "GPUHotspotTemperature") is None  # méthode absente
+
+
+def test_noms_absents_de_la_vraie_bibliotheque_signales() -> None:
+    """`scripts/essai_liaison_amd.py`, lancé sur un vrai Windows par la compilation (GitHub)."""
+    import importlib.util
+
+    fiche = importlib.util.spec_from_file_location("essai_liaison_amd", RACINE / "scripts/essai_liaison_amd.py")
+    essai = importlib.util.module_from_spec(fiche)
+    fiche.loader.exec_module(essai)
+    complet = type("Module", (), {})
+    for nom in OFFICIELS:
+        classe, methode = nom.split(".", 1)
+        if not hasattr(complet, classe):
+            setattr(complet, classe, type(classe, (), {}))
+        setattr(getattr(complet, classe), methode, None)
+    assert essai.absents(complet) == []
+    delattr(complet.IADLXManualFanTuning, "SetFanTuningStates")
+    assert essai.absents(complet) == ["IADLXManualFanTuning.SetFanTuningStates"]

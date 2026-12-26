@@ -18,8 +18,8 @@ from .. import config
 from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
 from ..langue import liste, trt
 from ..materiel.base import ErreurPilote, PiloteGPU
-from ..modeles import Reglage
-from ..ventilation import ARRET_C
+from ..modeles import PointsVentilateurs, Reglage
+from ..ventilation import ARRET_C, Courbe, points_pour
 from .bornes import Bornes
 
 
@@ -148,7 +148,8 @@ VITESSE_MIN = 20  # % : jamais moins, sauf l'arrêt complet d'une carte froide q
 
 class GardeVentilateurs:
     """Seul chemin d'écriture des ventilateurs (SPEC.md §12 bis). Une vitesse imposée reste en place si plus personne ne
-    s'en occupe : celui qui s'en sert lance d'abord le gardien (`securite/ventilateurs.py`)."""
+    s'en occupe : celui qui s'en sert lance d'abord le gardien (`securite/ventilateurs.py`). AMD : c'est toujours une
+    courbe, suivie par le pilote de la carte, et qui finit à 100 % : aucun gardien."""
 
     def __init__(self, pilote: PiloteGPU) -> None:
         self.pilote = pilote
@@ -166,6 +167,30 @@ class GardeVentilateurs:
         relu = self.pilote.ventilateurs()
         if relu is None or relu.manuel is False:
             raise ErreurPilote(trt("ventilateurs"), trt("la vitesse demandée n'a pas été prise en compte"))
+
+    def points(self, courbe: Courbe, decalage: int = 0) -> PointsVentilateurs:
+        """Ce que le pilote (AMD) recevra pour cette courbe. Lève `RefusReglage`."""
+        v, actuels = self.pilote.ventilateurs(), self.pilote.points_ventilateurs()
+        if v is None or actuels is None:
+            raise RefusReglage(trt("les ventilateurs de cette carte ne sont pas réglables"))
+        try:
+            points = points_pour(Courbe.lue(courbe.en_liste()), len(actuels.points), (max(v.mini, VITESSE_MIN), v.maxi),
+                                 self.pilote.limites_ventilateurs()[1], decalage)
+        except ValueError as e:
+            raise RefusReglage(trt("cette carte n'accepte pas cette courbe ({erreur})", erreur=e)) from e
+        return PointsVentilateurs(points, None if actuels.arret is None else True)
+
+    def suivre(self, courbe: Courbe, decalage: int = 0) -> None:
+        """Confie la courbe au pilote de la carte. Lève `RefusReglage` ou `ErreurPilote` ; la carte reprend alors ses
+        ventilateurs."""
+        points = self.points(courbe, decalage)
+        try:
+            self.pilote.ecrire_courbe(self._jeton, points)
+            if self.pilote.points_ventilateurs() != points:
+                raise ErreurPilote(trt("ventilateurs"), trt("la courbe demandée n'a pas été prise en compte"))
+        except Exception:
+            self.automatique()
+            raise
 
     def _froide(self) -> bool:
         t = self.pilote.capteurs(0.0).temp_gpu

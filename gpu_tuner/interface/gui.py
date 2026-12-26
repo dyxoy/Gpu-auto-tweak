@@ -378,12 +378,15 @@ def texte_carte_inaccessible(e: Exception) -> str:
     from ..materiel.choix import ChoixImpossible
 
     if isinstance(e, ChoixImpossible):
-        return tr("Votre PC a plusieurs cartes graphiques NVIDIA : cette version ne sait en régler qu'une seule à la "
-                  "fois et ne choisit pas à votre place. Rien n'a été modifié.")
-    return tr("Aucune carte graphique NVIDIA n'a répondu. Rien n'a été modifié.\n\n• Votre carte est une GeForce : "
-              "installez ou réinstallez le pilote NVIDIA, redémarrez le PC, puis rouvrez Gpu-auto-tweak.\n• Votre "
-              "carte est une AMD Radeon ou une Intel : cette version ne règle que les cartes NVIDIA.\n\nDétail "
-              "technique : {detail}", detail=f"{type(e).__name__}: {e}")
+        if e.plusieurs:
+            return tr("Votre PC a plusieurs cartes graphiques dédiées : cette version ne sait en régler qu'une seule à la "
+                      "fois et ne choisit pas à votre place. Rien n'a été modifié.")
+        return tr("Votre PC n'a pas de carte graphique dédiée : Gpu-auto-tweak ne règle pas la puce graphique intégrée "
+                  "au processeur. Rien n'a été modifié.")
+    return tr("Aucune carte graphique NVIDIA ou AMD n'a répondu. Rien n'a été modifié.\n\n• Votre carte est une GeForce "
+              "ou une Radeon : installez ou réinstallez son pilote, redémarrez le PC, puis rouvrez Gpu-auto-tweak.\n"
+              "• Votre carte est une Intel : cette version ne sait pas la régler.\n\nDétail technique : {detail}",
+              detail=f"{type(e).__name__}: {e}")
 
 
 FICHIER_ERREURS = "erreurs.txt"
@@ -433,7 +436,7 @@ def _montrer_erreurs(dossier: Any) -> None:
 
 
 def _vraie_carte(app: QApplication) -> int:
-    """Édition publiée : l'écran pour débutants sur la vraie carte NVIDIA. À tester sur le PC."""
+    """Édition publiée : l'écran pour débutants sur la vraie carte. AMD : à tester sur le PC."""
     from ..systeme import communaute, extinction
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
@@ -447,7 +450,7 @@ def _vraie_carte(app: QApplication) -> int:
     try:
         carte.pilote()
         carte.identifier()
-    except Exception as e:  # noqa: BLE001 - pas de carte NVIDIA, pilote absent…
+    except Exception as e:  # noqa: BLE001 - pas de carte dédiée, pilote absent…
         montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,

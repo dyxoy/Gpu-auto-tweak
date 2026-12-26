@@ -5,7 +5,7 @@ Les deux offrent la même chose à `accueil.FenetreAccueil` :
 - `travailleur(options, reprise)` : la recherche, hors du fil de l'interface (signaux `evenement`, `termine`) ;
 - `outils_manquants()` : « » si une recherche peut partir, sinon la raison.
 
-Vraie carte : NVIDIA seulement (AMD en B8). La recherche est celle de la commande `rechercher` sur le vrai
+Vraie carte : NVIDIA ou AMD (`materiel/ouverture.py`). La recherche est celle de la commande `rechercher` sur le vrai
 matériel (`interface/materiel.py`) : même moteur, même surveillant, même reprise après un plantage. Les outils
 de test sont trouvés ou installés tout seuls au lancement (`installation/automatique.py`, étape B5), dans le fil
 de la recherche : rien à chercher dans le menu Démarrer. À tester sur le PC.
@@ -23,11 +23,11 @@ from PySide6.QtCore import QObject, Signal
 
 from ..config import Options
 from ..langue import a_traduire, tr
-from ..materiel.choix import ChoixImpossible
+from ..materiel.ouverture import muette
 from ..materiel.simulation import pilote_pour
 from ..modeles import Mode
-from ..securite import ventilateurs
-from ..systeme import extinction, reprise_auto
+from ..securite import ventilateurs, ventilateurs_amd
+from ..systeme import extinction, reprise_auto, verrou
 from ..ventilation import Choix, lire_choix, noter_choix, noter_mesures
 from .cli import carte_pour
 from .gui import Travailleur
@@ -107,7 +107,7 @@ class CarteDemo:
 
 
 class CarteReelle:
-    """La vraie carte NVIDIA, dans le dossier `…\\gpu-tuner\\materiel` (celui des recherches réelles)."""
+    """La vraie carte, dans le dossier `…\\gpu-tuner\\materiel` (celui des recherches réelles)."""
 
     reelle = True
 
@@ -125,7 +125,7 @@ class CarteReelle:
         self._info: Any = None
 
     def muette(self, e: Exception) -> bool:
-        return isinstance(e, (getattr(self.materiel.nvml, "NVMLError", ChoixImpossible), ChoixImpossible))
+        return muette(e, self.materiel.nvml)
 
     def identifier(self) -> Any:
         """La carte ; si elle ne répond pas en ce moment, ce qu'on savait d'elle : la fenêtre reste utilisable."""
@@ -138,27 +138,19 @@ class CarteReelle:
 
     def pilote(self) -> Any:
         if self._pilote is None:
-            from ..materiel.nvidia_nvml import PiloteNvml
             from ..securite.surveillant import ecrire_materiel
-            from .materiel import choisir_index
 
-            m = self.materiel
-            m.ouvrir()
-            m.nvml.nvmlInit()
-            try:
-                index = choisir_index(m.nvml, None)
-                ecrire_materiel(self.dossier, "nvidia", index)  # la tâche de démarrage rouvre cette carte-là
-                self._pilote = PiloteNvml(m.nvml, index, tension=m.tension(m.nvml.nvmlDeviceGetCount()))
-            finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
-                with contextlib.suppress(Exception):
-                    m.nvml.nvmlShutdown()
+            self.materiel.ouvrir()
+            marque, index = self.materiel.choisir()
+            ecrire_materiel(self.dossier, marque, index)  # la tâche de démarrage rouvre cette carte-là
+            self._pilote = self.materiel.pilote(marque, index)
         return self._pilote
 
     def avec_pilote(self, action: Callable[[Any], Any]) -> Any:
         if self._pilote is not None:
             try:
                 self._pilote.identifier()
-            except Exception:  # noqa: BLE001 - pilote mis à jour ou redémarré, fenêtre ouverte : NVML est à rouvrir
+            except Exception:  # noqa: BLE001 - pilote mis à jour ou redémarré, fenêtre ouverte : à rouvrir
                 self._pilote.fermer()
                 self._pilote = None
         try:
@@ -189,17 +181,36 @@ class CarteReelle:
     # ------------------------------------------------------------------ ventilateurs (SPEC.md §12 bis)
     def choisir_ventilateurs(self, choix: Choix) -> str:
         """« » si c'est fait, sinon ce qui n'a pas marché."""
+        if ventilateurs_amd.concerne(self.dossier):
+            cle = verrou.Verrou(self.dossier)
+            if not cle.prendre():
+                return tr(verrou.OCCUPE)
+            try:
+                return self.avec_pilote(lambda p: ventilateurs_amd.choisir(p, self.dossier, choix, self.materiel.taches))
+            except CarteMuette as e:
+                return tr(MUETTE, erreur=e)
+            finally:
+                cle.rendre()
         return ventilateurs.choisir(self.dossier, choix, self.materiel.taches, self.lancer_programme)
 
     def ventilateurs_arretes(self) -> str:
         """Pourquoi la courbe choisie n'est plus suivie ; « » si tout va bien."""
+        if ventilateurs_amd.concerne(self.dossier):
+            try:
+                return self.avec_pilote(lambda p: ventilateurs_amd.arretes(p, self.dossier))
+            except CarteMuette:  # l'onglet le dit déjà
+                return ""
         if not lire_choix(self.dossier).actif or ventilateurs.en_marche(self.dossier):
             return ""
         return ventilateurs.texte_motif(ventilateurs.motif_arret(self.dossier))
 
     def relancer_ventilateurs(self) -> None:
         """À l'ouverture de la fenêtre : après une mise à jour du logiciel, le programme ne tourne plus. S'il s'était
-        arrêté de lui-même, c'est à l'utilisateur de le relancer."""
+        arrêté de lui-même, c'est à l'utilisateur de le relancer. AMD : la courbe est remise si elle a été effacée."""
+        if ventilateurs_amd.concerne(self.dossier):
+            with contextlib.suppress(CarteMuette):
+                self.avec_pilote(lambda p: ventilateurs_amd.remettre_si_libre(p, self.dossier))
+            return
         if ventilateurs.motif_arret(self.dossier) is None:
             ventilateurs.lancer(self.dossier, self.lancer_programme)
 

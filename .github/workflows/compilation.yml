@@ -54,14 +54,19 @@ jobs:
           & $cli tests-pc --help; if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path "dist\gpu-tuner\gpu-tuner.exe")) { Write-Error "interface absente"; exit 1 }
           if (-not (Test-Path "dist\gpu-tuner\gpu-tuner-surveillant.exe")) { Write-Error "surveillant absent"; exit 1 }
-      - name: Bibliothèque NVIDIA incluse ?
+      - name: Bibliothèques NVIDIA et AMD incluses ?
         shell: pwsh
         run: |
           # Les listes de modules (.toc) de chaque programme ; xref-*.html est réécrit par chaque Analysis.
           $trouve = Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Select-String -Pattern "'pynvml'" -Quiet
           if (-not $trouve) { Write-Error "pynvml absent du .exe : tests-pc ne pourrait pas lire la carte"; exit 1 }
-          $amd = Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Select-String -Pattern "'adlx" -Quiet
-          if (-not $amd) { Write-Error "liaison AMD absente du .exe : le diagnostic AMD ne pourrait pas lire la carte"; exit 1 }
+          # Les trois programmes ouvrent la carte : fenêtre, ligne de commande, surveillant.
+          $amd = @(Get-ChildItem build -Recurse -Filter "PYZ-*.toc" | Where-Object { Select-String -Path $_.FullName -Pattern "'adlx" -Quiet }).Count
+          if ($amd -ne 3) { Write-Error "liaison AMD dans $amd programme(s) au lieu de 3"; exit 1 }
+      - name: La vraie bibliothèque AMD a tout ce que le logiciel emploie (sans carte, lecture seule)
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/essai_liaison_amd.py
       # Même étape que la publication (elle n'avait jamais tourné avant la 1re publication du 21/12/2026, en
       # échec) : memtest_vulkan pris chez l'éditeur, programme vérifié par son empreinte, mis dans l'installateur.
       - name: Outils inclus

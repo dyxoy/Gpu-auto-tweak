@@ -236,7 +236,7 @@ AIDE_CASE_DEMARRAGE = a_traduire("Cochée : le réglage appliqué est remis tout
                                  "redémarrage.")
 
 TEXTE_CASE_PILOTE = a_traduire("Même après une mise à jour du pilote")
-AIDE_CASE_PILOTE = a_traduire("Cochée : après une mise à jour du pilote NVIDIA, le réglage est remis quand même (même "
+AIDE_CASE_PILOTE = a_traduire("Cochée : après une mise à jour du pilote de la carte, le réglage est remis quand même (même "
                               "carte seulement). Décochée : il est retiré par sécurité, et une notification vous le "
                               "dit.")
 ATTENTION_PILOTE = a_traduire("Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec "
@@ -612,8 +612,8 @@ class FenetreAccueil(QMainWindow):
         self.retrouver_parametres()
         if lire_choix(self.dossier).actif:
             self.ventilateurs_lances = time.monotonic()
-            with contextlib.suppress(OSError):
-                self.carte.relancer_ventilateurs()
+        with contextlib.suppress(OSError):
+            self.carte.relancer_ventilateurs()
         texte = extinction.reprendre_fin(self.dossier)
         if texte:
             self.informer(tr("Recherche finie, puis PC éteint"), texte)

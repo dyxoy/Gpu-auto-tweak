@@ -26,6 +26,9 @@
 - Le temps est **virtuel** en simulation : une recherche complète prend ~15 ms. Pas de `time.sleep` dans le moteur ; seul le surveillant utilise le vrai temps (option cachée `--ralentir-ms` pour les tests d'arrêt brutal).
 - `RedemarrageSimule` hérite de `BaseException` (comme la mort du processus) : le filet `except Exception` du moteur ne doit pas l'intercepter.
 - Après un redémarrage, une carte AMD garde ses réglages (Adrenalin) : à la reprise, l'**origine vient du journal**, pas de la carte.
+- Vraie carte : `materiel/ouverture.py` (`choisir`, `ouvrir`, `rouvrir`), jamais `PiloteNvml` ou `PiloteAdlx` directement dans l'interface. NVIDIA réglable d'abord ; ADLX n'est alors même pas ouvert. ADLX ne s'ouvre qu'une fois par processus (`_Connexion`, comptée) : chaque `PiloteAdlx` a son `fermer()`.
+- ADLX muet ne lève rien : il répond « non » ou None, comme une carte non prise en charge. `PiloteAdlx._confirmer` relit avant d'y croire ; une valeur absente passe par `_lu` (`ErreurAdlx`). Les listes de points se lisent par les fonctions `…Raw` (les autres font planter le programme quand la carte est muette).
+- Ventilateurs AMD : `pilote.suit_une_courbe`, `securite/ventilateurs_amd.py`, aucun programme Rust ni gardien. `ResetToFactory` efface aussi la courbe : seulement par `PiloteAdlx._usine`, qui la repose.
 - Un réglage interrompu par un arrêt brutal est instable pour **toutes** les phases (`Session.instables_reprise`).
 - Décalages NVIDIA : fonctions R555+ (`…ClockOffsets`, par pointeur + `byref` + `_nvmlCheckReturn`) d'abord, `…VfOffset` en secours ; sur la RTX 5070 de l'utilisateur, les anciennes disent « Not Supported » (SPEC §9.5). Scénario simulé `nvidia-rtx50` ; dans `appels_ecriture`, l'écriture R555+ est notée `nvmlDeviceSetClockOffsets:gpu` / `:vram`.
 - NVML ne relit pas le plafond de fréquence : déclaré « non relisible », vérifié par la fréquence en charge légère.

@@ -215,7 +215,15 @@ class Ventilateurs:
     vitesse: int | None
     tours: int | None  # tours par minute
     demandee: int | None  # vitesse visée en ce moment, par la carte ou par un logiciel
-    manuel: bool | None  # vrai si un logiciel impose la vitesse
+    manuel: bool | None  # vrai si un logiciel impose la vitesse, ou sa courbe
+
+
+@dataclass(frozen=True)
+class PointsVentilateurs:
+    """La courbe que le pilote de la carte suit lui-même (AMD). Le nombre de points est fixé par la carte."""
+
+    points: tuple[tuple[int, int], ...]  # (température °C, vitesse %)
+    arret: bool | None = None  # ventilateurs coupés à froid (mode 0 tour/minute) ; None : la carte ne sait pas
 
 
 @dataclass(slots=True)

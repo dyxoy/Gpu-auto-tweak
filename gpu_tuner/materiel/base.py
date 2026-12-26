@@ -8,7 +8,16 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from ..modeles import Capacites, Echantillon, InfoGPU, Marque, Plage, Reglage, Ventilateurs
+from ..modeles import (
+    Capacites,
+    Echantillon,
+    InfoGPU,
+    Marque,
+    Plage,
+    PointsVentilateurs,
+    Reglage,
+    Ventilateurs,
+)
 
 
 class ErreurPilote(Exception):
@@ -54,12 +63,26 @@ class PiloteGPU(ABC):
         """Remet les valeurs d'origine. Réservé à la garde."""
 
     # Ventilateurs : facultatif (SPEC.md §12 bis). Une carte qui ne les laisse pas régler les garde pour elle.
+    suit_une_courbe = False  # vrai : son pilote suit lui-même une courbe (AMD), aucun programme à laisser tourner
+
     def ventilateurs(self) -> Ventilateurs | None:
         """Leur état. None : cette carte ne les laisse pas régler."""
         return None
 
     def ecrire_ventilateurs(self, jeton: object, vitesse: int) -> None:
         """Impose une vitesse à tous les ventilateurs. Réservé à la garde."""
+        raise ErreurPilote("ventilateurs", "non réglables sur cette carte")
+
+    def points_ventilateurs(self) -> PointsVentilateurs | None:
+        """La courbe suivie en ce moment par le pilote (`suit_une_courbe`)."""
+        return None
+
+    def limites_ventilateurs(self) -> tuple[tuple[int, int], tuple[int, int]]:
+        """((vitesse min, max), (température min, max)) des points de cette courbe."""
+        raise ErreurPilote("ventilateurs", "non réglables sur cette carte")
+
+    def ecrire_courbe(self, jeton: object, courbe: PointsVentilateurs) -> None:
+        """Confie une courbe au pilote. Réservé à la garde."""
         raise ErreurPilote("ventilateurs", "non réglables sur cette carte")
 
     def ventilateurs_automatiques(self, jeton: object) -> None:  # noqa: B027 - facultatif
