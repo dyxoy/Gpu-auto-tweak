@@ -25,7 +25,7 @@ from collections.abc import Callable
 from typing import Any
 from weakref import WeakKeyDictionary
 
-from ..langue import trt
+from ..langue import tr, trt
 from ..modeles import (
     Capacite,
     Capacites,
@@ -500,8 +500,8 @@ class PiloteAdlx(PiloteGPU):
     @staticmethod
     def _accepte(res: Any, quoi: str) -> None:
         if _nom(res) == "ADLX_RESET_NEEDED":  # une remise d'usine effacerait aussi l'overclocking : à l'utilisateur
-            raise ErreurPilote(quoi, trt("un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis "
-                                         "recommencez"))
+            raise ErreurPilote(quoi, tr("un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis "
+                                        "recommencez"))
         if not _ok(res):
             raise ErreurPilote(quoi, f"ADLX a refusé ({_nom(res)})")
 

@@ -515,5 +515,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "Нет доступа к видеокарте или к Windows ({erreur}). Ничего не изменено.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "Пока карта холодная, вентиляторы остановлены, если карта это умеет. При 90 °C они всегда работают на 100 %. Драйвер AMD сам следует этой кривой, даже после перезагрузки. Он может ускорить вентиляторы чуть раньше.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Карта не приняла эту кривую ({erreur}): она управляет вентиляторами сама.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Не удалось вернуть вентиляторы карте. Верните настройки по умолчанию в программе AMD."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Не удалось вернуть вентиляторы карте. Верните настройки по умолчанию в программе AMD.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Верните настройки видеокарты по умолчанию в программе AMD, затем перезагрузите компьютер: одной перезагрузки недостаточно. До этого не играйте на этой карте.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "в программе AMD включена автоматическая настройка: отключите её и попробуйте снова"
 }

@@ -407,7 +407,7 @@ def test_carte_a_ses_reglages_d_usine(scene):
 
 def test_conseil_selon_la_marque():
     assert "NVIDIA" in conseil_restauration(Marque.NVIDIA) and "redémarrage" in conseil_restauration(Marque.NVIDIA)
-    assert "AMD" in conseil_restauration(Marque.AMD) and "survit au redémarrage" in conseil_restauration(Marque.AMD)
+    assert "AMD" in conseil_restauration(Marque.AMD) and "le redémarrage seul ne suffit pas" in conseil_restauration(Marque.AMD)
 
 
 # ---------------------------------------------------------------- mesure de référence

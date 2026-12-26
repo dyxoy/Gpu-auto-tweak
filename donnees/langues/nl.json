@@ -505,5 +505,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "Videokaart of Windows niet bereikbaar ({erreur}). Er is niets gewijzigd.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "Als de kaart koud is, staan de ventilatoren stil, als de kaart dat kan. Bij 90 °C draaien ze altijd op 100%. De AMD-driver volgt deze curve zelf, ook na een herstart. Hij kan iets eerder harder gaan draaien.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "De kaart heeft deze curve niet geaccepteerd ({erreur}): ze regelt haar ventilatoren zelf.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "De ventilatoren konden niet aan de kaart worden teruggegeven. Zet de standaardinstellingen terug in de AMD-software."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "De ventilatoren konden niet aan de kaart worden teruggegeven. Zet de standaardinstellingen terug in de AMD-software.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Zet de standaardinstellingen van de videokaart terug in de AMD-software en herstart daarna de pc: alleen herstarten is niet genoeg. Speel tot dan niet met de kaart.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "er staat een automatische afstelling aan in de AMD-software: zet die uit en probeer het opnieuw"
 }

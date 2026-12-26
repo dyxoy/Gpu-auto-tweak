@@ -495,5 +495,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "グラボまたはWindowsにアクセスできません（{erreur}）。何も変更していません。",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "低温のときは、カードが対応していればファンは止まります。90 °Cでは常に100%で回ります。AMDドライバーが自分でこのカーブに従い、再起動後も続きます。少し早めに回転が上がることがあります。",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "カードがこのカーブを受け付けませんでした（{erreur}）。ファンはカードが自分で制御します。",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ファンの制御をカードに戻せませんでした。AMDのソフトで設定を初期値に戻してください。"
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ファンの制御をカードに戻せませんでした。AMDのソフトで設定を初期値に戻してください。",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMDのソフトでグラボの設定を初期値に戻してから、PCを再起動してください。再起動だけでは元に戻りません。それまではこのグラボでゲームをしないでください。",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMDのソフトで自動調整が有効です。無効にしてから、もう一度お試しください"
 }

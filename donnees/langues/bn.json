@@ -505,5 +505,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "গ্রাফিক্স কার্ড বা Windows-এ প্রবেশ করা যাচ্ছে না ({erreur})। কিছুই বদলানো হয়নি।",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "কার্ড ঠান্ডা থাকলে ফ্যান বন্ধ থাকে, যদি কার্ড তা পারে। 90 °C-এ ফ্যান সবসময় 100%-এ চলে। AMD ড্রাইভার নিজেই এই কার্ভ মেনে চলে, রিস্টার্টের পরেও। ফ্যান একটু আগেই জোরে ঘুরতে পারে।",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "কার্ড এই কার্ভ গ্রহণ করেনি ({erreur}): কার্ড নিজেই নিজের ফ্যান চালায়।",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ফ্যান কার্ডকে ফিরিয়ে দেওয়া যায়নি। AMD সফটওয়্যারে ডিফল্ট সেটিং ফিরিয়ে আনুন।"
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ফ্যান কার্ডকে ফিরিয়ে দেওয়া যায়নি। AMD সফটওয়্যারে ডিফল্ট সেটিং ফিরিয়ে আনুন।",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD সফটওয়্যারে গ্রাফিক্স কার্ডের ডিফল্ট সেটিং ফিরিয়ে আনুন, তারপর PC রিস্টার্ট করুন: শুধু রিস্টার্ট যথেষ্ট নয়। তার আগে কার্ড দিয়ে গেম খেলবেন না।",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD সফটওয়্যারে একটি স্বয়ংক্রিয় টিউনিং চালু আছে: সেটি বন্ধ করে আবার চেষ্টা করুন"
 }

@@ -495,5 +495,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "그래픽카드 또는 Windows에 접근할 수 없습니다({erreur}). 아무것도 바뀌지 않았습니다.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "차가울 때는 그래픽 카드가 지원하면 팬이 멈춥니다. 90 °C에서는 항상 100%로 돕니다. AMD 드라이버가 이 곡선을 직접 따르며, 다시 시작한 뒤에도 유지됩니다. 조금 더 일찍 빨라질 수 있습니다.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "그래픽 카드가 이 곡선을 받아들이지 않았습니다({erreur}). 팬은 스스로 제어합니다.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "팬 제어를 그래픽 카드에 돌려주지 못했습니다. AMD 소프트웨어에서 기본 설정으로 되돌리세요."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "팬 제어를 그래픽 카드에 돌려주지 못했습니다. AMD 소프트웨어에서 기본 설정으로 되돌리세요.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD 소프트웨어에서 그래픽카드를 기본 설정으로 되돌린 다음 PC를 다시 시작하세요. 다시 시작만으로는 충분하지 않습니다. 그 전에는 이 그래픽카드로 게임을 하지 마세요.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 소프트웨어에서 자동 조정이 켜져 있습니다. 끈 다음 다시 시도하세요"
 }

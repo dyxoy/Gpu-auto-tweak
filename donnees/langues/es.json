@@ -505,5 +505,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "Tarjeta gráfica o Windows inaccesibles ({erreur}). No se ha modificado nada.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "En frío, los ventiladores se paran, si la tarjeta sabe hacerlo. A 90 °C, siempre van al 100 %. El controlador de AMD sigue esta curva por sí mismo, incluso después de reiniciar. Puede acelerar un poco antes.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "La tarjeta no ha aceptado esta curva ({erreur}): controla ella misma sus ventiladores.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "No se han podido devolver los ventiladores a la tarjeta. Restablece los ajustes predeterminados en el software de AMD."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "No se han podido devolver los ventiladores a la tarjeta. Restablece los ajustes predeterminados en el software de AMD.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Restablece los ajustes predeterminados de la tarjeta gráfica en el software de AMD y reinicia el PC: reiniciar solo no basta. No juegues con la tarjeta antes.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "hay un ajuste automático activo en el software de AMD: desactívalo y vuelve a intentarlo"
 }

@@ -123,9 +123,8 @@ def conseil_restauration(marque: Marque) -> str:
     if marque == Marque.NVIDIA:
         return tr("Redémarrez le PC : le pilote NVIDIA efface ces réglages au redémarrage. N'utilisez pas la carte "
                   "pour jouer avant.")
-    return trt("Remettez les réglages par défaut du GPU dans le logiciel AMD (réglage manuel du GPU, "
-               "réinitialisation), puis redémarrez : un réglage AMD survit au redémarrage. N'utilisez pas la carte "
-               "pour jouer avant.")
+    return tr("Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage "
+              "seul ne suffit pas. N'utilisez pas la carte pour jouer avant.")
 
 
 # ====================================================================== résultats

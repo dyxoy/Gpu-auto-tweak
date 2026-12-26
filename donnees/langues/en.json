@@ -385,7 +385,6 @@
  "Un fichier n'a pas pu être enregistré ({erreur}). Vérifiez qu'il reste de la place sur le disque, puis réessayez.": "A file could not be saved ({erreur}). Check that there is space left on the disk, then try again.",
  "Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant les tests, vérifiez le refroidissement, puis reprenez la recherche.": "Close other applications, don't touch the keyboard or mouse during the tests, check the cooling, then resume the search.",
  "Redémarrez le PC : le pilote NVIDIA efface ces réglages au redémarrage. N'utilisez pas la carte pour jouer avant.": "Restart the PC: the NVIDIA driver clears these settings on restart. Don't use the card for gaming before that.",
- "Remettez les réglages par défaut du GPU dans le logiciel AMD (réglage manuel du GPU, réinitialisation), puis redémarrez : un réglage AMD survit au redémarrage. N'utilisez pas la carte pour jouer avant.": "Reset the GPU to its default settings in the AMD software (manual GPU tuning, reset), then restart: AMD settings survive a restart. Don't use the card for gaming before that.",
  "Droits administrateur nécessaires pour modifier les réglages de la carte.": "Administrator rights are required to change the card's settings.",
  "Portable sur batterie : branchez-le au secteur avant de commencer.": "Laptop on battery: plug it in before starting.",
  "Session de bureau à distance : la carte de rendu n'est pas la bonne. Lancez Gpu-auto-tweak directement sur le PC.": "Remote desktop session: the rendering card is not the right one. Start Gpu-auto-tweak directly on the PC.",
@@ -665,5 +664,6 @@
  "Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. Pour continuer quand même, ouvrez Gpu-auto-tweak.": "The PC crashed or restarted {n} times during this search: no more automatic resume. To continue anyway, open Gpu-auto-tweak.",
  "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "automatic tuning is on in the AMD software: turn it off, then try again",
  "cette carte n'accepte pas cette courbe ({erreur})": "this card does not accept this curve ({erreur})",
- "la courbe demandée n'a pas été prise en compte": "the requested curve was not applied"
+ "la courbe demandée n'a pas été prise en compte": "the requested curve was not applied",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Restore the GPU's default settings in the AMD software, then restart the PC: restarting alone is not enough. Do not play games on the card before that."
 }

@@ -515,5 +515,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "Placa video sau Windows nu pot fi accesate ({erreur}). Nu s-a modificat nimic.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "La rece, ventilatoarele sunt oprite, dacă placa știe să facă asta. La 90 °C, merg mereu la 100%. Driverul AMD urmează singur această curbă, chiar și după o repornire. Poate accelera puțin mai devreme.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Placa nu a acceptat această curbă ({erreur}): își controlează singură ventilatoarele.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Ventilatoarele nu au putut fi redate plăcii. Reveniți la setările implicite în software-ul AMD."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Ventilatoarele nu au putut fi redate plăcii. Reveniți la setările implicite în software-ul AMD.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Reveniți la setările implicite ale plăcii video în software-ul AMD, apoi reporniți PC-ul: doar repornirea nu este suficientă. Nu vă jucați cu placa înainte de asta.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "în software-ul AMD este activă o reglare automată: dezactivați-o, apoi încercați din nou"
 }
