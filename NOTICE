@@ -15,6 +15,8 @@ Textes des licences : dossier « licences » du programme installé, ou
 donnees/licences et donnees/polices dans le dépôt.
 
 - Python (Python Software Foundation) : licence PSF. licences/Python.txt
+- Bibliothèque standard de Rust (The Rust Project Contributors), dans le
+  programme des ventilateurs : MIT ou Apache-2.0. licences/Rust.txt
 - Qt et PySide6 (The Qt Company) : LGPL-3.0. licences/LGPL-3.0.txt ; la
   LGPL complète la GPL-3.0 (LICENSE). Bibliothèques non modifiées, gardées
   dans des fichiers séparés : vous pouvez les remplacer par votre version.

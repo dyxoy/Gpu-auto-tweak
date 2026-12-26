@@ -83,6 +83,8 @@ jobs:
             Write-Error "Numéro de version non écrit dans gpu_tuner/__init__.py"; exit 1 }
       - name: Compilation (PyInstaller, mode dossier)
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
+      - name: Programme des ventilateurs (Rust, version figée dans rust-toolchain.toml)
+        run: python scripts/compiler_ventilateurs.py dist/gpu-tuner
       # memtest_vulkan (licence zlib) inclus dans l'installateur : pris chez l'éditeur, programme vérifié.
       - name: Outils inclus
         env:

@@ -13,7 +13,10 @@ Règles contrôlées par analyse du code (AST) :
    fichiers listés dans `ACCES_DYNAMIQUES_AUTORISES`, chacun avec sa raison : ailleurs, il pourrait cacher
    une écriture que la règle 2 ne voit pas.
 
-Dossiers analysés : `gpu_tuner/` et `outils_pc/` (scripts lancés à la main sur le PC).
+4. Programme des ventilateurs (Rust, `ventilateurs/src/`) : seule la vitesse des ventilateurs y est écrite, seulement
+   dans `nvml.rs`, avec un jeton que seule `garde.rs` peut fabriquer. L'imitation (`faux_nvml/`) n'est jamais livrée.
+
+Dossiers analysés : `gpu_tuner/`, `outils_pc/` (scripts lancés à la main sur le PC) et `ventilateurs/src/`.
 
 Code de sortie 0 si tout est conforme, 1 sinon (liste des violations).
 """
@@ -21,12 +24,15 @@ Code de sortie 0 si tout est conforme, 1 sinon (liste des violations).
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 PAQUET = RACINE / "gpu_tuner"
 OUTILS_PC = RACINE / "outils_pc"
+RUST = RACINE / "ventilateurs" / "src"
+RUST_ECRITURES = {"nvmlDeviceSetFanSpeed_v2", "nvmlDeviceSetDefaultFanSpeed_v2"}
 METHODES_PILOTE = {"ecrire_reglage", "restaurer_origine", "ecrire_ventilateurs", "ventilateurs_automatiques"}
 ADLX_ECRITURE = {"SetGPUMaxFrequency", "SetGPUVoltage", "SetMaxVRAMFrequency", "SetPowerLimit", "ResetToFactory",
                  "SetGPUMinFrequency", "SetMemoryTimingDescription", "SetTDCLimit", "SetFanTuningStates",
@@ -103,6 +109,22 @@ def analyser(fichier: Path, relatif: str) -> list[str]:
     return violations
 
 
+def analyser_rust(texte: str, relatif: str) -> list[str]:
+    violations = []
+    for n, ligne in enumerate(texte.splitlines(), 1):
+        code = ligne.split("//")[0]
+        for nom in re.findall(r"nvmlDevice(?:Set|Reset)\w*", code):
+            if relatif != "nvml.rs" or nom not in RUST_ECRITURES:
+                violations.append(f"ventilateurs/src/{relatif}:{n} désigne {nom}, interdit à cet endroit")
+        if relatif != "garde.rs" and re.search(r"\bJeton\s*\(", code):
+            violations.append(f"ventilateurs/src/{relatif}:{n} fabrique un jeton hors de garde.rs")
+        # Une fonction cherchée par un nom calculé pourrait cacher une écriture. Exceptions : là où elles sont définies.
+        if re.search(r"\b(?:chercher|fonction)\((?!&b, c\"|c\")", code) and "fn " not in code \
+                and code.strip() != "let p = b.fonction(nom)?;":
+            violations.append(f"ventilateurs/src/{relatif}:{n} cherche une fonction par un nom calculé")
+    return violations
+
+
 def verifier(*dossiers: Path) -> list[str]:
     violations = []
     for dossier in dossiers or (PAQUET, OUTILS_PC):
@@ -111,6 +133,12 @@ def verifier(*dossiers: Path) -> list[str]:
         for f in sorted(dossier.rglob("*.py")):
             relatif = f.relative_to(RACINE).as_posix() if f.is_relative_to(RACINE) else f.name
             violations += analyser(f, relatif)
+    if not dossiers:
+        sources = sorted(RUST.rglob("*.rs"))
+        for f in sources:
+            violations += analyser_rust(f.read_text(encoding="utf-8"), f.relative_to(RUST).as_posix())
+        if not sources:
+            violations.append("ventilateurs/src : introuvable")
     return violations
 
 
@@ -119,7 +147,8 @@ def main() -> int:
     for x in v:
         print("VIOLATION :", x)
     if not v:
-        print("OK : toutes les écritures de réglage passent par gpu_tuner/securite/garde.py")
+        print("OK : toutes les écritures de réglage passent par gpu_tuner/securite/garde.py, ou par "
+              "ventilateurs/src/garde.rs (ventilateurs seulement)")
         for f, raison in EXCEPTIONS_BIBLIOTHEQUE.items():
             print(f"  exception documentée : {f} ({raison})")
     return 1 if v else 0

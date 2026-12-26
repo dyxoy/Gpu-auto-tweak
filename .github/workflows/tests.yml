@@ -54,6 +54,13 @@ jobs:
             else { Write-Host "OK : $($_.Name)" }
           }
           exit $erreurs
+      - name: Programme des ventilateurs (Rust)
+        shell: bash
+        working-directory: ventilateurs
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          cargo test --locked
       - name: Tests (GPU simulés, dont 100 cartes par marque et par mode)
         env:
           QT_QPA_PLATFORM: offscreen

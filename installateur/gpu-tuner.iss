@@ -241,7 +241,7 @@ Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: 
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifsilent
 
 [Code]
-// Mise à jour : le programme qui suit la courbe des ventilateurs (gpu-tuner-surveillant.exe) tourne même quand la fenêtre
+// Mise à jour : le programme qui suit la courbe des ventilateurs (gpu-tuner-ventilateurs.exe) tourne même quand la fenêtre
 // est fermée, et tient les anciens fichiers. Il rend les ventilateurs à la carte, puis s'arrête ; le nouveau
 // logiciel le relance. Une ancienne version ne connaît pas cette commande, et n'a pas ce programme : rien à faire.
 function PrepareToInstall(var NeedsRestart: Boolean): String;

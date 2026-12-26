@@ -17,10 +17,13 @@ from pathlib import Path
 
 import pytest
 
+from gpu_tuner import ventilation
 from gpu_tuner.installation.reseau import SignaturesWindows
 from gpu_tuner.journal import lire_journal
 from gpu_tuner.outils.processus import fermer, lancer_reel
+from gpu_tuner.securite import ventilateurs
 from gpu_tuner.systeme import commandes, compteurs_gpu, reprise_auto, tache_demarrage, verrou, windows
+from tests.programme_ventilateurs import CarteEssai, construire
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="vrai Windows seulement")
 RACINE = Path(__file__).resolve().parents[1]
@@ -317,54 +320,70 @@ def test_fin_de_session_pendant_une_recherche(tmp_path):
     assert reprise_auto.redemarrage_note(Path(dossier))
 
 
-def test_fin_de_session_du_programme_des_ventilateurs():
+@pytest.fixture
+def ventiles(tmp_path, monkeypatch):
+    """Dossier d'une carte dont la courbe est choisie, et la carte imitée que voit le programme des ventilateurs."""
+    exe, nvml = construire()
+    carte, dossier = CarteEssai(tmp_path / "carte"), tmp_path / "Zoé 日本" / "materiel"
+    monkeypatch.setenv("FAUX_NVML", str(carte.dossier))
+    monkeypatch.setenv("GPU_TUNER_NVML_ESSAI", str(nvml))
+    monkeypatch.setattr(ventilateurs, "programme", lambda: exe)
+    dossier.mkdir(parents=True)
+    ventilation.noter_choix(dossier, ventilation.Choix(ventilation.MANUELLE, ventilation.courbe_manuelle()))
+    yield dossier, carte
+    ventilation.noter_choix(dossier, ventilation.Choix())
+    assert ventilateurs.attendre_arret(dossier)
+
+
+def fenetre_des_ventilateurs(u) -> tuple[ctypes.c_void_p, int]:
+    """(fenêtre invisible du programme, numéro du programme)."""
+    u.FindWindowW.restype = ctypes.c_void_p
+    pid = ctypes.c_ulong()
+    assert attendre(lambda: u.FindWindowW("gpu-tuner-ventilateurs", None))
+    fenetre = ctypes.c_void_p(u.FindWindowW("gpu-tuner-ventilateurs", None))
+    u.GetWindowThreadProcessId(fenetre, ctypes.byref(pid))
+    return fenetre, pid.value
+
+
+def test_fin_de_session_du_programme_des_ventilateurs(ventiles):
     """Il n'a pas de fenêtre : Windows ne préviendrait personne. Une fenêtre invisible reçoit les vrais messages, et
     Windows attend que les ventilateurs soient rendus."""
-    p = lancer_python("""
-        import threading, time
-        from gpu_tuner.systeme.windows import FinDeSession
-        fin = threading.Event()
-        with FinDeSession(fin) as s:
-            print(s.fenetre, flush=True)
-            fin.wait(60)
-            time.sleep(1)
-            print("rendus", flush=True)
-            s.pret_a_finir()
-    """)
-    fenetre = ctypes.c_void_p(int(p.stdout.readline()))
+    dossier, carte = ventiles
+    p = subprocess.Popen(ventilateurs.commande("conduire", "--dossier", str(dossier)))
+    assert carte.suit(42)
     u, reponse = ctypes.WinDLL("user32"), ctypes.c_void_p()
+    fenetre, pid = fenetre_des_ventilateurs(u)
+    assert pid == p.pid
 
     def envoyer(message, accord):
-        debut = time.monotonic()
         assert u.SendMessageTimeoutW(fenetre, message, ctypes.c_void_p(accord), None, 0, 20_000, ctypes.byref(reponse))
-        return time.monotonic() - debut
     envoyer(0x11, 0)
-    assert reponse.value == 1
-    assert envoyer(0x16, 0) < 0.9 and p.poll() is None  # arrêt annulé
-    assert 0.9 < envoyer(0x16, 1) < 4  # Windows a attendu la fin, sans aller jusqu'au bout du délai
-    assert p.communicate(timeout=60)[0].strip() == "rendus" and p.returncode == 0
+    assert reponse.value == 1  # rien ne retient l'arrêt de Windows
+    envoyer(0x16, 0)
+    time.sleep(0.5)
+    assert p.poll() is None and carte.ventilateur == 42  # arrêt annulé
+    envoyer(0x16, 1)
+    assert carte.ventilateur == -1  # rendus avant de répondre à Windows
+    assert p.wait(15) == 0 and ventilation.lire_choix(dossier).actif
 
 
-def test_programme_lance_par_la_tache_reste_apres_elle(tmp_path):
-    """La tâche des ventilateurs se termine aussitôt : le programme qu'elle a lancé doit continuer."""
-    fichier, script = tmp_path / "pid.txt", tmp_path / "lancer.py"
-    script.write_text(textwrap.dedent(f"""
-        import sys
-        sys.path.insert(0, {str(RACINE)!r})
-        from gpu_tuner.securite.ventilateurs import lancer_detache
-        p = lancer_detache([sys.executable, "-c", "import time; time.sleep(120)"])
-        open({str(fichier)!r}, "w").write(str(p.pid))
-    """), encoding="utf-8")
+def test_programme_lance_par_la_tache_reste_apres_elle(ventiles):
+    """La tâche des ventilateurs se termine aussitôt : le programme qu'elle a lancé doit continuer. Une tâche ne reçoit
+    pas nos variables : il ne trouve pas de carte ici, et l'attend."""
+    dossier, _ = ventiles
     nom = tache_demarrage.NOM_TACHE_VENTILATEURS
-    assert tache_demarrage.creer_tache_ventilateurs([sys.executable, str(script)]) == ""
+    commande = ventilateurs.commande("lancer", "--dossier", str(dossier))
+    assert tache_demarrage.creer_tache_ventilateurs(commande) == ""
     try:
         assert reprise_auto.executer_reel(["schtasks", "/Run", "/TN", nom]) == 0
-        pid = pid_ecrit(fichier)
+        _, pid = fenetre_des_ventilateurs(ctypes.WinDLL("user32"))
         en_cours = commandes.powershell(f"(Get-ScheduledTask -TaskName '{nom}').State")
         assert attendre(lambda: "Running" not in windows.executer_reel(en_cours))
         time.sleep(2)
-        assert vivant(pid)
-        os.kill(pid, 9)
+        assert vivant(pid) and ventilateurs.en_marche(dossier)
+        classe = windows.executer_reel(commandes.powershell(f"(Get-Process -Id {pid}).PriorityClass")).strip()
+        assert classe == "Normal"  # une tâche planifiée tourne en priorité basse
+        assert ventilateurs.arreter(dossier) and attendre(lambda: not vivant(pid))
     finally:
         tache_demarrage.supprimer_tache_ventilateurs()
     assert reprise_auto.executer_reel(["schtasks", "/Query", "/TN", nom]) != 0

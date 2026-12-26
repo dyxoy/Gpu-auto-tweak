@@ -474,7 +474,7 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
         if banc is None:
             raise ArretRecherche(tr(ARRETE_AVANT))
         if not getattr(a, "sans_surveillant", False):
-            nouveau = LienGardien(dossier, "tests", index)  # prêt AVANT la moindre écriture
+            nouveau = LienGardien(index)  # prêt AVANT la moindre écriture
             try:
                 nouveau.demarrer()
             except GardienPerdu:
