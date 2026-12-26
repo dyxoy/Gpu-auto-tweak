@@ -290,7 +290,7 @@ Résultat obtenu : ____________________
 
 ### 20. Fenêtre fermée, puis redémarrage
 Ferme la fenêtre pendant un jeu : la courbe est toujours suivie. Coche « Remettre cette courbe à chaque démarrage de Windows », applique, redémarre, attends une minute, ouvre Gpu-auto-tweak.
-Résultat attendu : l'onglet montre « Ma courbe », et les ventilateurs la suivent.
+Résultat attendu : l'onglet montre « Ma courbe », et les ventilateurs la suivent. Dans le Gestionnaire des tâches (onglet « Détails »), note la mémoire de `gpu-tuner-ventilateurs.exe` (une ou deux lignes) : quelques Mo au plus, 0 % de processeur.
 Résultat obtenu : ____________________
 
 ### 21. Trouver les meilleurs préréglages (environ 1 heure)

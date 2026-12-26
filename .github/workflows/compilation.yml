@@ -34,10 +34,6 @@ jobs:
         run: pyinstaller installateur/gpu-tuner.spec --noconfirm
       - name: Programme des ventilateurs (Rust, version figée dans rust-toolchain.toml)
         run: python scripts/compiler_ventilateurs.py dist/gpu-tuner
-      - name: TEMPORAIRE mesure avant et après
-        shell: pwsh
-        continue-on-error: true
-        run: scripts/tmp_mesure.ps1
       - name: Le .exe compilé démarre (simulation)
         shell: pwsh
         run: |

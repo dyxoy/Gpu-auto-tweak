@@ -500,7 +500,7 @@ Téléchargements et installations réels : à tester sur le PC.
 
 ## 12. Règles de sécurité
 
-Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par lequel passe chaque écriture de réglage. Les modules matériels n'exposent leurs fonctions d'écriture qu'avec un jeton créé par la garde ; un test automatique (`scripts/verifier_ecritures.py`) refuse tout appel d'écriture ailleurs.
+Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par lequel passe chaque écriture de réglage (exception : la vitesse des ventilateurs, écrite aussi par le programme en Rust, §12 bis). Les modules matériels n'exposent leurs fonctions d'écriture qu'avec un jeton créé par la garde ; un test automatique (`scripts/verifier_ecritures.py`) refuse tout appel d'écriture ailleurs.
 
 1. Jamais de déverrouillage de surtension, de tension au-dessus de l'origine (NVIDIA : aucune tension n'est jamais écrite, la tension ne peut que baisser par le plafond de fréquence ; AMD : tension ≤ valeur par défaut, décalage ≤ 0), de flash de BIOS, ni de désactivation d'une protection.
 2. Bornes = intersection de : plages déclarées par le pilote, tension d'origine, **nos propres bornes** (décalage GPU ≤ +500 MHz, décalage VRAM ≤ +3000, jamais négatifs ; plafond ≤ fréquence max + 500 MHz ; ajoutées le 19 décembre 2026 car la RTX 5070 déclare ±1000 et +6000), règles du mode (NVIDIA : pas de plafond en mode 1, VRAM d'origine en mode 3 ; AMD : tension d'origine en mode 1, VRAM d'origine et fréquence max ≤ origine en mode 3) et bornes de l'utilisateur (qui ne peuvent que resserrer). Un réglage hors bornes est refusé et journalisé, qu'il vienne du moteur ou de l'IA.
@@ -563,15 +563,35 @@ Toutes appliquées dans **un seul module**, `gpu_tuner/securite/garde.py`, par l
 
 **Arrêt complet** : NVML n'accepte qu'une vitesse dans la plage de la carte (souvent 30 à 100 %) ; l'arrêt n'existe alors que dans le mode automatique de la carte. Sous 60 °C, les ventilateurs lui sont donc rendus : elle les coupe à son propre seuil. Une carte dont la plage commence à 0 les reçoit à 0 %. À tester sur le PC.
 
-**Programme permanent** (`securite/ventilateurs.py`) : NVIDIA n'a pas de courbe, un logiciel doit donc lire la température et écrire la vitesse en continu, fenêtre ouverte ou non.
+**Programme permanent** (`gpu-tuner-ventilateurs.exe`, en Rust, dossier `ventilateurs/`) : NVIDIA n'a pas de courbe, un logiciel doit donc lire la température et écrire la vitesse en continu, fenêtre ouverte ou non. Côté logiciel, `securite/ventilateurs.py` le lance et l'arrête.
 
-- Le **conducteur** (un seul, verrou) lit la température chaque seconde. Température illisible, carte muette, autre carte, vitesse non prise en compte : il rend les ventilateurs à la carte.
-- Le **gardien**, un second programme lancé avant la première écriture, les rend si le conducteur disparaît ou se fige, ou s'ils restent trop lents sur une carte très chaude.
+- Le **conducteur** (un seul, verrou) lit la température et écrit la vitesse seulement quand elle change. Température illisible, carte muette, autre carte, vitesse non prise en compte : il rend les ventilateurs à la carte.
+- Le **gardien**, un second programme lancé avant la première écriture, les rend si le conducteur disparaît ou se fige, ou s'ils restent trop lents sur une carte très chaude. Les deux se parlent par des tuyaux, un octet à la fois. Il s'arrête quand la carte s'occupe elle-même de ses ventilateurs depuis deux minutes, et revient avant la prochaine vitesse imposée.
 - Un **autre logiciel** règle aussi les ventilateurs : on lui laisse la place, et l'onglet le dit.
 - Pendant une **recherche** ou les tests des ventilateurs, le conducteur s'efface (`Effacement`), puis reprend tout seul.
 - **Mise à jour et désinstallation** : arrêt demandé d'abord (`gpu-tuner-cli.exe arreter-ventilateurs`), ventilateurs rendus. Un redémarrage du PC efface aussi la vitesse imposée. Tâche planifiée à part : « gpu-tuner - ventilateurs ».
 - « Revenir aux réglages d'origine » remet aussi « Automatique ».
-- Toute écriture passe par `GardeVentilateurs` (`securite/garde.py`) : jamais plus lent que 20 % (ni que le minimum de la carte), sauf l'arrêt complet.
+- Toute écriture passe par `GardeVentilateurs` (`securite/garde.py`) ou, dans le programme en Rust, par son équivalent `ventilateurs/src/garde.rs` (mêmes règles) : jamais plus lent que 20 % (ni que le minimum de la carte), sauf l'arrêt complet.
+
+**Le moins de ressources possible** (demande de l'utilisateur, 26/12/2026 : « Écris le programme en arrière-plan en Rust et optimise un max les ressources utilisées ») :
+
+- aucune dépendance, un seul fichier de moins d'un demi-Mo, un seul fil pour le conducteur ;
+- une lecture toutes les secondes quand la température bouge ou dépasse 80 °C, toutes les 2 s quand elle est stable, toutes les 4 s quand la carte est froide. Le gardien lit la carte au même moment, sans réveil de plus ;
+- aucune écriture sur le disque en marche. Windows réveille le programme quand le choix change, et `user32` n'est chargée que par le conducteur, pour savoir que Windows s'éteint ;
+- pendant une recherche, la bibliothèque NVIDIA est fermée. Carte absente ou muette : cherchée de moins en moins souvent, une fois par minute au plus ;
+- « mode efficacité » de Windows demandé pour les deux programmes, en priorité normale.
+
+Mesuré sous Windows (machine de GitHub, carte simulée à 70 °C, 26/12/2026), conducteur et gardien ensemble :
+
+| | Démo 23 (Python) | Rust |
+|---|---|---|
+| Mémoire réservée | 30,1 Mo | 1,8 Mo |
+| Mémoire du Gestionnaire des tâches | 26,3 Mo | 0,4 Mo |
+| Processeur | 187 ms par minute | trop peu pour être compté (moins de 16 ms) |
+
+S'y ajoute, avant comme après, ce que prend la bibliothèque du pilote NVIDIA : à mesurer sur le PC.
+
+La courbe est calculée en Rust par ce programme et en Python par les tests des préréglages : `tests/fixtures/regulateur.csv` est vérifié des deux côtés. La bibliothèque NVIDIA est prise seulement dans le dossier de Windows ; le raccourci des essais, qui en charge une imitation (`ventilateurs/faux_nvml`), n'est pas dans la version livrée (`scripts/compiler_ventilateurs.py` le vérifie).
 
 **Tests des préréglages** (`optimiser_ventilateurs.py`, environ 1 h), avec le réglage de la carte appliqué à ce moment-là :
 
@@ -585,7 +605,7 @@ Chaque niveau prend la vitesse la plus lente qui garde la carte sous sa tempéra
 
 ## 13. Architecture
 
-- **Langage : Python 3.12** (wheels officiels `amd-adlx` et `nvidia-ml-py`, développement rapide, tests faciles). Aucun autre langage n'est nettement meilleur pour ADLX (le binding Python est officiel) ni pour l'installation (PyInstaller + Inno Setup).
+- **Langage : Python 3.12** (wheels officiels `amd-adlx` et `nvidia-ml-py`, développement rapide, tests faciles). Aucun autre langage n'est nettement meilleur pour ADLX (le binding Python est officiel) ni pour l'installation (PyInstaller + Inno Setup). Seule exception (26/12/2026) : le programme des ventilateurs, qui tourne en permanence, est en Rust (§12 bis).
 - **Interface** : CLI d'abord (`argparse`), puis interface graphique PySide6, dans la langue de Windows (§15 ter) : choix du mode, réglages, progression en direct, graphique température/fréquence, **bouton d'arrêt d'urgence** toujours visible.
 
 ```
@@ -604,6 +624,7 @@ gpu_tuner/
   rapport/        HTML + JSON, anonymisation
   ia/             (facultatif) client Ollama local, propositions → garde
   interface/      cli.py, gui/
+ventilateurs/     programme permanent des ventilateurs, en Rust (§12 bis) ; faux_nvml/ : imitation de NVML pour ses essais
 donnees/          outils.toml, conflits.toml, validations.toml
 tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU simulés, fixtures de sorties réelles
 ```
