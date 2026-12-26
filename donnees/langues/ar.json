@@ -545,5 +545,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "تعذّر الوصول إلى كرت الشاشة أو إلى Windows ‏({erreur}). لم يتغير أي شيء.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "عندما تكون البطاقة باردة تتوقف المراوح، إذا كانت البطاقة تستطيع ذلك. عند 90 °C تعمل دائمًا بنسبة 100%. تعريف AMD يتبع هذا المنحنى بنفسه، حتى بعد إعادة التشغيل. قد يسرّع المراوح قبل ذلك بقليل.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "لم تقبل البطاقة هذا المنحنى ({erreur}): تتحكم في مراوحها بنفسها.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "تعذّرت إعادة المراوح إلى البطاقة. أعد الإعدادات الافتراضية في برنامج AMD."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "تعذّرت إعادة المراوح إلى البطاقة. أعد الإعدادات الافتراضية في برنامج AMD.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "أعد إعدادات كرت الشاشة الافتراضية في برنامج AMD، ثم أعد تشغيل الكمبيوتر: إعادة التشغيل وحدها لا تكفي. لا تستخدم الكرت للعب قبل ذلك.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "ضبط تلقائي مفعّل في برنامج AMD: أوقفه ثم حاول مجددًا"
 }

@@ -495,5 +495,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "เข้าถึง​การ์ดจอ​หรือ Windows ไม่​ได้ ({erreur}) ไม่มี​อะไร​ถูก​เปลี่ยน",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "ตอน​การ์ด​เย็น พัดลม​จะ​หยุด ถ้า​การ์ด​ทำ​ได้ ที่ 90 °C พัดลม​ทำงาน​ที่ 100% เสมอ ไดรเวอร์ AMD ทำ​ตาม​เส้นโค้ง​นี้​เอง แม้​หลัง​รีสตาร์ต พัดลม​อาจ​เร่ง​เร็ว​ขึ้น​ก่อน​เล็กน้อย",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "การ์ด​ไม่​รับ​เส้นโค้ง​นี้ ({erreur}): การ์ด​คุม​พัดลม​เอง",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "คืน​พัดลม​ให้​การ์ด​คุม​ไม่​ได้ คืน​ค่า​เริ่มต้น​ใน​ซอฟต์แวร์​ของ AMD"
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "คืน​พัดลม​ให้​การ์ด​คุม​ไม่​ได้ คืน​ค่า​เริ่มต้น​ใน​ซอฟต์แวร์​ของ AMD",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "คืน​ค่า​เริ่มต้น​ของ​การ์ดจอ​ใน​ซอฟต์แวร์​ของ AMD แล้ว​รีสตาร์ต​เครื่อง: รีสตาร์ต​อย่างเดียว​ไม่​พอ อย่า​ใช้​การ์ด​เล่นเกม​ก่อน​หน้า​นั้น",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "มี​การปรับ​อัตโนมัติ​เปิด​อยู่​ใน​ซอฟต์แวร์​ของ AMD: ปิด​ก่อน แล้ว​ลอง​ใหม่"
 }

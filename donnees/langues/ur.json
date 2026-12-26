@@ -505,5 +505,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "گرافکس کارڈ یا Windows تک رسائی نہیں ({erreur})۔ کچھ نہیں بدلا گیا۔",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "کارڈ ٹھنڈا ہو تو پنکھے بند رہتے ہیں، اگر کارڈ ایسا کر سکتا ہے۔ 90 °C پر وہ ہمیشہ 100% پر چلتے ہیں۔ AMD ڈرائیور اس کرو پر خود چلتا ہے، ری اسٹارٹ کے بعد بھی۔ پنکھے تھوڑا پہلے تیز ہو سکتے ہیں۔",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "کارڈ نے یہ کرو قبول نہیں کیا ({erreur}): وہ اپنے پنکھے خود چلاتا ہے۔",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "پنکھے کارڈ کو واپس نہیں دیے جا سکے۔ AMD سافٹ ویئر میں ڈیفالٹ سیٹنگ واپس لگائیں۔"
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "پنکھے کارڈ کو واپس نہیں دیے جا سکے۔ AMD سافٹ ویئر میں ڈیفالٹ سیٹنگ واپس لگائیں۔",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD سافٹ ویئر میں گرافکس کارڈ کی ڈیفالٹ سیٹنگ واپس لگائیں، پھر PC ری اسٹارٹ کریں: صرف ری اسٹارٹ کافی نہیں۔ اس سے پہلے کارڈ پر گیم نہ کھیلیں۔",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD سافٹ ویئر میں خودکار ٹیوننگ آن ہے: اسے بند کریں، پھر دوبارہ کوشش کریں"
 }

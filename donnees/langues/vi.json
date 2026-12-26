@@ -495,5 +495,7 @@
  "Carte graphique ou Windows inaccessibles ({erreur}). Rien n'a été modifié.": "Không truy cập được card đồ họa hoặc Windows ({erreur}). Chưa có gì bị thay đổi.",
  "À froid, les ventilateurs sont coupés, si la carte sait le faire. À 90 °C, ils sont toujours à 100 %. Le pilote AMD suit lui-même cette courbe, même après un redémarrage. Il peut accélérer un peu plus tôt.": "Khi card nguội, quạt dừng nếu card làm được. Ở 90 °C, quạt luôn chạy 100%. Driver AMD tự chạy theo đường cong này, kể cả sau khi khởi động lại. Quạt có thể tăng tốc sớm hơn một chút.",
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Card không chấp nhận đường cong này ({erreur}): nó tự điều khiển quạt.",
- "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Không thể trả quạt lại cho card. Hãy khôi phục cài đặt mặc định trong phần mềm AMD."
+ "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Không thể trả quạt lại cho card. Hãy khôi phục cài đặt mặc định trong phần mềm AMD.",
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Khôi phục cài đặt mặc định của card đồ họa trong phần mềm AMD, rồi khởi động lại máy: chỉ khởi động lại là chưa đủ. Đừng chơi game bằng card này trước khi làm vậy.",
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "phần mềm AMD đang bật tự động chỉnh: hãy tắt đi rồi thử lại"
 }
