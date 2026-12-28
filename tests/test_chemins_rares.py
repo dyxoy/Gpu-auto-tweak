@@ -118,7 +118,7 @@ def test_boutons_cliques_pendant_une_recherche(ouvrir):
     f.reglage_personnalise()
     f.garder_au_demarrage(False)
     f.garder_maj_pilote(True)
-    f.appliquer_trouve(SimpleNamespace(trouve=EtapeTrouvee(NV, NV, 1, 1.0, 1.0, 1.0)))
+    f.appliquer_trouve(SimpleNamespace(reprenable=True, trouve=EtapeTrouvee(NV, NV, 1, 1.0, 1.0, 1.0)))
     assert not x.messages and not x.questions and not x.taches
     assert (x.dossier / "profil.json").read_text(encoding="utf-8") == avant
     assert len(x.carte.appels_ecriture) == ecritures
@@ -137,7 +137,7 @@ def test_nouvelle_version(ouvrir):
 
 def test_questions_annulees_rien_ne_change(ouvrir):
     """« Annuler » à chaque question, ou fenêtre de réglage fermée : la carte et le profil restent les mêmes."""
-    trouve = SimpleNamespace(trouve=EtapeTrouvee(NV.avec(decalage_gpu_mhz=60), NV.avec(decalage_gpu_mhz=45), 1, 1.0, 1.0, 1.0))
+    trouve = SimpleNamespace(reprenable=True, trouve=EtapeTrouvee(NV.avec(decalage_gpu_mhz=60), NV.avec(decalage_gpu_mhz=45), 1, 1.0, 1.0, 1.0))
     for choix, saisir, geste in (
             ((), None, lambda f: f.lancer(Mode.UV)),
             ((), None, lambda f: f.appliquer_trouve(trouve)),
@@ -169,7 +169,7 @@ def test_recherche_impossible_a_lancer(ouvrir):
 def test_modifier_les_valeurs_avec_une_carte_muette(ouvrir):
     x = ouvrir(1)
     x.carte.appels_muets = 10**6
-    x.f.appliquer_trouve(SimpleNamespace(trouve=EtapeTrouvee(NV, NV, 1, 1.0, 1.0, 1.0)))
+    x.f.appliquer_trouve(SimpleNamespace(reprenable=True, trouve=EtapeTrouvee(NV, NV, 1, 1.0, 1.0, 1.0)))
     assert x.messages[-1][0] == "Appliquer ce qui est déjà trouvé" and "ne répond pas" in x.messages[-1][1]
 
 

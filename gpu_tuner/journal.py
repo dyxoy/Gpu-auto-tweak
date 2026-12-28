@@ -215,6 +215,7 @@ _FORMES: dict[str, Callable[[Any], bool]] = {
     "essai": _entier, "depart_gpu": _entier, "reglage": _reglage, "reference": _reference,
     "applique": lambda x: x is None or _reglage(x), "verdict": lambda x: x in tuple(Verdict),
     "motifs": lambda x: isinstance(x, list) and all(_texte(y) for y in x),
+    "raison_visible": lambda x: type(x) is bool,
     **dict.fromkeys(("motif", "phase", "mode", "duree", "empreinte", "marque"), _texte),
     **dict.fromkeys(("score", "puissance_w", "temp_max", "freq_score", "freq_legere", "tension_mv"), _nombre)}
 _EXIGES = {ORIGINE: ("reglage",), REFERENCE: ("reference",), ESSAI_PREVU: ("essai", "reglage"),

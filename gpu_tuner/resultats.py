@@ -19,7 +19,16 @@ from typing import Any
 
 from .config import Options
 from .fichiers import ecrire_json, lire_json
-from .journal import FIN_SESSION, PAUSE, RECUPERATION, ContenuJournal, Journal, lire_journal
+from .journal import (
+    FIN_SESSION,
+    FINS_DE_SESSION,
+    PAUSE,
+    RECUPERATION,
+    RESULTAT,
+    ContenuJournal,
+    Journal,
+    lire_journal,
+)
 from .langue import a_traduire, date, joindre, liste, nombre, suite, tr, trn
 from .materiel.base import PiloteGPU
 from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
@@ -95,6 +104,12 @@ def texte_fin(dossier: Path, res: Any, revalidation: bool = False) -> str:
         texte = suite(tr("Aucun réglage meilleur que celui d'origine n'a été trouvé."), res.motif)
     else:
         texte = suite(tr("Recherche arrêtée."), res.motif)
+    garde = None if res.statut == "valide" or revalidation else recherche_sans_validation(dossier)
+    if garde is not None:
+        debut = tr("La recherche est finie, mais aucun réglage n'a pu être validé.") if res.statut == "aucun" else tr(
+            "Recherche arrêtée.")
+        texte = suite(debut, res.motif) + "\n\n" + tr(
+            "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».")
     if not res.origine_remise:
         texte += "\n\n" + tr("Les réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC.")
     return texte
@@ -369,7 +384,7 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
                        verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""), motif=tr(MOTIF_COUPE))
     reprenable = j.etat_derniere_session() in ("interrompue", "pause") and e is not None
     journal.ecrire(PAUSE if reprenable else FIN_SESSION, origine_remise=True,
-                   motif="recherche interrompue : réglages d'origine remis, avancée gardée")
+                   motif="recherche interrompue : réglages d'origine remis, avancée gardée", raison_visible=False)
     return ""
 
 
@@ -651,6 +666,9 @@ class RechercheEnPause:
     essais: int  # essais déjà jugés
     etapes: list[EtapeTrouvee] = field(default_factory=list)  # réglages stables retenus, dans l'ordre
     interrompue: bool = False  # arrêt brutal (plantage, PC éteint), pas le bouton « Pause »
+    reprenable: bool = True  # faux : finie sans réglage validé, ou pilote changé ; il reste ce qui a été trouvé
+    raison: str = ""  # pourquoi elle s'est arrêtée toute seule
+    pilote: str = ""
 
     @property
     def trouve(self) -> EtapeTrouvee | None:
@@ -674,7 +692,49 @@ def recherche_en_pause(dossier: Path) -> RechercheEnPause | None:
     a = avancee_recherche(dossier, j, coupee=True)
     if a is not None:
         a.interrompue = etat_ == "interrompue"
+        a.raison = "" if a.interrompue else _raison(j)
     return a
+
+
+def _raison(j: ContenuJournal) -> str:
+    """Pourquoi la dernière recherche s'est arrêtée ; « » si c'est l'utilisateur qui l'a demandé."""
+    fin = next((e for e in reversed(j.derniere_session()) if e.get("type") in (PAUSE, *FINS_DE_SESSION)), {})
+    if fin.get("raison_visible") is False:
+        return ""
+    if fin.get("type") == FIN_SESSION:  # l'explication pour l'utilisateur est dans le résultat
+        fin = next((e for e in reversed(j.derniere_session()) if e.get("type") == RESULTAT), {})
+    return fin.get("motif", "")
+
+
+def recherche_sans_validation(dossier: Path) -> RechercheEnPause | None:
+    """La dernière recherche s'est terminée sans réglage validé (test long raté, arrêt, pilote changé…) mais des
+    réglages ont tenu ses essais : ils restent proposés, sinon des heures d'essais seraient perdues. None : rien à
+    garder."""
+    j = lire_journal(dossier / "essais.jsonl")
+    if j.etat_derniere_session() != "terminee" or any(
+            e.get("type") == RESULTAT and e.get("statut") == "valide" for e in j.derniere_session()):
+        return None
+    a = avancee_recherche(dossier, j, coupee=True)
+    if a is None or a.trouve is None:
+        return None
+    a.reprenable, a.raison = False, _raison(j)
+    return a
+
+
+def recherche_a_montrer(dossier: Path, info: InfoGPU) -> RechercheEnPause | None:
+    """Pour « Mes résultats » : la recherche en pause ou coupée, sinon celle qui s'est finie sans réglage validé. Un
+    pilote mis à jour depuis empêche de reprendre, pas d'appliquer ce qui a été trouvé sur cette carte."""
+    from .moteur import PILOTE_A_CHANGE
+
+    p = recherche_en_pause(dossier) or recherche_sans_validation(dossier)
+    if p is None or p.empreinte == info.empreinte():
+        return p
+    if p.trouve is None or not meme_carte(p.empreinte, info):
+        return None
+    if p.reprenable:
+        p.reprenable, p.interrompue = False, False
+        p.raison = tr(PILOTE_A_CHANGE, avant=p.pilote or "?", apres=info.pilote_version)
+    return p
 
 
 def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> RechercheEnPause | None:
@@ -719,7 +779,8 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
     etapes = (etapes_trouvees(mode, marque, ref, origine, verdicts, facteur)
               if ref is not None and origine is not None else [])
     juges = {e.get("essai") for e in verdicts if e.get("type") == VERDICT}
-    return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len(juges), etapes)
+    return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len(juges), etapes,
+                            pilote=str(debut.get("pilote", "")))
 
 
 def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],

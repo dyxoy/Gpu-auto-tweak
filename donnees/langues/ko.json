@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "그래픽 카드가 이 곡선을 받아들이지 않았습니다({erreur}). 팬은 스스로 제어합니다.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "팬 제어를 그래픽 카드에 돌려주지 못했습니다. AMD 소프트웨어에서 기본 설정으로 되돌리세요.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD 소프트웨어에서 그래픽카드를 기본 설정으로 되돌린 다음 PC를 다시 시작하세요. 다시 시작만으로는 충분하지 않습니다. 그 전에는 이 그래픽카드로 게임을 하지 마세요.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 소프트웨어에서 자동 조정이 켜져 있습니다. 끈 다음 다시 시도하세요"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 소프트웨어에서 자동 조정이 켜져 있습니다. 끈 다음 다시 시도하세요",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "이 설정은 짧은 테스트는 통과했지만, 긴 테스트로 검증된 설정이 없는 상태로 탐색이 멈췄습니다.\n\n그래서 가끔 게임이 튕길 수 있습니다. 보호 기능은 계속 작동합니다: 전압은 원래 값을 절대 넘지 않고, 제조사 한도를 지키며, 쓴 값을 다시 읽어 확인합니다.\n\n문제가 있으면 “원래 설정으로 되돌리기”를 누르거나 PC를 다시 시작하세요.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "탐색이 응답하지 않습니다. 잠시 기다리거나 이 창을 닫으세요. 진행 상황은 저장되어 있습니다. 그런 다음 Gpu-auto-tweak을 다시 열고 “내 결과”로 가세요.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "검증된 설정 없이 탐색 종료",
+ "Pourquoi elle s'est arrêtée : {raison}": "멈춘 이유: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "긴 테스트(검증)를 통과한 설정이 없습니다. 검증된 설정을 원하면 탐색을 다시 시작하세요.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "탐색이 끝났지만 검증된 설정이 없습니다.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "이미 찾은 안정적인 설정은 남아 있습니다. “내 결과”에서 “지금까지 찾은 설정 적용”을 누르세요.",
+ "Réglage déjà trouvé appliqué et vérifié.": "지금까지 찾은 설정을 적용하고 확인했습니다."
 }

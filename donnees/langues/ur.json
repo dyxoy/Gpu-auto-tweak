@@ -507,5 +507,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "کارڈ نے یہ کرو قبول نہیں کیا ({erreur}): وہ اپنے پنکھے خود چلاتا ہے۔",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "پنکھے کارڈ کو واپس نہیں دیے جا سکے۔ AMD سافٹ ویئر میں ڈیفالٹ سیٹنگ واپس لگائیں۔",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD سافٹ ویئر میں گرافکس کارڈ کی ڈیفالٹ سیٹنگ واپس لگائیں، پھر PC ری اسٹارٹ کریں: صرف ری اسٹارٹ کافی نہیں۔ اس سے پہلے کارڈ پر گیم نہ کھیلیں۔",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD سافٹ ویئر میں خودکار ٹیوننگ آن ہے: اسے بند کریں، پھر دوبارہ کوشش کریں"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD سافٹ ویئر میں خودکار ٹیوننگ آن ہے: اسے بند کریں، پھر دوبارہ کوشش کریں",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "یہ سیٹنگ چھوٹے ٹیسٹ پاس کر چکی ہے، مگر تلاش طویل ٹیسٹ سے تصدیق شدہ کسی سیٹنگ کے بغیر رک گئی۔\n\nاس لیے کبھی کبھی گیم کریش ہو سکتی ہے۔ حفاظت فعال رہتی ہے: وولٹیج اصل ویلیو سے اوپر کبھی نہیں، مینوفیکچرر کی حدود، لکھنے کے بعد ویلیوز دوبارہ پڑھی جاتی ہیں۔\n\nمسئلہ ہو تو: “اصل سیٹنگ پر واپس جائیں”، یا PC ری اسٹارٹ کریں۔",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "تلاش اب جواب نہیں دے رہی۔ تھوڑا انتظار کریں، یا یہ ونڈو بند کریں: آپ کی پیش رفت محفوظ ہے۔ پھر Gpu-auto-tweak دوبارہ کھولیں اور “میرے نتائج” میں جائیں۔",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "تصدیق شدہ سیٹنگ کے بغیر تلاش مکمل",
+ "Pourquoi elle s'est arrêtée : {raison}": "یہ کیوں رکی: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "کوئی طویل ٹیسٹ (تصدیق) پاس نہیں ہوا: تصدیق شدہ سیٹنگ کے لیے نئی تلاش شروع کریں۔",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "تلاش مکمل ہو گئی، مگر کسی سیٹنگ کی تصدیق نہیں ہو سکی۔",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "اب تک ملی مستحکم سیٹنگ محفوظ ہے: “میرے نتائج”، پھر “اب تک ملی سیٹنگ لگائیں”۔",
+ "Réglage déjà trouvé appliqué et vérifié.": "اب تک ملی سیٹنگ لگ گئی ہے اور جانچ لی گئی ہے۔"
 }

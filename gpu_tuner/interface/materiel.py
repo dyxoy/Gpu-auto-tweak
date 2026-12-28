@@ -77,6 +77,7 @@ class Materiel:
     sur_session: Callable[[Any], None] | None = None
     resultat: Any = None
     motif: str = ""  # pourquoi la recherche n'a pas pu démarrer (affiché par l'écran pour débutants)
+    signe: int | None = None  # compte les signes de vie du moteur ; None : il ne tourne pas
 
     def refuser(self, texte: str) -> None:
         self.motif = texte.strip()
@@ -369,6 +370,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                 return 6
 
         def battement() -> None:
+            m.signe = (m.signe or 0) + 1
             if lien is not None:
                 lien.battement()
 
@@ -395,6 +397,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             mort = False
             raise
         finally:
+            m.signe = None
             # Fin du processus (résultat, pause, Ctrl+C, erreur) : plus de relance. Seuls la mort du processus
             # avec le PC (plantage) et l'arrêt de Windows pendant la recherche laissent la tâche en place.
             if not mort and not reprise_auto.redemarrage_note(dossier):

@@ -256,7 +256,7 @@ class TravailleurReel(QObject):
         m = self.carte.materiel
         m.observateur = lambda e, d: self.evenement.emit(e, d)
         m.sur_session = self._noter
-        m.resultat, m.motif = None, ""
+        m.resultat, m.motif, m.signe = None, "", None
         arrete = ResultatRecherche(statut="arret", motif=tr(reel.ARRETE_AVANT))
         reseau.ARRET.clear()
         if self._arret or self._pause:  # demandé juste avant que ce fil démarre
@@ -292,6 +292,10 @@ class TravailleurReel(QObject):
             session.pause_demandee = True
         if self._arret:
             session.arret_urgence = True
+
+    def signe(self) -> int | None:
+        """Change tant que le moteur avance ; None quand il n'y a rien à surveiller (outils en cours d'installation)."""
+        return self.carte.materiel.signe
 
     def pause(self) -> None:
         self._pause = True

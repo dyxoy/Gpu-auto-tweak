@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Iterator
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo  # 
 from gpu_tuner.interface.cli import carte_pour  # noqa: E402
 from gpu_tuner.langue import tr  # noqa: E402
 from gpu_tuner.modeles import Duree, Mode  # noqa: E402
+from gpu_tuner.moteur import PILOTE_A_CHANGE  # noqa: E402
 from gpu_tuner.securite import ventilateurs  # noqa: E402
 from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
 from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
@@ -170,6 +172,15 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.afficher_resultats()
     app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)  # anciens cadres effacés
     yield "resultats", f
+    montrer = resultats.recherche_a_montrer
+    arretee = replace(montrer(dossier, f._identifier()), reprenable=False, raison=tr(PILOTE_A_CHANGE, avant="1", apres="2"))
+    resultats.recherche_a_montrer = lambda *_: arretee
+    try:
+        f.afficher_resultats()
+    finally:
+        resultats.recherche_a_montrer = montrer
+    app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    yield "resultats_arretee", f
     f.onglets.setCurrentIndex(2)
     yield "carte", f
     f.onglets.setCurrentWidget(f._defil[f.page_ventilateurs])
@@ -199,6 +210,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
             tr(gui.AVANT_DE_COMMENCER, duree=resultats.duree_estimee(Mode.UV, dossier))),
         "non_teste": lambda: f._choisir_dialogue(tr("Attention : réglage non testé"),
                                                  tr(accueil.ATTENTION_PERSONNALISE), [tr("Appliquer ce réglage")]),
+        "non_valide": lambda: f._choisir_dialogue(tr("Attention : test long pas encore fait"),
+                                                  tr(accueil.ATTENTION_NON_VALIDE), [tr("Appliquer ce réglage")]),
         "demarrage": lambda: f._choisir_dialogue(
             tr("Au démarrage de Windows"), messages[0][1],
             [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),

@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "การ์ด​ไม่​รับ​เส้นโค้ง​นี้ ({erreur}): การ์ด​คุม​พัดลม​เอง",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "คืน​พัดลม​ให้​การ์ด​คุม​ไม่​ได้ คืน​ค่า​เริ่มต้น​ใน​ซอฟต์แวร์​ของ AMD",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "คืน​ค่า​เริ่มต้น​ของ​การ์ดจอ​ใน​ซอฟต์แวร์​ของ AMD แล้ว​รีสตาร์ต​เครื่อง: รีสตาร์ต​อย่างเดียว​ไม่​พอ อย่า​ใช้​การ์ด​เล่นเกม​ก่อน​หน้า​นั้น",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "มี​การปรับ​อัตโนมัติ​เปิด​อยู่​ใน​ซอฟต์แวร์​ของ AMD: ปิด​ก่อน แล้ว​ลอง​ใหม่"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "มี​การปรับ​อัตโนมัติ​เปิด​อยู่​ใน​ซอฟต์แวร์​ของ AMD: ปิด​ก่อน แล้ว​ลอง​ใหม่",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "การตั้งค่า​นี้​ผ่านการทดสอบ​สั้น ๆ แล้ว แต่​การค้นหา​หยุด​ลง​โดย​ยัง​ไม่มี​การตั้งค่า​ที่​ผ่านการยืนยัน​ด้วย​การทดสอบ​แบบ​ยาว\n\nจึง​อาจ​ทำให้​เกม​แครช​เป็น​บางครั้ง ระบบ​ป้องกัน​ยัง​ทำงาน​อยู่: แรงดันไฟ​ไม่​มี​วัน​เกิน​ค่า​เดิม ทำตาม​ขีดจำกัด​ของ​ผู้ผลิต และ​อ่าน​ค่า​ซ้ำ​หลัง​เขียน\n\nถ้า​มีปัญหา: กด “กลับ​ไป​ใช้​การตั้งค่า​เดิม” หรือ​รีสตาร์ต​เครื่อง",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "การค้นหา​ไม่​ตอบสนอง​แล้ว รอ​สักครู่ หรือ​ปิด​หน้าต่าง​นี้: บันทึก​ความคืบหน้า​แล้ว จากนั้น​เปิด Gpu-auto-tweak อีกครั้ง แล้ว​ไป​ที่ “ผล​ของ​ฉัน”",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "การค้นหา​จบ​โดย​ไม่มี​การตั้งค่า​ที่​ผ่านการยืนยัน",
+ "Pourquoi elle s'est arrêtée : {raison}": "สาเหตุ​ที่​หยุด: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "ยัง​ไม่มี​การตั้งค่า​ที่​ผ่านการทดสอบ​แบบ​ยาว (การยืนยัน): หาก​ต้องการ​การตั้งค่า​ที่​ยืนยัน​แล้ว ให้​เริ่ม​การค้นหา​ใหม่",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "การค้นหา​เสร็จ​แล้ว แต่​ไม่มี​การตั้งค่า​ใด​ผ่านการยืนยัน",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "การตั้งค่า​ที่​เสถียร​ซึ่ง​พบ​แล้ว​ยัง​ถูก​เก็บ​ไว้: ไป​ที่ “ผล​ของ​ฉัน” แล้ว​กด “ใช้​ค่าที่​พบ​แล้ว”",
+ "Réglage déjà trouvé appliqué et vérifié.": "ใช้​การตั้งค่า​ที่​พบ​แล้ว​และ​ตรวจสอบ​แล้ว"
 }

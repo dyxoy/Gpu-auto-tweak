@@ -507,5 +507,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Kart bu eğriyi kabul etmedi ({erreur}): fanlarını kendisi yönetiyor.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Fanlar karta geri verilemedi. AMD yazılımında varsayılan ayarları geri yükleyin.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD yazılımında ekran kartının varsayılan ayarlarını geri yükleyin, sonra bilgisayarı yeniden başlatın: yalnızca yeniden başlatmak yetmez. Bundan önce kartla oyun oynamayın.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD yazılımında otomatik bir ayar etkin: kapatın, sonra tekrar deneyin"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD yazılımında otomatik bir ayar etkin: kapatın, sonra tekrar deneyin",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Bu ayarlar kısa testleri geçti ama arama, uzun testin doğruladığı bir ayar olmadan durdu.\n\nBu yüzden arada bir oyunun çökmesine yol açabilir. Korumalar etkin kalır: voltaj asla orijinalin üstüne çıkmaz, üreticinin sınırları geçerlidir, değerler yazıldıktan sonra yeniden okunur.\n\nSorun olursa: “Orijinal ayarlara dön” ya da bilgisayarı yeniden başlatın.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Arama artık yanıt vermiyor. Biraz bekleyin ya da bu pencereyi kapatın: ilerlemeniz kaydedildi. Sonra Gpu-auto-tweak'i yeniden açıp “Sonuçlarım” sekmesine gidin.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "ARAMA DOĞRULANMIŞ AYAR OLMADAN BİTTİ",
+ "Pourquoi elle s'est arrêtée : {raison}": "Neden durdu: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Hiçbir uzun test (doğrulama) geçilmedi: doğrulanmış bir ayar için yeni bir arama başlatın.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Arama bitti ama hiçbir ayar doğrulanamadı.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Bulunan kararlı ayarlar saklanıyor: “Sonuçlarım”, ardından “Şimdiye kadar bulunanı uygula”.",
+ "Réglage déjà trouvé appliqué et vérifié.": "Şimdiye kadar bulunan ayarlar uygulandı ve kontrol edildi."
 }

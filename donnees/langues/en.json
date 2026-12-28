@@ -665,5 +665,13 @@
  "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "automatic tuning is on in the AMD software: turn it off, then try again",
  "cette carte n'accepte pas cette courbe ({erreur})": "this card does not accept this curve ({erreur})",
  "la courbe demandée n'a pas été prise en compte": "the requested curve was not applied",
- "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Restore the GPU's default settings in the AMD software, then restart the PC: restarting alone is not enough. Do not play games on the card before that."
+ "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Restore the GPU's default settings in the AMD software, then restart the PC: restarting alone is not enough. Do not play games on the card before that.",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "These settings passed the short tests, but the search stopped without any settings validated by the long test.\n\nSo they may make a game crash from time to time. The safety checks stay active: voltage never above the original, manufacturer's limits, values read back after writing.\n\nIf something goes wrong: “Restore original settings”, or restart the PC.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "The search is no longer responding. Wait a moment, or close this window: your progress is saved. Then reopen Gpu-auto-tweak and go to “My results”.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "SEARCH FINISHED WITHOUT VALIDATED SETTINGS",
+ "Pourquoi elle s'est arrêtée : {raison}": "Why it stopped: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "No long test (validation) passed: for validated settings, run a new search.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "The search is finished, but no settings could be validated.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "The stable settings already found are kept: “My results”, then “Apply what has been found so far”.",
+ "Réglage déjà trouvé appliqué et vérifié.": "The settings found so far are applied and verified."
 }
