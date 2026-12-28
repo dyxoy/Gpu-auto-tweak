@@ -120,3 +120,14 @@ def test_message_non_concluant_nomme_l_application():
 def test_structures_pdh():
     assert ctypes.sizeof(PDH_FMT_COUNTERVALUE) == 16  # DWORD + union de 8 octets alignée
     assert ctypes.sizeof(PDH_FMT_COUNTERVALUE_ITEM_W) == ctypes.sizeof(ctypes.c_void_p) + 16
+
+
+def test_le_programme_de_la_recherche_ne_se_gene_pas_lui_meme(monkeypatch):
+    """Dans opti, la fenêtre s'appelle opti.exe : son nom n'est pas dans la liste des programmes attendus."""
+    import os
+
+    from gpu_tuner.systeme import compteurs_gpu
+
+    monkeypatch.setattr(compteurs_gpu, "nom_processus_windows", lambda pid, k=None: r"C:\opti\opti.exe")
+    assert compteurs_gpu.nom_autre_processus(os.getpid()) is None
+    assert compteurs_gpu.nom_autre_processus(os.getpid() + 1) == r"C:\opti\opti.exe"

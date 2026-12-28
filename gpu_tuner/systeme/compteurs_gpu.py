@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import ctypes
 import fnmatch
+import os
 import re
 import threading
 import time
@@ -212,3 +213,9 @@ def nom_processus_windows(pid: int, kernel32: object = None) -> str | None:
         return tampon.value or None
     finally:
         k.CloseHandle(poignee)
+
+
+def nom_autre_processus(pid: int, kernel32: object = None) -> str | None:
+    """Comme `nom_processus_windows`, sauf pour le programme qui fait la recherche : son nom peut être celui d'un autre
+    logiciel qui contient Gpu-auto-tweak (opti.exe)."""
+    return None if pid == os.getpid() else nom_processus_windows(pid, kernel32)

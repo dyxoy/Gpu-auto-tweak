@@ -122,6 +122,27 @@ class Options:
     # pour en faire moins. Jamais appliqué sans essai, jamais au-delà des bornes.
     depart_gpu: int | None = None
 
+    def limites(self) -> dict[str, float | bool | None]:
+        """Ce que l'utilisateur a choisi en plus du mode et de la durée, gardé au début du journal."""
+        return {"temp_gpu": self.temperatures.gpu, "perte_max": self.perte_max,
+                "puissance_pct": self.autoriser_puissance_pct, "vram": self.vram}
+
+    def reprendre_limites(self, notees: object) -> None:
+        """Reprise : les choix du départ valent toujours, sauf ceux refaits aujourd'hui. Valeur absente (journal d'une
+        ancienne version) ou abîmée : celle d'aujourd'hui."""
+        if not isinstance(notees, dict):
+            return
+        defaut, d = Options(), notees
+        t, perte, watts, vram = (d.get(k) for k in ("temp_gpu", "perte_max", "puissance_pct", "vram"))
+        if self.temperatures.gpu == defaut.temperatures.gpu and type(t) in (int, float) and 0 < t < math.inf:
+            self.temperatures.gpu = float(t)
+        if self.perte_max == defaut.perte_max and type(perte) in (int, float) and 0 <= perte < 1:
+            self.perte_max = float(perte)
+        if self.autoriser_puissance_pct is None and type(watts) is int:
+            self.autoriser_puissance_pct = watts
+        if self.vram is None and type(vram) is bool:
+            self.vram = vram
+
     def puissance_pct(self) -> int:
         """Hausse permise de la limite de puissance pour ce mode (en %, bornée ensuite par le pilote)."""
         if self.mode != Mode.OC:

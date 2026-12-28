@@ -45,8 +45,9 @@ class Journal:
         self.synchroniser = synchroniser
         existants = lire_journal(self.chemin)
         self._n = existants.entrees[-1]["n"] if existants.entrees else 0
-        if existants.ligne_tronquee:
-            # On repart sur une ligne propre pour ne pas coller à la ligne tronquée.
+        if existants.sans_fin_de_ligne:
+            # On repart sur une ligne propre : collées à une ligne coupée, même juste avant son dernier caractère (elle
+            # est alors encore lisible), les deux seraient perdues.
             with open(self.chemin, "a", encoding="utf-8") as f:
                 f.write("\n")
 
@@ -75,6 +76,7 @@ def _serialiser(o: Any) -> Any:
 class ContenuJournal:
     entrees: list[dict[str, Any]] = field(default_factory=list)
     ligne_tronquee: bool = False
+    sans_fin_de_ligne: bool = False
     lignes_illisibles: int = 0
 
     def du_type(self, type_: str) -> list[dict[str, Any]]:
@@ -235,6 +237,7 @@ def lire_journal(chemin: Path | str) -> ContenuJournal:
         return contenu
     brut = chemin.read_bytes()
     lignes = brut.split(b"\n")
+    contenu.sans_fin_de_ligne = bool(lignes[-1])
     for i, ligne in enumerate(lignes):
         if not ligne.strip():
             continue

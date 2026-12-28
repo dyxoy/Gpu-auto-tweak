@@ -39,7 +39,7 @@ from typing import Any
 
 from .base import EtatPoste, Systeme
 from .commandes import complete, powershell
-from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
+from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_autre_processus, nom_processus_windows
 
 # Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
 LOGICIELS_REGLAGE = ("msiafterburner.exe", "precisionx*.exe", "gputweak*.exe")
@@ -236,7 +236,7 @@ class SystemeWindows(Systeme):
             k = self.k
 
             def fabrique() -> SuiviGpu:
-                return SuiviGpu(LecteurPdh().lire, lambda pid: nom_processus_windows(pid, k), maintenant,
+                return SuiviGpu(LecteurPdh().lire, lambda pid: nom_autre_processus(pid, k), maintenant,
                                 exclus=PROCESSUS_ATTENDUS)
             self._fabrique_suivi: Callable[[], SuiviGpu] | None = fabrique
         else:

@@ -360,6 +360,14 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             m.refuser(tr(ARRETE_AVANT))
             return 1
 
+        if resultats.reglage_applique(dossier):
+            # La recherche part des réglages d'origine. La fenêtre l'a déjà fait ; en ligne de commande, le réglage
+            # appliqué deviendrait « l'origine », sans son plafond de fréquence (que NVML ne relit pas).
+            ok, motif = resultats.revenir_origine(pilote, dossier, garder_demarrage=True)
+            if not ok:
+                m.refuser(motif)
+                return 5
+
         temp_max = config.seuil_gpu(options.temperatures, pilote.capacites().limite_temp_gpu)
         # Tâche planifiée AVANT le surveillant : elle peut être lente, et il croirait le logiciel figé.
         _armer_reprise(a, dossier, chemins, m)
@@ -514,6 +522,7 @@ def reprendre(a: argparse.Namespace, base: Path, materiel: Materiel | None = Non
     d = chaine[-1][0]
     try:
         options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
+        options.reprendre_limites(d.get("limites"))  # ici aussi : le surveillant est lancé avec, avant le moteur
     except (KeyError, ValueError):  # journal abîmé
         print(trt("Aucune recherche sur la vraie carte à reprendre."))
         return 1

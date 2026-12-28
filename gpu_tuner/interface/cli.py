@@ -437,6 +437,7 @@ def cmd_reprendre(a: argparse.Namespace, dossier: Path) -> int:
         return 1
     d = contenu.chaine_de_reprise()[-1][0]
     options = Options(mode=Mode(d["mode"]), duree=Duree(d["duree"]))
+    options.reprendre_limites(d.get("limites"))  # ici aussi : le surveillant est lancé avec, avant le moteur
     a.simulation = None
     return cmd_rechercher(a, dossier, options, reprise=True)
 
