@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Card không chấp nhận đường cong này ({erreur}): nó tự điều khiển quạt.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Không thể trả quạt lại cho card. Hãy khôi phục cài đặt mặc định trong phần mềm AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Khôi phục cài đặt mặc định của card đồ họa trong phần mềm AMD, rồi khởi động lại máy: chỉ khởi động lại là chưa đủ. Đừng chơi game bằng card này trước khi làm vậy.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "phần mềm AMD đang bật tự động chỉnh: hãy tắt đi rồi thử lại"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "phần mềm AMD đang bật tự động chỉnh: hãy tắt đi rồi thử lại",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Thiết lập này đã qua các bài kiểm tra ngắn, nhưng việc tìm kiếm đã dừng mà chưa có thiết lập nào được bài kiểm tra dài xác nhận.\n\nVì vậy, thỉnh thoảng nó có thể làm game bị crash. Các lớp bảo vệ vẫn hoạt động: điện áp không bao giờ vượt mức gốc, giới hạn của nhà sản xuất, giá trị được đọc lại sau khi ghi.\n\nNếu gặp vấn đề: “Quay về thiết lập gốc”, hoặc khởi động lại máy.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Quá trình tìm kiếm không còn phản hồi. Hãy đợi một chút hoặc đóng cửa sổ này: tiến độ đã được lưu. Sau đó mở lại Gpu-auto-tweak rồi vào “Kết quả của tôi”.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "TÌM KIẾM KẾT THÚC, CHƯA CÓ THIẾT LẬP ĐƯỢC XÁC NHẬN",
+ "Pourquoi elle s'est arrêtée : {raison}": "Lý do dừng: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Chưa qua bài kiểm tra dài (xác nhận) nào: để có thiết lập được xác nhận, hãy chạy một lần tìm kiếm mới.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Tìm kiếm đã xong nhưng không xác nhận được thiết lập nào.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Các thiết lập ổn định đã tìm được vẫn được giữ: “Kết quả của tôi”, rồi “Áp dụng kết quả đã tìm được”.",
+ "Réglage déjà trouvé appliqué et vérifié.": "Thiết lập đã tìm được đang được áp dụng và đã kiểm tra lại."
 }

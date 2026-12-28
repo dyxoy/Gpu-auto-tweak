@@ -517,5 +517,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Karta tuto křivku nepřijala ({erreur}): ventilátory si řídí sama.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Ventilátory se nepodařilo vrátit kartě. Obnovte výchozí nastavení v softwaru AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Obnovte výchozí nastavení grafické karty v softwaru AMD a restartujte počítač: samotný restart nestačí. Do té doby na kartě nehrajte.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "v softwaru AMD je zapnuté automatické ladění: vypněte ho a zkuste to znovu"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "v softwaru AMD je zapnuté automatické ladění: vypněte ho a zkuste to znovu",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Toto nastavení prošlo krátkými testy, ale hledání se zastavilo bez nastavení ověřeného dlouhým testem.\n\nMůže tedy občas způsobit pád hry. Ochrany zůstávají aktivní: napětí nikdy nad původní hodnotou, limity výrobce, hodnoty po zápisu znovu přečtené.\n\nPři potížích: „Vrátit původní nastavení“, nebo restartujte počítač.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Hledání přestalo reagovat. Chvíli počkejte, nebo zavřete toto okno: postup je uložený. Pak znovu otevřete Gpu-auto-tweak a přejděte na „Moje výsledky“.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "HLEDÁNÍ SKONČILO BEZ OVĚŘENÉHO NASTAVENÍ",
+ "Pourquoi elle s'est arrêtée : {raison}": "Proč se zastavilo: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Žádný dlouhý test (validace) neproběhl úspěšně: pro ověřené nastavení spusťte nové hledání.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Hledání skončilo, ale žádné nastavení se nepodařilo ověřit.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Už nalezená stabilní nastavení zůstávají uložená: „Moje výsledky“ a potom „Použít to, co už se našlo“.",
+ "Réglage déjà trouvé appliqué et vérifié.": "Dosud nalezené nastavení je použité a zkontrolované."
 }

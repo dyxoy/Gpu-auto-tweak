@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Kartu tidak menerima kurva ini ({erreur}): kartu mengatur kipasnya sendiri.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Kipas tidak bisa dikembalikan ke kartu. Kembalikan pengaturan default di software AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Kembalikan pengaturan default kartu grafis di software AMD, lalu restart PC: restart saja tidak cukup. Jangan bermain game dengan kartu ini sebelum itu.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "penyetelan otomatis aktif di software AMD: matikan, lalu coba lagi"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "penyetelan otomatis aktif di software AMD: matikan, lalu coba lagi",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Pengaturan ini lolos tes singkat, tetapi pencarian berhenti tanpa pengaturan yang tervalidasi oleh tes panjang.\n\nJadi sesekali game bisa crash. Perlindungan tetap aktif: tegangan tidak pernah di atas aslinya, batas dari produsen, nilai dibaca ulang setelah ditulis.\n\nKalau ada masalah: “Kembali ke pengaturan asli”, atau restart PC.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Pencarian tidak merespons lagi. Tunggu sebentar, atau tutup jendela ini: kemajuan Anda tersimpan. Lalu buka lagi Gpu-auto-tweak dan masuk ke “Hasil saya”.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "PENCARIAN SELESAI TANPA PENGATURAN TERVALIDASI",
+ "Pourquoi elle s'est arrêtée : {raison}": "Mengapa berhenti: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Tidak ada tes panjang (validasi) yang lolos: untuk pengaturan yang tervalidasi, jalankan pencarian baru.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Pencarian selesai, tetapi tidak ada pengaturan yang bisa divalidasi.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Pengaturan stabil yang sudah ditemukan tetap disimpan: “Hasil saya”, lalu “Terapkan yang sudah ditemukan”.",
+ "Réglage déjà trouvé appliqué et vérifié.": "Pengaturan yang sudah ditemukan telah diterapkan dan diperiksa."
 }

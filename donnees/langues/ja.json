@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "カードがこのカーブを受け付けませんでした（{erreur}）。ファンはカードが自分で制御します。",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ファンの制御をカードに戻せませんでした。AMDのソフトで設定を初期値に戻してください。",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMDのソフトでグラボの設定を初期値に戻してから、PCを再起動してください。再起動だけでは元に戻りません。それまではこのグラボでゲームをしないでください。",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMDのソフトで自動調整が有効です。無効にしてから、もう一度お試しください"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMDのソフトで自動調整が有効です。無効にしてから、もう一度お試しください",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "この設定は短いテストには合格しましたが、長時間テストで検証された設定がないまま探索が止まりました。\n\nそのため、たまにゲームが落ちることがあります。保護は有効なままです：電圧は元の値を超えず、メーカーの上限を守り、書き込んだ値は読み直して確認します。\n\n問題があれば「元の設定に戻す」を押すか、PCを再起動してください。",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "探索が応答していません。しばらく待つか、このウィンドウを閉じてください。ここまでの進み具合は保存されています。その後、Gpu-auto-tweakを開き直して「結果」を見てください。",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "検証済みの設定がないまま探索が終了しました",
+ "Pourquoi elle s'est arrêtée : {raison}": "止まった理由：{raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "長時間テスト（検証）に合格した設定はありません。検証済みの設定が必要な場合は、もう一度探索してください。",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "探索は終わりましたが、検証できた設定はありませんでした。",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "見つかった安定した設定は残っています。「結果」から「見つかった設定を適用」を押してください。",
+ "Réglage déjà trouvé appliqué et vérifié.": "これまでに見つかった設定を適用し、確認しました。"
 }

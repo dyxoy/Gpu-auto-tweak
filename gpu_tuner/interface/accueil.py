@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import os
 import sys
 import threading
 import time
@@ -69,6 +70,7 @@ ETAPES_SIMPLES = {  # les étapes du moteur, dites simplement
 REGLAGE_EFFACE = a_traduire("Réglage effacé (redémarrage du PC ?)")
 SANS_REPONSE = a_traduire("La carte ne répond pas en ce moment")
 REVALIDER, FORCER = 0, 1
+TOUR_SIGNE_MS, TOURS_FIGE = 5_000, 9  # 45 s sans signe de vie du moteur : la recherche est figée
 FERMETURE_MS = 2_000  # croix de la fenêtre : au-delà, elle reste affichée et se ferme dès que l'origine est remise
 FIN_DE_WINDOWS_MS = 4_000  # Windows ferme de force un programme qui ne répond pas en 5 s
 WINDOWS_ENCORE_LA_MS = 60_000  # toujours là une minute après : l'arrêt de Windows a été annulé
@@ -170,6 +172,15 @@ ATTENTION_TROUVE = a_traduire("Ce réglage a tenu les essais courts de la recher
                               "limites du fabricant, valeurs relues après l'écriture.\n\nPour un réglage validé : « "
                               "Reprendre la recherche » jusqu'au bout. En cas de souci : « Revenir aux réglages "
                               "d'origine », ou redémarrez le PC.")
+
+
+ATTENTION_NON_VALIDE = a_traduire("Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage "
+                                  "validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les "
+                                  "sécurités restent actives : tension jamais au-dessus de l'origine, limites du "
+                                  "fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux "
+                                  "réglages d'origine », ou redémarrez le PC.")
+FIGEE = a_traduire("La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est "
+                   "sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».")
 
 
 def resume_reglage(r: Reglage) -> str:
@@ -529,7 +540,8 @@ class FenetreAccueil(QMainWindow):
                  choisir: Choisir | None = None, informer: Informer | None = None,
                  carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None,
                  lire_communaute: Callable[[], tuple[bool, Any]] | None = None,
-                 eteindre: extinction.Eteindre | None = None) -> None:
+                 eteindre: extinction.Eteindre | None = None,
+                 quitter: Callable[[], None] = lambda: os._exit(1)) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -552,6 +564,14 @@ class FenetreAccueil(QMainWindow):
         # « Éteindre le PC quand c'est fini » : seulement sur la vraie carte (None : pas de case).
         self.eteindre = eteindre
         self.boite_extinction: QMessageBox | None = None
+        # Moteur figé (pilote de la carte qui ne rend plus la main) : ni « Pause » ni « Arrêter » ne peuvent agir.
+        self.quitter = quitter
+        self.figee = False
+        self.dernier_signe: int | None = None
+        self.tours_sans_signe = 0
+        self.etape_avant = ""
+        self.minuteur_signe = QTimer(self)
+        self.minuteur_signe.timeout.connect(self._surveiller_signe)
         self.arret_voulu = False  # « Pause », « Arrêter » ou fenêtre fermée pendant cette recherche
         self.windows_ferme = False  # Windows s'éteint ou redémarre : la recherche reprendra à la prochaine session
         self.nouvelle: mise_a_jour.Version | None = None
@@ -1061,11 +1081,11 @@ class FenetreAccueil(QMainWindow):
                 c.addWidget(self._label_communaute(m))
                 c.addStretch(1)
                 rangee.addWidget(cadre, 1)
-        pause = resultats.recherche_en_pause(self.dossier)
+        pause = resultats.recherche_a_montrer(self.dossier, info)
         self.panneau_pause: QWidget | None = None
         if verrou.occupe(self.dossier):
             lay.addWidget(_label(tr(verrou.OCCUPE), "alerte"))
-        elif pause is not None and pause.empreinte == info.empreinte():
+        elif pause is not None:
             self.panneau_pause = self._panneau_pause(pause)
             lay.addWidget(self.panneau_pause)
             lay.addSpacing(14)
@@ -1106,7 +1126,11 @@ class FenetreAccueil(QMainWindow):
         h = QHBoxLayout(panneau)
         h.setContentsMargins(20, 14, 20, 14)
         v = QVBoxLayout()
-        v.addWidget(_label(tr("RECHERCHE INTERROMPUE") if pause.interrompue else tr("RECHERCHE EN PAUSE"), "effet_nom"))
+        v.addWidget(_label(tr("RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ") if not pause.reprenable
+                           else tr("RECHERCHE INTERROMPUE") if pause.interrompue else tr("RECHERCHE EN PAUSE"),
+                           "effet_nom"))
+        if pause.raison:
+            v.addWidget(_label(tr("Pourquoi elle s'est arrêtée : {raison}", raison=pause.raison), "discret"))
         if pause.interrompue:
             v.addWidget(_label(tr("Le PC a redémarré ou le logiciel a été fermé pendant la recherche."), "discret"))
         v.addWidget(_label(trn("{mode} ({technique}) : {n} essai déjà fait, avancée sauvegardée.",
@@ -1128,7 +1152,8 @@ class FenetreAccueil(QMainWindow):
                 "Appliqué avec une petite marge de sécurité : {reglage}.", reglage=resume_reglage(trouve.reglage))
             v.addWidget(_label(suite(marge, tr(
                 "Pas encore passé le test long (la validation) : « Reprendre la recherche » pour aller plus loin et "
-                "le valider.")), "discret"))
+                "le valider.") if pause.reprenable else tr(
+                "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.")), "discret"))
             courtes = etapes_courtes(pause.etapes, pause.mode)[-4:-1]
             if courtes:
                 v.addWidget(_label(tr("Étapes réussies avant : {etapes}.", etapes=joindre(courtes, " → ")), "discret"))
@@ -1139,7 +1164,10 @@ class FenetreAccueil(QMainWindow):
         self.b_reprendre = _bouton(tr("REPRENDRE LA RECHERCHE"), "lancer", pause.mode)
         self.b_reprendre.clicked.connect(lambda _=False, p=pause: self.reprendre(p))
         colonne = QVBoxLayout()
-        colonne.addWidget(self.b_reprendre)
+        if pause.reprenable:
+            colonne.addWidget(self.b_reprendre)
+        else:
+            self.b_reprendre.deleteLater()
         colonne.addWidget(self.b_appliquer_trouve)
         colonne.addStretch(1)
         h.addLayout(colonne)
@@ -1157,7 +1185,8 @@ class FenetreAccueil(QMainWindow):
         if self.fil is not None and self.fil.isRunning() or trouve is None:
             return
         texte = (tr("Réglage : {reglage}", reglage=resume_reglage(trouve.reglage)) + "\n"
-                 + tr("Mesuré pendant les essais : {gains}.", gains=trouve.gains()) + "\n\n" + tr(ATTENTION_TROUVE))
+                 + tr("Mesuré pendant les essais : {gains}.", gains=trouve.gains()) + "\n\n"
+                 + tr(ATTENTION_TROUVE if pause.reprenable else ATTENTION_NON_VALIDE))
         choix = self.choisir(tr("Attention : test long pas encore fait"), texte,
                              [tr("Appliquer ce réglage"), tr("Modifier les valeurs avant…")])
         if choix == MODIFIER_AVANT:
@@ -1182,7 +1211,8 @@ class FenetreAccueil(QMainWindow):
         ok, motif = self._ecrire(lambda p: resultats.appliquer_personnalise(p, self.dossier, valeurs))
         if ok:
             motif = tr("Réglage déjà trouvé appliqué et vérifié. « Reprendre la recherche » remet d'abord les "
-                       "réglages d'origine, puis repart de là où elle s'était arrêtée.")
+                       "réglages d'origine, puis repart de là où elle s'était arrêtée.") if pause.reprenable else tr(
+                "Réglage déjà trouvé appliqué et vérifié.")
         self.informer(tr("Appliquer ce qui est déjà trouvé") if ok else tr("Non appliqué"),
                       self._apres_application(ok, motif, tr("Appliquer ce qui est déjà trouvé")))
         self.afficher_resultats()
@@ -1292,10 +1322,29 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
                   self.case_pilote):
             b.setEnabled(False)
+        self.figee, self.dernier_signe, self.tours_sans_signe = False, None, 0
+        self.minuteur_signe.start(TOUR_SIGNE_MS)
         self.pages.setCurrentWidget(self._defil[self.page_recherche])
         self.onglets.setCurrentWidget(self.pages)  # lancé depuis un autre onglet : on montre la recherche
 
+    def _surveiller_signe(self) -> None:
+        """Toutes les 5 s pendant une recherche : le moteur donne-t-il encore signe de vie ? Compté en tours, pas en
+        heures : une mise en veille du PC ne trompe pas."""
+        signe = getattr(self.travailleur, "signe", lambda: None)()
+        self.tours_sans_signe = self.tours_sans_signe + 1 if signe is not None and signe == self.dernier_signe else 0
+        self.dernier_signe = signe
+        if (self.tours_sans_signe >= TOURS_FIGE) == self.figee:
+            return
+        self.figee = not self.figee
+        if self.figee:
+            self.etape_avant = self.etape.text()
+            self.etape.setText(tr(FIGEE))
+        elif self.etape.text() == tr(FIGEE):
+            self.etape.setText(self.etape_avant)
+
     def _fermer_page_recherche(self) -> None:
+        self.minuteur_signe.stop()
+        self.figee = False
         self.progression.setVisible(False)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(False)
@@ -1366,7 +1415,9 @@ class FenetreAccueil(QMainWindow):
     def _termine(self, res: Any) -> None:
         self.resultat = res
         self._fermer_page_recherche()
-        self.b_voir.setEnabled(res.statut in ("valide", "pause"))
+        self.b_voir.setEnabled(res.statut in ("valide", "pause") or not self.revalidation
+                               and (resultats.recherche_en_pause(self.dossier)
+                                    or resultats.recherche_sans_validation(self.dossier)) is not None)
         texte = resultats.texte_fin(self.dossier, res, self.revalidation)
         self.fin.setText(texte)
         if self.verdicts_vus and not self.revalidation:
@@ -1743,6 +1794,12 @@ class FenetreAccueil(QMainWindow):
     def closeEvent(self, ev: Any) -> None:  # noqa: N802 - nom imposé par Qt
         """Fermer la fenêtre pendant une recherche la met en pause : l'avancée est gardée, l'origine remise."""
         if self.fil is not None and self.fil.isRunning():
+            if self.figee:  # attendre ne servirait à rien : la fenêtre ne se fermerait jamais
+                with contextlib.suppress(Exception):
+                    self.carte.windows_ferme(False)  # fermée exprès : rien ne reprend tout seul
+                self.quitter()  # le surveillant remet l'origine ; la recherche pourra être reprise
+                super().closeEvent(ev)
+                return
             self.pause()
             if not self.fil.wait(FERMETURE_MS):  # fermer maintenant couperait le fil en plein travail
                 self.etape.setText(tr("Fermeture dès que l'étape en cours est finie…"))

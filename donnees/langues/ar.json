@@ -547,5 +547,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "لم تقبل البطاقة هذا المنحنى ({erreur}): تتحكم في مراوحها بنفسها.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "تعذّرت إعادة المراوح إلى البطاقة. أعد الإعدادات الافتراضية في برنامج AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "أعد إعدادات كرت الشاشة الافتراضية في برنامج AMD، ثم أعد تشغيل الكمبيوتر: إعادة التشغيل وحدها لا تكفي. لا تستخدم الكرت للعب قبل ذلك.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "ضبط تلقائي مفعّل في برنامج AMD: أوقفه ثم حاول مجددًا"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "ضبط تلقائي مفعّل في برنامج AMD: أوقفه ثم حاول مجددًا",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "اجتازت هذه الإعدادات الاختبارات القصيرة، لكن البحث توقف دون إعدادات أكدها الاختبار الطويل.\n\nلذلك قد تتسبب أحيانًا في انهيار لعبة. تبقى الحماية مفعّلة: الفولتية لا تتجاوز القيمة الأصلية أبدًا، وحدود الشركة المصنّعة محترمة، وتُقرأ القيم من جديد بعد كتابتها.\n\nعند حدوث مشكلة: «العودة إلى الإعدادات الأصلية»، أو أعد تشغيل الكمبيوتر.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "لم يعد البحث يستجيب. انتظر قليلًا أو أغلق هذه النافذة: تقدمك محفوظ. ثم أعد فتح Gpu-auto-tweak وانتقل إلى «نتائجي».",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "انتهى البحث دون إعدادات تم التحقق منها",
+ "Pourquoi elle s'est arrêtée : {raison}": "سبب التوقف: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "لم يُجتز أي اختبار طويل (التحقق): للحصول على إعدادات تم التحقق منها، ابدأ بحثًا جديدًا.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "انتهى البحث، لكن تعذر التحقق من أي إعدادات.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "الإعدادات المستقرة التي عُثر عليها محفوظة: «نتائجي»، ثم «تطبيق ما تم العثور عليه».",
+ "Réglage déjà trouvé appliqué et vérifié.": "طُبق ما عُثر عليه وتم التحقق منه."
 }

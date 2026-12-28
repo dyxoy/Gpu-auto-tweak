@@ -507,5 +507,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "কার্ড এই কার্ভ গ্রহণ করেনি ({erreur}): কার্ড নিজেই নিজের ফ্যান চালায়।",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "ফ্যান কার্ডকে ফিরিয়ে দেওয়া যায়নি। AMD সফটওয়্যারে ডিফল্ট সেটিং ফিরিয়ে আনুন।",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD সফটওয়্যারে গ্রাফিক্স কার্ডের ডিফল্ট সেটিং ফিরিয়ে আনুন, তারপর PC রিস্টার্ট করুন: শুধু রিস্টার্ট যথেষ্ট নয়। তার আগে কার্ড দিয়ে গেম খেলবেন না।",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD সফটওয়্যারে একটি স্বয়ংক্রিয় টিউনিং চালু আছে: সেটি বন্ধ করে আবার চেষ্টা করুন"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD সফটওয়্যারে একটি স্বয়ংক্রিয় টিউনিং চালু আছে: সেটি বন্ধ করে আবার চেষ্টা করুন",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "এই সেটিং ছোট টেস্টগুলোতে পাস করেছে, কিন্তু দীর্ঘ টেস্টে যাচাই হওয়া কোনো সেটিং ছাড়াই অনুসন্ধান থেমে গেছে।\n\nতাই মাঝেমধ্যে গেম ক্র্যাশ করতে পারে। সুরক্ষা চালু থাকে: ভোল্টেজ কখনোই মূল মানের উপরে নয়, নির্মাতার সীমা মানা হয়, লেখার পর মান আবার পড়া হয়।\n\nসমস্যা হলে: “মূল সেটিংয়ে ফিরে যান”, অথবা PC রিস্টার্ট করুন।",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "অনুসন্ধান আর সাড়া দিচ্ছে না। একটু অপেক্ষা করুন, অথবা এই উইন্ডো বন্ধ করুন: আপনার অগ্রগতি সেভ আছে। তারপর Gpu-auto-tweak আবার খুলে “আমার ফলাফল”-এ যান।",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "যাচাই করা সেটিং ছাড়াই অনুসন্ধান শেষ",
+ "Pourquoi elle s'est arrêtée : {raison}": "কেন থেমেছে: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "কোনো দীর্ঘ টেস্ট (যাচাই) পাস হয়নি: যাচাই করা সেটিংয়ের জন্য নতুন অনুসন্ধান চালান।",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "অনুসন্ধান শেষ হয়েছে, কিন্তু কোনো সেটিং যাচাই করা যায়নি।",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "এ পর্যন্ত পাওয়া স্থিতিশীল সেটিং রাখা আছে: “আমার ফলাফল”, তারপর “এ পর্যন্ত পাওয়া সেটিং প্রয়োগ করুন”।",
+ "Réglage déjà trouvé appliqué et vérifié.": "এ পর্যন্ত পাওয়া সেটিং প্রয়োগ ও পরীক্ষা করা হয়েছে।"
 }

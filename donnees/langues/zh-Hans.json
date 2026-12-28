@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "显卡没有接受这条曲线（{erreur}）：风扇由显卡自行控制。",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "无法把风扇控制交还给显卡。请在 AMD 软件中恢复默认设置。",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "请在 AMD 软件中恢复显卡的默认设置，然后重启电脑：只重启是不够的。在此之前请不要用这张显卡玩游戏。",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 软件中开启了自动调校：请先关闭，然后重试"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 软件中开启了自动调校：请先关闭，然后重试",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "这些设置通过了短测试，但搜索停止时还没有任何设置通过长时间测试的验证。\n\n因此它们偶尔可能会让游戏崩溃。保护措施仍然有效：电压绝不高于原始值，遵守厂商限制，写入后重新读取数值。\n\n如有问题：点击“恢复原始设置”，或重启电脑。",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "搜索没有响应。请稍等，或关闭此窗口：进度已保存。然后重新打开 Gpu-auto-tweak，进入“我的结果”。",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "搜索已结束，没有经过验证的设置",
+ "Pourquoi elle s'est arrêtée : {raison}": "停止的原因：{raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "没有设置通过长时间测试（验证）：如需经过验证的设置，请重新搜索。",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "搜索已结束，但没有任何设置通过验证。",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "已找到的稳定设置会保留：进入“我的结果”，然后点击“应用已找到的设置”。",
+ "Réglage déjà trouvé appliqué et vérifié.": "已找到的设置已应用并核对。"
 }

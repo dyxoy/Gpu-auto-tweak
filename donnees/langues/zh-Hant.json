@@ -497,5 +497,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "顯示卡沒有接受這條曲線（{erreur}）：風扇由顯示卡自行控制。",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "無法把風扇控制交還給顯示卡。請在 AMD 軟體中還原預設設定。",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "請在 AMD 軟體中還原顯示卡的預設設定，然後將電腦重新開機：只重新開機是不夠的。在此之前請不要用這張顯示卡玩遊戲。",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 軟體中開啟了自動調校：請先關閉，然後重試"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD 軟體中開啟了自動調校：請先關閉，然後重試",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "這些設定通過了短測試，但搜尋停止時還沒有任何設定通過長時間測試的驗證。\n\n因此它們偶爾可能會讓遊戲閃退。保護措施仍然有效：電壓絕不高於原始值，遵守廠商限制，寫入後重新讀取數值。\n\n如有問題：點選「還原原始設定」，或將電腦重新開機。",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "搜尋沒有回應。請稍等，或關閉此視窗：進度已儲存。然後重新開啟 Gpu-auto-tweak，進入「我的結果」。",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "搜尋已結束，沒有經過驗證的設定",
+ "Pourquoi elle s'est arrêtée : {raison}": "停止的原因：{raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "沒有設定通過長時間測試（驗證）：如需經過驗證的設定，請重新搜尋。",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "搜尋已結束，但沒有任何設定通過驗證。",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "已找到的穩定設定會保留：進入「我的結果」，然後點選「套用已找到的設定」。",
+ "Réglage déjà trouvé appliqué et vérifié.": "已找到的設定已套用並確認。"
 }

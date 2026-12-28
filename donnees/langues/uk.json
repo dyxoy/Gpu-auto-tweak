@@ -517,5 +517,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Карта не прийняла цю криву ({erreur}): вона керує вентиляторами сама.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Не вдалося повернути вентилятори карті. Поверніть типові налаштування в програмі AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Поверніть типові налаштування відеокарти в програмі AMD, потім перезавантажте комп'ютер: самого перезавантаження недостатньо. До цього не грайте на цій карті.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "у програмі AMD увімкнено автоматичне налаштування: вимкніть його та спробуйте ще раз"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "у програмі AMD увімкнено автоматичне налаштування: вимкніть його та спробуйте ще раз",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Ці налаштування пройшли короткі тести, але пошук зупинився, і жодні налаштування не пройшли довгої перевірки.\n\nТому час від часу через них може вилетіти гра. Захист залишається ввімкненим: напруга ніколи не вища за початкову, ліміти виробника, значення перечитуються після запису.\n\nЯкщо виникнуть проблеми: «Повернути початкові налаштування» або перезавантажте комп'ютер.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Пошук не відповідає. Зачекайте трохи або закрийте це вікно: прогрес збережено. Потім знову відкрийте Gpu-auto-tweak і перейдіть у «Мої результати».",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "ПОШУК ЗАВЕРШЕНО БЕЗ ПЕРЕВІРЕНИХ НАЛАШТУВАНЬ",
+ "Pourquoi elle s'est arrêtée : {raison}": "Чому він зупинився: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Довгу перевірку не пройдено: щоб отримати перевірені налаштування, запустіть новий пошук.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Пошук завершено, але жодні налаштування не пройшли довгої перевірки.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Уже знайдені стабільні налаштування збережено: «Мої результати», потім «Застосувати вже знайдене».",
+ "Réglage déjà trouvé appliqué et vérifié.": "Уже знайдені налаштування застосовано й перевірено."
 }

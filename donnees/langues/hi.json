@@ -507,5 +507,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "कार्ड ने यह कर्व स्वीकार नहीं किया ({erreur}): वह अपने पंखे खुद चलाता है।",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "पंखे कार्ड को वापस नहीं दिए जा सके। AMD सॉफ़्टवेयर में डिफ़ॉल्ट सेटिंग वापस लगाएँ।",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "AMD सॉफ़्टवेयर में ग्राफ़िक्स कार्ड की डिफ़ॉल्ट सेटिंग वापस लगाएँ, फिर PC रीस्टार्ट करें: सिर्फ़ रीस्टार्ट काफ़ी नहीं है। उससे पहले कार्ड पर गेम न खेलें।",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD सॉफ़्टवेयर में ऑटोमैटिक ट्यूनिंग चालू है: उसे बंद करें, फिर दोबारा कोशिश करें"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "AMD सॉफ़्टवेयर में ऑटोमैटिक ट्यूनिंग चालू है: उसे बंद करें, फिर दोबारा कोशिश करें",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "इन सेटिंग ने छोटे टेस्ट पास कर लिए हैं, पर खोज लंबे टेस्ट से पुष्ट हुई किसी सेटिंग के बिना रुक गई।\n\nइसलिए ये कभी-कभी गेम क्रैश करा सकती हैं। सुरक्षा चालू रहती है: वोल्टेज मूल वैल्यू से ऊपर कभी नहीं, निर्माता की सीमाएँ, लिखने के बाद वैल्यू दोबारा पढ़ी जाती हैं।\n\nदिक्कत हो तो: “मूल सेटिंग पर लौटें”, या PC रीस्टार्ट करें।",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "खोज अब जवाब नहीं दे रही है। थोड़ा इंतज़ार करें, या यह विंडो बंद करें: आपकी प्रगति सेव है। फिर Gpu-auto-tweak दोबारा खोलें और “मेरे नतीजे” में जाएँ।",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "पुष्ट सेटिंग के बिना खोज पूरी हुई",
+ "Pourquoi elle s'est arrêtée : {raison}": "यह क्यों रुकी: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "कोई लंबा टेस्ट (पुष्टि) पास नहीं हुआ: पुष्ट सेटिंग के लिए नई खोज शुरू करें।",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "खोज पूरी हो गई, पर किसी सेटिंग की पुष्टि नहीं हो सकी।",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "अब तक मिली स्थिर सेटिंग सुरक्षित हैं: “मेरे नतीजे”, फिर “अब तक मिली सेटिंग लगाएँ”।",
+ "Réglage déjà trouvé appliqué et vérifié.": "अब तक मिली सेटिंग लग गई है और जाँच ली गई है।"
 }

@@ -114,6 +114,8 @@ MOTIF_COUPE = a_traduire("interrompu par un arrêt brutal ou un redémarrage : m
 ARRET_DEMANDE = a_traduire("Arrêt d'urgence demandé : réglages d'origine remis.")
 DISQUE_PLEIN = a_traduire("Un fichier n'a pas pu être enregistré ({erreur}). Vérifiez qu'il reste de la place sur le "
                           "disque, puis réessayez.")
+PILOTE_A_CHANGE = a_traduire("Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus "
+                             "comparables : une nouvelle recherche est nécessaire.")
 CONSEIL_ENVIRONNEMENT = a_traduire("Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant "
                                    "les tests, vérifiez le refroidissement, puis reprenez la recherche.")
 
@@ -864,7 +866,10 @@ class Session:
                 r.verdict = Verdict.INSTABLE
                 r.motifs.append(tr("la même chose 3 fois de suite : ce réglage est compté instable"))
             self._noter_verdict(r)
-            if jug is not None and jug.plafond_depasse:
+            # Un plafond déjà respecté pendant cette recherche, puis dépassé une fois (pilote qui vient de redémarrer) :
+            # l'essai ne prouve rien et il est refait, la recherche n'est pas perdue.
+            if jug is not None and jug.plafond_depasse and not any(
+                    e.stable and e.reglage.get("plafond_gpu_mhz") for e in self.historique):
                 raise ArretSecurite(tr(
                     "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est "
                     "impossible sur cette carte avec ce pilote. Réglages d'origine remis.",
@@ -967,9 +972,7 @@ class Session:
         self._verifier_secteur()
         v = self._insister(self.pilote.version_pilote, trt("version du pilote"))
         if v != self.info.pilote_version:
-            raise PiloteChange(tr(
-                "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables "
-                ": une nouvelle recherche est nécessaire.", avant=self.info.pilote_version, apres=v))
+            raise PiloteChange(tr(PILOTE_A_CHANGE, avant=self.info.pilote_version, apres=v))
 
     def _verifier_secteur(self) -> None:
         """Portable débranché : la carte ralentit, et son score qui baisse accuserait le réglage à tort."""
@@ -1234,7 +1237,8 @@ class Session:
             ok = self._restaurer(motif)
         if self._session_ouverte:  # rien d'écrit avant l'ouverture : une session interrompue le reste
             with contextlib.suppress(OSError):  # disque plein : la recherche paraîtra coupée net, et pourra être reprise
-                self.journal.ecrire(type_, motif=motif, origine_remise=ok)
+                self.journal.ecrire(type_, motif=motif, origine_remise=ok,
+                                    raison_visible=not (self.pause_demandee or self.arret_urgence))
         self.systeme.empecher_veille(False)
         self.observateur("fin", motif)
         return ok

@@ -517,5 +517,13 @@
  "La carte n'a pas accepté cette courbe ({erreur}) : elle s'occupe elle-même de ses ventilateurs.": "Placa nu a acceptat această curbă ({erreur}): își controlează singură ventilatoarele.",
  "Les ventilateurs n'ont pas pu être rendus à la carte. Remettez les réglages par défaut dans le logiciel d'AMD.": "Ventilatoarele nu au putut fi redate plăcii. Reveniți la setările implicite în software-ul AMD.",
  "Remettez les réglages par défaut du GPU dans le logiciel AMD, puis redémarrez le PC : le redémarrage seul ne suffit pas. N'utilisez pas la carte pour jouer avant.": "Reveniți la setările implicite ale plăcii video în software-ul AMD, apoi reporniți PC-ul: doar repornirea nu este suficientă. Nu vă jucați cu placa înainte de asta.",
- "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "în software-ul AMD este activă o reglare automată: dezactivați-o, apoi încercați din nou"
+ "un réglage automatique est actif dans le logiciel d'AMD : désactivez-le, puis recommencez": "în software-ul AMD este activă o reglare automată: dezactivați-o, apoi încercați din nou",
+ "Ce réglage a tenu les essais courts, mais la recherche s'est arrêtée sans réglage validé par le test long.\n\nIl peut donc faire planter un jeu, de temps en temps. Les sécurités restent actives : tension jamais au-dessus de l'origine, limites du fabricant, valeurs relues après l'écriture.\n\nEn cas de souci : « Revenir aux réglages d'origine », ou redémarrez le PC.": "Aceste setări au trecut testele scurte, dar căutarea s-a oprit fără setări validate de testul lung.\n\nPrin urmare, din când în când pot face un joc să se închidă. Protecțiile rămân active: tensiune niciodată peste cea originală, limitele producătorului, valori recitite după scriere.\n\nDacă apar probleme: „Revino la setările originale” sau reporniți PC-ul.",
+ "La recherche ne répond plus. Attendez un peu, ou fermez cette fenêtre : votre avancée est sauvegardée. Rouvrez ensuite Gpu-auto-tweak, puis « Mes résultats ».": "Căutarea nu mai răspunde. Așteptați puțin sau închideți această fereastră: progresul este salvat. Apoi redeschideți Gpu-auto-tweak și mergeți la „Rezultatele mele”.",
+ "RECHERCHE TERMINÉE SANS RÉGLAGE VALIDÉ": "CĂUTARE TERMINATĂ FĂRĂ SETĂRI VALIDATE",
+ "Pourquoi elle s'est arrêtée : {raison}": "De ce s-a oprit: {raison}",
+ "Aucun test long (la validation) réussi : pour un réglage validé, relancez une recherche.": "Niciun test lung (validarea) reușit: pentru setări validate, porniți o nouă căutare.",
+ "La recherche est finie, mais aucun réglage n'a pu être validé.": "Căutarea s-a terminat, dar nicio setare nu a putut fi validată.",
+ "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Setările stabile găsite deja sunt păstrate: „Rezultatele mele”, apoi „Aplică ce s-a găsit deja”.",
+ "Réglage déjà trouvé appliqué et vérifié.": "Setările găsite până acum sunt aplicate și verificate."
 }
