@@ -202,8 +202,7 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
         "demarrage": lambda: f._choisir_dialogue(
             tr("Au démarrage de Windows"), messages[0][1],
             [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),
-        "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
-                                              [tr("Le garder aussi après une mise à jour")]),
+        "avertissement": lambda: f._confirmer_dialogue(tr(gui.AVERTISSEMENT, n=5)),
         "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
         "occupe": lambda: f._informer_dialogue(tr("Recherche déjà en cours"), tr(verrou.OCCUPE)),
         "sans_carte": lambda: f._informer_dialogue(tr("Attention"), gui.texte_carte_inaccessible("NVML 9")),

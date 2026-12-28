@@ -195,6 +195,7 @@ class Capacites:
     temp_memoire_lisible: bool = False
     temp_point_chaud_lisible: bool = False
     limite_temp_memoire: int | None = None
+    limite_temp_gpu: int | None = None  # au-delà, la carte ralentit d'elle-même (None : pas donnée)
 
     def disponible(self, param: str) -> bool:
         c = self.parametres.get(param)

@@ -189,7 +189,7 @@ def controler_notifications(code: str) -> list[str]:
         return str(d.get(cle, cle))
 
     textes = {f"{t(n)} {t(m.OUVRIR)}": NOTIFICATION_MAX for n in m.NOTIFICATIONS.values()}
-    textes |= {t(m.NOTIFICATION_REMIS): NOTIFICATION_MAX, t(m.TITRE_RETIRE): TITRE_MAX, t(m.TITRE_REMIS): TITRE_MAX}
+    textes[t(m.TITRE_RETIRE)] = TITRE_MAX
     return [f"{code} : notification de {len(x)} caractères (au plus {maxi}) : {x[:60]}…"
             for x, maxi in textes.items() if len(x) > maxi]
 

@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-from .. import EDITION_PUBLIEE, __version__, langue
+from .. import EDITION_PUBLIEE, __version__, config, langue
 from ..config import Options, Temperatures
 from ..fichiers import chemin_lisible
 from ..journal import Journal, lire_journal
@@ -81,7 +81,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     r.add_argument("--mode", choices=[m.value for m in Mode], required=True,
                    help="oc = overclocking seul, oc-uv = overclocking + undervolting, uv = undervolting seul")
     r.add_argument("--duree", choices=[x.value for x in Duree], default="normale")
-    r.add_argument("--temp-max-gpu", type=float, default=Temperatures().gpu)
+    r.add_argument("--temp-max-gpu", type=float, default=Temperatures().gpu,
+                   help="température maximale de la carte (jamais plus de 83 °C)")
     r.add_argument("--perte-max", type=float, default=2.0, help="mode uv : perte de performance max (%%)")
     r.add_argument("--autoriser-puissance", type=int, default=None,
                    help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
@@ -346,7 +347,7 @@ def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None
     lien = None
     if not getattr(a, "sans_surveillant", False):
         # Le surveillant doit être prêt AVANT la moindre écriture ; sinon, aucune recherche.
-        lien = LienSurveillant(dossier, temp_max=options.temperatures.gpu, avant_signal=carte.sauvegarder)
+        lien = LienSurveillant(dossier, temp_max=config.seuil_gpu(options.temperatures, None), avant_signal=carte.sauvegarder)
         try:
             lien.demarrer()
         except SurveillantAbsent as e:
@@ -490,8 +491,15 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     if profil.exists():  # plus rien ne sera réappliqué au démarrage
         profil.replace(dossier / "profil.desactive.json")
         print("Profil désactivé : aucun réglage ne sera plus appliqué au démarrage.")
+    import shutil
+
+    from ..installation.automatique import DOSSIER, dossier_telecharges
+
+    telecharges = {dossier / DOSSIER, dossier_telecharges(dossier / "materiel")}  # ancien endroit, et l'actuel
     outils: list[str] = []
-    for registre in dossier.rglob("installes.json"):
+    for registre in {*dossier.rglob("installes.json"), *(d / "installes.json" for d in telecharges)}:
+        if not registre.is_file():
+            continue
         try:
             outils += [str(x) for x in json.loads(registre.read_text(encoding="utf-8"))]
         except (OSError, ValueError, TypeError, RecursionError):  # fichier abîmé
@@ -499,13 +507,10 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     if outils:
         print("Outils installés par Gpu-auto-tweak (les autres ne sont jamais touchés) : " + ", ".join(outils))
         print("Leur désinstallation guidée est faite en partie B ; vous pouvez les retirer depuis Windows.")
-    import shutil
-
-    from ..installation.automatique import DOSSIER
-
-    externes = dossier / DOSSIER
-    if externes.is_dir():  # copies décompressées par Gpu-auto-tweak seul (Blender Benchmark, SuperTuxKart : ~2 Go)
+    presents = [d for d in telecharges if d.is_dir()]
+    for externes in presents:  # copies décompressées par Gpu-auto-tweak seul (Blender Benchmark, SuperTuxKart : ~2 Go)
         shutil.rmtree(externes, ignore_errors=True)
+    if presents:
         print("Outils téléchargés par Gpu-auto-tweak effacés (Blender Benchmark, SuperTuxKart). FurMark 2, installé "
               "dans Windows, se retire depuis les applications installées.")
     return 5 if False in remises else 0

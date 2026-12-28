@@ -77,7 +77,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 
 **Mode développement et mode publié :**
 - Pendant le développement, le **mode simulé est le mode par défaut**. Le vrai matériel exige l'option `--hardware` **et** une confirmation tapée au clavier. Ce mode est lancé par l'utilisateur, jamais par l'assistant de développement ni par les tests automatiques.
-- Dans la version publiée, l'interface utilise le vrai matériel. L'écran de confirmation à l'ouverture a été retiré le 21/12/2026 (demande de l'utilisateur : celui qui installe sait ce que fait le logiciel) ; « Avant de commencer » (durée, ne pas utiliser le PC) reste avant chaque recherche, et l'avertissement avant un réglage non testé aussi. Depuis le 20/12/2026 (demande de l'utilisateur : « une app full »), toutes les versions compilées par la publication, pré-versions `-demoN` comprises, sont des éditions publiées ; la carte simulée ne reste que dans la version de développement (tests, démo en ligne de commande).
+- Dans la version publiée, l'interface utilise le vrai matériel. L'écran de confirmation à l'ouverture a été retiré le 21/12/2026 (demande de l'utilisateur : celui qui installe sait ce que fait le logiciel) ; « Avant de commencer » (durée, ne pas utiliser le PC) reste avant chaque recherche, précédé une seule fois, avant la toute première, d'un avertissement à accepter (chaleur, plantages, garantie, reprise automatique ; 28/12/2026, `avertissement_accepte.json`), et l'avertissement avant un réglage non testé aussi. Depuis le 20/12/2026 (demande de l'utilisateur : « une app full »), toutes les versions compilées par la publication, pré-versions `-demoN` comprises, sont des éditions publiées ; la carte simulée ne reste que dans la version de développement (tests, démo en ligne de commande).
 
 ## 3. Périmètre
 
@@ -345,7 +345,10 @@ de première ouverture, carte utilisée sur un PC à plusieurs cartes.
   - **Désinstallation puis réinstallation** : la désinstallation remet l'origine et garde résultats, journal et profil (`profil.desactive.json`). À l'ouverture suivante, sur la même carte, la fenêtre propose une fois « Remettre mon réglage » (par la garde) avec les cases d'avant. Refus : rien n'est appliqué, les résultats restent. À tester sur le PC.
 - **§12.7 bis — Mise à jour du pilote et notification** (demande de l'utilisateur, 21/12/2026) :
   - quand la tâche de démarrage ne remet pas le réglage (pilote mis à jour, arrêt anormal, carte changée, recherche interrompue, réapplication refusée), une **notification Windows en bas à droite** le dit et renvoie vers gpu-tuner (« Mes résultats ») ; un clic l'ouvre (`systeme/notification.py`, `QSystemTrayIcon.showMessage`, l'icône disparaît après 20 s) ;
-  - seconde case **« Même après une mise à jour du pilote »** (barre du bas, active seulement si la première est cochée ; cochée après un avertissement accepté ; `profil.json` → `garder_maj_pilote`) : après une mise à jour du pilote, sur la **même carte** (`demarrage.sans_pilote`), le réglage est remis quand même, par la garde, avec les limites du nouveau pilote, et une notification le dit une fois (la nouvelle empreinte est notée dans le profil). Jamais après un plantage ni sur une autre carte. Décocher la première case décoche aussi celle-ci ;
+  - la seconde case « Même après une mise à jour du pilote » est **retirée** (28/12/2026) : un nouveau pilote demande un nouveau test. Un ancien `profil.json` qui la porte encore est ignoré ;
+  - **seul un réglage qui a passé le test de stabilité avec ce pilote est remis au démarrage** (`demarrage.teste`, demande de l'utilisateur, 28/12/2026) : jamais des valeurs saisies à la main, un réglage de recherche en pause ou un résultat « Réappliquer quand même ». La case est alors grisée et dit pourquoi ;
+  - **plantage du pilote en jeu** (Windows note `Display` 4101 ou `nvlddmkm` 153, sans que le PC s'arrête) depuis que le réglage est appliqué : l'origine est laissée au démarrage suivant, avec une notification (`SystemeWindows.plantage_pilote_depuis`). À tester sur le PC ;
+  - **AMD** : le pilote garde le réglage après un redémarrage. La tâche existe donc dès qu'un réglage est appliqué, même sans la case : elle remet alors l'origine. À tester sur une vraie Radeon ;
   - la tâche lance maintenant `gpu-tuner.exe --dossier … --demarrage` (l'interface, sans fenêtre de terminal ; elle passe avant tout écran). Avant, créée depuis l'interface, elle lançait par erreur l'interface avec les arguments de la ligne de commande (la fenêtre s'ouvrait et rien n'était remis). La tâche de reprise après un plantage vise toujours `gpu-tuner-cli.exe`. À tester sur le PC.
 - **Reprise depuis « Mes résultats »** (demande de l'utilisateur, 21/12/2026 : rien ne montrait que le test était relancé, et pas de bouton pour l'arrêter) : l'onglet « Réglage automatique » s'affiche avec l'écran de recherche, titre « Reprise : … », boutons « Pause » et « Arrêter » actifs. Même chose pour une revalidation lancée par « Appliquer ».
 - **Réglages stables trouvés, chiffres exacts** (même demande) : l'écran de recherche liste les réglages stables de la recherche (les 6 derniers, avec le nombre total), chacun avec son score moyen, le score d'origine et l'écart en %, la consommation et la température maximale moyennes avec leur écart, et le nombre d'essais (`EtapeTrouvee.precis`, `resultats.avancee_recherche`). La liste est montrée dès le début d'une reprise (« déjà trouvés avant la pause »), mise à jour à chaque verdict, et reste affichée à la fin, quelle que soit la fin (terminé, aucun, arrêt, pause) ; le réglage qui a tenu le test long est marqué « le réglage retenu ». Rien pour une revalidation. Le panneau « Recherche en pause » montre aussi ces chiffres.
@@ -433,7 +436,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 ### 10.4 Températures maximales par défaut (profil « standard », ton choix)
 
-- GPU : **83 °C**. Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
+- GPU : **83 °C**, ou la limite du constructeur si elle est plus basse (`config.seuil_gpu`, seuil NVML `GPU_MAX`) ; `--temp-max-gpu` peut l'abaisser, jamais la relever. Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
 - Mémoire : **non fixe.** Seuil = valeur la plus haute entre **100 °C** et **(maximum mesuré à l'origine sous FurMark + 5 °C)**, sans jamais dépasser **limite du constructeur − 5 °C** quand le pilote la déclare (ADLX `GetGPUMemoryTemperatureRange`, champs de seuil NVML). Raison : les mémoires GDDR6 de certains fabricants (par exemple SK hynix sur certaines RX 9070 XT) fonctionnent normalement autour de 90 °C et sont prévues pour plus de 110 °C, alors que d'autres (Samsung) chauffent moins. Aucun modèle n'est codé en dur.
 - Si le pilote déclare une limite plus basse que ces valeurs, c'est la limite du pilote qui compte.
 - Si la carte dépasse déjà un seuil aux réglages d'origine : avertissement (refroidissement insuffisant), et la recherche n'est permise qu'en mode 3.
@@ -473,7 +476,7 @@ télécharger soi-même)** — remplace l'écran des outils ci-dessous pour les 
 - sinon il est **téléchargé chez l'éditeur sans question** et vérifié par son empreinte : **FurMark 2**
   (propriétaire, aucun droit de redistribution connu ; installateur lancé avec les options silencieuses du
   manifeste winget officiel) et **Blender Benchmark** (GPL ; le serveur de Blender refuse les lanceurs
-  anciens : décompressé dans `…\gpu-tuner\outils_externes`) ; winget n'est plus utilisé (conditions de ses
+  anciens : décompressé dans `outils_externes`, dans le dossier du programme : seul un administrateur peut y écrire, comme ses droits l'exigent ; l'ancien dossier, chez l'utilisateur, est effacé) ; winget n'est plus utilisé (conditions de ses
   sources à accepter) ;
 - quand : pendant l'installation (commande `installer-outils`, cachée, code de retour ignoré), et sinon au
   lancement d'une recherche depuis l'interface (étape « Installation des outils de test… ») ; hors ligne :
@@ -678,9 +681,9 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
   - « Plus de performances » (mode 1) : la carte va plus vite, chauffe et consomme un peu plus.
   - « Un peu plus de performances, sans chauffer plus » (mode 2).
   - « Un peu moins de chaleur et de bruit » (mode 3).
-  - Sous chaque bouton, ce qui change (performances, chaleur, bruit, consommation) : **volontairement prudent
-    et approximatif** (demande de l'utilisateur, 20/12/2026), par exemple « Un peu plus, souvent +3 à +6 %
-    environ » ; mieux vaut une bonne surprise qu'une promesse.
+  - Sous chaque bouton, ce qui change (performances, chaleur, bruit, consommation) : **aucun chiffre
+    annoncé d'avance** (demande de l'utilisateur, 28/12/2026), par exemple « Un peu plus, selon la carte » :
+    seule la recherche mesure le gain, sur la carte de la personne.
   - Durée estimée : calculée avant le départ (§8.4), puis corrigée d'après les vraies durées mesurées sur le
     PC de l'utilisateur ; affichée « environ 2 h ». Rappel sous les boutons : ne pas utiliser le PC pendant la
     recherche, il peut redémarrer, la recherche reprend seule.
@@ -744,8 +747,8 @@ d'accueil. Pas de mode « agressif » : la sévérité des tests reste la même 
     tension au-dessus de l'origine, décalages bornés par nos maxima (§12) ; la puissance peut aller jusqu'au
     maximum du fabricant ;
   - écriture par la garde (relecture), profil `mode = "personnalise"`, valeurs gardées dans
-    `resultats/personnalise.json` ; la tâche de démarrage le réapplique comme un résultat validé (pas après
-    un plantage). Un seul réglage actif à la fois.
+    `resultats/personnalise.json` ; jamais remis au démarrage de Windows,
+    puisqu'il n'a pas passé le test de stabilité (28/12/2026).
 
 **Mots** : pas de « décalage », « plafond », « NVML » sur l'écran d'accueil ni dans « Mes résultats » (ils
 restent dans « Détails » et le rapport). Tout en mots simples, sans jargon, dans chaque langue (§15 ter).

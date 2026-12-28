@@ -28,7 +28,7 @@ from ..materiel.base import PiloteGPU
 from ..materiel.essai_reglages import Sortie
 from ..modeles import Echantillon, TypeCharge
 from .base import Contexte, Fin, OutilDeTest, OutilInutilisable, Tic
-from .processus import Groupe, Lanceur, Temps, lancer_reel
+from .processus import Groupe, Lanceur, Temps, environnement, lancer_reel
 from .reels import (
     MEMTEST_DEBUT_LIGNES,
     ChargeFurmark,
@@ -66,6 +66,7 @@ def commande_reelle(arguments: list[str], dossier: Path, delai: float) -> tuple[
     try:
         p = subprocess.Popen(arguments, cwd=dossier, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                             env=environnement(arguments[0]),
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as e:
         return -1, f"(lancement impossible : {e})"

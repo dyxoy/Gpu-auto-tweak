@@ -8,7 +8,9 @@ n'est jamais lancé en développement).
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
+import os
 import subprocess
 import sys
 import time
@@ -82,6 +84,18 @@ class Groupe:
 Lanceur = Callable[[list[str], Path, Path | None, Path | None, bool], Processus]
 
 
+def environnement(programme: str) -> dict[str, str] | None:
+    """Blender Benchmark télécharge Blender dans %LOCALAPPDATA%, où n'importe quel programme peut le remplacer avant qu'il
+    soit lancé en administrateur : son cache est mis à côté de lui, dans le dossier protégé. À tester sur le PC."""
+    exe = Path(programme)
+    if exe.name != "benchmark-launcher-cli.exe":
+        return None
+    cache = exe.parent / "cache"
+    with contextlib.suppress(OSError):
+        cache.mkdir(exist_ok=True)
+    return {**os.environ, "LOCALAPPDATA": str(cache)}
+
+
 def lancer_reel(arguments: list[str], dossier: Path, sortie: Path | None, erreurs: Path | None,
                 nouvelle_console: bool) -> Processus:
     """Vrai lancement (Windows). Les fichiers de sortie sont ouverts pour l'outil puis refermés ici : le
@@ -97,7 +111,7 @@ def lancer_reel(arguments: list[str], dossier: Path, sortie: Path | None, erreur
             err = erreurs.open("wb")
             fichiers.append(err)
         p = subprocess.Popen(arguments, cwd=dossier, stdout=out, stderr=err, stdin=subprocess.DEVNULL,
-                             creationflags=drapeaux)
+                             env=environnement(arguments[0]), creationflags=drapeaux)
         p.groupe = Groupe(p)  # type: ignore[attr-defined]
         return p
     finally:

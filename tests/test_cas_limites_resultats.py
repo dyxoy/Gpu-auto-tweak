@@ -11,7 +11,8 @@ import pytest
 from gpu_tuner import resultats
 from gpu_tuner.journal import DEBUT_SESSION, ESSAI_PREVU, ORIGINE, RECUPERATION, Journal, lire_journal
 from gpu_tuner.materiel.simulation import creer_scenario, pilote_pour
-from gpu_tuner.modeles import Duree, Marque, Mode, Reglage
+from gpu_tuner.modeles import Marque, Mode, Reglage
+from tests.aides import resultat_teste as resultat
 from tests.test_pause_immediate import ORIGINE as REPOS
 from tests.test_pause_immediate import REF, v
 
@@ -19,12 +20,6 @@ from tests.test_pause_immediate import REF, v
 @pytest.fixture
 def carte():
     return creer_scenario("nvidia-rtx50", 1)
-
-
-def resultat(pilote, mode=Mode.OC, **reglage) -> resultats.ResultatMode:
-    info, o = pilote.identifier(), pilote.lire_reglage()
-    return resultats.ResultatMode(mode, "2026-12-23T10:00", info.nom, info.pilote_version, info.empreinte(),
-                                  info.carte(), o, o.avec(**(reglage or {"decalage_gpu_mhz": 60})), Duree.RAPIDE)
 
 
 def poser_resultat(dossier, r: resultats.ResultatMode) -> None:
@@ -96,18 +91,14 @@ def test_ce_qui_est_note_quand_un_reglage_est_applique(tmp_path, carte):
     assert (profil["valide"], profil["actif"], profil["force"], profil["au_demarrage"]) == (True, True, False, False)
     assert resultats.actif(tmp_path) == Mode.OC and not resultats.personnalise_actif(tmp_path)
     resultats.noter_demarrage(tmp_path, True)
-    resultats.noter_maj_pilote(tmp_path, True)
-    # Les deux cases restent cochées quand un autre réglage prend la place.
+    assert resultats.appliquer(p, tmp_path, resultat(p, decalage_gpu_mhz=45))[0]
+    assert resultats.au_demarrage(tmp_path)  # la case reste cochée quand un autre résultat testé prend la place
+    # Des valeurs saisies à la main n'ont pas été testées : jamais remises au démarrage, même en recochant.
     assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 30})[0]
     profil = json.loads((tmp_path / "profil.json").read_text(encoding="utf-8"))
-    assert (profil["valide"], profil["actif"], profil["force"], profil["personnalise"]) == (True, True, False, True)
-    assert resultats.au_demarrage(tmp_path) and resultats.garder_maj_pilote(tmp_path)
-    resultats.noter_demarrage(tmp_path, True)  # recocher ne décoche pas l'autre case
-    assert resultats.garder_maj_pilote(tmp_path)
-    resultats.noter_demarrage(tmp_path, False)
-    assert not resultats.au_demarrage(tmp_path) and not resultats.garder_maj_pilote(tmp_path)
+    assert (profil["valide"], profil["actif"], profil["force"], profil["personnalise"]) == (False, True, False, True)
     resultats.noter_demarrage(tmp_path, True)
-    assert not resultats.garder_maj_pilote(tmp_path)  # décochée avec l'autre : à recocher exprès
+    assert not resultats.au_demarrage(tmp_path) and not resultats.demarrage_permis(tmp_path)
 
 
 def test_revenir_a_l_origine_decoche_sauf_avant_une_recherche(tmp_path, carte):
@@ -198,13 +189,12 @@ def test_reglage_retrouve_mais_rien_n_est_actif_sans_accord(tmp_path, carte):
     p = pilote_pour(carte)
     assert resultats.appliquer(p, tmp_path, resultat(p))[0]
     resultats.noter_demarrage(tmp_path, True)
-    resultats.noter_maj_pilote(tmp_path, True)
     garde = tmp_path / resultats.PROFIL_DESINSTALLE
     (tmp_path / "profil.json").replace(garde)
     t = resultats.retrouver_avant(tmp_path, p.identifier())
-    assert t is not None and (t.applique, t.demarrage, t.maj_pilote, t.meme_pilote) == (True, True, True, True)
+    assert t is not None and (t.applique, t.demarrage, t.meme_pilote) == (True, True, True)
     profil = json.loads((tmp_path / "profil.json").read_text(encoding="utf-8"))
-    assert (profil["actif"], profil["au_demarrage"], profil["garder_maj_pilote"]) == (False, False, False)
+    assert (profil["actif"], profil["au_demarrage"]) == (False, False)
     assert not garde.exists() and resultats.retrouver_avant(tmp_path, p.identifier()) is None  # une seule fois
     # Un profil est déjà là (réglage appliqué depuis) : l'ancien ne prend pas sa place.
     garde.write_text(json.dumps({**profil, "mode": "uv"}), encoding="utf-8")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from .modeles import Duree, Marque, Mode
@@ -84,6 +85,11 @@ class Temperatures:
     gpu: float = 83.0
     point_chaud: float = 100.0
     memoire_min: float = 100.0  # le seuil réel s'adapte à la carte (voir seuil_memoire)
+
+
+def seuil_gpu(temps: Temperatures, limite_constructeur: int | None) -> float:
+    """La plus basse : 83 °C, la limite du constructeur (si la carte la donne), celle demandée par l'utilisateur."""
+    return min(temps.gpu, Temperatures.gpu, limite_constructeur if limite_constructeur is not None else math.inf)
 
 
 def seuil_memoire(temps: Temperatures, max_origine: float | None, limite_constructeur: int | None) -> float:

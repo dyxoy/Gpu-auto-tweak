@@ -76,6 +76,7 @@ class Materiel:
     observateur: Callable[[str, Any], None] | None = None
     sur_session: Callable[[Any], None] | None = None
     resultat: Any = None
+    reel: bool = False  # la vraie carte du PC a été ouverte (jamais avec les imitations des tests)
     motif: str = ""  # pourquoi la recherche n'a pas pu démarrer (affiché par l'écran pour débutants)
 
     def refuser(self, texte: str) -> None:
@@ -85,6 +86,7 @@ class Materiel:
     def ouvrir(self) -> None:
         if self.nvml is None and self.adlx is None:
             self.nvml, self.adlx = ouverture.importer()
+            self.reel = True
         if self.systeme is None:
             from ..systeme.windows import SystemeWindows
 
@@ -93,6 +95,10 @@ class Materiel:
             from ..materiel.nvapi_tension import lecteur_pour_carte_unique
 
             self.tension = lambda n: lecteur_pour_carte_unique(n)[0]
+
+    def sans_surveillant(self, a: argparse.Namespace) -> bool:
+        """Option des tests automatiques : jamais écoutée sur la vraie carte."""
+        return bool(getattr(a, "sans_surveillant", False)) and not self.reel
 
     def choisir(self, voulu: int | None = None) -> tuple[Marque, int]:
         return ouverture.choisir(self.nvml, self.adlx, voulu)
@@ -143,11 +149,11 @@ def lire_chemins_outils(dossier: Path) -> dict[str, Path] | None:
 
 def _outils_surs(notes: dict[str, object], dossier: Path) -> dict[str, Path]:
     """Les outils retenus qui existent toujours, à un endroit permis (`automatique.emplacement_permis`)."""
-    from ..installation.automatique import DOSSIER, emplacement_permis
+    from ..installation.automatique import emplacement_permis
 
     chemins = {k: Path(c) for k in ("furmark", "blender", "memtest", "jeu") if isinstance(c := notes.get(k), str) and c}
     return {k: c for k, c in chemins.items()
-            if os.path.isfile(c) and emplacement_permis(c, dossier.parent / DOSSIER)}
+            if os.path.isfile(c) and emplacement_permis(c)}
 
 
 def jeu_deja_essaye(dossier: Path) -> bool:
@@ -354,13 +360,14 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             m.refuser(tr(ARRETE_AVANT))
             return 1
 
+        temp_max = config.seuil_gpu(options.temperatures, pilote.capacites().limite_temp_gpu)
         # Tâche planifiée AVANT le surveillant : elle peut être lente, et il croirait le logiciel figé.
         _armer_reprise(a, dossier, chemins, m)
         # Le surveillant ouvre la même carte (sa propre connexion) : prêt AVANT la moindre écriture.
         ecrire_materiel(dossier, marque, index)
         lien = None
-        if not getattr(a, "sans_surveillant", False):
-            lien = LienSurveillant(dossier, temp_max=options.temperatures.gpu)
+        if not m.sans_surveillant(a):
+            lien = LienSurveillant(dossier, temp_max=temp_max)
             try:
                 lien.demarrer()
             except SurveillantAbsent as e:
@@ -461,7 +468,7 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
             raise ArretRecherche(tr(ARRETE_AVANT))
         if pilote.suit_une_courbe:  # AMD : pas de vitesse fixe à surveiller, seulement une courbe à retirer
             lien = EssaisEnCours(dossier)
-        elif not getattr(a, "sans_surveillant", False):
+        elif not m.sans_surveillant(a):
             nouveau = LienGardien(index)  # prêt AVANT la moindre écriture
             try:
                 nouveau.demarrer()
@@ -615,6 +622,10 @@ NOTIFICATIONS = {
                          "remis (réglages d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
     "plantage": a_traduire("Le PC s'est arrêté anormalement : par sécurité, votre réglage n'a pas été remis (réglages "
                            "d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes résultats »."),
+    "plantage_pilote": a_traduire("Le pilote de la carte graphique a planté : par sécurité, votre réglage n'a pas été "
+                                  "remis (réglages d'origine). Pour le remettre, ouvrez Gpu-auto-tweak, « Mes "
+                                  "résultats »."),
+    "non_teste": resultats.NON_TESTE,
     "carte": a_traduire("La carte graphique a changé : votre réglage n'a pas été remis (réglages d'origine). Ouvrez "
                         "Gpu-auto-tweak pour chercher un réglage pour cette carte."),
     "recherche": a_traduire("Une recherche a été interrompue : réglages d'origine. Ouvrez Gpu-auto-tweak pour la "
@@ -622,11 +633,6 @@ NOTIFICATIONS = {
     "refus": a_traduire("Votre réglage n'a pas pu être remis (réglages d'origine). Ouvrez Gpu-auto-tweak, « Mes "
                         "résultats », pour le remettre."),
 }
-TITRE_REMIS = a_traduire("Gpu-auto-tweak : réglage remis")
-NOTIFICATION_REMIS = a_traduire("Le pilote de la carte graphique a été mis à jour. Votre réglage a été remis quand "
-                                "même (option « Même après une mise à jour du pilote » cochée). En cas de souci dans "
-                                "un jeu : ouvrez Gpu-auto-tweak, « Revenir aux réglages d'origine ».")
-
 
 def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
                    notifier: Callable[[str, str], Any] | None = None) -> int:
@@ -649,7 +655,7 @@ def demarrage_dans(dossier: Path, pilote: Any, arret_anormal: bool | None,
 
 def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: bool | None,
                     notifier: Callable[[str, str], Any]) -> int:
-    from ..securite.demarrage import REMIS_NOUVEAU_PILOTE, executer_tache
+    from ..securite.demarrage import executer_tache
     from ..securite.surveillant import fermer_pilote, ouvrir_pilote
 
     profil = resultats.profil(dossier)
@@ -659,7 +665,9 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
             chemin.replace(chemin.with_name("profil.abime.json"))
         notifier(tr(TITRE_RETIRE), suite(tr(NOTIFICATIONS["refus"]), tr(OUVRIR)))
         return 1
-    if profil is None or not profil.get("actif") or not profil.get("au_demarrage"):
+    accord = bool(profil and profil.get("au_demarrage"))
+    # AMD : le réglage survit au redémarrage. Sans l'accord, la tâche passe quand même, pour remettre l'origine.
+    if profil is None or not profil.get("actif") or not (accord or resultats.survit_au_redemarrage(profil)):
         print("Aucun réglage à remettre au démarrage.")
         return 0
 
@@ -677,21 +685,19 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         if pilote is None:
             print("Carte introuvable : rien n'a été modifié.")
             return 1
+    plantage: bool | None = False
     if arret_anormal is None:
         from ..systeme.windows import SystemeWindows
 
-        arret_anormal = SystemeWindows().arret_anormal_avant_demarrage(_age(profil.get("applique_le")))
+        windows, age = SystemeWindows(), _age(profil.get("applique_le"))
+        arret_anormal = windows.arret_anormal_avant_demarrage(age)
+        plantage = windows.plantage_pilote_depuis(age)
     try:
-        d = executer_tache(pilote, dossier, arret_anormal, accord=True)
+        d = executer_tache(pilote, dossier, arret_anormal, accord, plantage)
     except Exception as e:  # noqa: BLE001 - la carte s'est tue avant toute écriture (ensuite, la garde s'en occupe)
         return muette(e)
     print(d.motif)
     if d.reappliquer:
-        if d.cause == REMIS_NOUVEAU_PILOTE:  # noté : la notification n'est montrée qu'une fois par pilote
-            profil["empreinte"] = pilote.identifier().empreinte()
-            with contextlib.suppress(OSError):  # disque plein : l'utilisateur est prévenu quand même
-                ecrire_json(chemin, profil)
-            notifier(tr(TITRE_REMIS), tr(NOTIFICATION_REMIS))
         return 0
     remise = d.origine_remise
     for _ in range(ESSAIS_ORIGINE):  # le pilote a redémarré pile à ce moment-là : personne d'autre ne la remettra

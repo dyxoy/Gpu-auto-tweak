@@ -38,7 +38,7 @@ IDS = {"furmark": "furmark2", "blender": "blender_benchmark", "memtest": "memtes
 NOMS = {"furmark": "FurMark 2", "blender": "Blender Benchmark", "memtest": "memtest_vulkan", "jeu": "SuperTuxKart"}
 NECESSAIRES = ("furmark", "blender", "memtest")
 FACULTATIFS = ("jeu",)  # sans lui, la phase de jeu est sautée (le rapport le dit) ; jamais bloquant
-DOSSIER = "outils_externes"  # à côté du dossier des recherches (…\gpu-tuner\outils_externes)
+DOSSIER = "outils_externes"  # voir `dossier_telecharges`
 DOSSIER_INCLUS = "outils"  # dans le dossier du programme installé ({app}\outils)
 ANCIEN_DOSSIER = Path("C:/Outils")  # tests sur PC, parties 2 à 6
 
@@ -63,10 +63,16 @@ def programmes_windows() -> list[Path]:
     return vus or [Path("C:/Program Files")]
 
 
-def emplacement_permis(outil: Path, dossier_outils: Path) -> bool:
+def dossier_telecharges(dossier: Path) -> Path:
+    """Où vont les outils téléchargés. Version installée : dans le dossier du programme (Program Files), où seul un
+    administrateur peut écrire, car ils sont lancés avec ses droits. En développement : à côté des recherches."""
+    return (dossier_programme() if EDITION_PUBLIEE else dossier.parent) / DOSSIER
+
+
+def emplacement_permis(outil: Path) -> bool:
     if not EDITION_PUBLIEE:
         return True
-    permis = [dossier_programme(), dossier_outils, *programmes_windows()]
+    permis = [dossier_programme(), *programmes_windows()]
     return any(outil.resolve().is_relative_to(d.resolve()) for d in permis)
 
 
@@ -94,7 +100,7 @@ def trouver(dossier_outils: Path, programme: Path | None = None, programmes: lis
         # fichier de la version 1.5, 21/12/2026) ; décompressée dans outils_externes/SuperTuxKart-1.5-win.
         "jeu": _premier([(dossier_outils, "*/*/stk-code/build-x86_64/bin/supertuxkart.exe")]),
     }
-    return {k: c if c is None or emplacement_permis(c, dossier_outils) else None for k, c in trouves.items()}
+    return {k: c if c is None or emplacement_permis(c) else None for k, c in trouves.items()}
 
 
 def gestionnaire_reel(outils: list[OutilExterne], dossier_outils: Path, jeton: str = "") -> GestionnaireOutils:
@@ -124,7 +130,7 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
     connus = lire_chemins_outils(dossier)
     if connus is not None and ("jeu" in connus or jeu_deja_essaye(dossier)):
         return connus
-    dossier_outils = dossier.parent / DOSSIER
+    dossier_outils = dossier_telecharges(dossier)
     chemins = trouver(dossier_outils, programme, programmes, ancien)
     if connus is not None:
         chemins.update(connus)  # chemins déjà retenus (script de la partie 6) : gardés
@@ -153,6 +159,9 @@ def preparer(dossier: Path, afficher: Callable[[str], None] = print, fabrique: F
     if chemins.get("jeu") is None:
         afficher(tr("SuperTuxKart n'a pas pu être installé : la recherche se fait sans la charge de jeu (le rapport "
                     "l'indique)."))
+    ancien_dossier = dossier.parent / DOSSIER  # avant : dans le dossier de l'utilisateur ; n'y sert plus à rien
+    if ancien_dossier != dossier_outils:
+        shutil.rmtree(ancien_dossier, ignore_errors=True)
     trouves = {k: c for k, c in chemins.items() if c is not None}
     noter_chemins_outils(dossier, {k: str(c) for k, c in trouves.items()}, jeu_essaye=True)
     return trouves

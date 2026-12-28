@@ -266,6 +266,9 @@ class PiloteNvml(PiloteGPU):
                 self._tension = None
                 cap.parametres["tension"] = Capacite(False, trt("NVAPI ne donne pas la tension ({erreur})", erreur=e))
         cap.parametres.setdefault("tension", Capacite(False, trt("NVML ne donne pas la tension")))
+        with contextlib.suppress(Exception):  # facultatif : absent de certains pilotes, 83 °C reste alors le seuil
+            limite = int(self.n.nvmlDeviceGetTemperatureThreshold(self.h, self.n.NVML_TEMPERATURE_THRESHOLD_GPU_MAX))
+            cap.limite_temp_gpu = limite if 60 <= limite <= 120 else None
         self._capacites = cap
         return cap
 

@@ -599,7 +599,8 @@ class Session:
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
         t = self.options.temperatures
-        return t.gpu, t.point_chaud, self.seuil_memoire
+        limite = self.capacites.limite_temp_gpu if self.capacites is not None else None
+        return config.seuil_gpu(t, limite), t.point_chaud, self.seuil_memoire
 
     def executer_charge(self, charge: TypeCharge, duree_s: float, index_outil: int = 0) -> ResultatCharge | None:
         outils = self.banc.pour(charge)
@@ -833,12 +834,12 @@ class Session:
         assert ref is not None and self.capacites is not None
         self.seuil_memoire = config.seuil_memoire(self.options.temperatures, ref.temp_max_memoire,
                                                   self.capacites.limite_temp_memoire)
-        t = self.options.temperatures
-        if ref.temp_max_gpu is not None and ref.temp_max_gpu > t.gpu - 2 and self.options.mode != Mode.UV:
+        seuil = self._seuils()[0]
+        if ref.temp_max_gpu is not None and ref.temp_max_gpu > seuil - 2 and self.options.mode != Mode.UV:
             raise ArretSecurite(tr(
                 "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement "
                 "insuffisant. Seul le mode 3 (undervolting) est permis.",
-                temp=f"{ref.temp_max_gpu:.0f}", seuil=f"{t.gpu:.0f}"))
+                temp=f"{ref.temp_max_gpu:.0f}", seuil=f"{seuil:.0f}"))
 
     # ------------------------------------------------------------------ un essai (§8 boucle)
     @staticmethod
@@ -1247,7 +1248,6 @@ class Session:
         ancien = lire_json(self.dossier / "profil.json") or {}
         if ancien.get("au_demarrage"):  # la case « Garder mon réglage après un redémarrage » reste cochée
             profil["au_demarrage"] = True
-            profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
         ecrire_json(self.dossier / "profil.json", profil)
 
 

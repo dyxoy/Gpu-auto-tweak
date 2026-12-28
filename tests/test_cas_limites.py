@@ -176,7 +176,7 @@ def test_meme_carte_sans_la_version_du_pilote():
     assert sans_pilote("a|b|c") == "a|b|c" and sans_pilote("") == ""
     d = decider(PROFIL, "a|b|c|d|autre pilote|e", False, False, True)
     assert d.cause == demarrage.PILOTE and d.nouvelle_validation
-    assert decider(PROFIL, "a|b|c|AUTRE CARTE|pilote|e", False, False, True, garder_pilote=True).cause == demarrage.CARTE
+    assert decider(PROFIL, "a|b|c|AUTRE CARTE|pilote|e", False, False, True).cause == demarrage.CARTE
 
 
 def _carte_reglee(tmp_path, **change):

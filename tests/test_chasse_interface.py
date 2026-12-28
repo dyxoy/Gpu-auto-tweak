@@ -30,6 +30,7 @@ from gpu_tuner.securite import surveillant as sv
 from gpu_tuner.simulation import rechercher_en_simulation
 from gpu_tuner.systeme import verrou
 from gpu_tuner.systeme.windows import script_evenements
+from tests.aides import appliquer_teste
 from tests.test_recherche_reelle import arguments, lancer, preparer
 from tests.test_reprise_auto import Schtasks, WindowsQuiPlante, redemarrer
 from tests.test_systeme_windows import Kernel32, systeme
@@ -134,7 +135,7 @@ def test_seconde_recherche_refusee_sans_rien_toucher(tmp_path, capsys):
 def test_demarrage_de_windows_pendant_une_recherche(tmp_path, capsys):
     carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
     p = pilote_pour(carte)
-    assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
+    assert appliquer_teste(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
     resultats.noter_demarrage(tmp_path, True)
     resultats._garde(p, "personnalise", Reglage(dict(carte.origine))).restaurer("redémarrage simulé")
     with verrou.Verrou(tmp_path):
@@ -144,7 +145,7 @@ def test_demarrage_de_windows_pendant_une_recherche(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------- réglage personnalisé sans aucune recherche
-def test_reglage_personnalise_sans_recherche_remis_au_demarrage_et_desinstalle(tmp_path, monkeypatch):
+def test_reglage_sans_recherche_remis_au_demarrage_et_desinstalle(tmp_path, monkeypatch):
     """La tâche de démarrage ne savait pas quelle carte rouvrir tant qu'aucune recherche n'avait été faite."""
     from gpu_tuner.interface.cartes import CarteReelle
 
@@ -153,7 +154,7 @@ def test_reglage_personnalise_sans_recherche_remis_au_demarrage_et_desinstalle(t
     dossier.mkdir()
     vraie = CarteReelle(dossier, materiel=reel.Materiel(nvml=NvmlSimule([carte]), tension=lambda n: None,
                                                         systeme=object()))  # type: ignore[arg-type]
-    ok, motif = vraie.avec_pilote(lambda p: resultats.appliquer_personnalise(p, dossier, {"decalage_gpu_mhz": 90}))
+    ok, motif = vraie.avec_pilote(lambda p: appliquer_teste(p, dossier, {"decalage_gpu_mhz": 90}))
     assert ok, motif
     resultats.noter_demarrage(dossier, True)
     assert not (dossier / "essais.jsonl").exists()
@@ -178,7 +179,7 @@ def test_reglage_personnalise_sans_recherche_remis_au_demarrage_et_desinstalle(t
 def test_pilote_pas_encore_pret_a_l_ouverture_de_session(tmp_path, monkeypatch):
     carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
     p = pilote_pour(carte)
-    assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
+    assert appliquer_teste(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
     resultats.noter_demarrage(tmp_path, True)
     resultats._garde(p, "personnalise", Reglage(dict(carte.origine))).restaurer("redémarrage simulé")
     monkeypatch.setattr(reel, "PAUSE_CARTE_S", 0.0)

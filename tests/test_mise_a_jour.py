@@ -141,7 +141,7 @@ def test_a_jour_ou_hors_ligne(app, tmp_path):
 
 # ---------------------------------------------------------------- paramètres gardés
 def installe(base, mode=Mode.OC, personnalise=False):
-    """Un réglage appliqué, les deux cases cochées, dans `<base>/materiel`."""
+    """Un réglage appliqué, la case cochée, dans `<base>/materiel`."""
     d = base / "materiel"
     d.mkdir()
     carte = carte_pour(d, "nvidia-rtx50", 1)
@@ -155,7 +155,6 @@ def installe(base, mode=Mode.OC, personnalise=False):
     assert ok, motif
     carte.sauvegarder()
     resultats.noter_demarrage(d, True)
-    resultats.noter_maj_pilote(d, True)
     return d
 
 
@@ -171,7 +170,7 @@ def test_mise_a_jour_par_dessus_garde_tout(app, tmp_path):
     ouvrir(app, f)
     assert not vus and lu(d) == avant and (d / "profil.json").read_bytes() == profil
     assert [t[1] for t in taches] == ["/Create"]  # la tâche suit la version installée
-    assert f.case_demarrage.isChecked() and f.case_pilote.isChecked()
+    assert f.case_demarrage.isChecked()
 
 
 @pytest.mark.parametrize("personnalise", [False, True])
@@ -189,7 +188,8 @@ def test_desinstaller_reinstaller_propose_le_reglage(app, tmp_path, monkeypatch,
     ouvrir(app, f)
     assert [t for t, _ in vus] == ["Votre réglage a été retrouvé"], vus
     assert dict(lu(d)) == avant and resultats.personnalise_actif(d) is personnalise
-    assert resultats.au_demarrage(d) and resultats.garder_maj_pilote(d) and taches
+    # Des valeurs saisies à la main, jamais testées, ne reviennent pas au démarrage.
+    assert resultats.au_demarrage(d) is not personnalise and bool(taches) is not personnalise
     vus.clear()
     ouvrir(app, f)
     assert not vus  # demandé une seule fois

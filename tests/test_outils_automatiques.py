@@ -115,7 +115,7 @@ def test_version_publiee_outils_seulement_aux_endroits_permis(tmp_path, monkeypa
     """Les outils sont lancés en administrateur : rien n'est pris dans un dossier où tout le monde peut écrire."""
     pf, app, ancien = tmp_path / "pf", tmp_path / "app", tmp_path / "Outils"
     dossier = tmp_path / "gpu-tuner" / "materiel"
-    outils = dossier.parent / "outils_externes"
+    outils, avant = app / "outils_externes", dossier.parent / "outils_externes"  # le dossier de l'utilisateur ne sert plus
     dossier.mkdir(parents=True)
     monkeypatch.setattr(automatique, "EDITION_PUBLIEE", True)
     monkeypatch.setattr(automatique, "programmes_windows", lambda: [pf])
@@ -125,13 +125,16 @@ def test_version_publiee_outils_seulement_aux_endroits_permis(tmp_path, monkeypa
     piege = fichier(ancien / "blender-cli" / "benchmark-launcher-cli.exe")
     assert trouver(outils, ancien=ancien) == {"furmark": f, "blender": None, "memtest": m, "jeu": None}
     noter_chemins_outils(dossier, {"furmark": str(f), "blender": str(piege), "memtest": str(m)})
+    assert lire_chemins_outils(dossier) is None
+    pieges = {"blender": fichier(avant / "b" / "benchmark-launcher-cli.exe"), "jeu": fichier(avant / "SuperTuxKart-1.5-win" / EXE_JEU)}
+    noter_chemins_outils(dossier, {"furmark": str(f), "memtest": str(m), **{k: str(c) for k, c in pieges.items()}})
     assert lire_chemins_outils(dossier) is None  # chemins notés pendant les essais : l'outil sera repris ailleurs
     # Tout le chemin normal de la version publiée : ce qui manque est installé, puis retrouvé la fois suivante.
     creer, _, _ = fabrique(tmp_path)
     chemins = preparer(dossier, lambda t: None, creer, ancien=ancien)
     assert chemins["furmark"] == f and chemins["memtest"] == m
     assert chemins["blender"].is_relative_to(outils) and chemins["jeu"].is_relative_to(outils)
-    assert lire_chemins_outils(dossier) == chemins
+    assert lire_chemins_outils(dossier) == chemins and not avant.exists()
 
 
 def test_preparer_installe_ce_qui_manque_sans_rien_demander(tmp_path):

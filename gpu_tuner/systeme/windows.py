@@ -48,6 +48,9 @@ ACCES_DISTANCE = ("parsec*.exe",)
 
 SOURCES_SURVEILLEES = ("Display", "nvlddmkm", "amdkmdag", "amdwddmg", "Microsoft-Windows-WHEA-Logger",
                        "Microsoft-Windows-Kernel-Power")
+# Le pilote graphique a cessé de répondre et a été relancé par Windows. Les autres messages de nvlddmkm peuvent venir du
+# jeu : ils ne retirent pas le réglage.
+PLANTAGES_PILOTE = (("Display", 4101), ("nvlddmkm", 153))
 CLES_REDEMARRAGE = (
     r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending",
     r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
@@ -164,12 +167,14 @@ def correspondants(noms: list[str], motifs: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(vus)
 
 
-def script_evenements(secondes: float) -> str:
+def script_evenements(secondes: float, numeros: tuple[int, ...] = ()) -> str:
     """Tout le journal Système de la période, trié ensuite par source. Le filtre par source de `Get-WinEvent`
-    signale une erreur pour toute source absente du PC (`amdkmdag` sans carte AMD) : on n'en dépend pas."""
+    signale une erreur pour toute source absente du PC (`amdkmdag` sans carte AMD) : on n'en dépend pas.
+    ``numeros`` : seulement ces événements, triés par Windows lui-même (rapide, même sur des semaines)."""
+    ids = f"; Id = {', '.join(map(str, numeros))}" if numeros else ""
     sources = ", ".join(f"'{s}'" for s in SOURCES_SURVEILLEES)
     return (f"$s = @({sources}); "
-            f"$f = @{{ LogName = 'System'; StartTime = (Get-Date).AddSeconds(-{secondes:.0f}) }}; "
+            f"$f = @{{ LogName = 'System'; StartTime = (Get-Date).AddSeconds(-{secondes:.0f}){ids} }}; "
             "$e = @(Get-WinEvent -FilterHashtable $f -ErrorAction SilentlyContinue | "
             "Where-Object { $s -contains $_.ProviderName } | Select-Object ProviderName, Id); "
             "ConvertTo-Json -InputObject $e -Compress")
@@ -270,13 +275,20 @@ class SystemeWindows(Systeme):
         evenements = self._lire_evenements(self.maintenant() - periode)
         return None if evenements is None else ("Microsoft-Windows-Kernel-Power", 41) in evenements
 
+    def plantage_pilote_depuis(self, age_s: float | None) -> bool | None:
+        """Le pilote de la carte a-t-il planté depuis que le réglage est appliqué ? None : on ne sait pas (journal muet).
+        ``age_s`` inconnu (profil d'une ancienne version) : on regarde les 30 derniers jours."""
+        evenements = self._lire_evenements(self.maintenant() - (30 * 86400 if age_s is None else age_s),
+                                           tuple(n for _, n in PLANTAGES_PILOTE))
+        return None if evenements is None else any(e in PLANTAGES_PILOTE for e in evenements)
+
     # ------------------------------------------------------------------ pendant les tests
     def evenements_depuis(self, t: float) -> list[tuple[str, int]]:
         return self._lire_evenements(t) or []
 
-    def _lire_evenements(self, t: float) -> list[tuple[str, int]] | None:
+    def _lire_evenements(self, t: float, numeros: tuple[int, ...] = ()) -> list[tuple[str, int]] | None:
         age = max(0.0, self.maintenant() - t) + MARGE_EVENEMENTS_S
-        commande = powershell(script_evenements(age))
+        commande = powershell(script_evenements(age, numeros))
         # PowerShell répond toujours au moins « [] » : vide = échec ou délai dépassé.
         sortie = self.executer(commande).strip() or self.executer(commande).strip()
         return analyser_evenements(sortie) if sortie else None

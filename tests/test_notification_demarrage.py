@@ -1,18 +1,18 @@
 """Mise à jour du pilote et tâche de démarrage (SPEC.md §12.7 bis) : notification en bas à droite quand le réglage
-n'est pas remis ; case « Même après une mise à jour du pilote » pour le remettre quand même (même carte)."""
+n'est pas remis (nouveau pilote, plantage, réglage non testé)."""
 
 from __future__ import annotations
 
+import json
 import sys
+from dataclasses import replace
 
 import pytest
 
 from gpu_tuner import resultats
 from gpu_tuner.interface.cli import carte_pour
 from gpu_tuner.interface.materiel import (
-    NOTIFICATION_REMIS,
     NOTIFICATIONS,
-    TITRE_REMIS,
     TITRE_RETIRE,
     demarrage_dans,
 )
@@ -20,6 +20,7 @@ from gpu_tuner.materiel.simulation import pilote_pour
 from gpu_tuner.modeles import Reglage
 from gpu_tuner.securite import demarrage as dem
 from gpu_tuner.securite.bornes import PERSONNALISE
+from tests.aides import appliquer_teste, resultat_teste
 
 EMPREINTE = "nvidia|10de:2f04|sous|bios|591.44|abc"
 PROFIL = {"valide": True, "empreinte": EMPREINTE}
@@ -37,22 +38,30 @@ def test_decider_selon_le_pilote_et_la_carte():
     autre_carte = EMPREINTE.replace("abc", "def")
     d = dem.decider(PROFIL, nouveau_pilote, False, False, True)
     assert not d.reappliquer and d.cause == dem.PILOTE and d.nouvelle_validation
-    d = dem.decider(PROFIL, nouveau_pilote, False, False, True, garder_pilote=True)
-    assert d.reappliquer and d.cause == dem.REMIS_NOUVEAU_PILOTE
-    d = dem.decider(PROFIL, autre_carte, False, False, True, garder_pilote=True)  # jamais sur une autre carte
+    d = dem.decider(PROFIL, autre_carte, False, False, True)  # jamais sur une autre carte
     assert not d.reappliquer and d.cause == dem.CARTE
-    d = dem.decider(PROFIL, nouveau_pilote, True, False, True, garder_pilote=True)  # ni après un plantage
+    d = dem.decider(PROFIL, nouveau_pilote, True, False, True)  # ni après un plantage
     assert not d.reappliquer and d.cause == dem.PLANTAGE
     assert dem.decider(PROFIL, EMPREINTE, False, False, True).cause == dem.REMIS
+    # Le pilote a planté en jeu, sans que le PC s'arrête ; ou le journal ne dit rien.
+    assert dem.decider(PROFIL, EMPREINTE, False, False, True, plantage_pilote=True).cause == dem.PLANTAGE_PILOTE
+    assert dem.decider(PROFIL, EMPREINTE, False, False, True, plantage_pilote=None).cause == dem.REFUS
 
 
-def _applique(tmp_path, garder_pilote: bool):
+@pytest.mark.parametrize("change", [{"mode": PERSONNALISE}, {"personnalise": True}, {"force": True},
+                                    {"pilote_du_test": "580.00"}])
+def test_reglage_non_teste_jamais_remis(change):
+    assert dem.teste({**PROFIL, "mode": "oc", "pilote_du_test": "591.44"})
+    d = dem.decider({**PROFIL, "mode": "oc", **change}, EMPREINTE, False, False, True)
+    assert not d.reappliquer and d.cause == dem.NON_TESTE
+
+
+def _applique(tmp_path):
     carte = carte_pour(tmp_path, "nvidia-rtx50", 1)
     p = pilote_pour(carte)
-    ok, motif = resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 150})
+    ok, motif = appliquer_teste(p, tmp_path, {"decalage_gpu_mhz": 150})
     assert ok, motif
     resultats.noter_demarrage(tmp_path, True)
-    resultats.noter_maj_pilote(tmp_path, garder_pilote)
     origine = Reglage(resultats._profil(tmp_path)["origine"])
     resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")  # le redémarrage efface tout
     carte.pilote_version = "600.10"  # mise à jour du pilote pendant le redémarrage
@@ -60,7 +69,7 @@ def _applique(tmp_path, garder_pilote: bool):
 
 
 def test_pilote_mis_a_jour_reglage_retire_et_notification(tmp_path):
-    carte, p = _applique(tmp_path, garder_pilote=False)
+    carte, p = _applique(tmp_path)
     vues: list[tuple[str, str]] = []
     assert demarrage_dans(tmp_path, p, arret_anormal=False, notifier=lambda t, x: vues.append((t, x))) == 3
     assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
@@ -68,31 +77,68 @@ def test_pilote_mis_a_jour_reglage_retire_et_notification(tmp_path):
     assert "mis à jour" in vues[0][1] and "« Mes résultats »" in vues[0][1]
 
 
-def test_pilote_mis_a_jour_reglage_garde_si_case_cochee(tmp_path):
-    carte, p = _applique(tmp_path, garder_pilote=True)
-    vues: list[tuple[str, str]] = []
-    assert demarrage_dans(tmp_path, p, arret_anormal=False, notifier=lambda t, x: vues.append((t, x))) == 0
-    assert p.lire_reglage()["decalage_gpu_mhz"] == 150
-    assert vues == [(TITRE_REMIS, NOTIFICATION_REMIS)]
-    # Le redémarrage suivant, même pilote : remis sans nouvelle notification.
-    origine = Reglage(resultats._profil(tmp_path)["origine"])
-    resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")
-    assert demarrage_dans(tmp_path, p, arret_anormal=False, notifier=lambda t, x: vues.append((t, x))) == 0
-    assert len(vues) == 1 and p.lire_reglage()["decalage_gpu_mhz"] == 150
-    # Après un plantage : rien n'est remis, et la notification le dit.
-    resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")
-    assert demarrage_dans(tmp_path, p, arret_anormal=True, notifier=lambda t, x: vues.append((t, x))) == 3
-    assert vues[-1] == (TITRE_RETIRE, NOTIFICATIONS["plantage"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")
+def test_ancienne_case_apres_une_mise_a_jour_du_pilote_ignoree(tmp_path):
+    """La case « Même après une mise à jour du pilote » n'existe plus : un nouveau pilote demande un nouveau test."""
+    carte, p = _applique(tmp_path)
+    chemin = tmp_path / "profil.json"
+    chemin.write_text(json.dumps({**json.loads(chemin.read_text(encoding="utf-8")), "garder_maj_pilote": True}),
+                      encoding="utf-8")
+    assert demarrage_dans(tmp_path, p, arret_anormal=False) == 3 and p.lire_reglage()["decalage_gpu_mhz"] == 0
+
+
+def test_reapplique_de_force_apres_un_nouveau_pilote_pas_au_demarrage(tmp_path):
+    p = pilote_pour(carte_pour(tmp_path, "nvidia-rtx50", 1))
+    info = p.identifier()
+    r = replace(resultat_teste(p, decalage_gpu_mhz=150), pilote="580.00",
+                empreinte=info.empreinte().replace(info.pilote_version, "580.00"))
+    assert not resultats.appliquer(p, tmp_path, r)[0] and resultats.appliquer(p, tmp_path, r, forcer=True)[0]
+    resultats.noter_demarrage(tmp_path, True)
+    assert not resultats.demarrage_permis(tmp_path) and not resultats.au_demarrage(tmp_path)
+
+
+@pytest.mark.parametrize("arret,plantage,cause", [(False, True, "plantage_pilote"), (True, False, "plantage"),
+                                                  (False, None, "refus"), (False, False, None)])
+def test_plantage_du_pilote_en_jeu(tmp_path, monkeypatch, arret, plantage, cause):
+    from gpu_tuner.systeme.windows import SystemeWindows
+
+    p = pilote_pour(carte_pour(tmp_path, "nvidia-rtx50", 1))
+    assert appliquer_teste(p, tmp_path, {"decalage_gpu_mhz": 150})[0]
+    resultats.noter_demarrage(tmp_path, True)
+    ages: list[float] = []
+    monkeypatch.setattr(SystemeWindows, "__init__", lambda self: None)
+    monkeypatch.setattr(SystemeWindows, "arret_anormal_avant_demarrage", lambda self, age: arret)
+    monkeypatch.setattr(SystemeWindows, "plantage_pilote_depuis", lambda self, age: ages.append(age) or plantage)
+    vues: list[str] = []
+    code = demarrage_dans(tmp_path, p, arret_anormal=None, notifier=lambda t, x: vues.append(x))
+    assert 0 <= ages[0] < 60  # seulement depuis que le réglage est appliqué
+    if cause is None:
+        assert code == 0 and not vues and p.lire_reglage()["decalage_gpu_mhz"] == 150
+    else:
+        assert code == 3 and vues[0].startswith(NOTIFICATIONS[cause]) and p.lire_reglage()["decalage_gpu_mhz"] == 0
+
+
+@pytest.mark.parametrize("marque,remise", [("amd", True), ("nvidia-rtx50", False)])
+def test_amd_origine_remise_meme_sans_la_case(tmp_path, marque, remise):
+    """Le pilote AMD garde le réglage après un plantage : la tâche remet l'origine même si la case est décochée."""
+    carte = carte_pour(tmp_path, marque, 1)
+    p = pilote_pour(carte)
+    nom, ecart = ("freq_max_gpu", 30) if marque == "amd" else ("decalage_gpu_mhz", 60)
+    assert resultats.appliquer_personnalise(p, tmp_path, {nom: carte.origine[nom] + ecart})[0]
+    assert resultats.tache_utile(tmp_path) == remise
+    assert demarrage_dans(tmp_path, p, arret_anormal=True) == (3 if remise else 0)
+    assert (p.lire_reglage()[nom] == carte.origine[nom]) == remise
+    assert resultats.reglage_applique(tmp_path) != remise
 
 
 def test_dernier_arret_inconnu_reglage_retire(tmp_path, monkeypatch):
     """Windows ne dit pas comment le PC s'est arrêté (PowerShell bloqué) : le réglage n'est pas remis tout seul."""
     from gpu_tuner.systeme.windows import SystemeWindows
 
-    carte, p = _applique(tmp_path, garder_pilote=True)
+    carte, p = _applique(tmp_path)
     vues: list[tuple[str, str]] = []
     monkeypatch.setattr(SystemeWindows, "__init__", lambda self: None)
     monkeypatch.setattr(SystemeWindows, "arret_anormal_avant_demarrage", lambda self, age: None)
+    monkeypatch.setattr(SystemeWindows, "plantage_pilote_depuis", lambda self, age: False)
     assert demarrage_dans(tmp_path, p, arret_anormal=None, notifier=lambda t, x: vues.append((t, x))) == 3
     assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
     assert vues == [(TITRE_RETIRE, NOTIFICATIONS["refus"] + " Cliquez ici pour ouvrir Gpu-auto-tweak.")]
@@ -127,9 +173,9 @@ def test_la_carte_se_tait_pendant_la_tache(tmp_path, monkeypatch, question, dure
 
     carte = creer_scenario("nvidia-rtx50", 1)
     n = Nvml([carte])
-    voulu = {"decalage_gpu_mhz": 150, "decalage_vram_mhz": 1400, "limite_puissance_w": carte.origine["limite_puissance_w"] - 40}
+    voulu = {"decalage_gpu_mhz": 150, "decalage_vram_mhz": 1400}
     avant = PiloteNvml(n, 0)
-    ok, motif = resultats.appliquer_personnalise(avant, tmp_path, voulu)
+    ok, motif = appliquer_teste(avant, tmp_path, voulu)
     assert ok, motif
     avant.fermer()  # la tâche est un autre programme
     resultats.noter_demarrage(tmp_path, True)
@@ -185,32 +231,3 @@ def test_notification_sans_zone_de_notification(app):
 
     # Écran virtuel des tests : pas de zone de notification, rien n'est montré et rien ne bloque.
     assert notification.afficher("titre", "texte", duree_s=1, au_clic=None) is False
-
-
-def test_cases_de_la_fenetre(app, tmp_path):
-    from gpu_tuner.interface.accueil import ATTENTION_PILOTE, FenetreAccueil
-    from gpu_tuner.interface.cartes import CarteDemo
-
-    vus: list[tuple[str, str]] = []
-    reponses = iter([0, 1, None, 0])  # « Appliquer ce réglage » ; « Non, seulement maintenant » ; refusé ; accepté
-    f = FenetreAccueil(tmp_path, confirmer=lambda t: True, choisir=lambda t, x, o: (vus.append((t, x)),
-                                                                                     next(reponses))[1],
-                       informer=lambda t, x: vus.append((t, x)), saisir=lambda pl, pr: {"decalage_gpu_mhz": 60},
-                       carte=CarteDemo(tmp_path))
-    f.afficher_accueil()
-    assert not f.case_pilote.isEnabled()
-    f.reglage_personnalise()  # appliqué, sans le garder au démarrage
-    assert resultats.reglage_applique(tmp_path)
-    assert not f.case_pilote.isEnabled()  # seulement quand « Garder après un redémarrage » est cochée
-    f.case_demarrage.click()
-    assert f.case_demarrage.isChecked() and f.case_pilote.isEnabled() and not f.case_pilote.isChecked()
-
-    f.case_pilote.click()  # avertissement refusé : rien n'est noté
-    assert vus[-1] == ("Même après une mise à jour du pilote", ATTENTION_PILOTE)
-    assert not f.case_pilote.isChecked() and not resultats.garder_maj_pilote(tmp_path)
-    f.case_pilote.click()  # accepté
-    assert f.case_pilote.isChecked() and resultats.garder_maj_pilote(tmp_path)
-
-    f.case_demarrage.click()  # décocher la première décoche aussi la seconde
-    assert not f.case_pilote.isChecked() and not f.case_pilote.isEnabled()
-    assert not resultats.garder_maj_pilote(tmp_path)

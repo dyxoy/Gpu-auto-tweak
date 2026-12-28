@@ -24,6 +24,7 @@ from gpu_tuner.securite import surveillant as sv
 from gpu_tuner.securite.origine import noter_origine, origine_notee, origine_relue
 from gpu_tuner.simulation import rechercher_en_simulation
 from gpu_tuner.systeme import reprise_auto
+from tests.aides import appliquer_teste
 from tests.test_recherche_reelle import Windows
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -218,9 +219,8 @@ def test_carte_remplacee_garde_ses_propres_valeurs(tmp_path, surveille, graines,
     """La nouvelle carte recevait la limite de puissance de l'ancienne (285 W au lieu de 320 W)."""
     ancienne, nouvelle = (carte_reglable(g) for g in graines)
     assert ancienne.origine["limite_puissance_w"] != nouvelle.origine["limite_puissance_w"]
-    assert resultats.appliquer_personnalise(PiloteNvml(NvmlSimule([ancienne]), 0), tmp_path, {"decalage_gpu_mhz": 60})[0]
+    assert appliquer_teste(PiloteNvml(NvmlSimule([ancienne]), 0), tmp_path, {"decalage_gpu_mhz": 60})[0]
     resultats.noter_demarrage(tmp_path, True)
-    resultats.noter_maj_pilote(tmp_path, True)
     sv.ecrire_materiel(tmp_path, "nvidia", 0)
     p = PiloteNvml(NvmlSimule([surveille(nouvelle)]), 0)
     if quoi == "démarrage":
@@ -240,7 +240,7 @@ def test_reglage_refuse_au_demarrage(tmp_path):
     """Le nouveau pilote permet moins qu'avant : l'origine est remise et la notification le dit."""
     carte = creer_scenario("nvidia-rtx50", 1)
     p = PiloteNvml(NvmlSimule([carte]), 0)
-    assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
+    assert appliquer_teste(p, tmp_path, {"decalage_gpu_mhz": 60})[0]
     resultats.noter_demarrage(tmp_path, True)
     profil = json.loads((tmp_path / "profil.json").read_text(encoding="utf-8"))
     profil["reglage"]["decalage_gpu_mhz"] = 5000

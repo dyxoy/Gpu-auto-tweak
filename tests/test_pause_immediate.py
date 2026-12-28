@@ -16,6 +16,7 @@ from gpu_tuner.materiel.simulation import creer_carte
 from gpu_tuner.modeles import Duree, Marque, Mode, Reglage
 from gpu_tuner.moteur import MOTIF_PAUSE
 from gpu_tuner.simulation import rechercher_en_simulation
+from tests.aides import appliquer_teste
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -192,7 +193,7 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     saisies: list[dict] = []
     # annulé ; « Modifier les valeurs avant… » puis « Non, seulement maintenant » ; « Appliquer ce réglage »
     # puis « Oui, à chaque démarrage »
-    reponses = iter([None, 1, 1, 0, 0])
+    reponses = iter([None, 1, 0])
 
     def choisir(titre, texte, options):
         vus.append((titre, texte))
@@ -222,9 +223,9 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     f.appliquer_trouve(pause)  # « Appliquer ce réglage » : directement, sans la fenêtre
     assert len(saisies) == 1
     assert dict(carte_pour(dossier, None, None).reglage) == pause.meilleur.en_dict()
-    assert any("disparaîtra au prochain redémarrage" in x for _, x in vus)
-    assert vus[-2][0] == "Au démarrage de Windows" and "remis à chaque démarrage" in vus[-1][1]
-    assert resultats.au_demarrage(dossier) and f.case_demarrage.isChecked()
+    # Le test long n'est pas fait : le garder au démarrage de Windows n'est même pas proposé.
+    assert all(t != "Au démarrage de Windows" for t, _ in vus) and resultats.NON_TESTE in vus[-1][1]
+    assert not resultats.au_demarrage(dossier) and not f.case_demarrage.isEnabled()
 
     avant = max(e["essai"] for e in lire_journal(dossier / "essais.jsonl").entrees if e["type"] == "verdict")
     f.b_reprendre.click()  # depuis « Mes résultats » : l'onglet de la recherche s'affiche, Pause et Arrêter actifs
@@ -248,9 +249,7 @@ def test_mes_resultats_appliquer_puis_reprendre(app, tmp_path):
     assert min(e.numero for e in f.resultat.historique if e.numero > avant) == avant + 1
     c = carte_pour(dossier, None, None)
     assert c.reglage == c.origine
-    # La reprise a remis l'origine sans décocher « Garder mon réglage après un redémarrage ».
-    assert resultats.preference_demarrage(dossier) and not resultats.reglage_applique(dossier)
-    assert f.case_demarrage.isChecked()
+    assert not resultats.reglage_applique(dossier)  # la reprise a remis l'origine
     # À la fin aussi : la liste reste, avec le réglage retenu par le test long.
     fin = resultats.avancee_recherche(dossier)
     assert fin is not None and fin.etapes[-1].test_long
@@ -334,7 +333,7 @@ def test_chiffres_precis_des_etapes():
 
 
 def test_reglage_applique_pendant_la_pause_remis_au_demarrage(tmp_path):
-    """Recherche en pause (origine remise et relue), réglage déjà trouvé appliqué et case « Garder après un
+    """Recherche en pause (origine remise et relue), résultat testé appliqué et case « Garder après un
     redémarrage » cochée : la tâche de démarrage le remet. Pas après un plantage, ni si la recherche a été
     interrompue par un plantage (pas une pause)."""
     from gpu_tuner.interface.materiel import demarrage_dans
@@ -347,7 +346,7 @@ def test_reglage_applique_pendant_la_pause_remis_au_demarrage(tmp_path):
     trouve = resultats.recherche_en_pause(tmp_path).trouve
     assert trouve is not None
     p = pilote_pour(carte)
-    ok, motif = resultats.appliquer_personnalise(p, tmp_path, trouve.reglage.en_dict())
+    ok, motif = appliquer_teste(p, tmp_path, trouve.reglage.en_dict())
     assert ok, motif
     resultats.noter_demarrage(tmp_path, True)
     assert lire_journal(tmp_path / "essais.jsonl").pause_propre()

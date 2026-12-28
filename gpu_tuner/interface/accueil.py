@@ -48,15 +48,16 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, langue, resultats
 from ..config import Options
+from ..fichiers import ecrire_json
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
-from ..systeme import communaute, extinction, mise_a_jour, tache_demarrage, verrou
+from ..systeme import communaute, extinction, mise_a_jour, reprise_auto, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from ..ventilation import AUTOMATIQUE, Courbe, Mesures, lire_choix
 from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
-from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
+from .gui import AVANT_DE_COMMENCER, AVERTISSEMENT, FenetrePrincipale, _Fil, appliquer_sens, montrer
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
@@ -230,22 +231,11 @@ def texte_stables(avancee: Any) -> str:
     return "\n".join(lignes)
 
 
+AVERTISSEMENT_LU = "avertissement_accepte.json"
 TEXTE_CASE_DEMARRAGE = a_traduire("Garder mon réglage après un redémarrage du PC")
 AIDE_CASE_DEMARRAGE = a_traduire("Cochée : le réglage appliqué est remis tout seul à chaque démarrage de Windows "
                                  "(sauf après un plantage ou une mise à jour du pilote). Décochée : il disparaît au "
                                  "redémarrage.")
-
-TEXTE_CASE_PILOTE = a_traduire("Même après une mise à jour du pilote")
-AIDE_CASE_PILOTE = a_traduire("Cochée : après une mise à jour du pilote de la carte, le réglage est remis quand même (même "
-                              "carte seulement). Décochée : il est retiré par sécurité, et une notification vous le "
-                              "dit.")
-ATTENTION_PILOTE = a_traduire("Un nouveau pilote peut changer la façon dont la carte réagit : un réglage stable avec "
-                              "l'ancien pilote peut ne plus l'être tout à fait.\n\nPar défaut, Gpu-auto-tweak retire "
-                              "donc le réglage après une mise à jour et vous propose de le revalider. Si vous cochez "
-                              "cette case, il le remettra quand même (toujours avec les sécurités : limites du "
-                              "nouveau pilote, valeurs relues, rien après un plantage), et une notification vous le "
-                              "dira.\n\nEn cas de souci dans un jeu : « Revenir aux réglages d'origine », ou relancez "
-                              "un test.")
 
 TEXTE_PERSONNALISE = a_traduire("Vous connaissez déjà vos valeurs d'overclocking ou d'undervolting (une ancienne "
                                 "recherche, un réglage fait ailleurs) ? Entrez-les vous-même : elles sont appliquées "
@@ -693,7 +683,7 @@ class FenetreAccueil(QMainWindow):
     def retrouver_parametres(self) -> None:
         """Mise à jour : la tâche de démarrage est refaite pour la version installée. Réinstallation après une
         désinstallation : le réglage d'avant est proposé (la carte est revenue à l'origine entre-temps)."""
-        if resultats.au_demarrage(self.dossier):
+        if resultats.tache_utile(self.dossier):
             if self.taches is not None:
                 tache_demarrage.creer_tache(self.dossier.parent, self.taches)
             return
@@ -706,7 +696,7 @@ class FenetreAccueil(QMainWindow):
         if t.applique:
             textes = [tr("Avant la désinstallation, ce réglage était appliqué :\n{reglage}",
                          reglage=resume_reglage(t.reglage))]
-            if t.demarrage:
+            if t.demarrage and t.mode != resultats.PERSONNALISE:
                 textes.append(tr("Il était remis à chaque démarrage de Windows : ce sera de nouveau le cas."))
             if not t.meme_pilote:
                 textes.append(tr("Attention : le pilote de la carte a changé depuis. Le réglage peut être devenu "
@@ -718,11 +708,10 @@ class FenetreAccueil(QMainWindow):
             if not ok:
                 self.informer(tr("Non appliqué"), motif)
                 return
-        if t.demarrage:
+            self._remettre_origine_au_demarrage()
+        if t.demarrage and resultats.demarrage_permis(self.dossier):
             message = self._activer_demarrage()
-            if resultats.preference_demarrage(self.dossier):
-                resultats.noter_maj_pilote(self.dossier, t.maj_pilote)
-            elif t.applique:
+            if t.applique and not resultats.preference_demarrage(self.dossier):
                 self.informer(tr("Garder après un redémarrage"), message)
         self._maj_barre()
 
@@ -792,13 +781,9 @@ class FenetreAccueil(QMainWindow):
         self.case_demarrage = QCheckBox(tr(TEXTE_CASE_DEMARRAGE))
         self.case_demarrage.setObjectName("case_demarrage")
         self.case_demarrage.clicked.connect(self.garder_au_demarrage)
-        self.case_pilote = QCheckBox(tr(TEXTE_CASE_PILOTE))
-        self.case_pilote.setObjectName("case_demarrage")
-        self.case_pilote.setToolTip(tr(AIDE_CASE_PILOTE))
-        self.case_pilote.clicked.connect(self.garder_maj_pilote)
         self.b_details = _bouton(tr("Détails techniques"), "lien")
         self.b_details.clicked.connect(self.ouvrir_details)
-        v.addWidget(BarreBas(self.b_origine, [self.case_demarrage, self.case_pilote], self.b_details))
+        v.addWidget(BarreBas(self.b_origine, [self.case_demarrage], self.b_details))
         self.setCentralWidget(central)
         self._maj_version()
         if self.width() >= LARGEUR_CONFORT:  # écran plus étroit : les pages défilent aussi de côté
@@ -990,13 +975,11 @@ class FenetreAccueil(QMainWindow):
         self.case_demarrage.blockSignals(True)
         self.case_demarrage.setChecked(resultats.preference_demarrage(self.dossier))
         self.case_demarrage.blockSignals(False)
-        self.case_demarrage.setEnabled(libre and (applique or self.case_demarrage.isChecked()))
-        self.case_demarrage.setToolTip(tr(AIDE_CASE_DEMARRAGE) if applique or self.case_demarrage.isChecked()
+        permis = resultats.demarrage_permis(self.dossier)
+        self.case_demarrage.setEnabled(libre and (applique and permis or self.case_demarrage.isChecked()))
+        self.case_demarrage.setToolTip(tr(resultats.NON_TESTE) if applique and not permis else tr(AIDE_CASE_DEMARRAGE)
+                                       if applique or self.case_demarrage.isChecked()
                                        else tr("Appliquez d'abord un réglage (« Mes résultats »)."))
-        self.case_pilote.blockSignals(True)
-        self.case_pilote.setChecked(resultats.garder_maj_pilote(self.dossier))
-        self.case_pilote.blockSignals(False)
-        self.case_pilote.setEnabled(libre and self.case_demarrage.isChecked())
 
     def _maj_barre(self) -> None:
         self._maj_case_demarrage()
@@ -1244,6 +1227,8 @@ class FenetreAccueil(QMainWindow):
                    else resultats.duree_estimee(mode, self.dossier, duree or self._duree()))
         if reprise:
             estimee = tr("{duree} au plus (les essais déjà faits ne sont pas refaits)", duree=estimee)
+        if self.carte.reelle and not self._avertissement_accepte():
+            return
         if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=estimee)):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
@@ -1289,8 +1274,7 @@ class FenetreAccueil(QMainWindow):
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
         self.onglets.tabBar().setEnabled(False)
-        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage,
-                  self.case_pilote):
+        for b in (self.b_retour, self.b_voir, self.b_origine, self.b_details, self.case_demarrage):
             b.setEnabled(False)
         self.pages.setCurrentWidget(self._defil[self.page_recherche])
         self.onglets.setCurrentWidget(self.pages)  # lancé depuis un autre onglet : on montre la recherche
@@ -1491,7 +1475,11 @@ class FenetreAccueil(QMainWindow):
     def _apres_application(self, ok: bool, motif: str, bouton: str = "") -> str:
         """Après un réglage appliqué : proposer de le remettre à chaque démarrage de Windows. ``bouton`` : celui
         qui le remet, si l'utilisateur ne veut pas."""
-        if ok and not resultats.au_demarrage(self.dossier):
+        if ok:
+            self._remettre_origine_au_demarrage()
+        if ok and not resultats.demarrage_permis(self.dossier):
+            motif = suite(motif, tr(resultats.NON_TESTE))
+        elif ok and not resultats.au_demarrage(self.dossier):
             choix = self.choisir(
                 tr("Au démarrage de Windows"),
                 tr("Les réglages de la carte s'effacent quand le PC redémarre. Gpu-auto-tweak peut remettre ce "
@@ -1511,28 +1499,6 @@ class FenetreAccueil(QMainWindow):
         self._maj_case_demarrage()
         return motif
 
-    def garder_maj_pilote(self, oui: bool) -> None:
-        """La seconde case : remettre le réglage au démarrage même après une mise à jour du pilote (même carte).
-        Cochée seulement après un avertissement accepté."""
-        if self.fil is not None and self.fil.isRunning() or not resultats.preference_demarrage(self.dossier):
-            self._maj_case_demarrage()
-            return
-        if oui and self.choisir(tr("Même après une mise à jour du pilote"), tr(ATTENTION_PILOTE),
-                                [tr("Le garder aussi après une mise à jour")]) != 0:
-            self._maj_case_demarrage()
-            return
-        try:
-            resultats.noter_maj_pilote(self.dossier, oui)
-        except OSError as e:
-            self._non_note(tr("Même après une mise à jour du pilote"), e)
-            return
-        self._maj_case_demarrage()
-        self.informer(tr("Même après une mise à jour du pilote"), (
-            tr("C'est noté : après une mise à jour du pilote, votre réglage sera remis quand même, et une "
-               "notification en bas à droite vous le dira.") if oui else
-            tr("C'est noté : après une mise à jour du pilote, votre réglage ne sera plus remis. Une notification en "
-               "bas à droite vous le dira ; pour le remettre, revenez dans « Mes résultats ».")))
-
     def _non_note(self, titre: str, erreur: OSError) -> None:
         """Disque plein : la case revient à ce qui est vraiment noté."""
         self._maj_case_demarrage()
@@ -1550,7 +1516,8 @@ class FenetreAccueil(QMainWindow):
                                                                 "résultat ou un réglage (« Mes résultats »)."))
             return
         if oui:
-            texte = self._activer_demarrage()
+            texte = (self._activer_demarrage() if resultats.demarrage_permis(self.dossier)
+                     else tr(resultats.NON_TESTE))
             if resultats.au_demarrage(self.dossier):
                 texte = tr("C'est noté : votre réglage sera remis tout seul à chaque démarrage de Windows. Sauf après "
                            "un plantage ou une mise à jour du pilote : il sera alors laissé d'origine, et « Mes "
@@ -1561,12 +1528,28 @@ class FenetreAccueil(QMainWindow):
             except OSError as e:
                 self._non_note(tr("Garder après un redémarrage"), e)
                 return
-            if self.taches is not None:
+            if self.taches is not None and not resultats.tache_utile(self.dossier):
                 tache_demarrage.supprimer_tache(self.taches)
             texte = tr("C'est noté : le réglage ne sera plus remis au démarrage. Il reste appliqué jusqu'au prochain "
                        "redémarrage du PC.")
         self._maj_case_demarrage()
         self.informer(tr("Garder après un redémarrage"), texte)
+
+    def _avertissement_accepte(self) -> bool:
+        """Chaleur, plantages, garantie : lu et accepté une fois, avant la première recherche."""
+        if (self.dossier / AVERTISSEMENT_LU).exists():
+            return True
+        if not self.confirmer(tr(AVERTISSEMENT, n=reprise_auto.REPRISES_MAX)):
+            return False
+        with contextlib.suppress(OSError):  # disque plein : la question sera posée de nouveau
+            ecrire_json(self.dossier / AVERTISSEMENT_LU, {"accepte": True})
+        return True
+
+    def _remettre_origine_au_demarrage(self) -> None:
+        """AMD : le réglage survivrait à un plantage. La tâche existe donc dès qu'il est appliqué, même sans la case :
+        elle remet alors l'origine au démarrage suivant."""
+        if self.taches is not None and resultats.tache_utile(self.dossier):
+            tache_demarrage.creer_tache(self.dossier.parent, self.taches)
 
     def _activer_demarrage(self) -> str:
         if self.taches is not None:

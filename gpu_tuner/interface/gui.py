@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import EDITION_PUBLIEE, __version__, langue
+from .. import EDITION_PUBLIEE, __version__, config, langue
 from ..config import Options, Temperatures
 from ..fichiers import chemin_lisible
 from ..journal import lire_journal
@@ -63,6 +63,12 @@ DESCRIPTIONS = {
                 "gardée à celle d'origine.",
     Mode.UV: "Mêmes performances (perte max réglable), moins de chaleur : la tension la plus basse possible.",
 }
+# Une fois par PC, avant la première recherche sur la vraie carte (pas à l'ouverture de la fenêtre).
+AVERTISSEMENT = a_traduire(
+    "À lire avant votre première recherche :\n\n• La carte va travailler à fond et chauffer pendant longtemps.\n• Des "
+    "plantages sont possibles : écran noir, ou PC qui redémarre tout seul. Les réglages d'origine sont alors remis, puis "
+    "la recherche reprend seule ({n} fois au plus).\n• Modifier les réglages de la carte peut annuler sa garantie, "
+    "selon le fabricant et le pays.\n\nVous avez compris et vous voulez continuer ?")
 AVANT_DE_COMMENCER = a_traduire(
     "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire perdre "
     "votre travail.\n\n• Enregistrez vos fichiers ouverts.\n• Fermez les autres applications.\n• La mise en veille "
@@ -95,7 +101,7 @@ class Travailleur(QObject):
         try:
             self.dossier.mkdir(parents=True, exist_ok=True)
             self.carte = carte_pour(self.dossier, self.scenario, self.graine)
-            lien = LienSurveillant(self.dossier, temp_max=self.options.temperatures.gpu,
+            lien = LienSurveillant(self.dossier, temp_max=config.seuil_gpu(self.options.temperatures, None),
                                    avant_signal=self.carte.sauvegarder)
             lien.demarrer()  # aucune écriture sans surveillant prêt
 
@@ -182,7 +188,7 @@ class FenetrePrincipale(QMainWindow):
             self.duree.addItem(d.value.capitalize(), d)
         self.duree.setCurrentIndex(1)
         self.temp_max = QDoubleSpinBox()
-        self.temp_max.setRange(60, 95)
+        self.temp_max.setRange(60, Temperatures().gpu)
         self.temp_max.setValue(Temperatures().gpu)
         self.temp_max.setSuffix(" °C")
         self.perte = QDoubleSpinBox()

@@ -22,8 +22,9 @@ from .fichiers import ecrire_json, lire_json
 from .journal import FIN_SESSION, PAUSE, RECUPERATION, ContenuJournal, Journal, lire_journal
 from .langue import a_traduire, date, joindre, liste, nombre, suite, tr, trn
 from .materiel.base import PiloteGPU
-from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
+from .modeles import Duree, InfoGPU, Marque, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
+from .securite.demarrage import teste
 from .securite.origine import noter_origine, origine_relue, origine_sure
 
 DOSSIER = "resultats"
@@ -57,16 +58,15 @@ EXPLICATIONS = {
         "performances restent à peu près les mêmes. L'écart dépend de la carte."),
 }
 # Ce qui change, en quatre lignes (performances, chaleur, bruit, consommation).
-# Volontairement prudent et approximatif (demande de l'utilisateur, 20/12/2026) : mieux vaut une bonne surprise
-# qu'une promesse. Les chiffres réels dépendent de la carte : seule la recherche les mesure.
+# Aucun chiffre annoncé d'avance (demande de l'utilisateur, 28/12/2026) : seule la recherche les mesure, sur la carte.
 EFFETS = {
-    Mode.OC: (a_traduire("Un peu plus, souvent +3 à +6\u00a0% environ"),
+    Mode.OC: (a_traduire("Un peu plus, selon la carte"),
               a_traduire("Plus chaude, de plusieurs degrés"), a_traduire("Ventilateurs plus audibles"),
               a_traduire("Nettement plus, jusqu'au maximum du fabricant")),
-    Mode.OC_UV: (a_traduire("Un peu plus, souvent +1 à +4\u00a0% environ"),
+    Mode.OC_UV: (a_traduire("Parfois un peu plus, selon la carte"),
                  a_traduire("À peu près la même, parfois un peu plus"), a_traduire("À peu près le même"),
                  a_traduire("À peu près la même")),
-    Mode.UV: (a_traduire("À peu près les mêmes, parfois jusqu'à 2\u00a0% de moins"),
+    Mode.UV: (a_traduire("À peu près les mêmes"),
               a_traduire("Un peu plus fraîche, quelques degrés"), a_traduire("Parfois un peu plus silencieuse"),
               a_traduire("Un peu moins")),
 }
@@ -383,6 +383,8 @@ def _garde(pilote: PiloteGPU, mode: Mode | str, origine: Reglage, journal: Journ
     return Garde(pilote, bornes, journal, non_relisibles=nr)
 
 
+NON_TESTE = a_traduire("Ce réglage n'a pas été testé avec ce pilote : par sécurité, il n'est pas remis au démarrage de "
+                       "Windows. Un résultat testé, lui, peut l'être (« Mes résultats »).")
 REFUSE = a_traduire("Réglage refusé par les sécurités ({raison}) : rien n'a été modifié.")
 NON_APPLIQUE = a_traduire("Le réglage n'a pas pu être appliqué ({raison}) : réglages d'origine remis.")
 NON_REMIS = a_traduire("Le réglage n'a pas pu être appliqué ({raison}), et les réglages d'origine n'ont pas pu être "
@@ -418,8 +420,7 @@ def appliquer(pilote: PiloteGPU, dossier: Path, r: ResultatMode, forcer: bool = 
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": r.mode.value, "reglage": r.reglage.en_dict(), "origine": origine.en_dict(),
               "valide": True, "actif": True, "pilote_du_test": r.pilote, "force": e == PILOTE_CHANGE,
-              "au_demarrage": bool(ancien.get("au_demarrage")),
-              "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
+              "au_demarrage": bool(ancien.get("au_demarrage")) and e != PILOTE_CHANGE}
     raison = _poser(_garde(pilote, r.mode, origine), r.reglage, dossier, profil, info)
     return (False, raison) if raison else (True, tr("Réglage appliqué et vérifié."))
 
@@ -432,7 +433,6 @@ class ReglageRetrouve:
     mode: str
     reglage: Reglage
     demarrage: bool
-    maj_pilote: bool
     meme_pilote: bool
     pilote: str
 
@@ -447,15 +447,14 @@ def retrouver_avant(dossier: Path, info: InfoGPU) -> ReglageRetrouve | None:
     p = lire_json(garde) or {}
     try:
         trouve = ReglageRetrouve(bool(p.get("actif")), str(p["mode"]), Reglage.lu(p["reglage"]),
-                                 bool(p.get("au_demarrage")), bool(p.get("garder_maj_pilote")),
-                                 p["empreinte"] == info.empreinte(), str(p["pilote"]))
+                                 bool(p.get("au_demarrage")), p["empreinte"] == info.empreinte(), str(p["pilote"]))
         carte = p["empreinte"] == replace(info, pilote_version=trouve.pilote).empreinte()
     except (ValueError, KeyError):
         carte = False
     if not carte:
         garde.replace(dossier / "profil.ancien.json")
         return None
-    p.update(actif=False, au_demarrage=False, garder_maj_pilote=False)
+    p.update(actif=False, au_demarrage=False)
     ecrire_json(profil, p)
     garde.unlink()
     return trouve
@@ -481,28 +480,29 @@ def preference_demarrage(dossier: Path) -> bool:
     return bool(p and p.get("au_demarrage"))
 
 
-def garder_maj_pilote(dossier: Path) -> bool:
-    """La case « Même après une mise à jour du pilote » est cochée."""
-    p = _profil(dossier)
-    return bool(p and p.get("au_demarrage") and p.get("garder_maj_pilote"))
+def survit_au_redemarrage(profil: dict[str, Any]) -> bool:
+    """AMD : le pilote garde le réglage après un redémarrage ou un plantage (NVIDIA l'efface)."""
+    return str(profil["empreinte"]).split("|")[0] == Marque.AMD.value
 
 
-def noter_maj_pilote(dossier: Path, oui: bool) -> None:
-    """Accord pour remettre le réglage au démarrage même si le pilote a été mis à jour (même carte)."""
+def tache_utile(dossier: Path) -> bool:
+    """La tâche de démarrage a quelque chose à faire : remettre le réglage, ou (AMD) l'origine."""
     p = _profil(dossier)
-    if p is not None:
-        p["garder_maj_pilote"] = oui
-        ecrire_json(dossier / "profil.json", p)
+    return bool(p and p.get("actif") and (p.get("au_demarrage") or survit_au_redemarrage(p)))
+
+
+def demarrage_permis(dossier: Path) -> bool:
+    """Seul un réglage qui a passé le test de stabilité avec ce pilote peut être remis au démarrage de Windows."""
+    p = _profil(dossier)
+    return p is not None and teste(p)
 
 
 def noter_demarrage(dossier: Path, oui: bool) -> None:
-    """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows (décocher retire
-    aussi « Même après une mise à jour du pilote »)."""
+    """Accord de l'utilisateur pour remettre le réglage appliqué à chaque démarrage de Windows. Un réglage appliqué
+    sans test de stabilité n'y a pas droit (`demarrage_permis`)."""
     p = _profil(dossier)
     if p is not None:
-        p["au_demarrage"] = oui
-        if not oui:
-            p["garder_maj_pilote"] = False
+        p["au_demarrage"] = oui and (teste(p) or not p.get("actif"))
         ecrire_json(dossier / "profil.json", p)
 
 
@@ -549,12 +549,10 @@ def appliquer_personnalise(pilote: PiloteGPU, dossier: Path, valeurs: dict[str, 
         reglage = Reglage({**origine.en_dict(), **{k: int(v) for k, v in valeurs.items()}})
     except (TypeError, ValueError):
         return False, tr("Valeurs non entières : rien n'a été modifié.")
-    ancien = _profil(dossier) or {}
     profil = {"empreinte": info.empreinte(), "carte": info.nom, "pilote": info.pilote_version,
               "mode": PERSONNALISE, "reglage": reglage.en_dict(), "origine": origine.en_dict(),
-              "valide": True, "actif": True, "personnalise": True, "pilote_du_test": info.pilote_version,
-              "force": False, "au_demarrage": bool(ancien.get("au_demarrage")),
-              "garder_maj_pilote": bool(ancien.get("garder_maj_pilote"))}
+              "valide": False, "actif": True, "personnalise": True, "pilote_du_test": None,
+              "force": False, "au_demarrage": False}
     raison = _poser(_garde(pilote, PERSONNALISE, origine), reglage, dossier, profil, info)
     if raison:
         return False, raison
@@ -576,7 +574,7 @@ def revenir_origine(pilote: PiloteGPU, dossier: Path, garder_demarrage: bool = F
     if p is not None and (p.get("actif") or p.get("au_demarrage") and not garder_demarrage):
         p["actif"] = bool(p.get("actif")) and not ok
         if not garder_demarrage:
-            p["au_demarrage"] = p["garder_maj_pilote"] = False
+            p["au_demarrage"] = False
         with contextlib.suppress(OSError):  # disque plein : la carte, elle, est revenue à l'origine
             ecrire_json(dossier / "profil.json", p)
     if ok:

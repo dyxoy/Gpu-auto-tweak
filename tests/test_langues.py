@@ -253,8 +253,8 @@ def test_arabe_nombres_et_listes():
     langue.activer("ar")
     assert joindre(["a", "b"], " → ") == "\u200f\u2068a\u2069 ← \u2068b\u2069"
     assert accoler("Core Clock", "+150 MHz") == "Core Clock \u2066+150 MHz\u2069"
-    effet = tr("Un peu plus, souvent +3 à +6\u00a0% environ")  # sinon « 3+ » à l'écran
-    assert "\u2066+3\u2069" in effet and "\u2066+6%\u2069" in effet
+    exemple = tr(next(t for t in TEXTES if t.startswith("Undervolting : montez Core Clock")))
+    assert "\u2066+150 MHz\u2069" in exemple.replace("\u00a0", " ")  # sinon « 150+ » à l'écran
     for t in TEXTES:
         if "{" not in t and " ¦ " not in t:
             texte = tr(t)
@@ -365,15 +365,12 @@ def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
 
 
 def test_petit_ecran(ouvrir):
-    """Écran plus étroit que prévu : les cases l'une sous l'autre, et les pages défilent aussi de côté."""
+    """Écran plus étroit que prévu : les pages défilent aussi de côté."""
     from tests import galerie
 
     langue.activer("ru")
     _, f = next(ouvrir())
-    galerie.afficher(1400, f)
-    assert f.case_demarrage.y() == f.case_pilote.y()
     galerie.afficher(f.minimumSizeHint().width(), f)
-    assert f.case_demarrage.y() < f.case_pilote.y()
     barre = f._defil[f.page_accueil].horizontalScrollBar()
     assert f.width() < f.page_accueil.minimumSizeHint().width() and barre.isVisible() and barre.maximum() > 0
     f.close()

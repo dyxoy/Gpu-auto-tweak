@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
-from gpu_tuner.modeles import Marque, Mode, Reglage
+from gpu_tuner.modeles import Duree, Marque, Mode, Reglage
+from gpu_tuner.resultats import ResultatMode, appliquer
 from gpu_tuner.securite.bornes import calculer_bornes
 from gpu_tuner.securite.garde import Garde
 
@@ -50,3 +51,14 @@ def ecritures_hors_bornes(carte, bornes) -> list:
 
 def reglage(**kw) -> Reglage:
     return Reglage(kw)
+
+
+def resultat_teste(pilote, mode: Mode = Mode.OC, **reglage) -> ResultatMode:
+    """Un résultat de recherche : ce réglage a passé le test de stabilité sur cette carte, avec ce pilote."""
+    info, o = pilote.identifier(), pilote.lire_reglage()
+    return ResultatMode(mode, "2026-12-23T10:00", info.nom, info.pilote_version, info.empreinte(), info.carte(), o,
+                        o.avec(**(reglage or {"decalage_gpu_mhz": 60})), Duree.RAPIDE)
+
+
+def appliquer_teste(pilote, dossier, valeurs: dict[str, int], mode: Mode = Mode.OC) -> tuple[bool, str]:
+    return appliquer(pilote, dossier, resultat_teste(pilote, mode, **valeurs))

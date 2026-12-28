@@ -35,6 +35,7 @@ from gpu_tuner.securite.garde import GardeVentilateurs, RefusReglage
 from gpu_tuner.simulation import PAS_SIMULATION_S
 from gpu_tuner.systeme import tache_demarrage, verrou
 from gpu_tuner.systeme.simule import SystemeSimule
+from tests.aides import appliquer_teste
 from tests.test_essai_outils import Outils
 from tests.test_recherche_reelle import HorlogeOutils, Windows, arguments, lancer
 
@@ -241,7 +242,7 @@ def test_reglage_applique_garde_au_demarrage_puis_desinstalle(tmp_path, surveill
     dossier.mkdir()
     vraie = CarteReelle(dossier, materiel=m)
     voulu = {"freq_max_gpu": carte.origine["freq_max_gpu"] + 40}
-    ok, motif = vraie.avec_pilote(lambda p: resultats.appliquer_personnalise(p, dossier, voulu))
+    ok, motif = vraie.avec_pilote(lambda p: appliquer_teste(p, dossier, voulu))
     assert ok, motif
     assert vraie.choisir_ventilateurs(v.Choix(v.MANUELLE, COURBE, COURBE)) == ""
     resultats.noter_demarrage(dossier, True)

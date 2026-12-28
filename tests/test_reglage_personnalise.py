@@ -1,6 +1,7 @@
 """Réglage personnalisé (« Mes résultats », « Entrer mes valeurs… ») : les valeurs de l'utilisateur, appliquées
 sans test, par la garde, après un avertissement. Cartes simulées seulement : sur le vrai PC, à tester."""
 
+import json
 import os
 
 import pytest
@@ -98,20 +99,21 @@ def test_amd_tension_au_dessus_de_l_origine_refusee(tmp_path):
     assert ok, message
 
 
-def test_remis_au_demarrage_de_windows(tmp_path):
-    from gpu_tuner.interface.materiel import demarrage_dans
+def test_jamais_remis_au_demarrage_de_windows(tmp_path):
+    """Aucun réglage ne devient permanent sans test de stabilité (28/12/2026), même noté par une ancienne version."""
+    from gpu_tuner.interface.materiel import NOTIFICATIONS, demarrage_dans
 
     carte, p = carte_et_pilote(tmp_path)
-    ok, _ = resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 150, "decalage_vram_mhz": 400})
-    assert ok
+    assert resultats.appliquer_personnalise(p, tmp_path, {"decalage_gpu_mhz": 150})[0]
     resultats.noter_demarrage(tmp_path, True)
-    origine = Reglage(resultats._profil(tmp_path)["origine"])
-    resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")  # le redémarrage efface tout
-    assert demarrage_dans(tmp_path, p, arret_anormal=False) == 0
-    assert p.lire_reglage()["decalage_gpu_mhz"] == 150 and p.lire_reglage()["decalage_vram_mhz"] == 400
-    resultats._garde(p, PERSONNALISE, origine).restaurer("redémarrage simulé")
-    assert demarrage_dans(tmp_path, p, arret_anormal=True) == 3  # après un plantage : rien n'est remis
+    assert not resultats.au_demarrage(tmp_path)
+    chemin = tmp_path / "profil.json"
+    ancien = {**json.loads(chemin.read_text(encoding="utf-8")), "valide": True, "au_demarrage": True}
+    chemin.write_text(json.dumps(ancien), encoding="utf-8")
+    vues: list[str] = []
+    assert demarrage_dans(tmp_path, p, arret_anormal=False, notifier=lambda t, x: vues.append(x)) == 3
     assert p.lire_reglage()["decalage_gpu_mhz"] == 0 and not resultats.reglage_applique(tmp_path)
+    assert vues[0].startswith(NOTIFICATIONS["non_teste"])
 
 
 @pytest.fixture
@@ -126,7 +128,7 @@ def test_ecran_avertissement_puis_application(app, tmp_path):
     from gpu_tuner.interface.cartes import CarteDemo
 
     vus: list[tuple[str, str]] = []
-    reponses = iter([None, 0, 1])  # avertissement annulé ; puis accepté ; puis « Non, seulement maintenant »
+    reponses = iter([None, 0])  # avertissement annulé ; puis accepté
     saisies: list[dict] = []
 
     def choisir(titre, texte, options):
@@ -148,12 +150,15 @@ def test_ecran_avertissement_puis_application(app, tmp_path):
     assert not resultats.reglage_applique(dossier)
     assert carte_pour(dossier, None, None).appels_ecriture == []
 
-    f.reglage_personnalise()  # avertissement accepté, puis pas de remise au démarrage
+    f.reglage_personnalise()  # avertissement accepté ; la remise au démarrage n'est pas proposée
     assert resultats.personnalise_actif(dossier)
     assert carte_pour(dossier, None, None).reglage["decalage_gpu_mhz"] == 200
-    assert any("Réglage personnalisé appliqué et vérifié" in x and "Entrer mes valeurs" in x for _, x in vus)
+    assert any("Réglage personnalisé appliqué et vérifié" in x and resultats.NON_TESTE in x for _, x in vus)
     assert "réglage personnalisé appliqué" in f.info.text()
     assert f.etat_personnalise.text() == "✔ Appliqué"
+    assert not f.case_demarrage.isEnabled() and f.case_demarrage.toolTip() == resultats.NON_TESTE
+    f.garder_au_demarrage(True)
+    assert vus[-1][1] == resultats.NON_TESTE and not resultats.au_demarrage(dossier)
 
     f.revenir_origine()
     assert carte_pour(dossier, None, None).reglage["decalage_gpu_mhz"] == 0

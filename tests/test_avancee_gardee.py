@@ -411,7 +411,7 @@ def test_pc_eteint_apres_une_pause_automatique(app, ouvrir, tmp_path, quelqu_un)
 # ---------------------------------------------------------------- à l'ouverture de Windows
 def test_notification_une_fois_le_verrou_rendu(tmp_path):
     """Elle reste 20 s : cliquer dessus ouvrait une fenêtre où tout était refusé (« travaille déjà »)."""
-    _, p = _applique(tmp_path, garder_pilote=False)
+    _, p = _applique(tmp_path)
     libre = []
     assert demarrage_dans(tmp_path, p, False, notifier=lambda t, x: libre.append(not verrou.occupe(tmp_path))) == 3
     assert libre == [True]

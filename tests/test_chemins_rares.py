@@ -117,12 +117,11 @@ def test_boutons_cliques_pendant_une_recherche(ouvrir):
     f.lancer(Mode.UV)
     f.reglage_personnalise()
     f.garder_au_demarrage(False)
-    f.garder_maj_pilote(True)
     f.appliquer_trouve(SimpleNamespace(trouve=EtapeTrouvee(NV, NV, 1, 1.0, 1.0, 1.0)))
     assert not x.messages and not x.questions and not x.taches
     assert (x.dossier / "profil.json").read_text(encoding="utf-8") == avant
     assert len(x.carte.appels_ecriture) == ecritures
-    assert not f.case_demarrage.isEnabled() and not f.case_pilote.isEnabled()
+    assert not f.case_demarrage.isEnabled()
 
 
 def test_nouvelle_version(ouvrir):
@@ -186,8 +185,6 @@ def test_cases_du_bas(ouvrir, monkeypatch):
     x.refus_tache = 0
     x.f.garder_au_demarrage(True)
     assert "C'est noté" in x.messages.pop()[1] and x.f.case_demarrage.isChecked()
-    x.f.garder_maj_pilote(True)  # avertissement refusé
-    assert x.questions[-1] == "Même après une mise à jour du pilote" and not x.f.case_pilote.isChecked()
 
     def plein(*a, **k):
         raise PLEIN
@@ -197,9 +194,6 @@ def test_cases_du_bas(ouvrir, monkeypatch):
     x.f.garder_au_demarrage(False)
     assert "place sur le disque" in x.messages.pop()[1]
     assert x.f.case_demarrage.isChecked() and resultats.au_demarrage(x.dossier) and len(x.taches) == taches
-    x.choix = [0]
-    x.f.garder_maj_pilote(True)
-    assert "place sur le disque" in x.messages.pop()[1] and not x.f.case_pilote.isChecked()
     monkeypatch.undo()
     x.f.garder_au_demarrage(False)
     assert not x.f.case_demarrage.isChecked() and x.taches[-1][:2] == ["schtasks", "/Delete"]
