@@ -526,17 +526,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Уже знайдені налаштування застосовано й перевірено.",
  "Mise à jour non installée": "Оновлення не встановлено",
  "Télécharger avec le navigateur": "Завантажити через браузер",
- "Bêtas": "Бета-версії",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Не вдалося завантажити або запустити оновлення: ваша версія не змінилася. Перевірте підключення до Інтернету та спробуйте ще раз або завантажте інсталятор через браузер.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Бета — це пробна версія: вона виходить раніше за інші, з останніми новинками, але її менше перевірено і вона може мати помилки. Коли вийде новіша звичайна версія, вам запропонують і її.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub не відповів. Перевірте підключення до Інтернету та повторіть пошук.",
  "Versions bêta": "Бета-версії",
- "Chercher de nouveau": "Шукати знову",
- "Version installée : {version}": "Установлена версія: {version}",
  "Recherche des bêtas sur GitHub…": "Пошук бета-версій на GitHub…",
- "Bêtas plus récentes que votre version :": "Бета-версії, новіші за вашу:",
  "Aucune bêta plus récente que votre version pour le moment.": "Поки немає бета-версії, новішої за вашу.",
- "Installer": "Установити",
  "Mise à jour": "Оновлення",
  "Téléchargement de la version {version}…": "Завантаження версії {version}…",
  "Nouvelle version {version} : installer": "Нова версія {version}: установити",
@@ -559,5 +554,9 @@
  "Aucun navigateur trouvé sur ce PC.": "На цьому ПК не знайдено жодного браузера.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Не вдалося внести зміну: ваші браузери залишаються як раніше.",
  "Navigateurs réglés : {navigateurs}.": "Налаштовані браузери: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ця карта нестабільна з нижчою напругою на початковій частоті: андервольт неможливий без втрати продуктивності."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ця карта нестабільна з нижчою напругою на початковій частоті: андервольт неможливий без втрати продуктивності.",
+ "Je veux les versions bêta": "Хочу отримувати бета-версії",
+ "Mettre à jour": "Оновити",
+ "Rechercher les mises à jour": "Шукати оновлення",
+ "Nouvelle bêta : {version}": "Нова бета-версія: {version}"
 }

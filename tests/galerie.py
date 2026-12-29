@@ -195,8 +195,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "ventilateurs_testes", f
     f.onglets.setCurrentWidget(f._defil[f.page_options])
     yield "options", f
+    f.choisir_betas(True)
     f._versions_lues(False, [])
-    f.onglets.setCurrentWidget(f._defil[f.page_betas])
     yield "betas_hors_ligne", f
     beta = mise_a_jour.Version("9.9.9-demo12", "", "AB", 1, "2026-12-29")
     f._versions_lues(True, [beta, replace(beta, nom="9.9.9-demo11")])
@@ -209,7 +209,7 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "recherche", f
     f.fil.wait(5000)
     f._termine(res)
-    f._version_verifiee(True, mise_a_jour.Version("9.9.9", ""))
+    f._versions_lues(True, [mise_a_jour.Version("9.9.9", "")])
     yield "fin", f
 
     ok, plages = f._avec_pilote(lambda p: resultats.plages_personnalisees(p, dossier))

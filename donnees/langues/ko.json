@@ -506,17 +506,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "지금까지 찾은 설정을 적용하고 확인했습니다.",
  "Mise à jour non installée": "업데이트가 설치되지 않음",
  "Télécharger avec le navigateur": "브라우저로 다운로드",
- "Bêtas": "베타",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "업데이트를 내려받거나 시작하지 못했습니다. 지금 버전은 바뀌지 않았습니다. 인터넷 연결을 확인하고 다시 시도하거나, 브라우저로 설치 파일을 내려받으세요.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "베타는 시험용 버전입니다. 최신 기능을 담아 다른 버전보다 먼저 나오지만, 테스트를 덜 거쳐 결함이 있을 수 있습니다. 더 새로운 일반 버전이 나오면 그 버전도 알려 드립니다.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub가 응답하지 않습니다. 인터넷 연결을 확인한 뒤 다시 찾아보세요.",
  "Versions bêta": "베타 버전",
- "Chercher de nouveau": "다시 찾기",
- "Version installée : {version}": "설치된 버전: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub에서 베타를 찾는 중…",
- "Bêtas plus récentes que votre version :": "지금 버전보다 새로운 베타:",
  "Aucune bêta plus récente que votre version pour le moment.": "아직 지금 버전보다 새로운 베타가 없습니다.",
- "Installer": "설치",
  "Mise à jour": "업데이트",
  "Téléchargement de la version {version}…": "{version} 버전 다운로드 중…",
  "Nouvelle version {version} : installer": "새 버전 {version}: 설치",
@@ -539,5 +534,9 @@
  "Aucun navigateur trouvé sur ce PC.": "이 PC에서 브라우저를 찾지 못했습니다.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "변경하지 못했습니다. 브라우저는 그대로입니다.",
  "Navigateurs réglés : {navigateurs}.": "설정된 브라우저: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "이 그래픽카드는 원래 클럭에서 전압을 낮추면 안정적이지 않습니다. 성능을 잃지 않고는 언더볼팅할 수 없습니다."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "이 그래픽카드는 원래 클럭에서 전압을 낮추면 안정적이지 않습니다. 성능을 잃지 않고는 언더볼팅할 수 없습니다.",
+ "Je veux les versions bêta": "베타 버전을 받겠습니다",
+ "Mettre à jour": "업데이트하기",
+ "Rechercher les mises à jour": "업데이트 확인",
+ "Nouvelle bêta : {version}": "새 베타: {version}"
 }

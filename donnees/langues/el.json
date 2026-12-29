@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Οι ρυθμίσεις που βρέθηκαν ως τώρα εφαρμόστηκαν και ελέγχθηκαν.",
  "Mise à jour non installée": "Η ενημέρωση δεν εγκαταστάθηκε",
  "Télécharger avec le navigateur": "Λήψη με τον browser",
- "Bêtas": "Εκδόσεις beta",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Δεν ήταν δυνατή η λήψη ή η εκκίνηση της ενημέρωσης: η έκδοσή σας δεν άλλαξε. Ελέγξτε τη σύνδεσή σας στο Internet και δοκιμάστε ξανά, ή κατεβάστε το πρόγραμμα εγκατάστασης με τον browser σας.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Μια beta είναι μια δοκιμαστική έκδοση: βγαίνει πριν από τις άλλες, με τις τελευταίες καινοτομίες, αλλά έχει δοκιμαστεί λιγότερο και μπορεί να έχει σφάλματα. Όταν βγει μια νεότερη κανονική έκδοση, σας προτείνεται κι αυτή.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "Το GitHub δεν απάντησε. Ελέγξτε τη σύνδεσή σας στο Internet και μετά κάντε νέα αναζήτηση.",
  "Versions bêta": "Εκδόσεις beta",
- "Chercher de nouveau": "Νέα αναζήτηση",
- "Version installée : {version}": "Εγκατεστημένη έκδοση: {version}",
  "Recherche des bêtas sur GitHub…": "Αναζήτηση beta στο GitHub…",
- "Bêtas plus récentes que votre version :": "Beta νεότερες από την έκδοσή σας:",
  "Aucune bêta plus récente que votre version pour le moment.": "Προς το παρόν δεν υπάρχει beta νεότερη από την έκδοσή σας.",
- "Installer": "Εγκατάσταση",
  "Mise à jour": "Ενημέρωση",
  "Téléchargement de la version {version}…": "Λήψη της έκδοσης {version}…",
  "Nouvelle version {version} : installer": "Νέα έκδοση {version}: εγκατάσταση",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Δεν βρέθηκε browser σε αυτόν τον υπολογιστή.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Η αλλαγή δεν έγινε: οι browser σας μένουν όπως πριν.",
  "Navigateurs réglés : {navigateurs}.": "Browser που ρυθμίστηκαν: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Αυτή η κάρτα δεν είναι σταθερή με χαμηλότερη τάση στην αρχική της συχνότητα: δεν γίνεται undervolt χωρίς απώλεια επιδόσεων."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Αυτή η κάρτα δεν είναι σταθερή με χαμηλότερη τάση στην αρχική της συχνότητα: δεν γίνεται undervolt χωρίς απώλεια επιδόσεων.",
+ "Je veux les versions bêta": "Θέλω τις εκδόσεις beta",
+ "Mettre à jour": "Ενημέρωση τώρα",
+ "Rechercher les mises à jour": "Αναζήτηση ενημερώσεων",
+ "Nouvelle bêta : {version}": "Νέα beta: {version}"
 }

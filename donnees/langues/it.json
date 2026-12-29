@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Le impostazioni trovate finora sono applicate e verificate.",
  "Mise à jour non installée": "Aggiornamento non installato",
  "Télécharger avec le navigateur": "Scarica con il browser",
- "Bêtas": "Beta",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Non è stato possibile scaricare o avviare l'aggiornamento: la tua versione non è cambiata. Controlla la connessione a Internet e riprova, oppure scarica il programma di installazione con il browser.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Una beta è una versione di prova: esce prima delle altre, con le ultime novità, ma è stata testata meno e può avere difetti. Quando esce una versione normale più recente, ti viene proposta anche quella.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub non ha risposto. Controlla la connessione a Internet, poi cerca di nuovo.",
  "Versions bêta": "Versioni beta",
- "Chercher de nouveau": "Cerca di nuovo",
- "Version installée : {version}": "Versione installata: {version}",
  "Recherche des bêtas sur GitHub…": "Ricerca delle beta su GitHub…",
- "Bêtas plus récentes que votre version :": "Beta più recenti della tua versione:",
  "Aucune bêta plus récente que votre version pour le moment.": "Per ora nessuna beta più recente della tua versione.",
- "Installer": "Installa",
  "Mise à jour": "Aggiornamento",
  "Téléchargement de la version {version}…": "Download della versione {version}…",
  "Nouvelle version {version} : installer": "Nuova versione {version}: installa",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Nessun browser trovato su questo PC.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Non è stato possibile fare la modifica: i suoi browser restano come prima.",
  "Navigateurs réglés : {navigateurs}.": "Browser impostati: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Questa scheda non è stabile con una tensione più bassa alla sua frequenza originale: nessun undervolt è possibile senza perdere prestazioni."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Questa scheda non è stabile con una tensione più bassa alla sua frequenza originale: nessun undervolt è possibile senza perdere prestazioni.",
+ "Je veux les versions bêta": "Voglio le versioni beta",
+ "Mettre à jour": "Aggiorna",
+ "Rechercher les mises à jour": "Cerca aggiornamenti",
+ "Nouvelle bêta : {version}": "Nuova beta: {version}"
 }

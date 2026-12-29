@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "अब तक मिली सेटिंग लग गई है और जाँच ली गई है।",
  "Mise à jour non installée": "अपडेट इंस्टॉल नहीं हुआ",
  "Télécharger avec le navigateur": "ब्राउज़र से डाउनलोड करें",
- "Bêtas": "बीटा",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "अपडेट डाउनलोड या शुरू नहीं हो सका: आपका वर्शन नहीं बदला है। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें, या अपने ब्राउज़र से इंस्टॉलर डाउनलोड करें।",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "बीटा आज़माने वाला वर्शन है: यह सबसे नई सुविधाओं के साथ बाकी वर्शन से पहले आता है, लेकिन इसका टेस्ट कम हुआ है और इसमें कमियाँ हो सकती हैं। जब कोई नया सामान्य वर्शन आता है, तो वह भी आपको सुझाया जाता है।",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub ने जवाब नहीं दिया। अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा खोजें।",
  "Versions bêta": "बीटा वर्शन",
- "Chercher de nouveau": "दोबारा खोजें",
- "Version installée : {version}": "इंस्टॉल किया हुआ वर्शन: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub पर बीटा खोजे जा रहे हैं…",
- "Bêtas plus récentes que votre version :": "आपके वर्शन से नए बीटा:",
  "Aucune bêta plus récente que votre version pour le moment.": "अभी आपके वर्शन से नया कोई बीटा नहीं है।",
- "Installer": "इंस्टॉल करें",
  "Mise à jour": "अपडेट",
  "Téléchargement de la version {version}…": "वर्शन {version} डाउनलोड हो रहा है…",
  "Nouvelle version {version} : installer": "नया वर्शन {version}: इंस्टॉल करें",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "इस PC पर कोई ब्राउज़र नहीं मिला।",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "बदलाव नहीं हो सका: आपके ब्राउज़र पहले जैसे ही हैं।",
  "Navigateurs réglés : {navigateurs}.": "सेट किए गए ब्राउज़र: {navigateurs}।",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "यह कार्ड अपनी मूल क्लॉक पर कम वोल्टेज में स्थिर नहीं रहता: परफ़ॉर्मेंस खोए बिना अंडरवोल्टिंग मुमकिन नहीं।"
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "यह कार्ड अपनी मूल क्लॉक पर कम वोल्टेज में स्थिर नहीं रहता: परफ़ॉर्मेंस खोए बिना अंडरवोल्टिंग मुमकिन नहीं।",
+ "Je veux les versions bêta": "मुझे बीटा वर्शन चाहिए",
+ "Mettre à jour": "अपडेट करें",
+ "Rechercher les mises à jour": "अपडेट खोजें",
+ "Nouvelle bêta : {version}": "नया बीटा: {version}"
 }

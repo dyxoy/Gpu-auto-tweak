@@ -506,17 +506,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "ใช้​การตั้งค่า​ที่​พบ​แล้ว​และ​ตรวจสอบ​แล้ว",
  "Mise à jour non installée": "ยัง​ไม่ได้​ติดตั้ง​การ​อัปเดต",
  "Télécharger avec le navigateur": "ดาวน์โหลด​ด้วย​เบราว์เซอร์",
- "Bêtas": "เบต้า",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "ดาวน์โหลด​หรือ​เปิด​การ​อัปเดต​ไม่​สำเร็จ เวอร์ชัน​ของ​คุณ​ไม่​เปลี่ยน ตรวจสอบ​การ​เชื่อมต่อ​อินเทอร์เน็ต​แล้ว​ลอง​ใหม่ หรือ​ดาวน์โหลด​ตัว​ติดตั้ง​ด้วย​เบราว์เซอร์",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "เบต้า​คือ​รุ่น​ทดลอง ออก​ก่อน​เวอร์ชัน​อื่น พร้อม​สิ่ง​ใหม่​ล่าสุด แต่​ผ่าน​การ​ทดสอบ​น้อย​กว่า​และ​อาจ​มี​ข้อบกพร่อง เมื่อ​มี​เวอร์ชัน​ปกติ​ที่​ใหม่​กว่า โปรแกรม​จะ​แนะนำ​ให้​คุณ​ด้วย",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub ไม่​ตอบ ตรวจสอบ​การ​เชื่อมต่อ​อินเทอร์เน็ต​แล้ว​ค้นหา​อีก​ครั้ง",
  "Versions bêta": "เวอร์ชัน​เบต้า",
- "Chercher de nouveau": "ค้นหา​อีก​ครั้ง",
- "Version installée : {version}": "เวอร์ชัน​ที่​ติดตั้ง: {version}",
  "Recherche des bêtas sur GitHub…": "กำลัง​ค้นหา​เบต้า​บน GitHub…",
- "Bêtas plus récentes que votre version :": "เบต้า​ที่​ใหม่​กว่า​เวอร์ชัน​ของ​คุณ:",
  "Aucune bêta plus récente que votre version pour le moment.": "ตอนนี้​ยัง​ไม่​มี​เบต้า​ที่​ใหม่​กว่า​เวอร์ชัน​ของ​คุณ",
- "Installer": "ติดตั้ง",
  "Mise à jour": "การ​อัปเดต",
  "Téléchargement de la version {version}…": "กำลัง​ดาวน์โหลด​เวอร์ชัน {version}…",
  "Nouvelle version {version} : installer": "เวอร์ชัน​ใหม่ {version}: ติดตั้ง",
@@ -539,5 +534,9 @@
  "Aucun navigateur trouvé sur ce PC.": "ไม่​พบ​เบราว์เซอร์​บน​พีซี​นี้",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "เปลี่ยน​ไม่​สำเร็จ: เบราว์เซอร์​ของ​คุณ​ยัง​เหมือน​เดิม",
  "Navigateurs réglés : {navigateurs}.": "เบราว์เซอร์​ที่​ตั้งค่า​แล้ว: {navigateurs}",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "การ์ดจอ​นี้​ไม่​เสถียร​เมื่อ​ใช้​แรงดัน​ต่ำ​ลง​ที่​ความเร็ว​เดิม: ทำ undervolt ไม่​ได้​โดย​ไม่​เสีย​ประสิทธิภาพ"
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "การ์ดจอ​นี้​ไม่​เสถียร​เมื่อ​ใช้​แรงดัน​ต่ำ​ลง​ที่​ความเร็ว​เดิม: ทำ undervolt ไม่​ได้​โดย​ไม่​เสีย​ประสิทธิภาพ",
+ "Je veux les versions bêta": "ฉัน​ต้องการ​เวอร์ชัน​เบต้า",
+ "Mettre à jour": "อัปเดต​เลย",
+ "Rechercher les mises à jour": "ค้นหา​การ​อัปเดต",
+ "Nouvelle bêta : {version}": "เบต้า​ใหม่: {version}"
 }

@@ -71,7 +71,7 @@ Overclocking and undervolting remain at your own risk: unstable settings can cra
 
 **Update**: when a new regular version exists, a button appears at the top right. One click: Gpu-auto-tweak downloads the new version, checks it and installs it while the window stays open, then the new version takes its place. No installer to run, nothing to accept again. Results, settings and ticked boxes are kept. Nothing is installed without your click.
 
-**Betas**: the “Betas” tab lists the newer trial versions (the “demos”), each with an “Install” button. They have the latest new features but have been tested less. They are only offered in this tab: the button at the top right is for regular versions.
+**Betas**: betas are trial versions (the “demos”), with the latest new features but less testing. To get them, tick “I want the beta versions” in the “Options” tab: an “Update now” button appears next to it when a newer beta exists, and “Check for updates” otherwise. The button at the top right is for regular versions only.
 
 **Uninstall**: if you uninstall then reinstall, the results remain and the software offers to restore your settings.
 

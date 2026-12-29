@@ -506,17 +506,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Thiết lập đã tìm được đang được áp dụng và đã kiểm tra lại.",
  "Mise à jour non installée": "Chưa cài được bản cập nhật",
  "Télécharger avec le navigateur": "Tải về bằng trình duyệt",
- "Bêtas": "Bản beta",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Không tải về hoặc không chạy được bản cập nhật: phiên bản của bạn không thay đổi. Hãy kiểm tra kết nối Internet rồi thử lại, hoặc tải bộ cài đặt bằng trình duyệt.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Bản beta là bản dùng thử: ra mắt trước các bản khác, có những tính năng mới nhất, nhưng được kiểm tra ít hơn và có thể còn lỗi. Khi có phiên bản thường mới hơn, bạn cũng sẽ được đề nghị cài.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub không trả lời. Hãy kiểm tra kết nối Internet rồi tìm lại.",
  "Versions bêta": "Các phiên bản beta",
- "Chercher de nouveau": "Tìm lại",
- "Version installée : {version}": "Phiên bản đã cài: {version}",
  "Recherche des bêtas sur GitHub…": "Đang tìm bản beta trên GitHub…",
- "Bêtas plus récentes que votre version :": "Các bản beta mới hơn phiên bản của bạn:",
  "Aucune bêta plus récente que votre version pour le moment.": "Hiện chưa có bản beta nào mới hơn phiên bản của bạn.",
- "Installer": "Cài đặt",
  "Mise à jour": "Cập nhật",
  "Téléchargement de la version {version}…": "Đang tải phiên bản {version}…",
  "Nouvelle version {version} : installer": "Phiên bản mới {version}: cài đặt",
@@ -539,5 +534,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Không tìm thấy trình duyệt nào trên PC này.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Không thể thực hiện thay đổi: các trình duyệt của bạn vẫn như cũ.",
  "Navigateurs réglés : {navigateurs}.": "Trình duyệt đã đặt: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Card này không ổn định với điện áp thấp hơn ở xung nhịp gốc: không thể undervolt mà không mất hiệu năng."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Card này không ổn định với điện áp thấp hơn ở xung nhịp gốc: không thể undervolt mà không mất hiệu năng.",
+ "Je veux les versions bêta": "Tôi muốn dùng các bản beta",
+ "Mettre à jour": "Cập nhật ngay",
+ "Rechercher les mises à jour": "Tìm bản cập nhật",
+ "Nouvelle bêta : {version}": "Bản beta mới: {version}"
 }

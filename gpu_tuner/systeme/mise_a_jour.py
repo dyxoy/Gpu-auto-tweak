@@ -1,7 +1,7 @@
 """Le logiciel est-il à jour ? (SPEC.md §15 bis) Comparaison avec les versions publiées sur GitHub, sans serveur.
 
 Une question à GitHub par ouverture de la fenêtre, hors du fil de l'interface, puis seulement si l'utilisateur clique
-« Chercher de nouveau » dans l'onglet « Bêtas ». Jamais par la tâche de démarrage de Windows (`gpu-tuner.exe
+« Rechercher les mises à jour » dans l'onglet « Options ». Jamais par la tâche de démarrage de Windows (`gpu-tuner.exe
 --demarrage`), ni par la ligne de commande, ni pendant une recherche. Aucune information sur le PC n'est envoyée. Sans
 Internet : rien ne s'affiche.
 
@@ -34,6 +34,7 @@ DEPOT = "dyxoy/Gpu-auto-tweak"
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/releases?per_page=100"
 FICHIERS = f"https://github.com/{DEPOT}/releases/download/"  # seule origine acceptée pour l'installateur
 DELAI_S = 8
+FICHIER_CHOIX = "mises_a_jour.json"  # {"betas": case « Je veux les versions bêta » de l'onglet « Options »}
 FICHIER_OUVERTE = "fenetre_ouverte.json"  # {"pid": le logiciel dont la fenêtre vient de s'afficher}
 DOSSIER = "mise_a_jour"  # dans le dossier du logiciel ; retiré à l'ouverture suivante et par le désinstalleur
 NOM_INSTALLATEUR = "Gpu-auto-tweak-setup.exe"
@@ -123,8 +124,24 @@ def verifier(actuelle: str, lire: Callable[[], Any] = lire_versions) -> tuple[bo
 
 def a_proposer(versions: list[Version]) -> Version | None:
     """Celle du bouton en haut à droite : jamais une bêta, même pour ceux qui en utilisent une (demande de
-    l'utilisateur, 29/12/2026). Les bêtas s'installent dans leur onglet."""
+    l'utilisateur, 29/12/2026). Les bêtas s'installent dans l'onglet « Options »."""
     return next((v for v in versions if not v.beta), None)
+
+
+def beta_a_proposer(versions: list[Version]) -> Version | None:
+    """Celle de l'onglet « Options » : la plus récente, sauf si une vraie version est plus récente encore."""
+    return versions[0] if versions and versions[0].beta else None
+
+
+# ------------------------------------------------------------------ choix gardé
+def betas_voulues(dossier: Path, actuelle: str) -> bool:
+    """La case de l'onglet « Options ». Jamais touchée : oui pour ceux qui utilisent déjà une bêta."""
+    choix = (lire_json(dossier / FICHIER_CHOIX) or {}).get("betas")
+    return choix if isinstance(choix, bool) else Version(actuelle, "").beta
+
+
+def garder_betas(dossier: Path, oui: bool) -> None:
+    ecrire_json(dossier / FICHIER_CHOIX, {"betas": oui})
 
 
 # ------------------------------------------------------------------ téléchargement, vérification, lancement

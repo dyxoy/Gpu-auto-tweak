@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "اب تک ملی سیٹنگ لگ گئی ہے اور جانچ لی گئی ہے۔",
  "Mise à jour non installée": "اپ ڈیٹ انسٹال نہیں ہوئی",
  "Télécharger avec le navigateur": "براؤزر سے ڈاؤن لوڈ کریں",
- "Bêtas": "بیٹا",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "اپ ڈیٹ ڈاؤن لوڈ یا شروع نہیں ہو سکی: آپ کا ورژن نہیں بدلا۔ اپنا انٹرنیٹ کنکشن دیکھیں اور دوبارہ کوشش کریں، یا اپنے براؤزر سے انسٹالر ڈاؤن لوڈ کریں۔",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "بیٹا آزمائشی ورژن ہے: یہ سب سے نئی سہولتوں کے ساتھ باقی ورژنز سے پہلے آتا ہے، مگر اس کے ٹیسٹ کم ہوئے ہیں اور اس میں خامیاں ہو سکتی ہیں۔ جب کوئی نیا عام ورژن آتا ہے تو وہ بھی آپ کو پیش کیا جاتا ہے۔",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub نے جواب نہیں دیا۔ اپنا انٹرنیٹ کنکشن دیکھیں، پھر دوبارہ تلاش کریں۔",
  "Versions bêta": "بیٹا ورژن",
- "Chercher de nouveau": "دوبارہ تلاش کریں",
- "Version installée : {version}": "انسٹال شدہ ورژن: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub پر بیٹا تلاش کیے جا رہے ہیں…",
- "Bêtas plus récentes que votre version :": "آپ کے ورژن سے نئے بیٹا:",
  "Aucune bêta plus récente que votre version pour le moment.": "ابھی آپ کے ورژن سے نیا کوئی بیٹا نہیں ہے۔",
- "Installer": "انسٹال کریں",
  "Mise à jour": "اپ ڈیٹ",
  "Téléchargement de la version {version}…": "ورژن {version} ڈاؤن لوڈ ہو رہا ہے…",
  "Nouvelle version {version} : installer": "نیا ورژن {version}: انسٹال کریں",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "اس PC پر کوئی براؤزر نہیں ملا۔",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "تبدیلی نہیں ہو سکی: آپ کے براؤزر پہلے جیسے ہی ہیں۔",
  "Navigateurs réglés : {navigateurs}.": "سیٹ کیے گئے براؤزر: {navigateurs}۔",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "یہ کارڈ اپنی اصل کلاک پر کم وولٹیج کے ساتھ مستحکم نہیں رہتا: پرفارمنس کھوئے بغیر انڈر وولٹنگ ممکن نہیں۔"
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "یہ کارڈ اپنی اصل کلاک پر کم وولٹیج کے ساتھ مستحکم نہیں رہتا: پرفارمنس کھوئے بغیر انڈر وولٹنگ ممکن نہیں۔",
+ "Je veux les versions bêta": "مجھے بیٹا ورژن چاہیے",
+ "Mettre à jour": "اپ ڈیٹ کریں",
+ "Rechercher les mises à jour": "اپ ڈیٹس تلاش کریں",
+ "Nouvelle bêta : {version}": "نیا بیٹا: {version}"
 }

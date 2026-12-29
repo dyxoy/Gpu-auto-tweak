@@ -526,17 +526,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Dosud nalezené nastavení je použité a zkontrolované.",
  "Mise à jour non installée": "Aktualizace nebyla nainstalována",
  "Télécharger avec le navigateur": "Stáhnout v prohlížeči",
- "Bêtas": "Bety",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Aktualizaci se nepodařilo stáhnout nebo spustit: vaše verze se nezměnila. Zkontrolujte připojení k internetu a zkuste to znovu, nebo stáhněte instalátor v prohlížeči.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta je zkušební verze: vychází dříve než ostatní, s nejnovějšími funkcemi, ale byla méně testovaná a může mít chyby. Když vyjde novější běžná verze, bude vám také nabídnuta.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub neodpověděl. Zkontrolujte připojení k internetu a pak hledejte znovu.",
  "Versions bêta": "Beta verze",
- "Chercher de nouveau": "Hledat znovu",
- "Version installée : {version}": "Nainstalovaná verze: {version}",
  "Recherche des bêtas sur GitHub…": "Hledání beta verzí na GitHubu…",
- "Bêtas plus récentes que votre version :": "Bety novější než vaše verze:",
  "Aucune bêta plus récente que votre version pour le moment.": "Zatím žádná beta novější než vaše verze.",
- "Installer": "Nainstalovat",
  "Mise à jour": "Aktualizace",
  "Téléchargement de la version {version}…": "Stahování verze {version}…",
  "Nouvelle version {version} : installer": "Nová verze {version}: nainstalovat",
@@ -559,5 +554,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Na tomto počítači nebyl nalezen žádný prohlížeč.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Změnu se nepodařilo provést: vaše prohlížeče zůstávají jako předtím.",
  "Navigateurs réglés : {navigateurs}.": "Nastavené prohlížeče: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Tato karta není při původním taktu s nižším napětím stabilní: undervolting není možný bez ztráty výkonu."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Tato karta není při původním taktu s nižším napětím stabilní: undervolting není možný bez ztráty výkonu.",
+ "Je veux les versions bêta": "Chci beta verze",
+ "Mettre à jour": "Aktualizovat",
+ "Rechercher les mises à jour": "Vyhledat aktualizace",
+ "Nouvelle bêta : {version}": "Nová beta: {version}"
 }

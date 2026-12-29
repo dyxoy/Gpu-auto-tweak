@@ -526,17 +526,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Уже найденные настройки применены и проверены.",
  "Mise à jour non installée": "Обновление не установлено",
  "Télécharger avec le navigateur": "Скачать через браузер",
- "Bêtas": "Бета-версии",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Не удалось скачать или запустить обновление: ваша версия не изменилась. Проверьте подключение к Интернету и попробуйте ещё раз или скачайте установщик через браузер.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Бета — это пробная версия: она выходит раньше других, с последними новинками, но меньше проверена и может содержать ошибки. Когда выйдет более новая обычная версия, вам предложат и её.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub не ответил. Проверьте подключение к Интернету и повторите поиск.",
  "Versions bêta": "Бета-версии",
- "Chercher de nouveau": "Искать снова",
- "Version installée : {version}": "Установленная версия: {version}",
  "Recherche des bêtas sur GitHub…": "Поиск бета-версий на GitHub…",
- "Bêtas plus récentes que votre version :": "Бета-версии новее вашей:",
  "Aucune bêta plus récente que votre version pour le moment.": "Пока нет бета-версии новее вашей.",
- "Installer": "Установить",
  "Mise à jour": "Обновление",
  "Téléchargement de la version {version}…": "Загрузка версии {version}…",
  "Nouvelle version {version} : installer": "Новая версия {version}: установить",
@@ -559,5 +554,9 @@
  "Aucun navigateur trouvé sur ce PC.": "На этом ПК не найдено ни одного браузера.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Не удалось внести изменение: ваши браузеры остаются как раньше.",
  "Navigateurs réglés : {navigateurs}.": "Настроенные браузеры: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Эта карта нестабильна с более низким напряжением на исходной частоте: андервольт невозможен без потери производительности."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Эта карта нестабильна с более низким напряжением на исходной частоте: андервольт невозможен без потери производительности.",
+ "Je veux les versions bêta": "Хочу получать бета-версии",
+ "Mettre à jour": "Обновить",
+ "Rechercher les mises à jour": "Проверить обновления",
+ "Nouvelle bêta : {version}": "Новая бета-версия: {version}"
 }
