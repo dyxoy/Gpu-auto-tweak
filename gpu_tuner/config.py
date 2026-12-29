@@ -81,7 +81,8 @@ DUREES = {
 class Temperatures:
     """§10.4, profil « standard »."""
 
-    gpu: float = 83.0
+    # 83 °C jusqu'au 29/12/2026 : à 82 °C dès l'origine, la RTX 5070 de l'utilisateur ne pouvait plus rien chercher.
+    gpu: float = 90.0
     point_chaud: float = 100.0
     memoire_min: float = 100.0  # le seuil réel s'adapte à la carte (voir seuil_memoire)
 

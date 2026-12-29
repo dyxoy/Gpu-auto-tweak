@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from gpu_tuner.config import Options
+from gpu_tuner.config import Options, Temperatures
 from gpu_tuner.materiel.simulation import creer_carte
 from gpu_tuner.modeles import Duree, Mode
 from gpu_tuner.simulation import rechercher_en_simulation
@@ -49,10 +49,11 @@ def test_mode_oc_sans_hausse_de_puissance_si_demande(tmp_path, marque):
 
 
 def test_trop_chaud_a_la_fin_baisse_la_puissance_pas_la_frequence(tmp_path):
-    # Carte 13 : avec la limite au maximum, le réglage final dépasse 83 °C. Baisser la fréquence ne
+    # Carte 13 : avec la limite de puissance au maximum, le réglage final dépasse 83 °C. Baisser la fréquence ne
     # refroidirait pas une carte bridée par la puissance : c'est la limite qui redescend.
     carte = creer_carte("nvidia", 13)
-    res, s = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
+    res, s = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE,
+                                                               temperatures=Temperatures(gpu=83.0)))
     assert res.statut == "valide", res.motif
     chauds = [e for e in s.historique if e.phase in ("mesure", "validation") and e.thermique]
     assert chauds, "scénario attendu : un échec thermique du réglage final"

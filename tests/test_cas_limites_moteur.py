@@ -97,7 +97,7 @@ def lignes(dossier, *types):
 
 
 # ---------------------------------------------------------------- une charge : températures, silences, blocages
-@pytest.mark.parametrize("cle,limite", [("temp_gpu", 83.0), ("temp_point_chaud", 100.0), ("temp_memoire", 100.0)])
+@pytest.mark.parametrize("cle,limite", [("temp_gpu", 90.0), ("temp_point_chaud", 100.0), ("temp_memoire", 100.0)])
 @pytest.mark.parametrize("ecart,secondes,trop", [(0.0, 10, False), (0.1, 2, False), (0.1, 3, True)])
 def test_trop_chaud_pendant_trois_secondes(scene, cle, limite, ecart, secondes, trop):
     x = scene()
@@ -113,7 +113,7 @@ def test_trop_chaud_pendant_trois_secondes(scene, cle, limite, ecart, secondes, 
 def test_trop_chaud_par_a_coups_n_arrete_pas(scene):
     x = scene()
     x.outil.suite = [(30, Fin())]
-    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=60.0 if t % 3 == 0 else 90.0)  # deux secondes sur trois
+    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=60.0 if t % 3 == 0 else 97.0)  # deux secondes sur trois
     assert x.s.executer_charge(T.LOURDE, 30).surchauffe is None
 
 
@@ -535,11 +535,11 @@ def test_reference_abimee_mesuree_de_nouveau(champ):
 
 # ---------------------------------------------------------------- carte déjà trop chaude à l'origine
 @pytest.mark.parametrize("mode", list(Mode))
-@pytest.mark.parametrize("temp", [None, 81.0, 81.1])
+@pytest.mark.parametrize("temp", [None, 88.0, 88.1])
 def test_carte_deja_trop_chaude(scene, mode, temp):
     x = scene(mode)
     x.s.reference.temp_max_gpu = temp
-    if temp == 81.1 and mode != Mode.UV:
+    if temp == 88.1 and mode != Mode.UV:
         with pytest.raises(ArretSecurite, match="Seul le mode 3"):
             x.s.preparer_seuils()
     else:
@@ -555,9 +555,10 @@ def test_limite_de_la_memoire_adaptee_a_la_carte(scene, origine, fabricant, seui
     assert x.s.seuil_memoire == seuil
 
 
-@pytest.mark.parametrize("temp,refusee", [(81.0, False), (82.0, True)])
+@pytest.mark.parametrize("temp,refusee", [(82.0, False), (88.0, False), (89.0, True)])
 def test_recherche_refusee_sur_une_carte_trop_chaude(tmp_path, temp, refusee):
-    """Carte à 2 °C du seuil sans aucun réglage : rien n'est essayé, et le mode 3 est conseillé."""
+    """Carte à moins de 2 °C du seuil sans aucun réglage : rien n'est essayé, et le mode 3 est conseillé. 82 °C : la RTX
+    5070 de l'utilisateur (29/12/2026), dont la recherche s'arrêtait avec l'ancien seuil de 83 °C."""
     def chaude(s):
         vraie = s.mesurer_reference
 
@@ -1171,7 +1172,7 @@ def test_outil_toujours_ferme(scene):
     executer = x.outil.executer
     x.outil.executer = lambda *a: gardes.append(executer(*a)) or gardes[-1]
     x.outil.suite = [(20, Fin())]
-    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=90.0)
+    x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=97.0)
     assert x.s.executer_charge(T.LOURDE, 20).surchauffe and x.outil.ferme == 1 and len(gardes) == 1
 
 
