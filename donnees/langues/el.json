@@ -515,14 +515,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Η αναζήτηση τελείωσε, αλλά καμία ρύθμιση δεν μπόρεσε να επικυρωθεί.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Οι σταθερές ρυθμίσεις που έχουν ήδη βρεθεί διατηρούνται: «Αποτελέσματά μου» και μετά «Εφαρμογή όσων βρέθηκαν ήδη».",
  "Réglage déjà trouvé appliqué et vérifié.": "Οι ρυθμίσεις που βρέθηκαν ως τώρα εφαρμόστηκαν και ελέγχθηκαν.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Η έκδοση {version} είναι διαθέσιμη. Χρησιμοποιείτε την έκδοση {actuelle}.",
- "Mise à jour disponible": "Διαθέσιμη ενημέρωση",
- "Installer maintenant": "Εγκατάσταση τώρα",
  "Mise à jour non installée": "Η ενημέρωση δεν εγκαταστάθηκε",
  "Télécharger avec le navigateur": "Λήψη με τον browser",
  "Bêtas": "Εκδόσεις beta",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Είναι μια beta, μια δοκιμαστική έκδοση: έχει τις τελευταίες καινοτομίες, αλλά έχει δοκιμαστεί λιγότερο και μπορεί να έχει σφάλματα.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Το Gpu-auto-tweak την κατεβάζει, κλείνει, την εγκαθιστά και μετά ανοίγει ξανά μόνο του, μέσα σε λίγα λεπτά. Τα αποτελέσματα, οι ρυθμίσεις και τα επιλεγμένα κουτάκια σας διατηρούνται.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Δεν ήταν δυνατή η λήψη ή η εκκίνηση της ενημέρωσης: η έκδοσή σας δεν άλλαξε. Ελέγξτε τη σύνδεσή σας στο Internet και δοκιμάστε ξανά, ή κατεβάστε το πρόγραμμα εγκατάστασης με τον browser σας.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Μια beta είναι μια δοκιμαστική έκδοση: βγαίνει πριν από τις άλλες, με τις τελευταίες καινοτομίες, αλλά έχει δοκιμαστεί λιγότερο και μπορεί να έχει σφάλματα. Όταν βγει μια νεότερη κανονική έκδοση, σας προτείνεται κι αυτή.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "Το GitHub δεν απάντησε. Ελέγξτε τη σύνδεσή σας στο Internet και μετά κάντε νέα αναζήτηση.",
@@ -536,5 +531,8 @@
  "Installer": "Εγκατάσταση",
  "Mise à jour": "Ενημέρωση",
  "Téléchargement de la version {version}…": "Λήψη της έκδοσης {version}…",
- "Mise à jour disponible : {version}": "Διαθέσιμη ενημέρωση: {version}"
+ "Nouvelle version {version} : installer": "Νέα έκδοση {version}: εγκατάσταση",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Η ενημέρωση εγκαταστάθηκε. Κλείστε το Gpu-auto-tweak και ανοίξτε το ξανά για να τη χρησιμοποιήσετε.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Εγκατάσταση της έκδοσης {version}… Το Gpu-auto-tweak μένει ανοιχτό.",
+ "Ouverture de la nouvelle version…": "Άνοιγμα της νέας έκδοσης…"
 }

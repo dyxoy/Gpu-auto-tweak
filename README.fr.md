@@ -69,7 +69,7 @@ L'overclocking et l'undervolting restent à vos risques : un réglage instable p
 
 ## Vie privée et mises à jour
 
-**Mettre à jour** : quand une nouvelle version existe, un message vous le dit, et un bouton reste en haut à droite. Cliquez sur « Installer maintenant » : Gpu-auto-tweak télécharge la nouvelle version, la vérifie, l'installe et se rouvre tout seul. Résultats, réglage et cases cochées sont gardés. Rien ne s'installe sans votre clic.
+**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Un clic : Gpu-auto-tweak télécharge la nouvelle version, la vérifie et l'installe pendant que la fenêtre reste ouverte, puis la nouvelle version prend sa place. Pas d'installateur à lancer, rien à accepter de nouveau. Résultats, réglage et cases cochées sont gardés. Rien ne s'installe sans votre clic.
 
 **Bêtas** : l'onglet « Bêtas » montre les versions d'essai plus récentes (les « démos »), chacune avec un bouton « Installer ». Elles ont les dernières nouveautés, mais ont été moins testées. Cochez « Me prévenir aussi quand une nouvelle bêta sort » pour en être averti.
 

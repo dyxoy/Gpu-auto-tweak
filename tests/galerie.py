@@ -197,7 +197,6 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.onglets.setCurrentWidget(f._defil[f.page_betas])
     yield "betas_hors_ligne", f
     beta = mise_a_jour.Version("9.9.9-demo12", "", "AB", 1, "2026-12-29")
-    mise_a_jour.noter_annoncee(dossier, beta)
     f.betas = True
     f._versions_lues(True, [beta, replace(beta, nom="9.9.9-demo11")])
     yield "betas", f
@@ -226,10 +225,11 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
         "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
                                               [tr("Le garder aussi après une mise à jour")]),
         "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
-        "mise_a_jour": lambda: _annonce(f, beta),
+        "a_rouvrir": lambda: f._informer_dialogue(tr("Mise à jour"), tr(versions.A_ROUVRIR)),
+        "installation": lambda: _mise_a_jour(f, beta, installation=True),
         "mise_a_jour_ratee": lambda: f._choisir_dialogue(tr("Mise à jour non installée"), tr(versions.MISE_A_JOUR_RATEE),
                                                          [tr("Télécharger avec le navigateur")]),
-        "telechargement": lambda: _telechargement(f, beta),
+        "telechargement": lambda: _mise_a_jour(f, beta),
         "occupe": lambda: f._informer_dialogue(tr("Recherche déjà en cours"), tr(verrou.OCCUPE)),
         "sans_carte": lambda: f._informer_dialogue(tr("Attention"), gui.texte_carte_inaccessible("NVML 9")),
         "personnalise": lambda: f._saisir_dialogue(ok, plages),
@@ -247,17 +247,12 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.close()
 
 
-def _annonce(f: Any, v: mise_a_jour.Version) -> None:
-    choisir, f.choisir, f.installateur = f.choisir, f._choisir_dialogue, True
-    try:
-        f.installer_version(v)
-    finally:
-        f.choisir, f.installateur = choisir, None
-
-
-def _telechargement(f: Any, v: mise_a_jour.Version) -> None:
-    boite = versions.FenetreTelechargement(f, v)
+def _mise_a_jour(f: Any, v: mise_a_jour.Version, installation: bool = False) -> None:
+    boite = versions.FenetreMiseAJour(f, v, None)
     boite.barre.setValue(45)
+    if installation:
+        boite.installation.lancer = lambda action: None
+        boite._telechargee(Path())
     boite.exec()
 
 

@@ -96,7 +96,7 @@ def test_installateur_et_programmes_compiles():
     from gpu_tuner.systeme.windows import OUVERT
 
     iss = (RACINE / "installateur" / "gpu-tuner.iss").read_text(encoding="utf-8-sig")
-    assert f"\nAppMutex={OUVERT}\n" in iss and "\nDisableDirPage=yes\n" in iss
+    assert f"\nAppMutex={OUVERT}{{param:MISEAJOUR|}}\n" in iss and "\nDisableDirPage=yes\n" in iss
     assert re.search(r"#ifndef SansOutils\nFilename: [^\n]+installer-outils[^\n]+\n#endif", iss)
     spec = (RACINE / "installateur" / "gpu-tuner.spec").read_text(encoding="utf-8")
     assert spec.count("Analysis([") == spec.count("runtime_hooks=AVANT)") == 3

@@ -515,14 +515,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Arama bitti ama hiçbir ayar doğrulanamadı.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Bulunan kararlı ayarlar saklanıyor: “Sonuçlarım”, ardından “Şimdiye kadar bulunanı uygula”.",
  "Réglage déjà trouvé appliqué et vérifié.": "Şimdiye kadar bulunan ayarlar uygulandı ve kontrol edildi.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "{version} sürümü hazır. Şu anda {actuelle} sürümünü kullanıyorsunuz.",
- "Mise à jour disponible": "Güncelleme var",
- "Installer maintenant": "Şimdi kur",
  "Mise à jour non installée": "Güncelleme kurulmadı",
  "Télécharger avec le navigateur": "Tarayıcıyla indir",
  "Bêtas": "Betalar",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Bu bir beta, yani deneme sürümü: en son yenilikleri içerir, ama daha az test edildi ve kusurları olabilir.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak onu indirir, kapanır, kurar ve birkaç dakika içinde kendiliğinden yeniden açılır. Sonuçlarınız, ayarlarınız ve işaretli kutularınız korunur.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Güncelleme indirilemedi ya da başlatılamadı: sürümünüz değişmedi. İnternet bağlantınızı kontrol edip yeniden deneyin ya da kurulum dosyasını tarayıcınızla indirin.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta bir deneme sürümüdür: en son yeniliklerle diğerlerinden önce çıkar, ama daha az test edilmiştir ve kusurları olabilir. Daha yeni bir normal sürüm çıktığında o da size önerilir.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub yanıt vermedi. İnternet bağlantınızı kontrol edin, sonra yeniden arayın.",
@@ -536,5 +531,8 @@
  "Installer": "Kur",
  "Mise à jour": "Güncelleme",
  "Téléchargement de la version {version}…": "{version} sürümü indiriliyor…",
- "Mise à jour disponible : {version}": "Güncelleme var: {version}"
+ "Nouvelle version {version} : installer": "Yeni sürüm {version}: kur",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Güncelleme kuruldu. Kullanmak için Gpu-auto-tweak'i kapatıp yeniden açın.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "{version} sürümü kuruluyor… Gpu-auto-tweak açık kalır.",
+ "Ouverture de la nouvelle version…": "Yeni sürüm açılıyor…"
 }

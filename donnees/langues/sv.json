@@ -515,14 +515,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Sökningen är klar, men inga inställningar kunde valideras.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "De stabila inställningar som redan hittats finns kvar: ”Mina resultat” och sedan ”Använd det som hittats hittills”.",
  "Réglage déjà trouvé appliqué et vérifié.": "Inställningarna som hittats hittills används och är kontrollerade.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Version {version} finns tillgänglig. Du använder version {actuelle}.",
- "Mise à jour disponible": "Uppdatering tillgänglig",
- "Installer maintenant": "Installera nu",
  "Mise à jour non installée": "Uppdateringen installerades inte",
  "Télécharger avec le navigateur": "Ladda ner med webbläsaren",
  "Bêtas": "Betaversioner",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Det här är en betaversion, en provversion: den har de senaste nyheterna, men är mindre testad och kan ha fel.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak laddar ner den, stängs, installerar den och öppnas sedan igen av sig själv, inom några minuter. Dina resultat, dina inställningar och dina kryssrutor behålls.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Uppdateringen kunde inte laddas ner eller startas: din version är oförändrad. Kontrollera din internetanslutning och försök igen, eller ladda ner installationsprogrammet med din webbläsare.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "En betaversion är en provversion: den kommer före de andra, med de senaste nyheterna, men är mindre testad och kan ha fel. När en nyare vanlig version kommer erbjuds du den också.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub svarade inte. Kontrollera din internetanslutning och sök sedan igen.",
@@ -536,5 +531,8 @@
  "Installer": "Installera",
  "Mise à jour": "Uppdatering",
  "Téléchargement de la version {version}…": "Laddar ner version {version}…",
- "Mise à jour disponible : {version}": "Uppdatering tillgänglig: {version}"
+ "Nouvelle version {version} : installer": "Ny version {version}: installera",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Uppdateringen är installerad. Stäng Gpu-auto-tweak och öppna det igen för att använda den.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Installerar version {version}… Gpu-auto-tweak förblir öppet.",
+ "Ouverture de la nouvelle version…": "Öppnar den nya versionen…"
 }

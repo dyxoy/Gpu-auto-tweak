@@ -673,14 +673,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "The search is finished, but no settings could be validated.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "The stable settings already found are kept: “My results”, then “Apply what has been found so far”.",
  "Réglage déjà trouvé appliqué et vérifié.": "The settings found so far are applied and verified.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Version {version} is available. You are using version {actuelle}.",
- "Mise à jour disponible": "Update available",
- "Installer maintenant": "Install now",
  "Mise à jour non installée": "Update not installed",
  "Télécharger avec le navigateur": "Download with the browser",
  "Bêtas": "Betas",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "This is a beta, a trial version: it has the latest new features, but it has been tested less and may have flaws.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak downloads it, closes, installs it, then reopens by itself, within a few minutes. Your results, your settings and your ticked boxes are kept.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "The update could not be downloaded or started: your version has not changed. Check your Internet connection and try again, or download the installer with your browser.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "A beta is a trial version: it comes out before the others, with the latest new features, but it has been tested less and may have flaws. When a newer regular version comes out, it is offered to you too.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub did not answer. Check your Internet connection, then search again.",
@@ -694,5 +689,8 @@
  "Installer": "Install",
  "Mise à jour": "Update",
  "Téléchargement de la version {version}…": "Downloading version {version}…",
- "Mise à jour disponible : {version}": "Update available: {version}"
+ "Nouvelle version {version} : installer": "New version {version}: install",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "The update is installed. Close Gpu-auto-tweak and open it again to use it.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Installing version {version}… Gpu-auto-tweak stays open.",
+ "Ouverture de la nouvelle version…": "Opening the new version…"
 }

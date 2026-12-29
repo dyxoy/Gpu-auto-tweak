@@ -50,16 +50,53 @@ $null = $fenetre.CloseMainWindow()
 if (-not $fenetre.WaitForExit(30000)) { $fenetre.Kill(); Echec "la fenêtre ne se ferme pas" }
 if ($fenetre.ExitCode -ne 0) { Echec "fenêtre fermée avec le code $($fenetre.ExitCode)" }
 
-# Mise à jour lancée par le logiciel (gpu_tuner/systeme/mise_a_jour.py) : installée sans question, puis il se rouvre.
+# Mise à jour faite par le logiciel resté ouvert (gpu_tuner/systeme/mise_a_jour.py) : ses fichiers sont mis de côté.
+function Ouvrir {
+  $p = Start-Process "$dossier\gpu-tuner.exe" -PassThru; $null = $p.Handle; $debut = Get-Date
+  while ($p.MainWindowHandle -eq 0 -and -not $p.HasExited -and ((Get-Date) - $debut).TotalSeconds -lt 60) {
+    Start-Sleep -Milliseconds 250; $p.Refresh()
+  }
+  if ($p.HasExited -or $p.MainWindowHandle -eq 0) { Echec "le logiciel ne s'ouvre plus après une mise à jour" }
+  Start-Sleep 2; $p.Refresh(); $p
+}
+function Fermer($p) {
+  $null = $p.CloseMainWindow()
+  if (-not $p.WaitForExit(30000)) { $p.Kill(); Echec "la fenêtre ne se ferme pas après une mise à jour" }
+  if ($p.ExitCode -ne 0) { Echec "fenêtre fermée avec le code $($p.ExitCode) après une mise à jour" }
+}
+function Empreintes {
+  (Get-ChildItem $dossier -Recurse -File | Where-Object { $_.FullName -notlike "*\mise_a_jour\*" -and $_.Name -notlike "unins*" } |
+    Sort-Object FullName | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash)" }) -join "`n"
+}
+$ouvert = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCLOSEAPPLICATIONS", "/MISEAJOUR=2"
+$avant = Empreintes
+$ancienne = Ouvrir
+# Un fichier bloqué au milieu : l'installation échoue, et tout revient comme avant.
+$bloque = [IO.File]::Open("$dossier\NOTICE.txt", "Open", "Read", "None")
+$code = Lancer $Installateur $ouvert
+$bloque.Close()
+if ($code -eq 0) { Echec "mise à jour réussie malgré un fichier bloqué" }
+if ((Empreintes) -ne $avant) { Echec "mise à jour ratée : le logiciel d'avant n'est pas revenu en entier" }
+$code = Lancer $Installateur $ouvert
+if ($code -ne 0) { Echec "mise à jour, logiciel ouvert : code $code" }
+if ((Empreintes) -ne $avant) { Echec "mise à jour, logiciel ouvert : fichiers manquants ou différents" }
+if (-not (Get-ChildItem "$dossier\mise_a_jour\anciens" -ErrorAction SilentlyContinue)) { Echec "anciens fichiers non mis de côté" }
+if ($ancienne.HasExited) { Echec "le logiciel s'est fermé pendant sa mise à jour" }
+$nouvelle = Ouvrir  # les deux ensemble, comme pendant le passage de l'une à l'autre
+Fermer $ancienne
+if ((Lancer $desinstalleur $silence) -eq 0) { Echec "après une mise à jour, le désinstalleur ne voit plus que le logiciel est ouvert" }
+Fermer $nouvelle
+
+# Mise à jour depuis la démo 3 : elle s'est fermée, l'installateur rouvre le logiciel.
 $code = Lancer $Installateur @("/SILENT", "/NORESTART", "/MISEAJOUR=1")
-if ($code -ne 0) { Echec "mise à jour depuis le logiciel : code $code" }
+if ($code -ne 0) { Echec "mise à jour depuis la démo 3 : code $code" }
 $rouvert = $null; $debut = Get-Date
 while (-not ($rouvert -and $rouvert.MainWindowHandle -ne 0) -and ((Get-Date) - $debut).TotalSeconds -lt 60) {
   Start-Sleep -Milliseconds 500; $rouvert = Get-Process gpu-tuner -ErrorAction SilentlyContinue | Select-Object -First 1
 }
-if (-not $rouvert -or $rouvert.MainWindowHandle -eq 0) { Echec "le logiciel ne se rouvre pas après sa mise à jour" }
-Start-Sleep 2; $rouvert.Refresh(); $null = $rouvert.CloseMainWindow()
-if (-not $rouvert.WaitForExit(30000)) { $rouvert.Kill(); Echec "la fenêtre rouverte ne se ferme pas" }
+if (-not $rouvert -or $rouvert.MainWindowHandle -eq 0) { Echec "le logiciel ne se rouvre pas après une mise à jour depuis la démo 3" }
+$null = $rouvert.Handle; Start-Sleep 2; $rouvert.Refresh()
+Fermer $rouvert
 
 # Une courbe de ventilateurs est suivie : son programme tourne fenêtre fermée, et tient les fichiers du logiciel. Ici, sans
 # carte graphique, il attend qu'une carte réponde.

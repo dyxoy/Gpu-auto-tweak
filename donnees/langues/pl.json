@@ -525,14 +525,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Wyszukiwanie się zakończyło, ale żadnych ustawień nie udało się potwierdzić długim testem.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Znalezione już stabilne ustawienia są zachowane: „Moje wyniki”, a potem „Zastosuj to, co już znaleziono”.",
  "Réglage déjà trouvé appliqué et vérifié.": "Znalezione dotąd ustawienia są zastosowane i sprawdzone.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Dostępna jest wersja {version}. Używasz wersji {actuelle}.",
- "Mise à jour disponible": "Dostępna aktualizacja",
- "Installer maintenant": "Zainstaluj teraz",
  "Mise à jour non installée": "Aktualizacja nie została zainstalowana",
  "Télécharger avec le navigateur": "Pobierz w przeglądarce",
  "Bêtas": "Bety",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "To beta, wersja próbna: ma najnowsze funkcje, ale była mniej testowana i może mieć błędy.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak pobierze ją, zamknie się, zainstaluje ją, a potem sam otworzy się ponownie, w kilka minut. Twoje wyniki, ustawienia i zaznaczone pola zostaną zachowane.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Nie udało się pobrać lub uruchomić aktualizacji: Twoja wersja się nie zmieniła. Sprawdź połączenie z Internetem i spróbuj ponownie albo pobierz instalator w przeglądarce.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta to wersja próbna: wychodzi przed innymi, z najnowszymi funkcjami, ale była mniej testowana i może mieć błędy. Gdy wyjdzie nowsza zwykła wersja, też zostanie Ci zaproponowana.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub nie odpowiedział. Sprawdź połączenie z Internetem, a potem wyszukaj ponownie.",
@@ -546,5 +541,8 @@
  "Installer": "Zainstaluj",
  "Mise à jour": "Aktualizacja",
  "Téléchargement de la version {version}…": "Pobieranie wersji {version}…",
- "Mise à jour disponible : {version}": "Dostępna aktualizacja: {version}"
+ "Nouvelle version {version} : installer": "Nowa wersja {version}: zainstaluj",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Aktualizacja jest zainstalowana. Zamknij Gpu-auto-tweak i otwórz go ponownie, aby z niej korzystać.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Instalowanie wersji {version}… Gpu-auto-tweak pozostaje otwarty.",
+ "Ouverture de la nouvelle version…": "Otwieranie nowej wersji…"
 }
