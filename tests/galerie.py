@@ -199,7 +199,6 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.onglets.setCurrentWidget(f._defil[f.page_betas])
     yield "betas_hors_ligne", f
     beta = mise_a_jour.Version("9.9.9-demo12", "", "AB", 1, "2026-12-29")
-    f.betas = True
     f._versions_lues(True, [beta, replace(beta, nom="9.9.9-demo11")])
     yield "betas", f
     f.lancer(Mode.OC_UV, reprise=True)

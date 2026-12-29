@@ -511,7 +511,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "เบต้า​คือ​รุ่น​ทดลอง ออก​ก่อน​เวอร์ชัน​อื่น พร้อม​สิ่ง​ใหม่​ล่าสุด แต่​ผ่าน​การ​ทดสอบ​น้อย​กว่า​และ​อาจ​มี​ข้อบกพร่อง เมื่อ​มี​เวอร์ชัน​ปกติ​ที่​ใหม่​กว่า โปรแกรม​จะ​แนะนำ​ให้​คุณ​ด้วย",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub ไม่​ตอบ ตรวจสอบ​การ​เชื่อมต่อ​อินเทอร์เน็ต​แล้ว​ค้นหา​อีก​ครั้ง",
  "Versions bêta": "เวอร์ชัน​เบต้า",
- "Me prévenir aussi quand une nouvelle bêta sort": "แจ้ง​ฉัน​เมื่อ​มี​เบต้า​ใหม่​ด้วย",
  "Chercher de nouveau": "ค้นหา​อีก​ครั้ง",
  "Version installée : {version}": "เวอร์ชัน​ที่​ติดตั้ง: {version}",
  "Recherche des bêtas sur GitHub…": "กำลัง​ค้นหา​เบต้า​บน GitHub…",

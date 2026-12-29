@@ -511,7 +511,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Bản beta là bản dùng thử: ra mắt trước các bản khác, có những tính năng mới nhất, nhưng được kiểm tra ít hơn và có thể còn lỗi. Khi có phiên bản thường mới hơn, bạn cũng sẽ được đề nghị cài.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub không trả lời. Hãy kiểm tra kết nối Internet rồi tìm lại.",
  "Versions bêta": "Các phiên bản beta",
- "Me prévenir aussi quand une nouvelle bêta sort": "Báo cho tôi cả khi có bản beta mới",
  "Chercher de nouveau": "Tìm lại",
  "Version installée : {version}": "Phiên bản đã cài: {version}",
  "Recherche des bêtas sur GitHub…": "Đang tìm bản beta trên GitHub…",

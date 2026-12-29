@@ -561,7 +561,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "الإصدار التجريبي (بيتا) يصدر قبل غيره وفيه أحدث الميزات، لكنه خضع لاختبارات أقل وقد تكون فيه عيوب. وعندما يصدر إصدار عادي أحدث، يُعرض عليك أيضًا.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "لم يستجب GitHub. تحقق من اتصالك بالإنترنت ثم ابحث من جديد.",
  "Versions bêta": "الإصدارات التجريبية (بيتا)",
- "Me prévenir aussi quand une nouvelle bêta sort": "أخبرني أيضًا عند صدور إصدار تجريبي جديد",
  "Chercher de nouveau": "البحث من جديد",
  "Version installée : {version}": "الإصدار المثبَّت: {version}",
  "Recherche des bêtas sur GitHub…": "جارٍ البحث عن الإصدارات التجريبية على GitHub…",

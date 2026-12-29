@@ -589,12 +589,11 @@ class FenetreAccueil(QMainWindow):
         # Mise à jour directe : seulement dans le logiciel installé (None : le navigateur télécharge l'installateur).
         self.installateur = installateur
         self.version_installee = __version__
-        self.betas = mise_a_jour.betas_voulues(self.dossier, __version__)
         self.versions: list[mise_a_jour.Version] | None = None  # plus récentes que la nôtre ; None : pas de réponse
         self.verifier_versions: Callable[[], tuple[bool, Any]] = lambda: mise_a_jour.verifier(self.version_installee)
         self.versions_demandees = False
         self.nouvelle: mise_a_jour.Version | None = None
-        self.a_jour = False  # GitHub a répondu : pas de version plus récente
+        self.a_jour = False  # GitHub a répondu : pas de version plus récente, bêtas comprises
         self.revalidation = False
         self.verdicts_vus = False
         self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
@@ -670,19 +669,11 @@ class FenetreAccueil(QMainWindow):
         self.versions_demandees = False
         if repondu:
             self.versions = versions
-        self._version_verifiee(repondu, mise_a_jour.a_proposer(self.versions or [], self.betas))
+        self._version_verifiee(repondu, mise_a_jour.a_proposer(self.versions or []))
         self.page_betas.afficher(repondu)
 
-    def choisir_betas(self, oui: bool) -> None:
-        """Case « Me prévenir aussi… » de l'onglet « Bêtas » : le bouton en haut à droite suit tout de suite."""
-        self.betas = oui
-        with contextlib.suppress(OSError):  # disque plein : gardé jusqu'à la fermeture
-            mise_a_jour.garder_betas(self.dossier, oui)
-        if self.versions is not None:
-            self._version_verifiee(True, mise_a_jour.a_proposer(self.versions, oui))
-
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
-        self.nouvelle, self.a_jour = nouvelle, repondu and nouvelle is None
+        self.nouvelle, self.a_jour = nouvelle, repondu and not self.versions
         self._maj_version()
 
     def _maj_version(self) -> None:

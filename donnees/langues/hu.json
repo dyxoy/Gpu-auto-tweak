@@ -521,7 +521,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "A béta próbaverzió: a többi előtt jelenik meg, a legújabb funkciókkal, de kevésbé tesztelték, és lehetnek hibái. Ha megjelenik egy újabb normál verzió, azt is felajánljuk.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "A GitHub nem válaszolt. Ellenőrizze az internetkapcsolatot, majd keressen újra.",
  "Versions bêta": "Béta verziók",
- "Me prévenir aussi quand une nouvelle bêta sort": "Értesítsen az új bétákról is",
  "Chercher de nouveau": "Keresés újra",
  "Version installée : {version}": "Telepített verzió: {version}",
  "Recherche des bêtas sur GitHub…": "Béták keresése a GitHubon…",
