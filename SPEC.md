@@ -436,7 +436,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 ### 10.4 Températures maximales par défaut (profil « standard », ton choix)
 
-- GPU : **83 °C**. Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
+- GPU : **90 °C** (demande de l'utilisateur, 29/12/2026 ; 83 °C avant : sa RTX 5070 atteignait 82 °C aux réglages d'origine et la recherche s'arrêtait). Modes 1 et 2 refusés si l'origine dépasse déjà 88 °C. Surveillant : 95 °C. La carte garde sa propre protection, plus basse sur certains modèles : elle ralentit alors toute seule, et l'essai ne prouve rien pour la fréquence visée (§10.3). Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
 - Mémoire : **non fixe.** Seuil = valeur la plus haute entre **100 °C** et **(maximum mesuré à l'origine sous FurMark + 5 °C)**, sans jamais dépasser **limite du constructeur − 5 °C** quand le pilote la déclare (ADLX `GetGPUMemoryTemperatureRange`, champs de seuil NVML). Raison : les mémoires GDDR6 de certains fabricants (par exemple SK hynix sur certaines RX 9070 XT) fonctionnent normalement autour de 90 °C et sont prévues pour plus de 110 °C, alors que d'autres (Samsung) chauffent moins. Aucun modèle n'est codé en dur.
 - Si le pilote déclare une limite plus basse que ces valeurs, c'est la limite du pilote qui compte.
 - Si la carte dépasse déjà un seuil aux réglages d'origine : avertissement (refroidissement insuffisant), et la recherche n'est permise qu'en mode 3.
@@ -659,7 +659,7 @@ tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU sim
 gpu-tuner diagnostic [--json]
 gpu-tuner outils {liste,installer,verifier}
 gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
-                     [--temp-max-gpu 83] [--perte-max 2] [--autoriser-puissance N]
+                     [--temp-max-gpu 90] [--perte-max 2] [--autoriser-puissance N]
                      [--outils ...] [--vram] [--simulation {nvidia,amd,...}]
                      (le vrai matériel exige --hardware et une confirmation tapée ; mode simulé par défaut)
 gpu-tuner pause | reprendre | restaurer

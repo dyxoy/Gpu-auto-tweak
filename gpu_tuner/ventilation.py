@@ -28,8 +28,8 @@ AUTOMATIQUE, MANUELLE = "automatique", "manuelle"
 SILENCIEUX, EQUILIBRE, FRAIS = "silencieux", "equilibre", "frais"
 NIVEAUX = (SILENCIEUX, EQUILIBRE, FRAIS)
 CHOIX = (AUTOMATIQUE, *NIVEAUX, MANUELLE)
-# Température à ne pas dépasser en charge lourde, pour chaque niveau de silence. 80 °C au plus : la recherche de
-# réglages s'arrête à 83 °C, et une validation faite à 83 °C au plus reste donc valable avec ces courbes.
+# Température à ne pas dépasser en charge lourde, pour chaque niveau de silence. 80 °C au plus : une carte
+# d'aujourd'hui commence à ralentir toute seule un peu plus haut, et la recherche de réglages s'arrête à 90 °C.
 CIBLES_C = {SILENCIEUX: 80.0, EQUILIBRE: 73.0, FRAIS: 66.0}
 
 # AMD : le pilote suit la courbe lui-même, et peut regarder le point le plus chaud de la puce, plus chaud que « la »
