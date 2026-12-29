@@ -253,6 +253,7 @@ def _mise_a_jour(f: Any, v: mise_a_jour.Version, installation: bool = False) -> 
     if installation:
         boite.installation.lancer = lambda action: None
         boite._telechargee(Path())
+        boite.annulable = True  # sinon elle refuse de se fermer, et reste ouverte pour les tests suivants
     boite.exec()
 
 
