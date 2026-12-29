@@ -546,5 +546,6 @@
  "Ouverture de la nouvelle version…": "Otwieranie nowej wersji…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Długi test nie udaje się nawet bez obniżania napięcia: problem raczej nie wynika z ustawienia.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Długi test nie powiódł się nawet przy najłagodniejszym ustawieniu: żadne ustawienie nie jest wystarczająco bezpieczne na tej karcie.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Przyczyna niepowodzenia ostatniego testu: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Przyczyna niepowodzenia ostatniego testu: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Gra testowa nie działa na tym komputerze, nawet przy oryginalnych ustawieniach: długi test wykonano bez niej."
 }

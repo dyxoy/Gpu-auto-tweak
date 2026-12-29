@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "Az új verzió megnyitása…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "A hosszú teszt a feszültség csökkentése nélkül is sikertelen: a hiba valószínűleg nem a beállításból ered.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "A hosszú teszt a legóvatosabb beállítással is sikertelen volt: ezen a kártyán egyik beállítás sem elég biztonságos.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Ami miatt az utolsó teszt sikertelen volt: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Ami miatt az utolsó teszt sikertelen volt: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "A tesztjáték ezen a gépen az eredeti beállításokkal sem működik: a hosszú teszt nélküle készült."
 }

@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "Άνοιγμα της νέας έκδοσης…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Η μεγάλη δοκιμή αποτυγχάνει ακόμη και χωρίς μείωση της τάσης: το πρόβλημα μάλλον δεν οφείλεται στη ρύθμιση.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Η μεγάλη δοκιμή απέτυχε ακόμη και με την πιο ήπια ρύθμιση: καμία ρύθμιση δεν είναι αρκετά ασφαλής σε αυτή την κάρτα.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Τι έκανε την τελευταία δοκιμή να αποτύχει: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Τι έκανε την τελευταία δοκιμή να αποτύχει: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Το δοκιμαστικό παιχνίδι δεν λειτουργεί σε αυτόν τον υπολογιστή, ούτε με τις αρχικές ρυθμίσεις: η μεγάλη δοκιμή έγινε χωρίς αυτό."
 }

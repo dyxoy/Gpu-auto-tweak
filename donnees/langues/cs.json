@@ -546,5 +546,6 @@
  "Ouverture de la nouvelle version…": "Otevírání nové verze…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Dlouhý test selhává i bez snížení napětí: problém nejspíš není v nastavení.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Dlouhý test selhal i s nejmírnějším nastavením: žádné nastavení není na této kartě dost bezpečné.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Co způsobilo selhání posledního testu: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Co způsobilo selhání posledního testu: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Testovací hra na tomto počítači nefunguje ani s původním nastavením: dlouhý test proběhl bez ní."
 }

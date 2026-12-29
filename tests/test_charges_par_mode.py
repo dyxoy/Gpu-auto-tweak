@@ -100,6 +100,7 @@ def test_mode_2_jamais_plus_lent_si_possible(tmp_path, scores, garde):
                              puissance_w=210.0 if x == "trop de watts" else 200.0, phase=phase)
 
     s.essai = essai
+    s._verifier_jeu = lambda: None  # aucune carte ouverte ici ; voir tests/test_carte_fragile.py
     final, mesure = s.valider_final(strat, r0, marges=False)
     if garde is None:
         assert final is None and mesure is None and strat.explication and not [v for v in vus if v[0] == "validation"]

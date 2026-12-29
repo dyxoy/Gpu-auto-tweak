@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "Öppnar den nya versionen…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Det långa testet misslyckas även utan sänkt spänning: problemet beror troligen inte på inställningen.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Det långa testet misslyckades även med den mildaste inställningen: ingen inställning är säker nog på det här kortet.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Det som fick det senaste testet att misslyckas: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Det som fick det senaste testet att misslyckas: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Testspelet fungerar inte på den här datorn, inte ens med originalinställningarna: det långa testet gjordes utan det."
 }

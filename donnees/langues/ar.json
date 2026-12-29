@@ -576,5 +576,6 @@
  "Ouverture de la nouvelle version…": "جارٍ فتح الإصدار الجديد…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "يفشل الاختبار الطويل حتى دون خفض الجهد: المشكلة على الأرجح ليست من الإعداد.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "فشل الاختبار الطويل حتى بأخف إعداد: لا توجد إعدادات آمنة بما يكفي على هذا الكرت.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "ما جعل الاختبار الأخير يفشل: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "ما جعل الاختبار الأخير يفشل: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "لعبة الاختبار لا تعمل على هذا الحاسوب حتى بالإعدادات الأصلية: أُجري الاختبار الطويل من دونها."
 }

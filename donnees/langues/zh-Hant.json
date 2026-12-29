@@ -526,5 +526,6 @@
  "Ouverture de la nouvelle version…": "正在開啟新版本…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "即使不降低電壓，長時間測試也會失敗：問題很可能不在設定。",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "即使用最溫和的設定，長時間測試也失敗了：這張顯示卡上沒有足夠安全的設定。",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "最後一次測試失敗的原因：{raisons}。"
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "最後一次測試失敗的原因：{raisons}。",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "測試遊戲在這台電腦上無法執行，即使用原始設定也不行：長時間測試已在沒有它的情況下完成。"
 }

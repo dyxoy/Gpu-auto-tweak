@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "Yeni sürüm açılıyor…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Uzun test, voltaj düşürülmeden bile başarısız oluyor: sorun büyük olasılıkla ayardan kaynaklanmıyor.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Uzun test en hafif ayarla bile başarısız oldu: bu kartta hiçbir ayar yeterince güvenli değil.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Son testi başarısız kılan: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Son testi başarısız kılan: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Test oyunu bu bilgisayarda orijinal ayarlarla bile çalışmıyor: uzun test onsuz yapıldı."
 }

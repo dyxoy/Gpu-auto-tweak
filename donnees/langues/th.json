@@ -526,5 +526,6 @@
  "Ouverture de la nouvelle version…": "กำลัง​เปิด​เวอร์ชัน​ใหม่…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "การทดสอบ​แบบ​ยาว​ไม่​ผ่าน​แม้​ไม่ได้​ลด​แรงดันไฟ: ปัญหา​น่าจะ​ไม่ได้​มา​จาก​การตั้งค่า",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "การทดสอบ​แบบ​ยาว​ไม่​ผ่าน​แม้​ใช้​การตั้งค่า​ที่​เบา​ที่สุด: ไม่​มี​การตั้งค่า​ใด​ปลอดภัย​พอ​บน​การ์ดจอ​นี้",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "สาเหตุ​ที่​การทดสอบ​ครั้ง​ล่าสุด​ไม่​ผ่าน: {raisons}"
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "สาเหตุ​ที่​การทดสอบ​ครั้ง​ล่าสุด​ไม่​ผ่าน: {raisons}",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "เกม​ทดสอบ​ใช้​ไม่ได้​บน​พีซี​นี้ แม้​ใช้​การตั้งค่า​เดิม: จึง​ทดสอบ​แบบ​ยาว​โดย​ไม่​ใช้​เกม"
 }

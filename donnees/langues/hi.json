@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "नया वर्शन खुल रहा है…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "वोल्टेज घटाए बिना भी लंबा टेस्ट नाकाम रहता है: समस्या शायद सेटिंग की नहीं है।",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "सबसे हल्की सेटिंग पर भी लंबा टेस्ट नाकाम रहा: इस कार्ड पर कोई सेटिंग काफ़ी सुरक्षित नहीं है।",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "आख़िरी टेस्ट नाकाम होने की वजह: {raisons}।"
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "आख़िरी टेस्ट नाकाम होने की वजह: {raisons}।",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "टेस्ट गेम इस PC पर मूल सेटिंग पर भी नहीं चलता: लंबा टेस्ट उसके बिना किया गया।"
 }
