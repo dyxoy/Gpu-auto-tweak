@@ -85,15 +85,17 @@ def lire_api(url: str, delai_s: float = DELAI_S, jeton: str = "") -> Any:
 
 
 class TelechargeurHttps:
-    def telecharger(self, url: str, destination: Path) -> None:
-        if ARRET.is_set():
+    def telecharger(self, url: str, destination: Path, progres: Callable[[int], bool] | None = None) -> None:
+        """``progres`` : reçoit le nombre d'octets arrivés ; « faux » arrête. Sans lui, c'est `ARRET` qui arrête."""
+        continuer = progres or (lambda n: not ARRET.is_set())
+        if not continuer(0):
             raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
         recu = 0
         with _ouvrir(url) as reponse, open(destination, "wb") as f:
             prevu = reponse.headers.get("Content-Length")
             while bloc := _lire(reponse, 1 << 18):
                 recu += len(bloc)
-                if ARRET.is_set():
+                if not continuer(recu):
                     raise ErreurTelechargement(trt("téléchargement arrêté à votre demande"))
                 if recu > TAILLE_MAX:
                     raise ErreurTelechargement(trt("fichier anormalement gros"))

@@ -18,7 +18,7 @@
 - Ne jamais prétendre avoir testé ce qui demande Windows ou une vraie carte : écrire « à tester sur le PC ».
 
 ## Publication (accord de l'utilisateur, 24/12/2026)
-- **Démos** : après chaque fusion dans `main` qui change le logiciel, si toutes les vérifications GitHub sont vertes, Claude publie la démo suivante sans redemander : `gh api -X POST repos/dyxoy/Gpu-auto-tweak/actions/workflows/publication.yml/dispatches -f ref=main -f 'inputs[version]=v0.1.0-demoN'` (N : la dernière de `releases`, plus un ; ~10 min). Vérifier ensuite que la version est en ligne avec son installateur, et donner le lien.
+- **Démos** : après chaque fusion dans `main` qui change le logiciel, si toutes les vérifications GitHub sont vertes, Claude publie la démo suivante sans redemander : `gh api -X POST repos/dyxoy/Gpu-auto-tweak/actions/workflows/publication.yml/dispatches -f ref=main -f 'inputs[version]=v0.1.1-demoN'` (N : la dernière de `releases`, plus un ; ~10 min). Vérifier ensuite que la version est en ligne avec son installateur, et donner le lien.
 - **Vraie version** (`vX.Y.Z`) : seulement si l'utilisateur la demande clairement, à ce moment-là. Elle ne se refait pas.
 - Jamais d'étiquette ni de version créée à la main, ni de version publiée supprimée ou remplacée.
 
@@ -51,6 +51,7 @@
 - `systeme/verrou.py` : une seule recherche ou écriture à la fois. `interface/materiel.rechercher` et `demarrage_dans` le prennent ; dans la fenêtre, toute écriture passe par `FenetreAccueil._ecrire` (jamais `_avec_pilote`, réservé aux lectures).
 - `resultats.recherche_en_pause` renvoie aussi une recherche coupée net (`interrompue=True`) ; `clore_interruption` la transforme en pause avant toute application.
 - Dans les tests, `RedemarrageSimule` est repris tout seul par `rechercher_en_simulation` : pour imiter la mort du processus, lever une autre `BaseException`.
+- Mises à jour : `systeme/mise_a_jour.py` (quoi proposer, vérifier, lancer) et `interface/versions.py` (onglet « Bêtas »). L'installateur téléchargé reste dans `{app}\mise_a_jour` (administrateurs seulement ; jamais `tempfile` ni le dossier des données) ; `ne_plus_signaler_ouvert` avant de le lancer, sinon il demande de fermer le logiciel. `/MISEAJOUR=1` est lu par `gpu-tuner.iss` : garder les deux d'accord avec les versions déjà installées. `FenetreAccueil(installateur=None)` par défaut : navigateur, aucun lancement dans les tests.
 - Fichiers relus : `fichiers.lire_json` (None si abîmé) et `Reglage.lu`, jamais `json.loads` tout seul. Une nouvelle clé du journal relue par le logiciel a sa forme dans `journal._FORMES`.
 - Origine : `securite/origine.py` (`noter_origine` avant toute écriture, `origine_notee` pour la relire) ; elle peut être celle d'une carte remplacée depuis.
 - Programme de Windows : `systeme/commandes.complete([...])`, jamais un nom seul (droits administrateur). Outil de test : `automatique.emplacement_permis`.
