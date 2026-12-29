@@ -34,7 +34,6 @@ DEPOT = "dyxoy/Gpu-auto-tweak"
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/releases?per_page=100"
 FICHIERS = f"https://github.com/{DEPOT}/releases/download/"  # seule origine acceptée pour l'installateur
 DELAI_S = 8
-FICHIER_CHOIX = "mises_a_jour.json"  # {"betas": proposer aussi les bêtas}
 FICHIER_OUVERTE = "fenetre_ouverte.json"  # {"pid": le logiciel dont la fenêtre vient de s'afficher}
 DOSSIER = "mise_a_jour"  # dans le dossier du logiciel ; retiré à l'ouverture suivante et par le désinstalleur
 NOM_INSTALLATEUR = "Gpu-auto-tweak-setup.exe"
@@ -122,20 +121,10 @@ def verifier(actuelle: str, lire: Callable[[], Any] = lire_versions) -> tuple[bo
         return False, []
 
 
-def a_proposer(versions: list[Version], betas: bool) -> Version | None:
-    """Celle du bouton en haut à droite : une bêta seulement pour ceux qui les veulent."""
-    return next((v for v in versions if betas or not v.beta), None)
-
-
-# ------------------------------------------------------------------ choix gardés
-def betas_voulues(dossier: Path, actuelle: str) -> bool:
-    """La case de l'onglet « Bêtas ». Jamais touchée : oui pour ceux qui utilisent déjà une bêta."""
-    choix = (lire_json(dossier / FICHIER_CHOIX) or {}).get("betas")
-    return choix if isinstance(choix, bool) else Version(actuelle, "").beta
-
-
-def garder_betas(dossier: Path, oui: bool) -> None:
-    ecrire_json(dossier / FICHIER_CHOIX, {"betas": oui})
+def a_proposer(versions: list[Version]) -> Version | None:
+    """Celle du bouton en haut à droite : jamais une bêta, même pour ceux qui en utilisent une (demande de
+    l'utilisateur, 29/12/2026). Les bêtas s'installent dans leur onglet."""
+    return next((v for v in versions if not v.beta), None)
 
 
 # ------------------------------------------------------------------ téléchargement, vérification, lancement

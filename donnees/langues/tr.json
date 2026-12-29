@@ -521,7 +521,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta bir deneme sürümüdür: en son yeniliklerle diğerlerinden önce çıkar, ama daha az test edilmiştir ve kusurları olabilir. Daha yeni bir normal sürüm çıktığında o da size önerilir.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub yanıt vermedi. İnternet bağlantınızı kontrol edin, sonra yeniden arayın.",
  "Versions bêta": "Beta sürümleri",
- "Me prévenir aussi quand une nouvelle bêta sort": "Yeni bir beta çıktığında da haber ver",
  "Chercher de nouveau": "Yeniden ara",
  "Version installée : {version}": "Kurulu sürüm: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub'da betalar aranıyor…",

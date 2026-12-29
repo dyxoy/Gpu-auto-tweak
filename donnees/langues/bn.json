@@ -521,7 +521,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "বেটা হলো পরীক্ষামূলক ভার্সন: সবচেয়ে নতুন সুবিধা নিয়ে অন্যগুলোর আগে আসে, কিন্তু টেস্ট কম হয়েছে এবং ত্রুটি থাকতে পারে। নতুন কোনো সাধারণ ভার্সন এলে সেটিও আপনাকে জানানো হয়।",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub সাড়া দেয়নি। ইন্টারনেট সংযোগ দেখুন, তারপর আবার খুঁজুন।",
  "Versions bêta": "বেটা ভার্সন",
- "Me prévenir aussi quand une nouvelle bêta sort": "নতুন বেটা এলেও আমাকে জানান",
  "Chercher de nouveau": "আবার খুঁজুন",
  "Version installée : {version}": "ইনস্টল করা ভার্সন: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub-এ বেটা খোঁজা হচ্ছে…",

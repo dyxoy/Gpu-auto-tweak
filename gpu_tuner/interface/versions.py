@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtWidgets import QCheckBox, QDialog, QFrame, QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
 
 from .. import langue
 from ..langue import a_traduire, tr
@@ -79,11 +79,6 @@ class PageBetas(QWidget):
         v.setSpacing(12)
         v.addWidget(_label(tr("Versions bêta"), "question"))
         v.addWidget(_label(tr(EXPLICATION)))
-        self.case = QCheckBox(tr("Me prévenir aussi quand une nouvelle bêta sort"))
-        self.case.setObjectName("case_demarrage")
-        self.case.setChecked(f.betas)
-        self.case.toggled.connect(f.choisir_betas)
-        v.addWidget(self.case)
         panneau = QFrame()
         panneau.setObjectName("panneau")
         c = QVBoxLayout(panneau)

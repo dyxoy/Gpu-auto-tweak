@@ -511,7 +511,6 @@
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "測試版是試用版本：比其他版本更早推出，包含最新功能，但測試較少，可能有缺陷。有較新的正式版本推出時，也會向您推薦。",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub 沒有回應。請檢查網路連線，然後重新尋找。",
  "Versions bêta": "測試版",
- "Me prévenir aussi quand une nouvelle bêta sort": "有新的測試版時也通知我",
  "Chercher de nouveau": "重新尋找",
  "Version installée : {version}": "已安裝的版本：{version}",
  "Recherche des bêtas sur GitHub…": "正在 GitHub 上尋找測試版…",

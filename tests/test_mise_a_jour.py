@@ -38,22 +38,20 @@ def test_ordre_des_versions():
     assert n("0.1.0.dev0") is None and n("nimporte") is None
 
 
-def proposee(actuelle, publiees, betas=None):
-    betas = maj.Version(actuelle, "").beta if betas is None else betas
-    return maj.a_proposer(maj.plus_recentes(actuelle, publiees), betas)
+def proposee(actuelle, publiees):
+    return maj.a_proposer(maj.plus_recentes(actuelle, publiees))
 
 
 def test_plus_recente():
     publiees = [version("v0.1.0-demo9"), version("v0.1.0-demo21"), version("v0.1.0-demo20"),
                 version("v0.1.0-demo22", fichier=False), version("v0.1.0-demo23", draft=True)]
-    assert proposee("0.1.0-demo19", publiees).nom == "0.1.0-demo21"
-    assert proposee("0.1.0-demo21", publiees) is None
     assert [v.nom for v in maj.plus_recentes("0.1.0-demo9", publiees)] == ["0.1.0-demo21", "0.1.0-demo20"]
-    # Une vraie version : proposée à tous. Une bêta : à ceux qui en utilisent une, ou qui le demandent.
+    assert maj.plus_recentes("0.1.0-demo21", publiees) == []
+    # En haut à droite : une vraie version seulement, même pour qui utilise une bêta.
+    assert proposee("0.1.0-demo19", publiees) is None
     assert proposee("0.1.0-demo21", [*publiees, version("v0.1.0")]).nom == "0.1.0"
     assert proposee("0.1.0", [version("v0.2.0-demo1")]) is None
-    assert proposee("0.1.0", [version("v0.2.0-demo1")], betas=True).nom == "0.2.0-demo1"
-    assert proposee("0.1.0-demo9", [*publiees, version("v0.1.0")], betas=False).nom == "0.1.0"
+    assert proposee("0.1.0-demo9", [version("v0.2.0-demo1"), *publiees, version("v0.1.0")]).nom == "0.1.0"
 
 
 def test_empreinte_taille_et_date_de_github():
@@ -146,10 +144,9 @@ def test_bouton_nouvelle_version(app, tmp_path):
     f, vus = fenetre(tmp_path)
     adresses: list = []
     f._ouvrir_adresse = adresses.append
-    nouvelle = maj.Version("0.1.0-demo21", maj.FICHIERS + "v0.1.0-demo21/x.exe")
-    f.choisir_betas(True)
+    nouvelle = maj.Version("0.1.0", maj.FICHIERS + "v0.1.0/x.exe")
     assert ouvrir(app, f, (True, [nouvelle])) == [1]
-    assert not f.b_version.isHidden() and "0.1.0-demo21" in f.b_version.text()
+    assert not f.b_version.isHidden() and "0.1.0" in f.b_version.text()
     assert not adresses  # rien n'est téléchargé sans clic
     assert not vus  # aucun message : le bouton suffit (demande de l'utilisateur, 29/12/2026)
     f.b_version.click()
@@ -179,31 +176,25 @@ def test_onglet_betas(app, tmp_path):
     f.installer_version = demandees.append
     page = f.page_betas
     ouvrir(app, f, (True, [BETA, NORMALE]))
-    assert not page.case.isChecked() and f.nouvelle == NORMALE  # vraie version installée : une vraie version proposée
-    assert len(page.boutons) == 1  # la bêta se trouve quand même ici
+    assert f.nouvelle == NORMALE and "0.2.0" in f.b_version.text()  # en haut à droite : la vraie version
+    assert len(page.boutons) == 1  # la bêta : seulement ici
     page.boutons[0].click()
     assert demandees == [BETA] and not vus
-    page.case.click()
-    assert f.nouvelle == BETA and "0.3.0-demo2" in f.b_version.text() and not vus
-    assert maj.betas_voulues(tmp_path, "0.1.0")
-    assert fenetre(tmp_path)[0].page_betas.case.isChecked()  # gardé d'une ouverture à l'autre
-    page.case.click()
-    assert f.nouvelle == NORMALE and not maj.betas_voulues(tmp_path, "0.2.0-demo1")
-    f.choisir_betas(True)
     ouvrir(app, f, (False, []))
-    assert "GitHub n'a pas répondu" in page.etat.text() and len(page.boutons) == 1 and f.nouvelle == BETA
+    assert "GitHub n'a pas répondu" in page.etat.text() and len(page.boutons) == 1 and f.nouvelle == NORMALE
     ouvrir(app, f, (True, [NORMALE]))
     assert "Aucune bêta" in page.etat.text() and not page.boutons
 
 
-def test_betas_par_defaut_et_choix_abime(tmp_path):
-    assert maj.betas_voulues(tmp_path, "0.1.1-demo2") and not maj.betas_voulues(tmp_path, "0.1.1")
-    assert not maj.betas_voulues(tmp_path, "0.1.0.dev0")
-    for contenu in ("", "[]", '{"betas": "oui"}'):
-        (tmp_path / maj.FICHIER_CHOIX).write_text(contenu, encoding="utf-8")
-        assert maj.betas_voulues(tmp_path, "0.1.1-demo2")
-    maj.garder_betas(tmp_path, False)
-    assert not maj.betas_voulues(tmp_path, "0.1.1-demo2")
+def test_beta_jamais_proposee_en_haut_a_droite(app, tmp_path):
+    """Même à qui utilise une bêta, et même s'il avait coché « Me prévenir aussi… » dans une démo d'avant."""
+    (tmp_path / "mises_a_jour.json").write_text('{"betas": true}', encoding="utf-8")
+    f, vus = fenetre(tmp_path)
+    f.version_installee = "0.3.0-demo1"
+    ouvrir(app, f, (True, [BETA]))
+    assert f.nouvelle is None and f.b_version.isHidden() and not vus
+    assert not f.version.isHidden() and "à jour" not in f.version.text()  # une bêta plus récente existe : ne pas le dire
+    assert len(f.page_betas.boutons) == 1
 
 
 def test_chercher_de_nouveau(app, tmp_path):
