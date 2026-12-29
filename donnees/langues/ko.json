@@ -532,5 +532,12 @@
  "Le test long s'est fait sans lui.": "긴 테스트는 게임 없이 진행했습니다.",
  "Puce graphique du processeur": "프로세서의 그래픽 칩",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "프로세서의 그래픽 칩에서 실행되는 것도 포함",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "선택 안 함: 이 칩으로 재생하는 동영상 때문에 테스트를 다시 하지 않습니다. Gpu-auto-tweak은 이 칩을 절대 조정하지 않습니다. 선택은 다음 검색부터 적용됩니다."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "선택 안 함: 이 칩으로 재생하는 동영상 때문에 테스트를 다시 하지 않습니다. Gpu-auto-tweak은 이 칩을 절대 조정하지 않습니다. 선택은 다음 검색부터 적용됩니다.",
+ "Je veux utiliser mon navigateur pendant une recherche": "검색하는 동안 브라우저를 사용하고 싶습니다",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Gpu-auto-tweak이 열려 있는 동안 Windows가 브라우저를 프로세서의 그래픽 칩에서 실행합니다. 닫으면 모두 원래대로 돌아갑니다.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "브라우저를 완전히 닫고 지금 다시 여세요. 그러지 않으면 그래픽 카드에 남아 테스트를 다시 하게 됩니다.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows가 프로세서의 그래픽 칩을 찾지 못했습니다. 메인보드 BIOS에서 켠 다음 이 상자를 다시 선택하세요.",
+ "Aucun navigateur trouvé sur ce PC.": "이 PC에서 브라우저를 찾지 못했습니다.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "변경하지 못했습니다. 브라우저는 그대로입니다.",
+ "Navigateurs réglés : {navigateurs}.": "설정된 브라우저: {navigateurs}."
 }

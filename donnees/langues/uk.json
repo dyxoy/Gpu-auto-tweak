@@ -552,5 +552,12 @@
  "Le test long s'est fait sans lui.": "Довгий тест виконано без неї.",
  "Puce graphique du processeur": "Графічний чип процесора",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Враховувати й те, що працює на графічному чипі процесора",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Без позначки: відео, яке відтворює цей чип, більше не змушує повторювати тести. Gpu-auto-tweak ніколи не налаштовує цей чип. Вибір діє з наступного пошуку."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Без позначки: відео, яке відтворює цей чип, більше не змушує повторювати тести. Gpu-auto-tweak ніколи не налаштовує цей чип. Вибір діє з наступного пошуку.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Я хочу користуватися браузером під час пошуку",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Поки Gpu-auto-tweak відкрито, Windows запускає ваші браузери на графічному чипі процесора. Після закриття все повертається, як було.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Повністю закрийте браузер і зараз же відкрийте його знову: інакше він залишиться на відеокарті й тести повторюватимуться.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows не бачить графічного чипа в процесорі. Увімкніть його в BIOS материнської плати, потім знову поставте цю позначку.",
+ "Aucun navigateur trouvé sur ce PC.": "На цьому ПК не знайдено жодного браузера.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Не вдалося внести зміну: ваші браузери залишаються як раніше.",
+ "Navigateurs réglés : {navigateurs}.": "Налаштовані браузери: {navigateurs}."
 }

@@ -25,6 +25,7 @@ from gpu_tuner.securite import ventilateurs
 from gpu_tuner.systeme import (
     commandes,
     compteurs_gpu,
+    navigateurs,
     puces_integrees,
     reprise_auto,
     tache_demarrage,
@@ -102,6 +103,26 @@ def test_puces_graphiques_vues_par_windows():
     puces = puces_integrees.lire()
     assert puces and all(isinstance(x.luid[1], int) and x.luid != (0, 0) for x in puces)
     assert puces_integrees.integrees() == frozenset(x.luid for x in puces if x.materielle and x.integree)
+
+
+def test_navigateurs_regles_puis_remis(tmp_path):
+    """Vrai registre : navigateurs installés sur ces machines, valeur écrite puis remise exactement comme avant."""
+    r = navigateurs.Registre()
+    programmes = navigateurs.trouver(r)
+    assert "Microsoft Edge" in [navigateurs.nom_affiche(p) for p in programmes]
+
+    def lire():
+        return {p: r.lire(navigateurs.UTILISATEUR, navigateurs.PREFERENCES, p) for p in programmes}
+    depart = lire()
+    n = navigateurs.Navigateurs(tmp_path, puces=lambda: {(0, 1)})
+    r.ecrire(programmes[0], "AutoHDREnable=1;GpuPreference=2;")
+    try:
+        assert n.choisir(True) and all("GpuPreference=1;" in v for v in lire().values())
+        n.fermeture()
+        assert lire() == {**depart, programmes[0]: "AutoHDREnable=1;GpuPreference=2;"}
+    finally:
+        r.effacer(programmes[0]) if depart[programmes[0]] is None else r.ecrire(programmes[0], depart[programmes[0]])
+    assert lire() == depart and not (tmp_path / navigateurs.FICHIER).exists()
 
 
 def test_application_ouverte_pendant_un_test():

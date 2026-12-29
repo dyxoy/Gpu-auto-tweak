@@ -18,7 +18,7 @@ It tunes the card through the manufacturer's official interface, which comes wit
 
 1. Go to the project's **Releases** page (right-hand column on GitHub) → download `Gpu-auto-tweak-setup-….exe` and run it. If Windows shows “Windows protected your PC”: **More info** → **Run anyway** (the program is not signed, see “Download and verification”).
 2. The installer downloads the test tools (about 1 GB), then Gpu-auto-tweak opens by itself.
-3. Save your work, close your other apps, choose one of the three modes and click **START**. The estimated duration is shown before anything begins (several hours: the best time is when you are not using the PC). Anything running on the processor's own graphics chip does not disturb the tests; a box in the **Options** tab lets you count it too.
+3. Save your work, close your other apps, choose one of the three modes and click **START**. The estimated duration is shown before anything begins (several hours: the best time is when you are not using the PC). Anything running on the processor's own graphics chip does not disturb the tests; in the **Options** tab, one box makes your browsers run on it while Gpu-auto-tweak is open (everything is put back when it closes), and another lets you count that chip too.
 4. At the end, the card is back to its original settings. In **My results**, look at the measured gains, then click **APPLY**. To keep the settings after a restart, tick the box at the bottom of the window.
 
 If the PC crashes or restarts during a search, that is expected: the settings that caused it are discarded, the card goes back to its original settings and the search resumes by itself when Windows opens.

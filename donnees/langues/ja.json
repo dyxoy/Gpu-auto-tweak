@@ -532,5 +532,12 @@
  "Le test long s'est fait sans lui.": "長時間テストはゲームなしで行いました。",
  "Puce graphique du processeur": "プロセッサー内蔵のグラフィックチップ",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "プロセッサー内蔵のグラフィックチップで動くものも数える",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "オフ：このチップで再生する動画が原因でテストをやり直すことはなくなります。Gpu-auto-tweakがこのチップを調整することはありません。選択は次の検索から有効です。"
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "オフ：このチップで再生する動画が原因でテストをやり直すことはなくなります。Gpu-auto-tweakがこのチップを調整することはありません。選択は次の検索から有効です。",
+ "Je veux utiliser mon navigateur pendant une recherche": "検索中にブラウザーを使いたい",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Gpu-auto-tweakを開いている間、Windowsはブラウザーをプロセッサー内蔵のグラフィックチップで動かします。閉じると、すべて元に戻ります。",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "ブラウザーを完全に閉じて、今すぐ開き直してください。そうしないとグラフィックカードで動き続け、テストがやり直しになります。",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windowsがプロセッサー内蔵のグラフィックチップを認識していません。マザーボードのBIOSで有効にしてから、もう一度チェックを入れてください。",
+ "Aucun navigateur trouvé sur ce PC.": "このPCにブラウザーが見つかりません。",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "変更できませんでした。ブラウザーは元のままです。",
+ "Navigateurs réglés : {navigateurs}.": "設定したブラウザー：{navigateurs}。"
 }

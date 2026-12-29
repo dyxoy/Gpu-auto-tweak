@@ -15,7 +15,7 @@ import pytest
 
 from gpu_tuner.modeles import TypeCharge
 from gpu_tuner.moteur import JeuAilleurs, Session
-from gpu_tuner.systeme import puces_integrees
+from gpu_tuner.systeme import options, puces_integrees
 from gpu_tuner.systeme.compteurs_gpu import SuiviGpu, separer
 from gpu_tuner.systeme.puces_integrees import Puce
 from gpu_tuner.systeme.simule import SystemeSimule
@@ -202,7 +202,7 @@ def test_case_de_l_onglet_options(tmp_path, app):  # noqa: F811
     assert f.case_puce.isChecked()
     f.case_puce.click()
     assert not puces_integrees.compter(f.dossier)
-    (f.dossier / puces_integrees.FICHIER_OPTIONS).write_text("{abîmé", encoding="utf-8")
+    (f.dossier / options.FICHIER).write_text("{abîmé", encoding="utf-8")
     assert not puces_integrees.compter(f.dossier)
 
 
@@ -211,6 +211,6 @@ def test_disque_plein_la_case_dit_vrai(tmp_path, app, monkeypatch):  # noqa: F81
 
     def plein(*_):
         raise OSError("disque plein")
-    monkeypatch.setattr(puces_integrees, "ecrire_json", plein)
+    monkeypatch.setattr(options, "ecrire_json", plein)
     f.case_puce.click()
     assert not f.case_puce.isChecked()

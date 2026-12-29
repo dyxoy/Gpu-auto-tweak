@@ -542,5 +542,12 @@
  "Le test long s'est fait sans lui.": "लंबा टेस्ट उसके बिना किया गया।",
  "Puce graphique du processeur": "प्रोसेसर की ग्राफ़िक्स चिप",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "प्रोसेसर की ग्राफ़िक्स चिप पर चलने वाली चीज़ें भी गिनें",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "टिक नहीं: इस चिप पर चलने वाले वीडियो से टेस्ट अब दोबारा नहीं होते। Gpu-auto-tweak इस चिप को कभी सेट नहीं करता। आपकी पसंद अगली खोज से लागू होगी।"
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "टिक नहीं: इस चिप पर चलने वाले वीडियो से टेस्ट अब दोबारा नहीं होते। Gpu-auto-tweak इस चिप को कभी सेट नहीं करता। आपकी पसंद अगली खोज से लागू होगी।",
+ "Je veux utiliser mon navigateur pendant une recherche": "मैं खोज के दौरान अपना ब्राउज़र इस्तेमाल करना चाहता/चाहती हूँ",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "जब तक Gpu-auto-tweak खुला है, Windows आपके ब्राउज़र प्रोसेसर की ग्राफ़िक्स चिप पर चलाता है। बंद करने पर सब कुछ पहले जैसा हो जाता है।",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "अपना ब्राउज़र पूरी तरह बंद करें, फिर अभी दोबारा खोलें: नहीं तो वह ग्राफ़िक्स कार्ड पर ही रहता है और टेस्ट दोबारा होते हैं।",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows को प्रोसेसर में कोई ग्राफ़िक्स चिप नहीं दिखती। इसे अपने मदरबोर्ड के BIOS में चालू करें, फिर इस बॉक्स पर दोबारा टिक करें।",
+ "Aucun navigateur trouvé sur ce PC.": "इस PC पर कोई ब्राउज़र नहीं मिला।",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "बदलाव नहीं हो सका: आपके ब्राउज़र पहले जैसे ही हैं।",
+ "Navigateurs réglés : {navigateurs}.": "सेट किए गए ब्राउज़र: {navigateurs}।"
 }
