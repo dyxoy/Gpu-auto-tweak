@@ -394,7 +394,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Запрошена пауза: исходные настройки возвращены. Продолжить можно позже.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "Во время поиска изменился драйвер ({avant} → {apres}). Измерения больше нельзя сравнивать: нужен новый поиск.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "Не удалось подтвердить единицу настройки VRAM: настройка VRAM отключена из осторожности.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "Долгая проверка не пройдена даже после 3 шагов назад к исходному: на этой карте нет достаточно надёжной настройки.",
  "Revalidation du réglage enregistré": "Повторная проверка сохранённых настроек",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "Сохранённые настройки больше не проходят долгую проверку с этим драйвером, даже чуть более мягкие: запустите новый полный поиск.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Не удалось подтвердить ни одной настройки лучше исходной.",
@@ -544,5 +543,8 @@
  "Nouvelle version {version} : installer": "Новая версия {version}: установить",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Обновление установлено. Закройте Gpu-auto-tweak и откройте снова, чтобы им пользоваться.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Установка версии {version}… Gpu-auto-tweak остаётся открытым.",
- "Ouverture de la nouvelle version…": "Открытие новой версии…"
+ "Ouverture de la nouvelle version…": "Открытие новой версии…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Долгий тест не проходит даже без снижения напряжения: скорее всего, дело не в настройке.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Долгий тест не пройден даже с самой мягкой настройкой: ни одна настройка не является достаточно надёжной на этой карте.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Из-за чего не пройден последний тест: {raisons}."
 }

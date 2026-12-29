@@ -387,7 +387,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Duraklatma istendi: orijinal ayarlar geri yüklendi. Daha sonra devam edebilirsiniz.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "Arama sırasında sürücü değişti ({avant} → {apres}). Ölçümler artık karşılaştırılamaz: yeni bir arama gerekiyor.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "VRAM ayarının birimi doğrulanamadı: VRAM ayarı tedbir olarak kapatıldı.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "Uzun doğrulama, orijinale doğru 3 adım geri gidildikten sonra da başarısız oldu: bu kartta yeterince güvenli bir ayar yok.",
  "Revalidation du réglage enregistré": "Kayıtlı ayarların yeniden doğrulanması",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "Kayıtlı ayarlar bu sürücüyle uzun doğrulamayı artık geçemiyor, biraz yumuşatılmış halde bile: yeni bir tam arama başlatın.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Orijinalden daha iyi hiçbir ayar doğrulanamadı.",
@@ -534,5 +533,8 @@
  "Nouvelle version {version} : installer": "Yeni sürüm {version}: kur",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Güncelleme kuruldu. Kullanmak için Gpu-auto-tweak'i kapatıp yeniden açın.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "{version} sürümü kuruluyor… Gpu-auto-tweak açık kalır.",
- "Ouverture de la nouvelle version…": "Yeni sürüm açılıyor…"
+ "Ouverture de la nouvelle version…": "Yeni sürüm açılıyor…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Uzun test, voltaj düşürülmeden bile başarısız oluyor: sorun büyük olasılıkla ayardan kaynaklanmıyor.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Uzun test en hafif ayarla bile başarısız oldu: bu kartta hiçbir ayar yeterince güvenli değil.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Son testi başarısız kılan: {raisons}."
 }

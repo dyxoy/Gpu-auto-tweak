@@ -387,7 +387,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "रोकने को कहा गया: मूल सेटिंग वापस लग गई। आप बाद में जारी रख सकते हैं।",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "खोज के दौरान ड्राइवर बदल गया ({avant} → {apres})। माप अब आपस में मिलाए नहीं जा सकते: नई खोज चाहिए।",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "VRAM सेटिंग की इकाई पक्की नहीं हो सकी: सावधानी के लिए VRAM ट्यूनिंग बंद है।",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "मूल की ओर 3 कदम पीछे आने पर भी लंबी पुष्टि नाकाम रही: इस कार्ड पर कोई सेटिंग काफ़ी सुरक्षित नहीं है।",
  "Revalidation du réglage enregistré": "सेव की गई सेटिंग की दोबारा पुष्टि",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "सेव की गई सेटिंग अब इस ड्राइवर के साथ लंबी पुष्टि पास नहीं करती, थोड़ी घटाने पर भी नहीं: नई पूरी खोज शुरू करें।",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "मूल से बेहतर किसी सेटिंग की पुष्टि नहीं हो सकी।",
@@ -534,5 +533,8 @@
  "Nouvelle version {version} : installer": "नया वर्शन {version}: इंस्टॉल करें",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "अपडेट इंस्टॉल हो गया है। इसे इस्तेमाल करने के लिए Gpu-auto-tweak बंद करके दोबारा खोलें।",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "वर्शन {version} इंस्टॉल हो रहा है… Gpu-auto-tweak खुला रहता है।",
- "Ouverture de la nouvelle version…": "नया वर्शन खुल रहा है…"
+ "Ouverture de la nouvelle version…": "नया वर्शन खुल रहा है…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "वोल्टेज घटाए बिना भी लंबा टेस्ट नाकाम रहता है: समस्या शायद सेटिंग की नहीं है।",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "सबसे हल्की सेटिंग पर भी लंबा टेस्ट नाकाम रहा: इस कार्ड पर कोई सेटिंग काफ़ी सुरक्षित नहीं है।",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "आख़िरी टेस्ट नाकाम होने की वजह: {raisons}।"
 }

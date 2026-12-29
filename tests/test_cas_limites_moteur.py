@@ -899,13 +899,16 @@ def test_mesure_puis_validation_du_reglage_avec_ses_marges(scene):
 
 
 @pytest.mark.parametrize("phase", ["mesure", "validation"])
-@pytest.mark.parametrize("echecs,reussit", [((135,), 120), ((135, 120, 105), 90), ((135, 120, 105, 90), None)])
-def test_trois_reculs_au_plus(scene, phase, echecs, reussit):
+@pytest.mark.parametrize("echecs,reussit", [((135,), 120), ((135, 120, 105), 90), ((135, 120, 105, 90), 60),
+                                            ((135, 120, 105, 90, 60), 15), ((135, 120, 105, 90, 60, 15), None)])
+def test_trois_petits_reculs_puis_des_reculs_qui_doublent(scene, phase, echecs, reussit):
     x, strat = scene(), Strategie()
     (final, _), vus = fin_de_recherche(x, strat, **{phase: dict.fromkeys(echecs, "vram" if len(echecs) > 1 else "plante")})
     assert (final and final["decalage_gpu_mhz"]) == reussit
-    n = min(len(echecs), 3)
-    assert strat.reculs == [(d, len(echecs) > 1, i == 2) for i, d in enumerate(echecs[:n])]
+    # Chaque pas demandé : 1, 1, 1, 2, 4… Jamais l'origine (0), même pour finir : 15, le plus doux, est essayé.
+    pas = [(135, 0), (120, 0), (105, 1), (90, 1), (75, 1), (60, 1), (45, 1), (30, 1), (15, 1), (15, 1)]
+    n = {1: 1, 3: 3, 4: 5, 5: 9, 6: 10}[len(echecs)]
+    assert strat.reculs == [(d, len(echecs) > 1, bool(dernier)) for d, dernier in pas[:n]]
     assert bool(strat.explication) == (reussit is None)
     assert {d for p, d in vus if p == phase} == {*echecs, *([reussit] if reussit else [])}
 
@@ -929,7 +932,7 @@ def test_plus_rien_a_essayer(scene):
             setattr(strat, nom, f)
         (final, m), vus = fin_de_recherche(x, strat, validation={135: "plante"} if "reculer" in corrige else {})
         assert (final is None) == bool(marges or corrige) == (m is None)
-        assert strat.explication == "" and (vus or marges)
+        assert bool(strat.explication) == ("reculer" in corrige) and (vus or marges)
 
 
 def test_correction_mesuree_avant_la_validation(scene):

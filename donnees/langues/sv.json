@@ -387,7 +387,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Paus begärd: originalinställningarna är återställda. Du kan fortsätta senare.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "Drivrutinen ändrades under sökningen ({avant} → {apres}). Mätningarna går inte längre att jämföra: en ny sökning behövs.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "Enheten för VRAM-inställningen kunde inte bekräftas: VRAM-inställningen är avstängd för säkerhets skull.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "Den långa valideringen misslyckades efter 3 steg tillbaka mot originalet: ingen inställning är tillräckligt säker på det här kortet.",
  "Revalidation du réglage enregistré": "Ny validering av de sparade inställningarna",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "De sparade inställningarna klarar inte längre den långa valideringen med den här drivrutinen, inte ens något mindre pressade: gör en ny fullständig sökning.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Inga bättre inställningar än originalet kunde valideras.",
@@ -534,5 +533,8 @@
  "Nouvelle version {version} : installer": "Ny version {version}: installera",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Uppdateringen är installerad. Stäng Gpu-auto-tweak och öppna det igen för att använda den.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Installerar version {version}… Gpu-auto-tweak förblir öppet.",
- "Ouverture de la nouvelle version…": "Öppnar den nya versionen…"
+ "Ouverture de la nouvelle version…": "Öppnar den nya versionen…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Det långa testet misslyckas även utan sänkt spänning: problemet beror troligen inte på inställningen.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Det långa testet misslyckades även med den mildaste inställningen: ingen inställning är säker nog på det här kortet.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Det som fick det senaste testet att misslyckas: {raisons}."
 }

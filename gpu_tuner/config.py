@@ -49,7 +49,7 @@ TEMP_PLAUSIBLE_MIN = 5.0
 SURVEILLANT_DELAI_S = 10.0
 # §12.5 surveillant : sa propre limite de température (au-dessus du seuil du moteur, en dernier recours)
 SURVEILLANT_MARGE_TEMP = 5.0
-# §8.3 échec de la validation longue : recul d'un pas fin, au plus 3 fois
+# §8.3 échec de la validation longue : 3 reculs d'un pas fin, puis des reculs qui doublent, jusqu'au réglage le plus doux
 RECULS_VALIDATION_MAX = 3
 # Mode 1 : trop chaud en validation avec la limite de puissance relevée → limite rapprochée de l'origine
 RECULS_PUISSANCE_MAX = 3
