@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import sys
 from collections.abc import Callable, MutableMapping
 from typing import Any
 
@@ -50,6 +51,19 @@ def lire_registre(cle: str, valeur: str) -> str:
     with w.OpenKey(w.HKEY_LOCAL_MACHINE, cle, 0, w.KEY_READ | w.KEY_WOW64_64KEY) as k:  # type: ignore[attr-defined]
         texte = str(w.QueryValueEx(k, valeur)[0])  # type: ignore[attr-defined]
     return w.ExpandEnvironmentStrings(texte)  # type: ignore[attr-defined]
+
+
+def sortie_utf8() -> None:
+    """Sous Windows, une sortie redirigée (fichier, tâche planifiée, tube, fenêtre rouverte
+    par une mise à jour) est encodée en cp1252 : un « → »
+    ou un « ≥ » y lève UnicodeEncodeError et arrêtait la recherche. UTF-8, et remplacement en dernier recours."""
+    for flux in (sys.stdout, sys.stderr):
+        reconfigurer = getattr(flux, "reconfigure", None)
+        if reconfigurer is not None:
+            try:
+                reconfigurer(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
 
 
 def assainir(env: MutableMapping[str, str] | None = None, windows: Callable[[], str] = dossier_windows,
