@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "La prueba larga falla incluso sin bajar el voltaje: seguramente el problema no viene del ajuste.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "La prueba larga falló incluso con el ajuste más suave: ningún ajuste es lo bastante seguro en esta tarjeta.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Lo que hizo fallar la última prueba: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "El juego de prueba no funciona en este PC, ni siquiera con los ajustes originales: la prueba larga se hizo sin él."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "El juego de prueba no funciona en este PC, ni siquiera con los ajustes originales: la prueba larga se hizo sin él.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "El juego de prueba se abre en el chip gráfico del procesador, no en la tarjeta que se ajusta: no demuestra nada. Conecte la pantalla principal a la tarjeta gráfica.",
+ "Le test long s'est fait sans lui.": "La prueba larga se hizo sin él.",
+ "Puce graphique du processeur": "Chip gráfico del procesador",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Contar también lo que usa el chip gráfico del procesador",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Sin marcar: un vídeo reproducido por este chip ya no hace repetir las pruebas. Gpu-auto-tweak nunca ajusta este chip. Su elección se aplica desde la próxima búsqueda."
 }

@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "وولٹیج کم کیے بغیر بھی طویل ٹیسٹ ناکام ہوتا ہے: مسئلہ غالباً سیٹنگ کا نہیں۔",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "سب سے ہلکی سیٹنگ پر بھی طویل ٹیسٹ ناکام رہا: اس کارڈ پر کوئی سیٹنگ کافی محفوظ نہیں۔",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "آخری ٹیسٹ ناکام ہونے کی وجہ: {raisons}۔",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "ٹیسٹ گیم اس PC پر اصل سیٹنگ پر بھی نہیں چلتی: طویل ٹیسٹ اس کے بغیر کیا گیا۔"
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "ٹیسٹ گیم اس PC پر اصل سیٹنگ پر بھی نہیں چلتی: طویل ٹیسٹ اس کے بغیر کیا گیا۔",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "ٹیسٹ گیم پروسیسر کی گرافکس چپ پر کھلتی ہے، سیٹ کیے جانے والے کارڈ پر نہیں: اس سے کچھ ثابت نہیں ہوتا۔ مرکزی اسکرین کو گرافکس کارڈ سے جوڑیں۔",
+ "Le test long s'est fait sans lui.": "طویل ٹیسٹ اس کے بغیر کیا گیا۔",
+ "Puce graphique du processeur": "پروسیسر کی گرافکس چپ",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "پروسیسر کی گرافکس چپ پر چلنے والی چیزیں بھی شمار کریں",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "ٹک کے بغیر: اس چپ پر چلنے والی ویڈیو کی وجہ سے ٹیسٹ اب دوبارہ نہیں ہوتے۔ Gpu-auto-tweak اس چپ کو کبھی سیٹ نہیں کرتا۔ آپ کا انتخاب اگلی تلاش سے لاگو ہوگا۔"
 }

@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Uzun test, voltaj düşürülmeden bile başarısız oluyor: sorun büyük olasılıkla ayardan kaynaklanmıyor.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Uzun test en hafif ayarla bile başarısız oldu: bu kartta hiçbir ayar yeterince güvenli değil.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Son testi başarısız kılan: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Test oyunu bu bilgisayarda orijinal ayarlarla bile çalışmıyor: uzun test onsuz yapıldı."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Test oyunu bu bilgisayarda orijinal ayarlarla bile çalışmıyor: uzun test onsuz yapıldı.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Test oyunu ayarlanan kartta değil, işlemcinin grafik yongasında açılıyor: hiçbir şey kanıtlamıyor. Ana ekranı ekran kartına bağlayın.",
+ "Le test long s'est fait sans lui.": "Uzun test onsuz yapıldı.",
+ "Puce graphique du processeur": "İşlemcinin grafik yongası",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "İşlemcinin grafik yongasında çalışanları da say",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "İşaretsiz: bu yonganın oynattığı bir video artık testleri tekrarlatmaz. Gpu-auto-tweak bu yongayı asla ayarlamaz. Seçiminiz bir sonraki aramadan itibaren geçerlidir."
 }

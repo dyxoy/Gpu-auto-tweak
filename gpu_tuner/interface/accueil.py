@@ -53,7 +53,7 @@ from ..config import Options
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
-from ..systeme import communaute, extinction, mise_a_jour, tache_demarrage, verrou
+from ..systeme import communaute, extinction, mise_a_jour, puces_integrees, tache_demarrage, verrou
 from ..systeme.reprise_auto import Executer
 from ..ventilation import AUTOMATIQUE, Courbe, Mesures, lire_choix
 from .cartes import MUETTE, CarteDemo, CarteMuette
@@ -1014,8 +1014,31 @@ class FenetreAccueil(QMainWindow):
         c.addWidget(_label(tr("Le changement est immédiat. Votre choix est gardé, même après une mise à jour du "
                               "logiciel."), "discret"))
         v.addWidget(panneau)
+        v.addWidget(self._panneau_puce())
         v.addStretch(1)
         return page
+
+    def _panneau_puce(self) -> QWidget:
+        panneau = QFrame()
+        panneau.setObjectName("panneau")
+        c = QVBoxLayout(panneau)
+        c.setContentsMargins(24, 20, 24, 20)
+        c.setSpacing(10)
+        c.addWidget(_label(tr("Puce graphique du processeur"), "effet"))
+        self.case_puce = QCheckBox(tr("Compter aussi ce qui tourne sur la puce graphique du processeur"))
+        self.case_puce.setObjectName("case_demarrage")
+        self.case_puce.setChecked(puces_integrees.compter(self.dossier))
+        self.case_puce.clicked.connect(self.compter_puce)
+        c.addWidget(self.case_puce)
+        c.addWidget(_label(tr("Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle "
+                              "jamais cette puce. Votre choix compte dès la prochaine recherche."), "discret"))
+        return panneau
+
+    def compter_puce(self, oui: bool) -> None:
+        try:
+            puces_integrees.garder(self.dossier, oui)
+        except OSError:  # disque plein : la case montre ce qui sera vraiment fait
+            self.case_puce.setChecked(puces_integrees.compter(self.dossier))
 
     def changer_langue(self, choix: str) -> None:
         """La fenêtre est refaite dans la langue choisie ; la carte n'est pas touchée."""

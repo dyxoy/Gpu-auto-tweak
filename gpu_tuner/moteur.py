@@ -99,6 +99,10 @@ class OutilEnPanne(ArretRecherche):
         super().__init__(motif, reprenable=True)
 
 
+class JeuAilleurs(OutilEnPanne):
+    """Le jeu de test n'a pas fait travailler la carte réglée : son essai ne prouve rien."""
+
+
 class PauseDemandee(ArretRecherche):
     pass
 
@@ -117,6 +121,8 @@ DISQUE_PLEIN = a_traduire("Un fichier n'a pas pu être enregistré ({erreur}). V
                           "disque, puis réessayez.")
 PILOTE_A_CHANGE = a_traduire("Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus "
                              "comparables : une nouvelle recherche est nécessaire.")
+JEU_AILLEURS = a_traduire("Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne "
+                          "prouve rien. Branchez l'écran principal sur la carte graphique.")
 CONSEIL_ENVIRONNEMENT = a_traduire("Fermez les autres applications, ne touchez pas au clavier ni à la souris pendant "
                                    "les tests, vérifiez le refroidissement, puis reprenez la recherche.")
 
@@ -705,6 +711,9 @@ class Session:
         if res.autre_processus:
             res.autres_applications = tuple(getattr(self.systeme, "applications_ouvertes", ()))
         res.evenements.extend(self._evenements(t0))
+        # Un plantage noté par Windows accuse d'abord le réglage, où que soit le jeu.
+        if charge == TypeCharge.JEU and not res.evenements and self.systeme.jeu_sur_puce_integree_depuis(t0):
+            raise JeuAilleurs(tr(JEU_AILLEURS))
         return res
 
     def _evenements(self, t0: float) -> list[str]:
@@ -1154,8 +1163,11 @@ class Session:
         if not self.banc.pour(TypeCharge.JEU):
             return
         self._controles_avant_essai()
+        raison = tr("Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.")
         try:
             c = self.executer_charge(TypeCharge.JEU, VERIFICATION_JEU_S)
+        except JeuAilleurs as e:
+            rate, raison = True, suite(str(e), tr("Le test long s'est fait sans lui."))
         except OutilEnPanne:
             rate = True
         else:
@@ -1163,8 +1175,7 @@ class Session:
                 c.plantage or c.bloque or c.sans_fin or c.code_sortie)
         if rate:
             self.banc.outils = [o for o in self.banc.outils if TypeCharge.JEU not in o.description.charges]
-            self.avertissements.append(tr("Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test "
-                                          "long s'est fait sans lui."))
+            self.avertissements.append(raison)
         self.journal.ecrire(INFO, cle="jeu_verifie", valeur=not rate)
 
     def _reculer(self, strat: Any, r: Reglage, memoire: bool, reculs: int) -> Reglage | None:

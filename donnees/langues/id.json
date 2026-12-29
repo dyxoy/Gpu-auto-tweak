@@ -527,5 +527,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Tes panjang gagal bahkan tanpa menurunkan tegangan: masalahnya mungkin bukan dari setelan.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Tes panjang gagal bahkan dengan setelan paling ringan: tidak ada setelan yang cukup aman di kartu ini.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Penyebab tes terakhir gagal: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Game uji tidak berjalan di PC ini, bahkan dengan setelan asli: tes panjang dilakukan tanpanya."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Game uji tidak berjalan di PC ini, bahkan dengan setelan asli: tes panjang dilakukan tanpanya.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Game uji terbuka di chip grafis prosesor, bukan di kartu yang disetel: tidak membuktikan apa pun. Hubungkan layar utama ke kartu grafis.",
+ "Le test long s'est fait sans lui.": "Tes panjang dilakukan tanpanya.",
+ "Puce graphique du processeur": "Chip grafis prosesor",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Hitung juga yang berjalan di chip grafis prosesor",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Tidak dicentang: video yang diputar chip ini tidak lagi membuat tes diulang. Gpu-auto-tweak tidak pernah menyetel chip ini. Pilihan Anda berlaku mulai pencarian berikutnya."
 }

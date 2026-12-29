@@ -47,7 +47,7 @@ from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
-from ..systeme import communaute, extinction, reprise_auto, verrou
+from ..systeme import communaute, extinction, puces_integrees, reprise_auto, verrou
 from ..systeme.base import Systeme
 from ..systeme.windows import priorite_normale
 
@@ -383,6 +383,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                 if m.observateur is not None:
                     m.observateur(evenement, donnees)
 
+            m.systeme.compter_puce_integree = puces_integrees.compter(dossier)
             session = Session(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), options,
                               horloge=m.horloge, battement=battement, observateur=observer,
                               confirmer_reprise=_confirmer_reprise(a), dossier=dossier,
@@ -481,6 +482,7 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
                     raise GardienIntervenu(str(e)) from e
 
         assert m.systeme is not None
+        m.systeme.compter_puce_integree = puces_integrees.compter(dossier)
         tests = TestsVentilateurs(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), Options(mode=Mode.OC),
                                   horloge=m.horloge, battement=battement, dossier=dossier, observateur=m.observateur,
                                   pas_echantillon_s=config.PAS_ECHANTILLON_S)

@@ -547,5 +547,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Dlouhý test selhává i bez snížení napětí: problém nejspíš není v nastavení.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Dlouhý test selhal i s nejmírnějším nastavením: žádné nastavení není na této kartě dost bezpečné.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Co způsobilo selhání posledního testu: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Testovací hra na tomto počítači nefunguje ani s původním nastavením: dlouhý test proběhl bez ní."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Testovací hra na tomto počítači nefunguje ani s původním nastavením: dlouhý test proběhl bez ní.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Testovací hra se otevírá na grafickém čipu procesoru, ne na nastavované kartě: nic nedokazuje. Připojte hlavní obrazovku ke grafické kartě.",
+ "Le test long s'est fait sans lui.": "Dlouhý test proběhl bez ní.",
+ "Puce graphique du processeur": "Grafický čip procesoru",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Počítat i to, co běží na grafickém čipu procesoru",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nezaškrtnuto: video přehrávané tímto čipem už nezpůsobí opakování testů. Gpu-auto-tweak tento čip nikdy nenastavuje. Volba platí od příštího hledání."
 }

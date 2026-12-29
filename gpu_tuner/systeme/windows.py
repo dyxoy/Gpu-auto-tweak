@@ -37,6 +37,7 @@ from collections.abc import Callable
 from pathlib import PureWindowsPath
 from typing import Any
 
+from . import puces_integrees
 from .base import EtatPoste, Systeme
 from .commandes import complete, powershell
 from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
@@ -70,6 +71,8 @@ PROCESSUS_ATTENDUS = (
     "applicationframehost", "textinputhost", "shellexperiencehost", "startmenuexperiencehost",
     "searchhost", "searchapp", "searchui", "systemsettings", "securityhealthsystray",
 )
+
+JEU = "supertuxkart*"  # nom d'image du jeu de test
 
 Executer = Callable[[list[str]], str]
 
@@ -231,8 +234,12 @@ class SystemeWindows(Systeme):
             k = self.k
 
             def fabrique() -> SuiviGpu:
-                return SuiviGpu(LecteurPdh().lire, lambda pid: nom_processus_windows(pid, k), maintenant,
-                                exclus=PROCESSUS_ATTENDUS)
+                lecteur = LecteurPdh()
+
+                def reconnaitre() -> None:
+                    lecteur.integrees = puces_integrees.integrees()
+                return SuiviGpu(lecteur.lire, lambda pid: nom_processus_windows(pid, k), maintenant,
+                                exclus=PROCESSUS_ATTENDUS, a_cote=lambda: lecteur.a_cote, reconnaitre=reconnaitre)
             self._fabrique_suivi: Callable[[], SuiviGpu] | None = fabrique
         else:
             self._fabrique_suivi = fabrique_suivi or None
@@ -309,6 +316,9 @@ class SystemeWindows(Systeme):
             [*ouvertes, *(n[:-4] if n.lower().endswith(".exe") else n for n in sur_la_carte)]))
         return bool(self.applications_ouvertes)
 
+    def jeu_sur_puce_integree_depuis(self, t: float) -> bool:
+        return self.suivi_gpu is not None and self.suivi_gpu.surtout_a_cote_depuis(t, JEU)
+
     def sur_batterie(self) -> bool:
         sur_secteur, portable = alimentation(self.k)
         return portable and not sur_secteur
@@ -334,6 +344,8 @@ class SystemeWindows(Systeme):
             except Exception as e:  # noqa: BLE001 - compteurs absents : la recherche continue sans eux
                 self.erreur_compteurs = f"{type(e).__name__}: {e}"
                 return
+        self.suivi_gpu.reconnaitre()
+        self.suivi_gpu.compter_a_cote = self.compter_puce_integree
         self._fil_suivi = FilSuivi(self.suivi_gpu)
         self._fil_suivi.demarrer()
 

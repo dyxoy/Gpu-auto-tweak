@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Il test lungo fallisce anche senza abbassare la tensione: probabilmente il problema non dipende dalla regolazione.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Il test lungo è fallito anche con la regolazione più leggera: nessuna regolazione è abbastanza sicura su questa scheda.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Che cosa ha fatto fallire l'ultima prova: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Il gioco di prova non funziona su questo PC, nemmeno con le impostazioni originali: il test lungo è stato fatto senza."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Il gioco di prova non funziona su questo PC, nemmeno con le impostazioni originali: il test lungo è stato fatto senza.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Il gioco di prova si apre sul chip grafico del processore, non sulla scheda da regolare: non dimostra nulla. Colleghi lo schermo principale alla scheda grafica.",
+ "Le test long s'est fait sans lui.": "Il test lungo è stato fatto senza.",
+ "Puce graphique du processeur": "Chip grafico del processore",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Conta anche ciò che usa il chip grafico del processore",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Non spuntata: un video riprodotto da questo chip non fa più ripetere i test. Gpu-auto-tweak non regola mai questo chip. La scelta vale dalla prossima ricerca."
 }

@@ -47,6 +47,8 @@ class EtatPoste:
 
 
 class Systeme(ABC):
+    compter_puce_integree = False  # case de l'onglet « Options » : ce qui tourne sur la puce du processeur gêne aussi
+
     @abstractmethod
     def etat(self) -> EtatPoste: ...
 
@@ -62,6 +64,10 @@ class Systeme(ABC):
 
     @abstractmethod
     def autre_processus_gpu_depuis(self, t: float) -> bool: ...
+
+    def jeu_sur_puce_integree_depuis(self, t: float) -> bool:
+        """Le jeu de test a-t-il travaillé sur la puce graphique du processeur ? Il n'a alors pas éprouvé la carte."""
+        return False
 
     def sur_batterie(self) -> bool:
         """Portable débranché (ou onduleur pendant une coupure). Appelée chaque seconde : doit répondre tout de suite."""

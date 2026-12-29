@@ -527,5 +527,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "電圧を下げなくても長時間テストに合格しません。原因はおそらく設定ではありません。",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "最も控えめな設定でも長時間テストに合格しませんでした。このグラボには十分に安全な設定がありません。",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "最後のテストが失敗した原因：{raisons}。",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "テスト用ゲームは、このPCでは元の設定でも動作しません。長時間テストはゲームなしで行いました。"
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "テスト用ゲームは、このPCでは元の設定でも動作しません。長時間テストはゲームなしで行いました。",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "テスト用ゲームが、調整するカードではなくプロセッサー内蔵のグラフィックチップで開いています。これでは何も確認できません。メイン画面をグラフィックカードに接続してください。",
+ "Le test long s'est fait sans lui.": "長時間テストはゲームなしで行いました。",
+ "Puce graphique du processeur": "プロセッサー内蔵のグラフィックチップ",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "プロセッサー内蔵のグラフィックチップで動くものも数える",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "オフ：このチップで再生する動画が原因でテストをやり直すことはなくなります。Gpu-auto-tweakがこのチップを調整することはありません。選択は次の検索から有効です。"
 }

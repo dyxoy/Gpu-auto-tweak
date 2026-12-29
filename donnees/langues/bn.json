@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "ভোল্টেজ না কমালেও লম্বা টেস্ট ব্যর্থ হয়: সমস্যাটি সম্ভবত সেটিংয়ের নয়।",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "সবচেয়ে হালকা সেটিংয়েও লম্বা টেস্ট ব্যর্থ হয়েছে: এই কার্ডে কোনো সেটিং যথেষ্ট নিরাপদ নয়।",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "শেষ টেস্ট ব্যর্থ হওয়ার কারণ: {raisons}।",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "টেস্ট গেমটি এই PC-তে মূল সেটিংয়েও চলে না: লম্বা টেস্ট সেটি ছাড়াই করা হয়েছে।"
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "টেস্ট গেমটি এই PC-তে মূল সেটিংয়েও চলে না: লম্বা টেস্ট সেটি ছাড়াই করা হয়েছে।",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "টেস্ট গেমটি যে কার্ড সেট করা হচ্ছে তাতে নয়, প্রসেসরের গ্রাফিক্স চিপে খোলে: এতে কিছু প্রমাণ হয় না। প্রধান স্ক্রিনটি গ্রাফিক্স কার্ডে লাগান।",
+ "Le test long s'est fait sans lui.": "লম্বা টেস্ট সেটি ছাড়াই করা হয়েছে।",
+ "Puce graphique du processeur": "প্রসেসরের গ্রাফিক্স চিপ",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "প্রসেসরের গ্রাফিক্স চিপে যা চলে তাও গণনা করুন",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "টিক ছাড়া: এই চিপে চালানো ভিডিওর কারণে টেস্ট আর আবার করা হয় না। Gpu-auto-tweak এই চিপ কখনও সেট করে না। আপনার পছন্দ পরের অনুসন্ধান থেকে কার্যকর হবে।"
 }
