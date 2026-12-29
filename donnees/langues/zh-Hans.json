@@ -532,5 +532,12 @@
  "Le test long s'est fait sans lui.": "长时间测试已在没有它的情况下完成。",
  "Puce graphique du processeur": "处理器的图形芯片",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "也计入在处理器图形芯片上运行的内容",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "不勾选：由该芯片播放的视频不再导致测试重做。Gpu-auto-tweak 从不调整该芯片。您的选择从下一次搜索开始生效。"
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "不勾选：由该芯片播放的视频不再导致测试重做。Gpu-auto-tweak 从不调整该芯片。您的选择从下一次搜索开始生效。",
+ "Je veux utiliser mon navigateur pendant une recherche": "我想在搜索期间使用浏览器",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Gpu-auto-tweak 打开期间，Windows 会在处理器的图形芯片上运行您的浏览器。关闭后，一切恢复原样。",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "请完全关闭浏览器，然后立即重新打开：否则它仍在显卡上运行，测试会重做。",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows 没有发现处理器的图形芯片。请在主板 BIOS 中启用它，然后重新勾选此框。",
+ "Aucun navigateur trouvé sur ce PC.": "在这台电脑上没有找到浏览器。",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "无法进行更改：您的浏览器保持原样。",
+ "Navigateurs réglés : {navigateurs}.": "已设置的浏览器：{navigateurs}。"
 }

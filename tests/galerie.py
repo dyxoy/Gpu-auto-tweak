@@ -30,6 +30,7 @@ from gpu_tuner.moteur import PILOTE_A_CHANGE  # noqa: E402
 from gpu_tuner.securite import ventilateurs  # noqa: E402
 from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
 from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
+from gpu_tuner.systeme.navigateurs import Navigateurs
 
 TAILLE = (1280, 820)
 # Fichiers des polices nommées dans gpu_tuner/langue.py.
@@ -163,7 +164,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     messages: list[tuple[str, str]] = []
     f = accueil.FenetreAccueil(dossier, carte=_CarteVide(dossier), confirmer=lambda t: True,
                                choisir=lambda t, x, o: 1, informer=lambda t, x: messages.append((t, x)),
-                               lire_communaute=lambda: (True, partages), eteindre=lambda: "")
+                               lire_communaute=lambda: (True, partages), eteindre=lambda: "",
+                               navigateurs=Navigateurs(dossier, regles=["Google Chrome", "Microsoft Edge", "Firefox"]))
     f.resize(*TAILLE)
     f.show()
     yield "accueil", f

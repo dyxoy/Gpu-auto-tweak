@@ -532,5 +532,12 @@
  "Le test long s'est fait sans lui.": "Bài kiểm tra dài đã được thực hiện mà không có nó.",
  "Puce graphique du processeur": "Chip đồ họa của bộ xử lý",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Tính cả những gì chạy trên chip đồ họa của bộ xử lý",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Không đánh dấu: video do chip này phát không còn làm các bài thử phải chạy lại. Gpu-auto-tweak không bao giờ chỉnh chip này. Lựa chọn có hiệu lực từ lần tìm kiếm sau."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Không đánh dấu: video do chip này phát không còn làm các bài thử phải chạy lại. Gpu-auto-tweak không bao giờ chỉnh chip này. Lựa chọn có hiệu lực từ lần tìm kiếm sau.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Tôi muốn dùng trình duyệt trong khi tìm kiếm",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Khi Gpu-auto-tweak đang mở, Windows chạy các trình duyệt của bạn trên chip đồ họa của bộ xử lý. Khi đóng, mọi thứ trở lại như cũ.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Hãy đóng hẳn trình duyệt rồi mở lại ngay: nếu không, nó vẫn ở trên card đồ họa và các bài thử phải chạy lại.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows không thấy chip đồ họa trong bộ xử lý. Hãy bật nó trong BIOS của bo mạch chủ, rồi đánh dấu lại ô này.",
+ "Aucun navigateur trouvé sur ce PC.": "Không tìm thấy trình duyệt nào trên PC này.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Không thể thực hiện thay đổi: các trình duyệt của bạn vẫn như cũ.",
+ "Navigateurs réglés : {navigateurs}.": "Trình duyệt đã đặt: {navigateurs}."
 }

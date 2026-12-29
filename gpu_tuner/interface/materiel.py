@@ -47,7 +47,7 @@ from ..rapport.rapport import resume_console, statut_court
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
-from ..systeme import communaute, extinction, puces_integrees, reprise_auto, verrou
+from ..systeme import communaute, extinction, navigateurs, puces_integrees, reprise_auto, verrou
 from ..systeme.base import Systeme
 from ..systeme.windows import priorite_normale
 
@@ -568,6 +568,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         code = reprendre(a, base, m)
         mort = False
         if eteindre and m.resultat is not None:
+            navigateurs.remettre(dossier)
             desarmer_reprise(dossier, m)  # avant : Windows pourrait fermer ce programme sans attendre la suite
             if _eteindre_apres_delai(dossier, resultats.texte_fin(dossier, m.resultat, revalidation), m):
                 return code
@@ -583,6 +584,7 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
         if not mort:
             desarmer_reprise(dossier, m)
+            navigateurs.remettre(dossier)  # réglés par la fenêtre, morte avec le PC
 
 
 def _eteindre_apres_delai(dossier: Path, texte: str, m: Materiel) -> bool:

@@ -54,6 +54,7 @@ from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suit
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
 from ..systeme import communaute, extinction, mise_a_jour, puces_integrees, tache_demarrage, verrou
+from ..systeme.navigateurs import Navigateurs
 from ..systeme.reprise_auto import Executer
 from ..ventilation import AUTOMATIQUE, Courbe, Mesures, lire_choix
 from .cartes import MUETTE, CarteDemo, CarteMuette
@@ -503,6 +504,8 @@ def _vider(lay: Any) -> None:
             _vider(item.layout())
 
 
+ROUVRIR_NAVIGATEUR = a_traduire("Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la "
+                                "carte graphique et les essais sont refaits.")
 TEXTE_PARTAGE = a_traduire("La page GitHub s'ouvre dans votre navigateur, déjà remplie. Connectez-vous à GitHub "
                            "(compte gratuit), puis validez avec le bouton vert en bas de la page.\n\nSeuls la carte, "
                            "le mode, ces chiffres et la version du logiciel sont partagés. Ils seront publics, avec "
@@ -547,7 +550,8 @@ class FenetreAccueil(QMainWindow):
                  carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None,
                  lire_communaute: Callable[[], tuple[bool, Any]] | None = None,
                  eteindre: extinction.Eteindre | None = None,
-                 quitter: Callable[[], None] = lambda: os._exit(1), installateur: Any = None) -> None:
+                 quitter: Callable[[], None] = lambda: os._exit(1), installateur: Any = None,
+                 navigateurs: Navigateurs | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -572,6 +576,8 @@ class FenetreAccueil(QMainWindow):
         self.boite_extinction: QMessageBox | None = None
         # Moteur figé (pilote de la carte qui ne rend plus la main) : ni « Pause » ni « Arrêter » ne peuvent agir.
         self.quitter = quitter
+        # Navigateurs sur la puce du processeur : seulement sur la vraie carte (None : pas de case).
+        self.navigateurs = navigateurs
         self.figee = False
         self.dernier_signe: int | None = None
         self.tours_sans_signe = 0
@@ -1025,6 +1031,17 @@ class FenetreAccueil(QMainWindow):
         c.setContentsMargins(24, 20, 24, 20)
         c.setSpacing(10)
         c.addWidget(_label(tr("Puce graphique du processeur"), "effet"))
+        self.case_navigateurs = QCheckBox(tr("Je veux utiliser mon navigateur pendant une recherche"))
+        self.case_navigateurs.setObjectName("case_demarrage")
+        self.case_navigateurs.clicked.connect(self.choisir_navigateurs)
+        note = _label(tr("Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du "
+                         "processeur. À la fermeture, tout est remis comme avant."), "discret")
+        self.etat_navigateurs = _label("", "discret")
+        for w in (self.case_navigateurs, note, self.etat_navigateurs):
+            c.addWidget(w)
+            if self.navigateurs is None:
+                w.hide()
+        self._maj_navigateurs()
         self.case_puce = QCheckBox(tr("Compter aussi ce qui tourne sur la puce graphique du processeur"))
         self.case_puce.setObjectName("case_demarrage")
         self.case_puce.setChecked(puces_integrees.compter(self.dossier))
@@ -1039,6 +1056,40 @@ class FenetreAccueil(QMainWindow):
             puces_integrees.garder(self.dossier, oui)
         except OSError:  # disque plein : la case montre ce qui sera vraiment fait
             self.case_puce.setChecked(puces_integrees.compter(self.dossier))
+            return
+        if oui and self.navigateurs is not None and self.navigateurs.voulu():  # les deux ensemble se contredisent
+            self.navigateurs.choisir(False)
+            self._maj_navigateurs()
+
+    def choisir_navigateurs(self, oui: bool) -> None:
+        assert self.navigateurs is not None
+        fait = self.navigateurs.choisir(oui)
+        self._maj_navigateurs()
+        titre = tr("Puce graphique du processeur")
+        if not fait:
+            self.informer(titre, self.navigateurs.raison)
+        elif oui:
+            if self.case_puce.isChecked():
+                self.case_puce.setChecked(False)
+                self.compter_puce(False)
+            self.informer(titre, suite(self.navigateurs.etat(), tr(ROUVRIR_NAVIGATEUR)))
+
+    def _maj_navigateurs(self) -> None:
+        if self.navigateurs is not None:
+            self.case_navigateurs.setChecked(self.navigateurs.voulu())
+            self.etat_navigateurs.setText(self.navigateurs.etat())
+            self.etat_navigateurs.setVisible(bool(self.navigateurs.etat()))
+
+    def ouvrir_navigateurs(self) -> None:
+        if self.navigateurs is not None:
+            self.navigateurs.ouverture()
+            self._maj_navigateurs()
+
+    def rendre_navigateurs(self) -> None:
+        """Le logiciel se ferme. Windows qui redémarre pendant une recherche : elle reprendra toute seule, et les navigateurs
+        seront rendus à sa fin."""
+        if self.navigateurs is not None and not self.windows_ferme:
+            self.navigateurs.fermeture()
 
     def changer_langue(self, choix: str) -> None:
         """La fenêtre est refaite dans la langue choisie ; la carte n'est pas touchée."""
@@ -1363,7 +1414,10 @@ class FenetreAccueil(QMainWindow):
                    else resultats.duree_estimee(mode, self.dossier, duree or self._duree()))
         if reprise:
             estimee = tr("{duree} au plus (les essais déjà faits ne sont pas refaits)", duree=estimee)
-        if not self.confirmer(tr(AVANT_DE_COMMENCER, duree=estimee)):
+        avant = tr(AVANT_DE_COMMENCER, duree=estimee)
+        if self.navigateurs is not None and self.navigateurs.regles:
+            avant += "\n\n" + tr(ROUVRIR_NAVIGATEUR)
+        if not self.confirmer(avant):
             return
         if resultats.reglage_applique(self.dossier):  # la recherche part des réglages d'origine
             ok, motif = self._ecrire(lambda p: resultats.revenir_origine(p, self.dossier, garder_demarrage=True))
@@ -1886,6 +1940,7 @@ class FenetreAccueil(QMainWindow):
             if self.figee:  # attendre ne servirait à rien : la fenêtre ne se fermerait jamais
                 with contextlib.suppress(Exception):
                     self.carte.windows_ferme(False)  # fermée exprès : rien ne reprend tout seul
+                self.rendre_navigateurs()
                 self.quitter()  # le surveillant remet l'origine ; la recherche pourra être reprise
                 super().closeEvent(ev)
                 return

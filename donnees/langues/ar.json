@@ -582,5 +582,12 @@
  "Le test long s'est fait sans lui.": "أُجري الاختبار الطويل من دونها.",
  "Puce graphique du processeur": "شريحة الرسوميات في المعالج",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "احتساب ما يعمل على شريحة الرسوميات في المعالج أيضًا",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "بلا علامة: الفيديو الذي تشغّله هذه الشريحة لم يعد يتسبب في إعادة الاختبارات. لا يضبط Gpu-auto-tweak هذه الشريحة أبدًا. يسري اختيارك من البحث التالي."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "بلا علامة: الفيديو الذي تشغّله هذه الشريحة لم يعد يتسبب في إعادة الاختبارات. لا يضبط Gpu-auto-tweak هذه الشريحة أبدًا. يسري اختيارك من البحث التالي.",
+ "Je veux utiliser mon navigateur pendant une recherche": "أريد استخدام المتصفح أثناء البحث",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "ما دام Gpu-auto-tweak مفتوحًا، يشغّل Windows متصفحاتك على شريحة الرسوميات في المعالج. وعند إغلاقه يعود كل شيء كما كان.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "أغلق المتصفح تمامًا ثم افتحه من جديد الآن: وإلا فسيبقى على بطاقة الرسوميات وتُعاد الاختبارات.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "لا يرى Windows شريحة رسوميات في المعالج. فعّلها من BIOS اللوحة الأم، ثم ضع العلامة في هذا المربع من جديد.",
+ "Aucun navigateur trouvé sur ce PC.": "لم يُعثر على أي متصفح في هذا الحاسوب.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "تعذّر إجراء التغيير: تبقى متصفحاتك كما كانت.",
+ "Navigateurs réglés : {navigateurs}.": "المتصفحات المضبوطة: {navigateurs}."
 }

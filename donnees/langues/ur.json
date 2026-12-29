@@ -542,5 +542,12 @@
  "Le test long s'est fait sans lui.": "طویل ٹیسٹ اس کے بغیر کیا گیا۔",
  "Puce graphique du processeur": "پروسیسر کی گرافکس چپ",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "پروسیسر کی گرافکس چپ پر چلنے والی چیزیں بھی شمار کریں",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "ٹک کے بغیر: اس چپ پر چلنے والی ویڈیو کی وجہ سے ٹیسٹ اب دوبارہ نہیں ہوتے۔ Gpu-auto-tweak اس چپ کو کبھی سیٹ نہیں کرتا۔ آپ کا انتخاب اگلی تلاش سے لاگو ہوگا۔"
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "ٹک کے بغیر: اس چپ پر چلنے والی ویڈیو کی وجہ سے ٹیسٹ اب دوبارہ نہیں ہوتے۔ Gpu-auto-tweak اس چپ کو کبھی سیٹ نہیں کرتا۔ آپ کا انتخاب اگلی تلاش سے لاگو ہوگا۔",
+ "Je veux utiliser mon navigateur pendant une recherche": "میں تلاش کے دوران اپنا براؤزر استعمال کرنا چاہتا/چاہتی ہوں",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "جب تک Gpu-auto-tweak کھلا ہے، Windows آپ کے براؤزر پروسیسر کی گرافکس چپ پر چلاتا ہے۔ بند ہونے پر سب کچھ پہلے جیسا ہو جاتا ہے۔",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "اپنا براؤزر مکمل بند کریں، پھر ابھی دوبارہ کھولیں: ورنہ وہ گرافکس کارڈ پر ہی رہتا ہے اور ٹیسٹ دوبارہ ہوتے ہیں۔",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows کو پروسیسر میں کوئی گرافکس چپ نظر نہیں آتی۔ اسے اپنے مدر بورڈ کے BIOS میں فعال کریں، پھر اس خانے پر دوبارہ ٹک کریں۔",
+ "Aucun navigateur trouvé sur ce PC.": "اس PC پر کوئی براؤزر نہیں ملا۔",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "تبدیلی نہیں ہو سکی: آپ کے براؤزر پہلے جیسے ہی ہیں۔",
+ "Navigateurs réglés : {navigateurs}.": "سیٹ کیے گئے براؤزر: {navigateurs}۔"
 }

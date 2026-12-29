@@ -542,5 +542,12 @@
  "Le test long s'est fait sans lui.": "A hosszú teszt nélküle készült.",
  "Puce graphique du processeur": "A processzor grafikus chipje",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Az is számítson, ami a processzor grafikus chipjén fut",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Jelölés nélkül: az ezen a chipen lejátszott videó miatt már nem ismétlődnek meg a tesztek. A Gpu-auto-tweak soha nem állítja ezt a chipet. A választás a következő kereséstől érvényes."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Jelölés nélkül: az ezen a chipen lejátszott videó miatt már nem ismétlődnek meg a tesztek. A Gpu-auto-tweak soha nem állítja ezt a chipet. A választás a következő kereséstől érvényes.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Szeretném használni a böngészőmet keresés közben",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Amíg a Gpu-auto-tweak nyitva van, a Windows a processzor grafikus chipjén futtatja a böngészőit. Bezáráskor minden visszaáll, ahogy volt.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Zárja be teljesen a böngészőjét, majd nyissa meg most újra: különben a videokártyán marad, és a tesztek megismétlődnek.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "A Windows nem lát grafikus chipet a processzorban. Kapcsolja be az alaplap BIOS-ában, majd jelölje be újra ezt a négyzetet.",
+ "Aucun navigateur trouvé sur ce PC.": "Nem található böngésző ezen a gépen.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "A módosítás nem sikerült: a böngészői maradnak, ahogy voltak.",
+ "Navigateurs réglés : {navigateurs}.": "Beállított böngészők: {navigateurs}."
 }

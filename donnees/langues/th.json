@@ -532,5 +532,12 @@
  "Le test long s'est fait sans lui.": "การ​ทดสอบ​แบบ​ยาว​ทำ​โดย​ไม่​ใช้​เกม",
  "Puce graphique du processeur": "ชิป​กราฟิก​ของ​โปรเซสเซอร์",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "นับ​สิ่ง​ที่​ทำงาน​บน​ชิป​กราฟิก​ของ​โปรเซสเซอร์​ด้วย",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "ไม่​เลือก: วิดีโอ​ที่​เล่น​ด้วย​ชิป​นี้​จะ​ไม่​ทำให้​ต้อง​ทดสอบ​ใหม่​อีก Gpu-auto-tweak ไม่​เคย​ปรับ​ชิป​นี้ ตัวเลือก​ของ​คุณ​มีผล​ตั้งแต่​การ​ค้นหา​ครั้ง​ถัดไป"
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "ไม่​เลือก: วิดีโอ​ที่​เล่น​ด้วย​ชิป​นี้​จะ​ไม่​ทำให้​ต้อง​ทดสอบ​ใหม่​อีก Gpu-auto-tweak ไม่​เคย​ปรับ​ชิป​นี้ ตัวเลือก​ของ​คุณ​มีผล​ตั้งแต่​การ​ค้นหา​ครั้ง​ถัดไป",
+ "Je veux utiliser mon navigateur pendant une recherche": "ฉัน​ต้องการ​ใช้​เบราว์เซอร์​ระหว่าง​การ​ค้นหา",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "ขณะ​ที่ Gpu-auto-tweak เปิด​อยู่ Windows จะ​เรียกใช้​เบราว์เซอร์​ของ​คุณ​บน​ชิป​กราฟิก​ของ​โปรเซสเซอร์ เมื่อ​ปิด ทุก​อย่าง​จะ​กลับ​เป็น​เหมือน​เดิม",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "ปิด​เบราว์เซอร์​ให้​สนิท แล้ว​เปิด​ใหม่​ตอนนี้: มิฉะนั้น​จะ​ยัง​อยู่​บน​การ์ด​จอ และ​ต้อง​ทดสอบ​ใหม่",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows ไม่​พบ​ชิป​กราฟิก​ใน​โปรเซสเซอร์ โปรด​เปิด​ใช้งาน​ใน BIOS ของ​เมนบอร์ด แล้ว​เลือก​ช่อง​นี้​อีก​ครั้ง",
+ "Aucun navigateur trouvé sur ce PC.": "ไม่​พบ​เบราว์เซอร์​บน​พีซี​นี้",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "เปลี่ยน​ไม่​สำเร็จ: เบราว์เซอร์​ของ​คุณ​ยัง​เหมือน​เดิม",
+ "Navigateurs réglés : {navigateurs}.": "เบราว์เซอร์​ที่​ตั้งค่า​แล้ว: {navigateurs}"
 }

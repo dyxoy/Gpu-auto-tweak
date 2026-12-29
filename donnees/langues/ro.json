@@ -552,5 +552,12 @@
  "Le test long s'est fait sans lui.": "Testul lung s-a făcut fără el.",
  "Puce graphique du processeur": "Cipul grafic al procesorului",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Ia în calcul și ce rulează pe cipul grafic al procesorului",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nebifat: un videoclip redat de acest cip nu mai face ca testele să fie refăcute. Gpu-auto-tweak nu reglează niciodată acest cip. Alegerea se aplică de la următoarea căutare."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nebifat: un videoclip redat de acest cip nu mai face ca testele să fie refăcute. Gpu-auto-tweak nu reglează niciodată acest cip. Alegerea se aplică de la următoarea căutare.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Vreau să folosesc browserul în timpul unei căutări",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Cât timp Gpu-auto-tweak este deschis, Windows rulează browserele pe cipul grafic al procesorului. La închidere, totul revine ca înainte.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Închideți complet browserul, apoi redeschideți-l acum: altfel rămâne pe placa grafică și testele sunt refăcute.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows nu vede niciun cip grafic în procesor. Activați-l în BIOS-ul plăcii de bază, apoi bifați din nou această casetă.",
+ "Aucun navigateur trouvé sur ce PC.": "Niciun browser găsit pe acest PC.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Modificarea nu a putut fi făcută: browserele rămân ca înainte.",
+ "Navigateurs réglés : {navigateurs}.": "Browsere setate: {navigateurs}."
 }

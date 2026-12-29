@@ -552,5 +552,12 @@
  "Le test long s'est fait sans lui.": "Dlouhý test proběhl bez ní.",
  "Puce graphique du processeur": "Grafický čip procesoru",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Počítat i to, co běží na grafickém čipu procesoru",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nezaškrtnuto: video přehrávané tímto čipem už nezpůsobí opakování testů. Gpu-auto-tweak tento čip nikdy nenastavuje. Volba platí od příštího hledání."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nezaškrtnuto: video přehrávané tímto čipem už nezpůsobí opakování testů. Gpu-auto-tweak tento čip nikdy nenastavuje. Volba platí od příštího hledání.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Chci během hledání používat prohlížeč",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Dokud je Gpu-auto-tweak otevřený, Windows spouští vaše prohlížeče na grafickém čipu procesoru. Po zavření se vše vrátí jako předtím.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Úplně zavřete prohlížeč a teď ho znovu otevřete: jinak zůstane na grafické kartě a testy se budou opakovat.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows nevidí v procesoru žádný grafický čip. Zapněte ho v BIOSu základní desky a pak toto políčko znovu zaškrtněte.",
+ "Aucun navigateur trouvé sur ce PC.": "Na tomto počítači nebyl nalezen žádný prohlížeč.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Změnu se nepodařilo provést: vaše prohlížeče zůstávají jako předtím.",
+ "Navigateurs réglés : {navigateurs}.": "Nastavené prohlížeče: {navigateurs}."
 }

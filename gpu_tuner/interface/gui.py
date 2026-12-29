@@ -441,6 +441,7 @@ MENAGE_MS = 30_000
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte. AMD : à tester sur le PC."""
     from ..systeme import communaute, extinction, mise_a_jour
+    from ..systeme.navigateurs import Navigateurs
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
     from .cartes import CarteReelle
@@ -459,8 +460,9 @@ def _vraie_carte(app: QApplication) -> int:
         return 3
     maj = installateur(dossier)
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
-                       eteindre=extinction.eteindre, installateur=maj)
+                       eteindre=extinction.eteindre, installateur=maj, navigateurs=Navigateurs(dossier))
     f.show()
+    f.ouvrir_navigateurs()  # avant le signal : l'ancienne version, qui se ferme alors, ne les rend pas
     mise_a_jour.signaler_fenetre(dossier)
     if maj is not None:  # l'ancienne version, fermée entre-temps, ne tient plus ses fichiers
         QTimer.singleShot(MENAGE_MS, maj.nettoyer)
@@ -476,6 +478,7 @@ def prevenir_avant_l_extinction(app: QApplication, f: Any) -> None:
     prevenu_en_premier()
     app.commitDataRequest.connect(f.fin_de_windows, Qt.ConnectionType.DirectConnection)
     app.aboutToQuit.connect(f.fin_de_windows)
+    app.aboutToQuit.connect(f.rendre_navigateurs)  # après : sait alors si la recherche reprendra toute seule
 
 
 def dossier_demande(argv: list[str]) -> Path:

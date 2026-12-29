@@ -465,7 +465,7 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
     """Appelée par le désinstalleur ([UninstallRun] de installateur/gpu-tuner.iss)."""
     from ..securite import ventilateurs, ventilateurs_amd
     from ..securite.surveillant import restaurer
-    from ..systeme import reprise_auto, tache_demarrage
+    from ..systeme import navigateurs, reprise_auto, tache_demarrage
     from ..ventilation import AUTOMATIQUE, lire_choix
 
     choix = lire_choix(dossier / "materiel")
@@ -475,6 +475,7 @@ def cmd_desinstallation(a: argparse.Namespace, dossier: Path) -> int:
         ventilateurs.choisir(dossier / "materiel", choix, reprise_auto.executer_reel)
     tache_demarrage.supprimer_tache()  # plus rien n'est remis au démarrage de Windows
     reprise_auto.supprimer_tache()  # ni relance d'une recherche coupée par un plantage
+    navigateurs.remettre(dossier / "materiel")  # préférences graphiques de Windows, si la dernière fermeture a planté
     reel = dossier / "materiel" / "profil.json"
     remises: list[bool | None] = []
     if reel.exists():

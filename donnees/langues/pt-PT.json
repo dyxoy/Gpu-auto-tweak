@@ -542,5 +542,12 @@
  "Le test long s'est fait sans lui.": "O teste longo foi feito sem ele.",
  "Puce graphique du processeur": "Chip gráfico do processador",
  "Compter aussi ce qui tourne sur la puce graphique du processeur": "Contar também o que usa o chip gráfico do processador",
- "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Desmarcada: um vídeo reproduzido por este chip já não faz repetir os testes. O Gpu-auto-tweak nunca ajusta este chip. A sua escolha aplica-se a partir da próxima pesquisa."
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Desmarcada: um vídeo reproduzido por este chip já não faz repetir os testes. O Gpu-auto-tweak nunca ajusta este chip. A sua escolha aplica-se a partir da próxima pesquisa.",
+ "Je veux utiliser mon navigateur pendant une recherche": "Quero usar o meu navegador durante uma pesquisa",
+ "Tant que Gpu-auto-tweak est ouvert, Windows fait tourner vos navigateurs sur la puce graphique du processeur. À la fermeture, tout est remis comme avant.": "Enquanto o Gpu-auto-tweak está aberto, o Windows executa os seus navegadores no chip gráfico do processador. Ao fechar, tudo volta a ficar como antes.",
+ "Fermez complètement votre navigateur, puis rouvrez-le maintenant : sinon, il reste sur la carte graphique et les essais sont refaits.": "Feche completamente o navegador e volte a abri-lo agora: caso contrário, continua na placa gráfica e os testes são repetidos.",
+ "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "O Windows não vê nenhum chip gráfico no processador. Ative-o na BIOS da sua placa-mãe e marque novamente esta caixa.",
+ "Aucun navigateur trouvé sur ce PC.": "Nenhum navegador encontrado neste PC.",
+ "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Não foi possível fazer a alteração: os seus navegadores continuam como antes.",
+ "Navigateurs réglés : {navigateurs}.": "Navegadores ajustados: {navigateurs}."
 }

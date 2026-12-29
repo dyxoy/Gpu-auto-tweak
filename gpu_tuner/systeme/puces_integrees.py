@@ -22,9 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..fichiers import ecrire_json, lire_json
+from . import options
 
-FICHIER_OPTIONS = "options.json"  # {"compter_puce_integree": oui ou non}, dans le dossier des recherches
 CLE = "compter_puce_integree"
 
 FABRIQUE = "78ee5945-c36e-4b13-a669-005dd11c0f06"  # IID_IDXCoreAdapterFactory
@@ -48,11 +47,11 @@ class Puce:
 
 def compter(dossier: Path) -> bool:
     """La case de l'onglet « Options ». Jamais touchée : non, la puce du processeur est ignorée."""
-    return (lire_json(dossier / FICHIER_OPTIONS) or {}).get(CLE) is True
+    return options.lire(dossier, CLE)
 
 
 def garder(dossier: Path, oui: bool) -> None:
-    ecrire_json(dossier / FICHIER_OPTIONS, {CLE: oui})
+    options.garder(dossier, **{CLE: oui})
 
 
 def _guid(texte: str) -> Any:
