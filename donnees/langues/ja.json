@@ -505,14 +505,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "探索は終わりましたが、検証できた設定はありませんでした。",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "見つかった安定した設定は残っています。「結果」から「見つかった設定を適用」を押してください。",
  "Réglage déjà trouvé appliqué et vérifié.": "これまでに見つかった設定を適用し、確認しました。",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "バージョン {version} が公開されています。お使いのバージョンは {actuelle} です。",
- "Mise à jour disponible": "アップデートがあります",
- "Installer maintenant": "今すぐインストール",
  "Mise à jour non installée": "アップデートはインストールされていません",
  "Télécharger avec le navigateur": "ブラウザーでダウンロード",
  "Bêtas": "ベータ版",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "これはベータ版（試用版）です。最新の機能が入っていますが、テストが少なく、不具合があるかもしれません。",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweakがダウンロードし、いったん閉じてインストールしたあと、自動で開き直します。数分で終わります。結果、設定、チェックの状態はそのまま残ります。",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "アップデートのダウンロードまたは起動ができませんでした。今のバージョンは変わっていません。インターネット接続を確認してもう一度試すか、ブラウザーでインストーラーをダウンロードしてください。",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "ベータ版は試用版です。ほかのバージョンより先に公開され、最新の機能が入っていますが、テストが少なく、不具合があるかもしれません。より新しい通常版が出たときは、そちらもお知らせします。",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHubから応答がありません。インターネット接続を確認して、もう一度探してください。",
@@ -526,5 +521,8 @@
  "Installer": "インストール",
  "Mise à jour": "アップデート",
  "Téléchargement de la version {version}…": "バージョン {version} をダウンロード中…",
- "Mise à jour disponible : {version}": "アップデートがあります：{version}"
+ "Nouvelle version {version} : installer": "新しいバージョン {version}：インストール",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "アップデートをインストールしました。使うには、Gpu-auto-tweakを閉じて、もう一度開いてください。",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "バージョン {version} をインストール中… Gpu-auto-tweakは開いたままです。",
+ "Ouverture de la nouvelle version…": "新しいバージョンを開いています…"
 }

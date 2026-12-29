@@ -7,12 +7,15 @@ Internet : rien ne s'affiche.
 
 Rien n'est installé sans un clic. L'installateur est alors téléchargé dans le dossier du logiciel (Program Files) :
 seul un administrateur peut y écrire, donc aucun autre programme ne peut remplacer le fichier entre sa vérification
-(taille et empreinte SHA-256 données par GitHub) et son lancement. Il est lancé en mode silencieux : seule sa barre de
-progression se voit, puis il rouvre le logiciel. Vrai téléchargement et vraie installation : à tester sur le PC.
+(taille et empreinte SHA-256 données par GitHub) et son lancement. Il travaille sans rien montrer, pendant que la
+fenêtre reste ouverte : Windows interdit d'écraser un programme ouvert, mais permet de le renommer, donc les anciens
+fichiers sont mis de côté (installateur/gpu-tuner.iss, `Ecarter`), et remis en place si l'installation échoue. Ensuite,
+la nouvelle version s'ouvre, puis l'ancienne fenêtre se ferme. Le parcours complet : à tester sur le PC.
 """
 
 from __future__ import annotations
 
+import contextlib
 import math
 import os
 import re
@@ -31,10 +34,14 @@ DEPOT = "dyxoy/Gpu-auto-tweak"
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/releases?per_page=100"
 FICHIERS = f"https://github.com/{DEPOT}/releases/download/"  # seule origine acceptée pour l'installateur
 DELAI_S = 8
-FICHIER_CHOIX = "mises_a_jour.json"  # {"betas": prévenir aussi des bêtas, "annoncee": dernière version annoncée}
+FICHIER_CHOIX = "mises_a_jour.json"  # {"betas": proposer aussi les bêtas}
+FICHIER_OUVERTE = "fenetre_ouverte.json"  # {"pid": le logiciel dont la fenêtre vient de s'afficher}
 DOSSIER = "mise_a_jour"  # dans le dossier du logiciel ; retiré à l'ouverture suivante et par le désinstalleur
 NOM_INSTALLATEUR = "Gpu-auto-tweak-setup.exe"
-OPTIONS = ("/SILENT", "/NORESTART", "/MISEAJOUR=1")  # la dernière est lue par installateur/gpu-tuner.iss
+# /MISEAJOUR est lu par installateur/gpu-tuner.iss. 2 : le logiciel reste ouvert et ouvre lui-même la nouvelle version
+# (1 : la démo 3, qui se fermait et que l'installateur rouvre).
+OPTIONS = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCLOSEAPPLICATIONS", "/MISEAJOUR=2")
+INSTALLATION_MAX_S = 15 * 60
 
 Numero = tuple[int, int, int, float]
 Progres = Callable[[int], bool]  # octets reçus → faux : arrêter
@@ -116,7 +123,7 @@ def verifier(actuelle: str, lire: Callable[[], Any] = lire_versions) -> tuple[bo
 
 
 def a_proposer(versions: list[Version], betas: bool) -> Version | None:
-    """Celle du bouton en haut à droite et du message : une bêta seulement pour ceux qui les veulent."""
+    """Celle du bouton en haut à droite : une bêta seulement pour ceux qui les veulent."""
     return next((v for v in versions if betas or not v.beta), None)
 
 
@@ -128,31 +135,23 @@ def betas_voulues(dossier: Path, actuelle: str) -> bool:
 
 
 def garder_betas(dossier: Path, oui: bool) -> None:
-    ecrire_json(dossier / FICHIER_CHOIX, {**(lire_json(dossier / FICHIER_CHOIX) or {}), "betas": oui})
-
-
-def deja_annoncee(dossier: Path, v: Version) -> bool:
-    return (lire_json(dossier / FICHIER_CHOIX) or {}).get("annoncee") == v.nom
-
-
-def noter_annoncee(dossier: Path, v: Version) -> None:
-    ecrire_json(dossier / FICHIER_CHOIX, {**(lire_json(dossier / FICHIER_CHOIX) or {}), "annoncee": v.nom})
+    ecrire_json(dossier / FICHIER_CHOIX, {"betas": oui})
 
 
 # ------------------------------------------------------------------ téléchargement, vérification, lancement
-def dossier_protege() -> Path | None:
-    """Où ranger l'installateur : le dossier du logiciel installé, si seul un administrateur peut y écrire. None :
-    logiciel non installé, ou ancienne installation ailleurs que dans Program Files."""
-    from ..installation.automatique import dossier_programme, programmes_windows
+def dossier_installe() -> Path | None:
+    """Où ranger l'installateur : le dossier du logiciel installé, protégé comme le logiciel lui-même (qui pourrait y
+    écrire pourrait déjà remplacer gpu-tuner.exe). None : logiciel non installé (développement)."""
+    from ..installation.automatique import dossier_programme
 
     programme = dossier_programme()
-    if not getattr(sys, "frozen", False) or not any(programme.is_relative_to(p.resolve()) for p in programmes_windows()):
+    if not getattr(sys, "frozen", False) or not (programme / "unins000.exe").is_file():
         return None
     return programme / DOSSIER
 
 
 def nettoyer(dossier: Path | None) -> None:
-    """L'installateur de la mise à jour d'avant ; encore ouvert, il sera retiré la fois suivante."""
+    """L'installateur et les anciens fichiers de la mise à jour d'avant ; ce qui sert encore attend la fois suivante."""
     if dossier is not None:
         shutil.rmtree(dossier, ignore_errors=True)
 
@@ -180,10 +179,34 @@ def telecharger(v: Version, dossier: Path, progres: Progres, telechargeur: Any =
     return fichier
 
 
-def lancer(fichier: Path, ouvrir: Callable[..., Any] = subprocess.Popen) -> None:
-    """Lance l'installateur, qui continue une fois le logiciel fermé. PyInstaller : la variable dit au logiciel rouvert
-    par l'installateur qu'il n'est pas un morceau de celui-ci (documentation, « independent subprocess »)."""
+def _environnement() -> dict[str, str]:
+    """PyInstaller : la variable dit au logiciel lancé (par nous, ou par l'installateur) qu'il n'est pas un morceau de
+    celui-ci (documentation, « independent subprocess »)."""
+    return {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+
+def installer(fichier: Path, lancer: Callable[..., Any] = subprocess.run) -> None:
+    """Attend la fin de l'installation, faite logiciel ouvert. Ensuite, ne plus rien importer : les modules sont lus
+    dans gpu-tuner.exe, qui n'est plus le même."""
+    r = lancer([str(fichier), *OPTIONS], cwd=str(fichier.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+               stderr=subprocess.DEVNULL, env=_environnement(), timeout=INSTALLATION_MAX_S)
+    if r.returncode != 0:
+        raise ErreurInstallation(f"l'installateur a répondu {r.returncode}")
+
+
+def ouvrir_nouvelle(dossier: Path, programme: str = sys.executable, lancer: Callable[..., Any] = subprocess.Popen) -> Any:
+    """Le logiciel mis à jour, dans un nouveau processus. ``dossier`` : celui des données."""
+    (dossier / FICHIER_OUVERTE).unlink(missing_ok=True)
     detache = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    ouvrir([str(fichier), *OPTIONS], cwd=str(fichier.parent), stdin=subprocess.DEVNULL,
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=detache, close_fds=True,
-           env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+    return lancer([programme], cwd=str(Path(programme).parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL, creationflags=detache, close_fds=True, env=_environnement())
+
+
+def signaler_fenetre(dossier: Path) -> None:
+    """Notre fenêtre est affichée : celle de l'ancienne version peut se fermer."""
+    with contextlib.suppress(OSError):
+        ecrire_json(dossier / FICHIER_OUVERTE, {"pid": os.getpid()})
+
+
+def fenetre_affichee(dossier: Path, pid: int) -> bool:
+    return (lire_json(dossier / FICHIER_OUVERTE) or {}).get("pid") == pid

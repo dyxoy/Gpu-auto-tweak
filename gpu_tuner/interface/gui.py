@@ -435,9 +435,12 @@ def _montrer_erreurs(dossier: Any) -> None:
     sys.excepthook = crochet
 
 
+MENAGE_MS = 30_000
+
+
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte. AMD : à tester sur le PC."""
-    from ..systeme import communaute, extinction
+    from ..systeme import communaute, extinction, mise_a_jour
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
     from .cartes import CarteReelle
@@ -454,9 +457,13 @@ def _vraie_carte(app: QApplication) -> int:
     except Exception as e:  # noqa: BLE001 - pas de carte dédiée, pilote absent…
         montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
+    maj = installateur(dossier)
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
-                       eteindre=extinction.eteindre, installateur=installateur())
+                       eteindre=extinction.eteindre, installateur=maj)
     f.show()
+    mise_a_jour.signaler_fenetre(dossier)
+    if maj is not None:  # l'ancienne version, fermée entre-temps, ne tient plus ses fichiers
+        QTimer.singleShot(MENAGE_MS, maj.nettoyer)
     prevenir_avant_l_extinction(app, f)
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage
     return app.exec()

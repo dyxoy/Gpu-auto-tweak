@@ -12,6 +12,7 @@ embarquées Chakra Petch (titres) et Titillium Web (texte). Sur le vrai matérie
 from __future__ import annotations
 
 import contextlib
+import functools
 import math
 import os
 import sys
@@ -59,7 +60,7 @@ from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
-from .versions import BETA, MISE_A_JOUR_DIRECTE, MISE_A_JOUR_RATEE, PageBetas, telecharger_version
+from .versions import A_ROUVRIR, MISE_A_JOUR_RATEE, Fin, PageBetas, mettre_a_jour
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
@@ -74,7 +75,6 @@ REVALIDER, FORCER = 0, 1
 TOUR_SIGNE_MS, TOURS_FIGE = 5_000, 9  # 45 s sans signe de vie du moteur : la recherche est figée
 FERMETURE_MS = 2_000  # croix de la fenêtre : au-delà, elle reste affichée et se ferme dès que l'origine est remise
 FIN_DE_WINDOWS_MS = 4_000  # Windows ferme de force un programme qui ne répond pas en 5 s
-AUTRE_QUESTION_MS = 2_000  # nouvel essai d'annoncer une mise à jour
 WINDOWS_ENCORE_LA_MS = 60_000  # toujours là une minute après : l'arrêt de Windows a été annulé
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
@@ -273,14 +273,18 @@ APPLIQUER_QUAND_MEME = 0
 MODIFIER_AVANT = 1
 
 
+@functools.cache
+def _polices_embarquees() -> tuple[str, ...]:
+    """Une seule fois : chaque ajout fait recalculer toutes les fenêtres. Par leur contenu : ouvert par Windows, le
+    fichier ne pourrait plus être remplacé par une mise à jour."""
+    ajoutees = [QFontDatabase.addApplicationFontFromData(f.read_bytes()) for f in sorted(POLICES.glob("*.ttf"))]
+    return tuple(nom for i in ajoutees if i >= 0 for nom in QFontDatabase.applicationFontFamilies(i))
+
+
 def charger_polices() -> tuple[str, str]:
     """(texte, titres), en listes de polices pour le thème : Titillium Web et Chakra Petch (licence OFL,
     donnees/polices), ou la police de Windows de la langue quand elles n'ont pas son écriture."""
-    familles: list[str] = []
-    for f in sorted(POLICES.glob("*.ttf")):
-        i = QFontDatabase.addApplicationFont(str(f))
-        if i >= 0:
-            familles += QFontDatabase.applicationFontFamilies(i)
+    familles = _polices_embarquees()
     systeme = active().polices
     texte = [*systeme, *([POLICE_TEXTE] if POLICE_TEXTE in familles else []), "Segoe UI"]
     titres = [*([POLICE_TITRES] if POLICE_TITRES in familles else []), *texte]
@@ -662,7 +666,6 @@ class FenetreAccueil(QMainWindow):
             self.versions = versions
         self._version_verifiee(repondu, mise_a_jour.a_proposer(self.versions or [], self.betas))
         self.page_betas.afficher(repondu)
-        self._annoncer_version()
 
     def choisir_betas(self, oui: bool) -> None:
         """Case « Me prévenir aussi… » de l'onglet « Bêtas » : le bouton en haut à droite suit tout de suite."""
@@ -672,18 +675,6 @@ class FenetreAccueil(QMainWindow):
         if self.versions is not None:
             self._version_verifiee(True, mise_a_jour.a_proposer(self.versions, oui))
 
-    def _annoncer_version(self) -> None:
-        """Un message, une seule fois par version ; ensuite, le bouton en haut à droite suffit."""
-        if (self.nouvelle is None or self.fil is not None and self.fil.isRunning()
-                or mise_a_jour.deja_annoncee(self.dossier, self.nouvelle)):
-            return
-        if QApplication.activeModalWidget() is not None:  # une autre question attend déjà une réponse
-            QTimer.singleShot(AUTRE_QUESTION_MS, self._annoncer_version)
-            return
-        with contextlib.suppress(OSError):
-            mise_a_jour.noter_annoncee(self.dossier, self.nouvelle)
-        self.installer_version(self.nouvelle)
-
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
         self.nouvelle, self.a_jour = nouvelle, repondu and nouvelle is None
         self._maj_version()
@@ -692,54 +683,43 @@ class FenetreAccueil(QMainWindow):
         self.version.setVisible(self.nouvelle is None)
         self.b_version.setVisible(self.nouvelle is not None)
         if self.nouvelle is not None:
-            self.b_version.setText(tr("Mise à jour disponible : {version}", version=self.nouvelle.nom))
+            self.b_version.setText(tr("Nouvelle version {version} : installer", version=self.nouvelle.nom))
         else:
             self.version.setText(tr("Version {version} · à jour", version=__version__) if self.a_jour
                                  else tr("Version {version}", version=__version__))
 
     def installer_version(self, v: mise_a_jour.Version) -> None:
-        """Téléchargée, vérifiée puis installée par le logiciel, qui se ferme et se rouvre. Impossible (ancienne
-        installation hors de Program Files, empreinte absente) : l'installateur s'ouvre dans le navigateur."""
+        """Un clic : téléchargée, vérifiée et installée pendant que la fenêtre reste ouverte, puis la nouvelle version
+        prend sa place. Impossible (logiciel non installé, empreinte absente) : l'installateur s'ouvre dans le
+        navigateur."""
         if self.fil is not None and self.fil.isRunning():
             self.informer(tr("Nouvelle version"), tr("Une recherche est en cours : mettez-la en pause ou attendez la "
                                                      "fin avant d'installer la nouvelle version."))
             return
-        direct = self.installateur is not None and bool(v.empreinte)
-        textes = [tr("La version {version} est disponible. Vous utilisez la version {actuelle}.", version=v.nom,
-                     actuelle=self.version_installee)]
-        if v.beta:
-            textes.append(tr(BETA))
-        if direct:
-            textes.append(tr(MISE_A_JOUR_DIRECTE))
-        if self.choisir(tr("Mise à jour disponible"), "\n\n".join(textes), [tr("Installer maintenant")]) != 0:
-            return
-        if not direct:
+        if self.installateur is None or not v.empreinte:
             self._telecharger_au_navigateur(v)
             return
-        try:
-            fichier = telecharger_version(self, v, self.installateur.telecharger)
-            if fichier is None:  # « Annuler »
-                return
-            self._installer_et_fermer(fichier)
-        except Exception:  # noqa: BLE001 - réseau coupé, fichier modifié, disque plein, Windows qui refuse…
-            if self.choisir(tr("Mise à jour non installée"), tr(MISE_A_JOUR_RATEE),
-                            [tr("Télécharger avec le navigateur")]) == 0:
-                self._telecharger_au_navigateur(v)
-
-    def _installer_et_fermer(self, fichier: Path) -> None:
-        cle = verrou.Verrou(self.dossier)  # rendu avec le processus : aucune recherche ne démarre d'ici là
+        cle = verrou.Verrou(self.dossier)  # aucune recherche ne démarre pendant la mise à jour
         if not cle.prendre():
             self.informer(tr("Nouvelle version"), tr(verrou.OCCUPE))
             return
         try:
-            self.installateur.lancer(fichier)
-        except BaseException:
+            fin = mettre_a_jour(self, v, self.installateur)
+        finally:
             cle.rendre()
-            raise
-        self._cle_mise_a_jour = cle
-        if self.details is not None:
-            self.details.close()
-        self.close()
+        if fin is Fin.OUVERTE:
+            if self.details is not None:
+                self.details.close()
+            self.close()
+            return
+        if fin is not Fin.ANNULEE:  # l'installateur a arrêté le programme qui suit la courbe
+            with contextlib.suppress(OSError):
+                self.carte.relancer_ventilateurs()
+        if fin is Fin.A_ROUVRIR:
+            self.informer(tr("Mise à jour"), tr(A_ROUVRIR))
+        elif fin is Fin.RATEE and self.choisir(tr("Mise à jour non installée"), tr(MISE_A_JOUR_RATEE),
+                                               [tr("Télécharger avec le navigateur")]) == 0:
+            self._telecharger_au_navigateur(v)
 
     def _telecharger_au_navigateur(self, v: mise_a_jour.Version) -> None:
         self._ouvrir_adresse(v.installateur)

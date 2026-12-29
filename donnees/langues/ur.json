@@ -515,14 +515,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "تلاش مکمل ہو گئی، مگر کسی سیٹنگ کی تصدیق نہیں ہو سکی۔",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "اب تک ملی مستحکم سیٹنگ محفوظ ہے: “میرے نتائج”، پھر “اب تک ملی سیٹنگ لگائیں”۔",
  "Réglage déjà trouvé appliqué et vérifié.": "اب تک ملی سیٹنگ لگ گئی ہے اور جانچ لی گئی ہے۔",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "ورژن {version} دستیاب ہے۔ آپ ورژن {actuelle} استعمال کر رہے ہیں۔",
- "Mise à jour disponible": "اپ ڈیٹ دستیاب ہے",
- "Installer maintenant": "ابھی انسٹال کریں",
  "Mise à jour non installée": "اپ ڈیٹ انسٹال نہیں ہوئی",
  "Télécharger avec le navigateur": "براؤزر سے ڈاؤن لوڈ کریں",
  "Bêtas": "بیٹا",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "یہ بیٹا ہے، یعنی آزمائشی ورژن: اس میں سب سے نئی سہولتیں ہیں، مگر اس کے ٹیسٹ کم ہوئے ہیں اور اس میں خامیاں ہو سکتی ہیں۔",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak اسے ڈاؤن لوڈ کرتا ہے، بند ہوتا ہے، انسٹال کرتا ہے، پھر چند منٹ میں خود ہی دوبارہ کھل جاتا ہے۔ آپ کے نتائج، سیٹنگ اور آن کیے گئے خانے برقرار رہتے ہیں۔",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "اپ ڈیٹ ڈاؤن لوڈ یا شروع نہیں ہو سکی: آپ کا ورژن نہیں بدلا۔ اپنا انٹرنیٹ کنکشن دیکھیں اور دوبارہ کوشش کریں، یا اپنے براؤزر سے انسٹالر ڈاؤن لوڈ کریں۔",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "بیٹا آزمائشی ورژن ہے: یہ سب سے نئی سہولتوں کے ساتھ باقی ورژنز سے پہلے آتا ہے، مگر اس کے ٹیسٹ کم ہوئے ہیں اور اس میں خامیاں ہو سکتی ہیں۔ جب کوئی نیا عام ورژن آتا ہے تو وہ بھی آپ کو پیش کیا جاتا ہے۔",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub نے جواب نہیں دیا۔ اپنا انٹرنیٹ کنکشن دیکھیں، پھر دوبارہ تلاش کریں۔",
@@ -536,5 +531,8 @@
  "Installer": "انسٹال کریں",
  "Mise à jour": "اپ ڈیٹ",
  "Téléchargement de la version {version}…": "ورژن {version} ڈاؤن لوڈ ہو رہا ہے…",
- "Mise à jour disponible : {version}": "اپ ڈیٹ دستیاب ہے: {version}"
+ "Nouvelle version {version} : installer": "نیا ورژن {version}: انسٹال کریں",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "اپ ڈیٹ انسٹال ہو گئی ہے۔ اسے استعمال کرنے کے لیے Gpu-auto-tweak بند کر کے دوبارہ کھولیں۔",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "ورژن {version} انسٹال ہو رہا ہے… Gpu-auto-tweak کھلا رہتا ہے۔",
+ "Ouverture de la nouvelle version…": "نیا ورژن کھل رہا ہے…"
 }

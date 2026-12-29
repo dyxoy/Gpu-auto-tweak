@@ -505,14 +505,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Tìm kiếm đã xong nhưng không xác nhận được thiết lập nào.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Các thiết lập ổn định đã tìm được vẫn được giữ: “Kết quả của tôi”, rồi “Áp dụng kết quả đã tìm được”.",
  "Réglage déjà trouvé appliqué et vérifié.": "Thiết lập đã tìm được đang được áp dụng và đã kiểm tra lại.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Đã có phiên bản {version}. Bạn đang dùng phiên bản {actuelle}.",
- "Mise à jour disponible": "Có bản cập nhật",
- "Installer maintenant": "Cài ngay",
  "Mise à jour non installée": "Chưa cài được bản cập nhật",
  "Télécharger avec le navigateur": "Tải về bằng trình duyệt",
  "Bêtas": "Bản beta",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Đây là bản beta, tức bản dùng thử: có những tính năng mới nhất, nhưng được kiểm tra ít hơn và có thể còn lỗi.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak sẽ tải về, tự đóng, cài đặt rồi tự mở lại, trong vài phút. Kết quả, thiết lập và các ô đã chọn của bạn vẫn được giữ.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Không tải về hoặc không chạy được bản cập nhật: phiên bản của bạn không thay đổi. Hãy kiểm tra kết nối Internet rồi thử lại, hoặc tải bộ cài đặt bằng trình duyệt.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Bản beta là bản dùng thử: ra mắt trước các bản khác, có những tính năng mới nhất, nhưng được kiểm tra ít hơn và có thể còn lỗi. Khi có phiên bản thường mới hơn, bạn cũng sẽ được đề nghị cài.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub không trả lời. Hãy kiểm tra kết nối Internet rồi tìm lại.",
@@ -526,5 +521,8 @@
  "Installer": "Cài đặt",
  "Mise à jour": "Cập nhật",
  "Téléchargement de la version {version}…": "Đang tải phiên bản {version}…",
- "Mise à jour disponible : {version}": "Có bản cập nhật: {version}"
+ "Nouvelle version {version} : installer": "Phiên bản mới {version}: cài đặt",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Đã cài bản cập nhật. Hãy đóng Gpu-auto-tweak rồi mở lại để dùng.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Đang cài phiên bản {version}… Gpu-auto-tweak vẫn mở.",
+ "Ouverture de la nouvelle version…": "Đang mở phiên bản mới…"
 }

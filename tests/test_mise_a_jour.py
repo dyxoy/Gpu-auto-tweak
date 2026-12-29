@@ -148,15 +148,10 @@ def test_bouton_nouvelle_version(app, tmp_path):
     f._ouvrir_adresse = adresses.append
     nouvelle = maj.Version("0.1.0-demo21", maj.FICHIERS + "v0.1.0-demo21/x.exe")
     f.choisir_betas(True)
-    f.choisir = lambda t, x, o: vus.append((t, x))  # « Annuler »
     assert ouvrir(app, f, (True, [nouvelle])) == [1]
     assert not f.b_version.isHidden() and "0.1.0-demo21" in f.b_version.text()
     assert not adresses  # rien n'est téléchargé sans clic
-    titre, texte = vus.pop()
-    assert titre == "Mise à jour disponible" and "0.1.0-demo21" in texte and "bêta" in texte and not vus
-    ouvrir(app, f, (True, [nouvelle]))
-    assert not vus  # annoncée une seule fois
-    f.choisir = lambda t, x, o: 0
+    assert not vus  # aucun message : le bouton suffit (demande de l'utilisateur, 29/12/2026)
     f.b_version.click()
     assert adresses == [nouvelle.installateur] and "sans rien désinstaller" in vus[-1][1]
     f.afficher_resultats()
@@ -179,14 +174,15 @@ BETA = replace(NORMALE, nom="0.3.0-demo2", installateur=maj.FICHIERS + "v0.3.0-d
 
 
 def test_onglet_betas(app, tmp_path):
-    f, vus = fenetre(tmp_path, choix=None)
+    f, vus = fenetre(tmp_path)
+    demandees: list = []
+    f.installer_version = demandees.append
     page = f.page_betas
     ouvrir(app, f, (True, [BETA, NORMALE]))
     assert not page.case.isChecked() and f.nouvelle == NORMALE  # vraie version installée : une vraie version proposée
-    assert [t for t, _ in vus] == ["Mise à jour disponible"] and "bêta" not in vus.pop()[1]
     assert len(page.boutons) == 1  # la bêta se trouve quand même ici
     page.boutons[0].click()
-    assert "0.3.0-demo2" in vus[0][1] and "bêta" in vus.pop()[1] and not vus
+    assert demandees == [BETA] and not vus
     page.case.click()
     assert f.nouvelle == BETA and "0.3.0-demo2" in f.b_version.text() and not vus
     assert maj.betas_voulues(tmp_path, "0.1.0")
@@ -205,10 +201,8 @@ def test_betas_par_defaut_et_choix_abime(tmp_path):
     assert not maj.betas_voulues(tmp_path, "0.1.0.dev0")
     for contenu in ("", "[]", '{"betas": "oui"}'):
         (tmp_path / maj.FICHIER_CHOIX).write_text(contenu, encoding="utf-8")
-        assert maj.betas_voulues(tmp_path, "0.1.1-demo2") and not maj.deja_annoncee(tmp_path, BETA)
-    maj.noter_annoncee(tmp_path, BETA)
+        assert maj.betas_voulues(tmp_path, "0.1.1-demo2")
     maj.garder_betas(tmp_path, False)
-    assert maj.deja_annoncee(tmp_path, BETA) and not maj.deja_annoncee(tmp_path, NORMALE)
     assert not maj.betas_voulues(tmp_path, "0.1.1-demo2")
 
 
@@ -266,112 +260,141 @@ def test_installateur_verifie_avant_d_etre_garde(tmp_path):
     maj.nettoyer(None)
 
 
-def test_lancement_de_l_installateur(tmp_path, monkeypatch):
-    from gpu_tuner.interface import versions
-    from gpu_tuner.systeme import windows
+def test_installation_logiciel_ouvert(tmp_path):
+    fichier, appels = tmp_path / "a" / maj.NOM_INSTALLATEUR, []
 
-    fichier, appels = tmp_path / "mise_a_jour" / "a" / maj.NOM_INSTALLATEUR, []
-    maj.lancer(fichier, lambda a, **o: appels.append((a, o)))
+    def lancer(code):
+        return lambda a, **o: appels.append((a, o)) or SimpleNamespace(returncode=code)
+    maj.installer(fichier, lancer(0))
     (arguments, options), = appels
-    assert arguments == [str(fichier), "/SILENT", "/NORESTART", "/MISEAJOUR=1"]
+    assert arguments == [str(fichier), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCLOSEAPPLICATIONS",
+                         "/MISEAJOUR=2"]
     assert options["cwd"] == str(fichier.parent) and options["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
-    # L'installateur ne doit pas demander de fermer un logiciel qui se ferme ; s'il ne part pas, le nom est repris.
-    faits: list = []
-    monkeypatch.setattr(versions, "ne_plus_signaler_ouvert", lambda: faits.append("rendu"))
-    monkeypatch.setattr(versions, "signaler_ouvert", lambda: faits.append("repris"))
-    monkeypatch.setattr(maj, "lancer", lambda x: faits.append(x))
-    versions.Installateur(tmp_path).lancer(fichier)
-    assert faits == ["rendu", fichier]
-
-    def refuse(x):
-        raise OSError("refusé par Windows")
-    monkeypatch.setattr(maj, "lancer", refuse)
-    with pytest.raises(OSError):
-        versions.Installateur(tmp_path).lancer(fichier)
-    assert faits[2:] == ["rendu", "repris"]
-    fermes: list = []
-    monkeypatch.setattr(windows, "_ouvert", (SimpleNamespace(CloseHandle=lambda h: fermes.append(h.value)), 0x1234))
-    windows.ne_plus_signaler_ouvert()
-    windows.ne_plus_signaler_ouvert()
-    assert fermes == [0x1234]
+    with pytest.raises(maj.ErreurInstallation):
+        maj.installer(fichier, lancer(5))
 
 
-def test_dossier_protege_seulement(tmp_path, monkeypatch):
-    """Ailleurs que dans Program Files, un autre programme pourrait remplacer l'installateur avant son lancement."""
+def test_ouverture_de_la_nouvelle_version(tmp_path):
+    (tmp_path / maj.FICHIER_OUVERTE).write_text('{"pid": 7}', encoding="utf-8")  # un ancien signal
+    programme = tmp_path / "gpu-tuner.exe"
+    p = maj.ouvrir_nouvelle(tmp_path, str(programme), lambda a, **o: SimpleNamespace(pid=os.getpid(), a=a, o=o))
+    assert p.a == [str(programme)] and p.o["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+    assert not maj.fenetre_affichee(tmp_path, 7) and not maj.fenetre_affichee(tmp_path, p.pid)
+    maj.signaler_fenetre(tmp_path)
+    assert maj.fenetre_affichee(tmp_path, p.pid) and not maj.fenetre_affichee(tmp_path, 7)
+
+
+def test_menage_apres_une_mise_a_jour(tmp_path, monkeypatch):
     from gpu_tuner.installation import automatique
     from gpu_tuner.interface import versions
 
-    programmes = tmp_path / "Program Files"
-    monkeypatch.setattr(automatique, "programmes_windows", lambda: [programmes])
-    monkeypatch.setattr(automatique, "dossier_programme", lambda: programmes.resolve() / "gpu-tuner")
-    assert maj.dossier_protege() is None and versions.installateur() is None  # pas le logiciel installé
+    monkeypatch.setattr(automatique, "dossier_programme", lambda: tmp_path)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    d = programmes.resolve() / "gpu-tuner" / "mise_a_jour"
-    (d / "avant").mkdir(parents=True)
-    assert maj.dossier_protege() == d and versions.installateur().dossier == d and not d.exists()
-    monkeypatch.setattr(automatique, "dossier_programme", lambda: tmp_path / "Jeux" / "gpu-tuner")
-    assert maj.dossier_protege() is None
+    assert versions.installateur(tmp_path) is None  # pas de désinstalleur : ce n'est pas le logiciel installé
+    (tmp_path / "unins000.exe").touch()
+    i = versions.installateur(tmp_path / "donnees")
+    assert i.dossier == tmp_path / "mise_a_jour" and i.donnees == tmp_path / "donnees"
+    (i.dossier / "anciens").mkdir(parents=True)
+    i.occupe = True
+    i.nettoyer()
+    assert i.dossier.exists()  # une autre mise à jour est en train de s'y télécharger
+    i.occupe = False
+    i.nettoyer()
+    assert not i.dossier.exists()
+    monkeypatch.setattr(sys, "frozen", False)
+    assert versions.installateur(tmp_path) is None
 
 
 class FauxInstallateur:
-    def __init__(self, tmp_path, erreur=None, refus=None):
-        self.fichier, self.erreur, self.refus, self.lances = tmp_path / "x.exe", erreur, refus, []
+    """Les quatre étapes, chacune pouvant rater."""
+
+    def __init__(self, tmp_path, rate="", affichee=True):
+        self.fichier, self.rate, self.visible, self.faits, self.pendant = tmp_path / "x.exe", rate, affichee, [], []
+        self.a_chaque = lambda: None
+
+    def _etape(self, nom):
+        self.faits.append(nom)
+        self.pendant.append(self.a_chaque())
+        if self.rate == nom:
+            raise OSError("raté")
 
     def telecharger(self, v, progres):
         progres(v.taille // 2)
-        if self.erreur:
-            raise self.erreur
+        self._etape("telecharger")
         return self.fichier
 
-    def lancer(self, fichier):
-        if self.refus:
-            raise self.refus
-        self.lances.append(fichier)
+    def installer(self, fichier):
+        assert fichier == self.fichier
+        self._etape("installer")
+
+    def ouvrir(self):
+        self._etape("ouvrir")
+        return SimpleNamespace(pid=12, poll=lambda: None if self.visible else 1)
+
+    def affichee(self, pid):
+        return self.visible and pid == 12
 
 
-def test_installation_directe(app, tmp_path):
+def test_mise_a_jour_sans_fermer_la_fenetre(app, tmp_path):
     from gpu_tuner.systeme import verrou
 
     i = FauxInstallateur(tmp_path)
     f, vus = fenetre(tmp_path, installateur=i)
     f._ouvrir_adresse = lambda a: pytest.fail("navigateur ouvert")
     f.show()
-    ouvrir(app, f, (True, [NORMALE]))  # le message, puis « Installer maintenant »
-    assert i.lances == [i.fichier] and not f.isVisible()
-    assert [t for t, _ in vus] == ["Mise à jour disponible"] and "se rouvre tout seul" in vus[0][1]
-    assert not verrou.Verrou(tmp_path).prendre()  # aucune recherche ne démarre avant la fermeture
-    f._cle_mise_a_jour.rendre()
-
-
-@pytest.mark.parametrize("panne", [{"erreur": OSError("coupé")}, {"refus": OSError("refusé")}])
-def test_installation_directe_ratee(app, tmp_path, panne):
-    from gpu_tuner.systeme import verrou
-
-    i = FauxInstallateur(tmp_path, **panne)
-    f, vus = fenetre(tmp_path, installateur=i)
-    adresses: list = []
-    f._ouvrir_adresse = adresses.append
-    f.show()
-    f.installer_version(NORMALE)
-    assert [t for t, _ in vus] == ["Mise à jour disponible", "Mise à jour non installée", "Nouvelle version"]
-    assert adresses == [NORMALE.installateur] and f.isVisible() and not i.lances
+    ouvrir(app, f, (True, [NORMALE]))
+    assert not i.faits and not vus  # rien sans clic, et aucun message
+    i.a_chaque = lambda: (f.isVisible(), verrou.Verrou(tmp_path).prendre())
+    f.b_version.click()
+    assert i.faits == ["telecharger", "installer", "ouvrir"] and not vus
+    assert i.pendant == [(True, False)] * 3  # fenêtre toujours là ; aucune recherche ne peut démarrer
+    assert not f.isVisible()  # la nouvelle version a pris sa place
     cle = verrou.Verrou(tmp_path)
     assert cle.prendre()
-    # Une recherche dans une autre fenêtre : rien n'est lancé.
-    i.erreur = i.refus = None
-    vus.clear()
-    f.installer_version(NORMALE)
     cle.rendre()
-    assert vus[-1][1] == verrou.OCCUPE and not i.lances and f.isVisible()
+
+
+@pytest.mark.parametrize(("rate", "affichee", "titre"), [
+    ("telecharger", True, "Mise à jour non installée"), ("installer", True, "Mise à jour non installée"),
+    ("ouvrir", True, "Mise à jour"), ("", False, "Mise à jour")])
+def test_mise_a_jour_ratee(app, tmp_path, rate, affichee, titre):
+    f, vus = fenetre(tmp_path, choix=None, installateur=FauxInstallateur(tmp_path, rate, affichee))
+    f._ouvrir_adresse = lambda a: pytest.fail("navigateur ouvert sans l'avoir demandé")
+    relances: list = []
+    f.carte.relancer_ventilateurs = lambda: relances.append(1)
+    f.show()
+    f.installer_version(NORMALE)
+    assert [t for t, _ in vus] == [titre] and f.isVisible() and relances == [1]
     f.close()
 
 
-def test_telechargement_annule(app, tmp_path):
+def test_mise_a_jour_ratee_puis_navigateur_ou_recherche_ailleurs(app, tmp_path):
+    from gpu_tuner.systeme import verrou
+
+    i = FauxInstallateur(tmp_path, "telecharger")
+    f, vus = fenetre(tmp_path, installateur=i)
+    adresses: list = []
+    f._ouvrir_adresse = adresses.append
+    f.installer_version(NORMALE)
+    assert adresses == [NORMALE.installateur] and vus[-1][0] == "Nouvelle version"
+    i.faits.clear()
+    cle = verrou.Verrou(tmp_path)
+    assert cle.prendre()
+    f.installer_version(NORMALE)
+    assert vus[-1][1] == verrou.OCCUPE and not i.faits
+    cle.rendre()
+    f.fil = SimpleNamespace(isRunning=lambda: True)
+    f.installer_version(NORMALE)
+    assert "Une recherche est en cours" in vus[-1][1] and not i.faits
+    f.fil = None
+
+
+def test_annuler_seulement_pendant_le_telechargement(app, tmp_path):
     from PySide6 import QtCore
 
-    from gpu_tuner.interface.versions import FenetreTelechargement
+    from gpu_tuner.interface.versions import FenetreMiseAJour
 
-    vu_annule = threading.Event()
+    vu_annule, installe = threading.Event(), threading.Event()
 
     class Lent(FauxInstallateur):
         def telecharger(self, v, progres):
@@ -380,41 +403,36 @@ def test_telechargement_annule(app, tmp_path):
             vu_annule.set()
             raise OSError("arrêté")
 
-    i = Lent(tmp_path)
-    f, vus = fenetre(tmp_path, installateur=i)
+    def quand(pret, faire):
+        def tour():
+            boite = app.activeModalWidget()
+            if isinstance(boite, FenetreMiseAJour) and pret(boite):
+                faire(boite)
+            else:
+                QtCore.QTimer.singleShot(10, tour)
+        QtCore.QTimer.singleShot(0, tour)
+
+    f, vus = fenetre(tmp_path, installateur=Lent(tmp_path))
     f.show()
-    barres: list = []
-
-    def annuler():
-        boite = app.activeModalWidget()
-        if not isinstance(boite, FenetreTelechargement) or not boite.barre.value():
-            QtCore.QTimer.singleShot(10, annuler)
-            return
-        barres.append(boite.barre.value())
-        boite.b_annuler.click()
-
-    QtCore.QTimer.singleShot(0, annuler)
+    quand(lambda b: b.barre.value() == 33, lambda b: b.b_annuler.click())
     f.installer_version(NORMALE)
-    assert vu_annule.wait(5) and barres == [33]
-    assert len(vus) == 1 and not i.lances and f.isVisible()
-    f.close()
+    assert vu_annule.wait(5) and not vus and f.isVisible()
 
+    class Installation(FauxInstallateur):
+        def installer(self, fichier):
+            assert installe.wait(5)
+            super().installer(fichier)
 
-def test_pas_d_annonce_pendant_une_recherche_ou_une_question(app, tmp_path):
-    f, vus = fenetre(tmp_path, choix=None)
-    f.fil = SimpleNamespace(isRunning=lambda: True)
-    f._versions_lues(True, [NORMALE])
+    def fermer(boite):
+        boite.close()  # la croix, puis Échap : sans effet, sinon le logiciel resterait à moitié installé
+        boite.reject()
+        assert boite.isVisible() and boite.b_annuler.isHidden()
+        installe.set()
+
+    f.installateur = i = Installation(tmp_path)
+    quand(lambda b: not b.annulable, fermer)
     f.installer_version(NORMALE)
-    assert len(vus) == 1 and "Une recherche est en cours" in vus.pop()[1] and not maj.deja_annoncee(tmp_path, NORMALE)
-    f.fil = None
-    boite = QtWidgets.QDialog()
-    boite.setModal(True)
-    boite.show()
-    f._annoncer_version()
-    assert not vus
-    boite.close()
-    f._annoncer_version()
-    assert [t for t, _ in vus] == ["Mise à jour disponible"]
+    assert i.faits == ["telecharger", "installer", "ouvrir"] and not f.isVisible()
 
 
 # ---------------------------------------------------------------- paramètres gardés
@@ -530,4 +548,5 @@ def test_installateur_ne_touche_pas_aux_donnees():
     assert "localappdata" not in code.lower()
     effaces = code.split("[UninstallDelete]")[1].split("[")[0].split()
     assert effaces == ["Type:", "filesandordirs;", "Name:", f'"{{app}}\\{maj.DOSSIER}"']
-    assert "{param:MISEAJOUR|0}" in code and maj.OPTIONS[-1] == "/MISEAJOUR=1"
+    assert "{param:MISEAJOUR|0}') = '2'" in code and maj.OPTIONS[-1] == "/MISEAJOUR=2"
+    assert "mise_a_jour\\anciens" in code and "BeforeInstall: Ecarter" in code

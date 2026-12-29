@@ -120,31 +120,15 @@ def prevenu_en_premier(kernel32: Any = None) -> bool:
         return False
 
 
-_ouvert: tuple[Any, Any] | None = None  # (kernel32, nom tenu par ce processus)
-
-
 def signaler_ouvert(kernel32: Any = None) -> bool:
     """Tant que ce processus vit, l'installateur et le désinstalleur savent que Gpu-auto-tweak est ouvert et demandent
     de le fermer : une désinstallation remettrait l'origine pendant qu'une recherche règle la carte."""
-    global _ouvert
     try:
         k = kernel32 or ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
         k.CreateMutexW.restype = ctypes.c_void_p
-        nom = k.CreateMutexW(None, False, OUVERT)  # Windows le retire avec le processus
+        return bool(k.CreateMutexW(None, False, OUVERT))  # jamais rendu : Windows le retire avec le processus
     except (AttributeError, OSError):  # pas Windows
         return False
-    if nom:
-        _ouvert = k, nom
-    return bool(nom)
-
-
-def ne_plus_signaler_ouvert() -> None:
-    """Le logiciel se ferme pour sa mise à jour : l'installateur, lancé juste avant, n'a pas à demander de le fermer."""
-    global _ouvert
-    if _ouvert is not None:
-        k, nom = _ouvert
-        k.CloseHandle(ctypes.c_void_p(nom))
-        _ouvert = None
 
 
 def executer_reel(arguments: list[str]) -> str:

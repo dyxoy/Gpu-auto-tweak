@@ -127,13 +127,11 @@ def test_boutons_cliques_pendant_une_recherche(ouvrir):
 
 
 def test_nouvelle_version(ouvrir):
-    x = ouvrir(None, 0)
+    x = ouvrir()
     x.f.nouvelle = None
     x.f.b_version.click()
     assert not x.adresses and not x.messages
     x.f.nouvelle = Version("9.0.0", "https://exemple/v9.exe")
-    x.f.b_version.click()
-    assert not x.adresses and not x.messages  # « Annuler »
     x.f.b_version.click()
     assert x.adresses == ["https://exemple/v9.exe"] and "navigateur" in x.messages[-1][1]
 

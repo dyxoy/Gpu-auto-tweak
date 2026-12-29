@@ -525,14 +525,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Hledání skončilo, ale žádné nastavení se nepodařilo ověřit.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Už nalezená stabilní nastavení zůstávají uložená: „Moje výsledky“ a potom „Použít to, co už se našlo“.",
  "Réglage déjà trouvé appliqué et vérifié.": "Dosud nalezené nastavení je použité a zkontrolované.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Je k dispozici verze {version}. Používáte verzi {actuelle}.",
- "Mise à jour disponible": "Je k dispozici aktualizace",
- "Installer maintenant": "Nainstalovat nyní",
  "Mise à jour non installée": "Aktualizace nebyla nainstalována",
  "Télécharger avec le navigateur": "Stáhnout v prohlížeči",
  "Bêtas": "Bety",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Je to beta, zkušební verze: má nejnovější funkce, ale byla méně testovaná a může mít chyby.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak ji stáhne, zavře se, nainstaluje ji a pak se sám znovu otevře, během několika minut. Vaše výsledky, nastavení i zaškrtnutá políčka zůstanou.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Aktualizaci se nepodařilo stáhnout nebo spustit: vaše verze se nezměnila. Zkontrolujte připojení k internetu a zkuste to znovu, nebo stáhněte instalátor v prohlížeči.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta je zkušební verze: vychází dříve než ostatní, s nejnovějšími funkcemi, ale byla méně testovaná a může mít chyby. Když vyjde novější běžná verze, bude vám také nabídnuta.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub neodpověděl. Zkontrolujte připojení k internetu a pak hledejte znovu.",
@@ -546,5 +541,8 @@
  "Installer": "Nainstalovat",
  "Mise à jour": "Aktualizace",
  "Téléchargement de la version {version}…": "Stahování verze {version}…",
- "Mise à jour disponible : {version}": "Je k dispozici aktualizace: {version}"
+ "Nouvelle version {version} : installer": "Nová verze {version}: nainstalovat",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Aktualizace je nainstalovaná. Zavřete Gpu-auto-tweak a znovu ho otevřete, abyste ji mohli používat.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Instalace verze {version}… Gpu-auto-tweak zůstává otevřený.",
+ "Ouverture de la nouvelle version…": "Otevírání nové verze…"
 }

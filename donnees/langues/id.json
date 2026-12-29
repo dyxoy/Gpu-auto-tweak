@@ -505,14 +505,9 @@
  "La recherche est finie, mais aucun réglage n'a pu être validé.": "Pencarian selesai, tetapi tidak ada pengaturan yang bisa divalidasi.",
  "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».": "Pengaturan stabil yang sudah ditemukan tetap disimpan: “Hasil saya”, lalu “Terapkan yang sudah ditemukan”.",
  "Réglage déjà trouvé appliqué et vérifié.": "Pengaturan yang sudah ditemukan telah diterapkan dan diperiksa.",
- "La version {version} est disponible. Vous utilisez la version {actuelle}.": "Versi {version} tersedia. Anda memakai versi {actuelle}.",
- "Mise à jour disponible": "Pembaruan tersedia",
- "Installer maintenant": "Pasang sekarang",
  "Mise à jour non installée": "Pembaruan tidak terpasang",
  "Télécharger avec le navigateur": "Unduh dengan browser",
  "Bêtas": "Beta",
- "C'est une bêta, une version d'essai : elle a les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts.": "Ini versi beta, versi percobaan: ada fitur-fitur terbaru, tetapi belum banyak diuji dan mungkin ada kekurangan.",
- "Gpu-auto-tweak la télécharge, se ferme, l'installe, puis se rouvre tout seul, en quelques minutes. Vos résultats, votre réglage et vos cases cochées sont gardés.": "Gpu-auto-tweak mengunduhnya, menutup diri, memasangnya, lalu terbuka lagi sendiri, dalam beberapa menit. Hasil, pengaturan, dan kotak yang dicentang tetap tersimpan.",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "Pembaruan tidak bisa diunduh atau dijalankan: versi Anda tidak berubah. Periksa koneksi Internet Anda dan coba lagi, atau unduh penginstal dengan browser Anda.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Beta adalah versi percobaan: keluar lebih dulu daripada yang lain, dengan fitur-fitur terbaru, tetapi belum banyak diuji dan mungkin ada kekurangan. Jika versi biasa yang lebih baru keluar, versi itu juga ditawarkan kepada Anda.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub tidak menjawab. Periksa koneksi Internet Anda, lalu cari lagi.",
@@ -526,5 +521,8 @@
  "Installer": "Pasang",
  "Mise à jour": "Pembaruan",
  "Téléchargement de la version {version}…": "Mengunduh versi {version}…",
- "Mise à jour disponible : {version}": "Pembaruan tersedia: {version}"
+ "Nouvelle version {version} : installer": "Versi baru {version}: pasang",
+ "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Pembaruan sudah terpasang. Tutup Gpu-auto-tweak lalu buka lagi untuk memakainya.",
+ "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Memasang versi {version}… Gpu-auto-tweak tetap terbuka.",
+ "Ouverture de la nouvelle version…": "Membuka versi baru…"
 }

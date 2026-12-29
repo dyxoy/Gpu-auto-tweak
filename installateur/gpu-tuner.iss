@@ -25,7 +25,8 @@ DefaultDirName={autopf}\gpu-tuner
 DisableDirPage=yes
 ; Fenêtre ouverte ou recherche en cours : l'installateur et le désinstalleur demandent de la fermer d'abord (nom créé
 ; par gpu_tuner/systeme/windows.py, signaler_ouvert).
-AppMutex=Global\Gpu-auto-tweak-ouvert
+; Mise à jour faite par le logiciel (/MISEAJOUR=…) : aucun programme ne tient le nom obtenu, donc rien n'est demandé.
+AppMutex=Global\Gpu-auto-tweak-ouvert{param:MISEAJOUR|}
 ; Qt 6 demande Windows 10 version 1809 ou plus récent, en 64 bits : le dire avant d'installer.
 MinVersion=10.0.17763
 ArchitecturesAllowed=x64compatible
@@ -201,7 +202,7 @@ bn.Ouverture=Gpu-auto-tweak খুলছে…
 ur.Ouverture=Gpu-auto-tweak کھل رہا ہے…
 
 [Files]
-Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\dist\gpu-tuner\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion; BeforeInstall: Ecarter
 ; Parties 2 et 3 de TESTS_PC.md (installer les outils de test, puis les lancer aux réglages d'origine).
 Source: "..\outils_pc\partie2_installation.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
 Source: "..\outils_pc\partie3_outils.ps1"; DestDir: "{app}\outils_pc"; Flags: ignoreversion
@@ -234,22 +235,79 @@ Type: filesandordirs; Name: "{commonprograms}\Gpu-auto-tweak"
 ; Code de retour ignoré : hors ligne, l'interface réessaie au premier lancement.
 ; SansOutils : installateur d'essai, installé puis retiré sur les machines de GitHub (scripts/essai_installateur.ps1).
 #ifndef SansOutils
-Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: "{cm:OutilsDeTest}"; Flags: runhidden waituntilterminated
+Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: "{cm:OutilsDeTest}"; Flags: runhidden waituntilterminated; Check: not LogicielOuvert
 #endif
 ; Une fois tout téléchargé, Gpu-auto-tweak s'ouvre tout seul (pas de case à cocher à la dernière page). Pas de
 ; « Tester mon PC » ici : il ouvrait un terminal et le Bloc-notes (il reste dans « Tests avancés » du menu Démarrer).
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifsilent
-; Mise à jour lancée par le logiciel (gpu_tuner/systeme/mise_a_jour.py, /SILENT /MISEAJOUR=1) : il se rouvre à la fin.
+; Mise à jour depuis la démo 3 (/SILENT /MISEAJOUR=1) : le logiciel s'est fermé, il est rouvert ici. Les versions
+; suivantes restent ouvertes et ouvrent elles-mêmes la nouvelle (gpu_tuner/systeme/mise_a_jour.py, /MISEAJOUR=2).
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifnotsilent; Check: MiseAJour
 
 [UninstallDelete]
-; Installateur téléchargé par le logiciel pour se mettre à jour. Jamais rien d'autre ici : résultats et réglages restent.
+; Installateur téléchargé par le logiciel pour se mettre à jour, et anciens fichiers mis de côté. Jamais rien d'autre ici : résultats et réglages restent.
 Type: filesandordirs; Name: "{app}\mise_a_jour"
 
 [Code]
+var
+  Anciens, Places: TStringList;  // fichiers mis de côté, et leur place d'origine
+  Installe: Boolean;
+
 function MiseAJour: Boolean;
 begin
   Result := ExpandConstant('{param:MISEAJOUR|0}') = '1';
+end;
+
+function LogicielOuvert: Boolean;
+begin
+  Result := ExpandConstant('{param:MISEAJOUR|0}') = '2';
+end;
+
+// Windows refuse d'écraser un programme ouvert, mais accepte de le renommer : le logiciel, resté ouvert, continue avec
+// ses anciens fichiers. La nouvelle version les efface à son ouverture.
+procedure Ecarter;
+var
+  Place, Dossier, Ancien: String;
+begin
+  if not LogicielOuvert then
+    Exit;
+  Place := ExpandConstant(CurrentFileName);
+  if not FileExists(Place) then
+    Exit;
+  Dossier := ExpandConstant('{app}\mise_a_jour\anciens');
+  if Anciens = nil then
+  begin
+    Anciens := TStringList.Create;
+    Places := TStringList.Create;
+  end;
+  Ancien := Dossier + '\' + GetDateTimeString('yyyymmddhhnnss', #0, #0) + '-' + IntToStr(Anciens.Count);
+  if ForceDirectories(Dossier) and RenameFile(Place, Ancien) then
+  begin
+    Anciens.Add(Ancien);
+    Places.Add(Place);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    Installe := True;
+end;
+
+// Installation interrompue (disque plein, fichier bloqué) : l'installateur a retiré les nouveaux fichiers, les anciens
+// reprennent leur place.
+procedure DeinitializeSetup;
+var
+  I: Integer;
+begin
+  if Installe or (Anciens = nil) then
+    Exit;
+  for I := 0 to Anciens.Count - 1 do
+  begin
+    ForceDirectories(ExtractFileDir(Places[I]));
+    DeleteFile(Places[I]);
+    RenameFile(Anciens[I], Places[I]);
+  end;
 end;
 
 // Mise à jour : le programme qui suit la courbe des ventilateurs (gpu-tuner-ventilateurs.exe) tourne même quand la fenêtre
