@@ -329,7 +329,7 @@ def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
     f = next(f for nom, f in etapes if nom == "options")
     app = QtWidgets.QApplication.instance()
     assert f.choix_langue.currentData() == langue.AUTO and f.choix_langue.count() == len(langue.LANGUES) + 1
-    f._version_verifiee(True, mise_a_jour.Version("9.9.9", ""))
+    f._versions_lues(True, [mise_a_jour.Version("9.9.9", "")])
     f.resize(1111, 777)
     galerie.afficher()
     f.choix_langue.showPopup()

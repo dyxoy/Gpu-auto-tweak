@@ -1,4 +1,4 @@
-"""Mises à jour dans la fenêtre (SPEC.md §15 bis) : l'onglet « Bêtas » et l'installation sans fermer la fenêtre.
+"""Mises à jour dans la fenêtre (SPEC.md §15 bis) : les bêtas, dans l'onglet « Options », et l'installation sans fermer la fenêtre.
 
 Un clic suffit : ni message d'annonce, ni question, ni installateur à l'écran (demande de l'utilisateur, 29/12/2026).
 Les bêtas sont les démonstrations publiées sur GitHub (« 0.1.1-demo3 »). Tout le reste (quelle version proposer,
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QDialog, QFrame, QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
 
 from .. import langue
 from ..langue import a_traduire, tr
@@ -30,7 +30,6 @@ EXPLICATION = a_traduire(
     "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins "
     "testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.")
 SANS_REPONSE = a_traduire("GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.")
-MONTREES = 5  # les plus récentes suffisent
 OUVERTURE_MAX_S = 30.0  # la nouvelle version ne dit rien : l'ancienne fenêtre se ferme quand même
 TOUR_MS = 200
 
@@ -65,75 +64,55 @@ def installateur(donnees: Path) -> Installateur | None:
     return Installateur(dossier, donnees) if dossier is not None else None
 
 
-class PageBetas(QWidget):
-    """``f`` : la fenêtre d'accueil (versions lues sur GitHub, installation)."""
+class PanneauBetas(QFrame):
+    """Dans l'onglet « Options » (demande de l'utilisateur, 29/12/2026) : une case, et à sa droite, une fois cochée, un seul
+    bouton, « Mettre à jour » ou « Rechercher les mises à jour ». ``f`` : la fenêtre d'accueil."""
 
     def __init__(self, f: Any) -> None:
         from .accueil import _bouton, _label
 
         super().__init__()
         self.f = f
-        self.repondu = True
-        v = QVBoxLayout(self)
-        v.setContentsMargins(24, 20, 24, 20)
-        v.setSpacing(12)
-        v.addWidget(_label(tr("Versions bêta"), "question"))
-        v.addWidget(_label(tr(EXPLICATION)))
-        panneau = QFrame()
-        panneau.setObjectName("panneau")
-        c = QVBoxLayout(panneau)
+        self.setObjectName("panneau")
+        c = QVBoxLayout(self)
         c.setContentsMargins(24, 20, 24, 20)
-        c.setSpacing(12)
-        self.etat = _label("", "effet")
-        c.addWidget(self.etat)
-        self.liste = QVBoxLayout()
-        self.liste.setSpacing(10)
-        c.addLayout(self.liste)
-        self.b_chercher = _bouton(tr("Chercher de nouveau"))
+        c.setSpacing(10)
+        c.addWidget(_label(tr("Versions bêta"), "effet"))
+        ligne = QHBoxLayout()
+        ligne.setSpacing(18)
+        self.case = QCheckBox(tr("Je veux les versions bêta"))
+        self.case.setObjectName("case_demarrage")
+        self.case.clicked.connect(f.choisir_betas)
+        ligne.addWidget(self.case)
+        ligne.addStretch(1)
+        self.b_installer = _bouton(tr("Mettre à jour"), "nouvelle_version")
+        self.b_installer.clicked.connect(lambda: f.beta is not None and f.installer_version(f.beta))
+        self.b_chercher = _bouton(tr("Rechercher les mises à jour"))
         self.b_chercher.clicked.connect(f.chercher_versions)
-        c.addWidget(self.b_chercher, 0, Qt.AlignmentFlag.AlignLeft)
-        v.addWidget(panneau)
-        v.addWidget(_label(tr("Version installée : {version}", version=f.version_installee), "discret"))
-        v.addStretch(1)
-        self.boutons: list[Any] = []
+        ligne.addWidget(self.b_installer)
+        ligne.addWidget(self.b_chercher)
+        c.addLayout(ligne)
+        self.etat = _label("", "info")
+        c.addWidget(self.etat)
+        c.addWidget(_label(tr(EXPLICATION), "discret"))
         self.afficher()
 
-    def afficher(self, repondu: bool | None = None) -> None:
-        """``repondu`` : la réponse de GitHub vient d'arriver (ou non)."""
-        if repondu is not None:
-            self.repondu = repondu
-        while (ancien := self.liste.takeAt(0)) is not None:
-            ancien.widget().hide()
-            ancien.widget().deleteLater()
-        self.boutons = []
-        betas = [v for v in self.f.versions or [] if v.beta][:MONTREES]
-        self.b_chercher.setEnabled(not self.f.versions_demandees)
-        if self.f.versions_demandees:
+    def afficher(self) -> None:
+        f, beta = self.f, self.f.beta
+        self.case.setChecked(f.betas)
+        self.b_installer.setVisible(f.betas and beta is not None)
+        self.b_chercher.setVisible(f.betas and beta is None)
+        self.b_chercher.setEnabled(not f.versions_demandees)
+        self.etat.setVisible(f.betas)
+        if beta is not None:
+            quand = f"  ·  {langue.date(datetime.fromisoformat(beta.date))}" if beta.date else ""
+            self.etat.setText(tr("Nouvelle bêta : {version}", version=beta.nom) + quand)
+        elif f.versions_demandees:
             self.etat.setText(tr("Recherche des bêtas sur GitHub…"))
-        elif not self.repondu or self.f.versions is None:
+        elif not f.github_a_repondu:
             self.etat.setText(tr(SANS_REPONSE))
         else:
-            self.etat.setText(tr("Bêtas plus récentes que votre version :") if betas
-                              else tr("Aucune bêta plus récente que votre version pour le moment."))
-        for v in betas:
-            self.liste.addWidget(self._ligne(v))
-
-    def _ligne(self, v: mise_a_jour.Version) -> QWidget:
-        from .accueil import _bouton, _label
-
-        ligne = QWidget()
-        h = QHBoxLayout(ligne)
-        h.setContentsMargins(0, 0, 0, 0)
-        h.setSpacing(18)
-        h.addWidget(_label(v.nom, "carte_gpu", retour=False))
-        if v.date:
-            h.addWidget(_label(langue.date(datetime.fromisoformat(v.date)), "info", retour=False))
-        h.addStretch(1)
-        b = _bouton(tr("Installer"), "nouvelle_version")
-        b.clicked.connect(lambda: self.f.installer_version(v))
-        self.boutons.append(b)
-        h.addWidget(b)
-        return ligne
+            self.etat.setText(tr("Aucune bêta plus récente que votre version pour le moment."))
 
 
 class _Fil(QObject):

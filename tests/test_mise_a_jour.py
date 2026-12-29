@@ -164,47 +164,69 @@ def test_a_jour_ou_hors_ligne(app, tmp_path):
     assert f.b_version.isHidden() and "à jour" not in f.version.text() and not vus
 
 
-# ---------------------------------------------------------------- onglet « Bêtas »
+# ---------------------------------------------------------------- bêtas, dans l'onglet « Options »
 CONTENU = b"MZ" + bytes(range(256)) * 40
 NORMALE = maj.Version("0.2.0", maj.FICHIERS + "v0.2.0/x.exe", hashlib.sha256(CONTENU).hexdigest().upper(), len(CONTENU))
 BETA = replace(NORMALE, nom="0.3.0-demo2", installateur=maj.FICHIERS + "v0.3.0-demo2/x.exe", date="2026-12-29")
 
 
-def test_onglet_betas(app, tmp_path):
+def test_betas_dans_l_onglet_options(app, tmp_path):
     f, vus = fenetre(tmp_path)
     demandees: list = []
     f.installer_version = demandees.append
-    page = f.page_betas
+    p = f.panneau_betas
+    noms = [f.onglets.tabText(i) for i in range(f.onglets.count())]
+    assert f.page_options.isAncestorOf(p) and noms[-1] == "Options"  # plus d'onglet « Bêtas »
     ouvrir(app, f, (True, [BETA, NORMALE]))
     assert f.nouvelle == NORMALE and "0.2.0" in f.b_version.text()  # en haut à droite : la vraie version
-    assert len(page.boutons) == 1  # la bêta : seulement ici
-    page.boutons[0].click()
+    assert not p.case.isChecked() and p.b_installer.isHidden() and p.b_chercher.isHidden() and p.etat.isHidden()
+    p.case.click()  # le bouton apparaît tout de suite, sans nouvelle question à GitHub
+    assert not p.b_installer.isHidden() and p.b_chercher.isHidden() and "0.3.0-demo2" in p.etat.text()
+    assert f.nouvelle == NORMALE  # le bouton en haut à droite ne change pas
+    p.b_installer.click()
     assert demandees == [BETA] and not vus
+    assert fenetre(tmp_path)[0].panneau_betas.case.isChecked()  # gardé d'une ouverture à l'autre
     ouvrir(app, f, (False, []))
-    assert "GitHub n'a pas répondu" in page.etat.text() and len(page.boutons) == 1 and f.nouvelle == NORMALE
+    assert not p.b_installer.isHidden() and f.nouvelle == NORMALE  # hors ligne : ce qui était trouvé reste
     ouvrir(app, f, (True, [NORMALE]))
-    assert "Aucune bêta" in page.etat.text() and not page.boutons
+    assert "Aucune bêta" in p.etat.text() and p.b_installer.isHidden() and not p.b_chercher.isHidden()
+    ouvrir(app, f, (True, [NORMALE, replace(BETA, nom="0.2.0-demo3")]))
+    assert f.beta is None  # une vraie version plus récente que la bêta : la bêta ne sert plus
+    p.case.click()
+    assert p.b_chercher.isHidden() and not maj.betas_voulues(tmp_path, "0.2.0-demo1")
 
 
 def test_beta_jamais_proposee_en_haut_a_droite(app, tmp_path):
-    """Même à qui utilise une bêta, et même s'il avait coché « Me prévenir aussi… » dans une démo d'avant."""
-    (tmp_path / "mises_a_jour.json").write_text('{"betas": true}', encoding="utf-8")
     f, vus = fenetre(tmp_path)
-    f.version_installee = "0.3.0-demo1"
+    f.choisir_betas(True)
     ouvrir(app, f, (True, [BETA]))
-    assert f.nouvelle is None and f.b_version.isHidden() and not vus
-    assert not f.version.isHidden() and "à jour" not in f.version.text()  # une bêta plus récente existe : ne pas le dire
-    assert len(f.page_betas.boutons) == 1
+    assert f.nouvelle is None and f.b_version.isHidden() and f.beta == BETA and not vus
+    assert not f.version.isHidden() and "à jour" not in f.version.text()  # une bêta voulue attend : ne pas le dire
+    f.choisir_betas(False)
+    assert "à jour" in f.version.text() and f.beta is None
 
 
-def test_chercher_de_nouveau(app, tmp_path):
+def test_betas_par_defaut_et_choix_abime(tmp_path):
+    assert maj.betas_voulues(tmp_path, "0.1.1-demo2") and not maj.betas_voulues(tmp_path, "0.1.1")
+    assert not maj.betas_voulues(tmp_path, "0.1.0.dev0")
+    for contenu in ("", "[]", '{"betas": "oui"}'):
+        (tmp_path / maj.FICHIER_CHOIX).write_text(contenu, encoding="utf-8")
+        assert maj.betas_voulues(tmp_path, "0.1.1-demo2")
+    maj.garder_betas(tmp_path, False)
+    assert not maj.betas_voulues(tmp_path, "0.1.1-demo2")
+
+
+def test_rechercher_les_mises_a_jour(app, tmp_path):
     f, _ = fenetre(tmp_path, choix=None)
+    f.choisir_betas(True)
+    p = f.panneau_betas
     ouvrir(app, f, (False, []))
+    assert "GitHub n'a pas répondu" in p.etat.text() and p.b_chercher.isEnabled()
     f.verifier_versions = lambda: (True, [BETA])
-    f.page_betas.b_chercher.click()
-    assert not f.page_betas.b_chercher.isEnabled()  # une demande à la fois
-    attendre(app, lambda: f.page_betas.boutons)
-    assert f.page_betas.b_chercher.isEnabled() and f.versions == [BETA]
+    p.b_chercher.click()
+    assert not p.b_chercher.isEnabled() and "Recherche" in p.etat.text()  # une demande à la fois
+    attendre(app, lambda: not p.b_installer.isHidden())
+    assert p.b_chercher.isHidden() and f.versions == [BETA]
 
 
 def attendre(app, condition):

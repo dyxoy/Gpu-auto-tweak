@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "এ পর্যন্ত পাওয়া সেটিং প্রয়োগ ও পরীক্ষা করা হয়েছে।",
  "Mise à jour non installée": "আপডেট ইনস্টল হয়নি",
  "Télécharger avec le navigateur": "ব্রাউজার দিয়ে ডাউনলোড করুন",
- "Bêtas": "বেটা",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "আপডেট ডাউনলোড বা চালু করা যায়নি: আপনার ভার্সন বদলায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন, অথবা ব্রাউজার দিয়ে ইনস্টলার ডাউনলোড করুন।",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "বেটা হলো পরীক্ষামূলক ভার্সন: সবচেয়ে নতুন সুবিধা নিয়ে অন্যগুলোর আগে আসে, কিন্তু টেস্ট কম হয়েছে এবং ত্রুটি থাকতে পারে। নতুন কোনো সাধারণ ভার্সন এলে সেটিও আপনাকে জানানো হয়।",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub সাড়া দেয়নি। ইন্টারনেট সংযোগ দেখুন, তারপর আবার খুঁজুন।",
  "Versions bêta": "বেটা ভার্সন",
- "Chercher de nouveau": "আবার খুঁজুন",
- "Version installée : {version}": "ইনস্টল করা ভার্সন: {version}",
  "Recherche des bêtas sur GitHub…": "GitHub-এ বেটা খোঁজা হচ্ছে…",
- "Bêtas plus récentes que votre version :": "আপনার ভার্সনের চেয়ে নতুন বেটা:",
  "Aucune bêta plus récente que votre version pour le moment.": "এখন আপনার ভার্সনের চেয়ে নতুন কোনো বেটা নেই।",
- "Installer": "ইনস্টল করুন",
  "Mise à jour": "আপডেট",
  "Téléchargement de la version {version}…": "ভার্সন {version} ডাউনলোড হচ্ছে…",
  "Nouvelle version {version} : installer": "নতুন ভার্সন {version}: ইনস্টল করুন",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "এই PC-তে কোনো ব্রাউজার পাওয়া যায়নি।",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "পরিবর্তন করা যায়নি: আপনার ব্রাউজারগুলো আগের মতোই আছে।",
  "Navigateurs réglés : {navigateurs}.": "সেট করা ব্রাউজার: {navigateurs}।",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "এই কার্ড মূল ক্লকে কম ভোল্টেজে স্থিতিশীল থাকে না: পারফরম্যান্স না হারিয়ে আন্ডারভোল্টিং সম্ভব নয়।"
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "এই কার্ড মূল ক্লকে কম ভোল্টেজে স্থিতিশীল থাকে না: পারফরম্যান্স না হারিয়ে আন্ডারভোল্টিং সম্ভব নয়।",
+ "Je veux les versions bêta": "আমি বেটা ভার্সন চাই",
+ "Mettre à jour": "আপডেট করুন",
+ "Rechercher les mises à jour": "আপডেট খুঁজুন",
+ "Nouvelle bêta : {version}": "নতুন বেটা: {version}"
 }

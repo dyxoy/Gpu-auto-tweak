@@ -506,17 +506,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "已找到的设置已应用并核对。",
  "Mise à jour non installée": "更新未安装",
  "Télécharger avec le navigateur": "用浏览器下载",
- "Bêtas": "测试版",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "更新无法下载或启动：您的版本没有变化。请检查网络连接后重试，或用浏览器下载安装程序。",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "测试版是试用版本：比其他版本更早发布，包含最新功能，但测试较少，可能有缺陷。有更新的正式版本发布时，也会向您推荐。",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub 没有响应。请检查网络连接，然后重新查找。",
  "Versions bêta": "测试版",
- "Chercher de nouveau": "重新查找",
- "Version installée : {version}": "已安装的版本：{version}",
  "Recherche des bêtas sur GitHub…": "正在 GitHub 上查找测试版…",
- "Bêtas plus récentes que votre version :": "比您的版本更新的测试版：",
  "Aucune bêta plus récente que votre version pour le moment.": "目前没有比您的版本更新的测试版。",
- "Installer": "安装",
  "Mise à jour": "更新",
  "Téléchargement de la version {version}…": "正在下载版本 {version}…",
  "Nouvelle version {version} : installer": "新版本 {version}：安装",
@@ -539,5 +534,9 @@
  "Aucun navigateur trouvé sur ce PC.": "在这台电脑上没有找到浏览器。",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "无法进行更改：您的浏览器保持原样。",
  "Navigateurs réglés : {navigateurs}.": "已设置的浏览器：{navigateurs}。",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "这张显卡在原始频率下无法用更低的电压稳定运行：不损失性能就无法降压。"
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "这张显卡在原始频率下无法用更低的电压稳定运行：不损失性能就无法降压。",
+ "Je veux les versions bêta": "我想使用测试版",
+ "Mettre à jour": "立即更新",
+ "Rechercher les mises à jour": "检查更新",
+ "Nouvelle bêta : {version}": "新测试版：{version}"
 }

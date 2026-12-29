@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "De al gevonden instellingen zijn toegepast en gecontroleerd.",
  "Mise à jour non installée": "Update niet geïnstalleerd",
  "Télécharger avec le navigateur": "Downloaden met de browser",
- "Bêtas": "Bèta's",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "De update kon niet worden gedownload of gestart: je versie is niet veranderd. Controleer je internetverbinding en probeer het opnieuw, of download het installatieprogramma met je browser.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "Een bèta is een testversie: ze komt eerder uit dan de andere, met de nieuwste functies, maar is minder getest en kan fouten bevatten. Als er een nieuwere gewone versie uitkomt, wordt die je ook aangeboden.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "GitHub heeft niet geantwoord. Controleer je internetverbinding en zoek opnieuw.",
  "Versions bêta": "Bètaversies",
- "Chercher de nouveau": "Opnieuw zoeken",
- "Version installée : {version}": "Geïnstalleerde versie: {version}",
  "Recherche des bêtas sur GitHub…": "Bèta's zoeken op GitHub…",
- "Bêtas plus récentes que votre version :": "Bèta's die nieuwer zijn dan jouw versie:",
  "Aucune bêta plus récente que votre version pour le moment.": "Er is nu geen bèta die nieuwer is dan jouw versie.",
- "Installer": "Installeren",
  "Mise à jour": "Update",
  "Téléchargement de la version {version}…": "Versie {version} downloaden…",
  "Nouvelle version {version} : installer": "Nieuwe versie {version}: installeren",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Geen browser gevonden op deze pc.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "De wijziging is niet gelukt: uw browsers blijven zoals eerst.",
  "Navigateurs réglés : {navigateurs}.": "Ingestelde browsers: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Deze kaart is niet stabiel met een lagere spanning op haar originele kloksnelheid: undervolten kan niet zonder prestaties te verliezen."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Deze kaart is niet stabiel met een lagere spanning op haar originele kloksnelheid: undervolten kan niet zonder prestaties te verliezen.",
+ "Je veux les versions bêta": "Ik wil de bètaversies",
+ "Mettre à jour": "Bijwerken",
+ "Rechercher les mises à jour": "Zoeken naar updates",
+ "Nouvelle bêta : {version}": "Nieuwe bèta: {version}"
 }

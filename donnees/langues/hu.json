@@ -516,17 +516,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "Az eddig talált beállítások érvényben vannak és ellenőrizve.",
  "Mise à jour non installée": "A frissítés nincs telepítve",
  "Télécharger avec le navigateur": "Letöltés a böngészővel",
- "Bêtas": "Béták",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "A frissítést nem sikerült letölteni vagy elindítani: az Ön verziója nem változott. Ellenőrizze az internetkapcsolatot, és próbálja újra, vagy töltse le a telepítőt a böngészővel.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "A béta próbaverzió: a többi előtt jelenik meg, a legújabb funkciókkal, de kevésbé tesztelték, és lehetnek hibái. Ha megjelenik egy újabb normál verzió, azt is felajánljuk.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "A GitHub nem válaszolt. Ellenőrizze az internetkapcsolatot, majd keressen újra.",
  "Versions bêta": "Béta verziók",
- "Chercher de nouveau": "Keresés újra",
- "Version installée : {version}": "Telepített verzió: {version}",
  "Recherche des bêtas sur GitHub…": "Béták keresése a GitHubon…",
- "Bêtas plus récentes que votre version :": "Az Ön verziójánál újabb béták:",
  "Aucune bêta plus récente que votre version pour le moment.": "Jelenleg nincs az Ön verziójánál újabb béta.",
- "Installer": "Telepítés",
  "Mise à jour": "Frissítés",
  "Téléchargement de la version {version}…": "A(z) {version} verzió letöltése…",
  "Nouvelle version {version} : installer": "Új verzió ({version}): telepítés",
@@ -549,5 +544,9 @@
  "Aucun navigateur trouvé sur ce PC.": "Nem található böngésző ezen a gépen.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "A módosítás nem sikerült: a böngészői maradnak, ahogy voltak.",
  "Navigateurs réglés : {navigateurs}.": "Beállított böngészők: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ez a kártya az eredeti órajelén nem stabil alacsonyabb feszültséggel: teljesítményvesztés nélkül nem lehetséges az alulfeszelés."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ez a kártya az eredeti órajelén nem stabil alacsonyabb feszültséggel: teljesítményvesztés nélkül nem lehetséges az alulfeszelés.",
+ "Je veux les versions bêta": "Kérem a béta verziókat",
+ "Mettre à jour": "Frissítés most",
+ "Rechercher les mises à jour": "Frissítések keresése",
+ "Nouvelle bêta : {version}": "Új béta: {version}"
 }

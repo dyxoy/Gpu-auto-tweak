@@ -61,7 +61,7 @@ from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
-from .versions import A_ROUVRIR, MISE_A_JOUR_RATEE, Fin, PageBetas, mettre_a_jour
+from .versions import A_ROUVRIR, MISE_A_JOUR_RATEE, Fin, PanneauBetas, mettre_a_jour
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
@@ -592,8 +592,10 @@ class FenetreAccueil(QMainWindow):
         self.versions: list[mise_a_jour.Version] | None = None  # plus récentes que la nôtre ; None : pas de réponse
         self.verifier_versions: Callable[[], tuple[bool, Any]] = lambda: mise_a_jour.verifier(self.version_installee)
         self.versions_demandees = False
-        self.nouvelle: mise_a_jour.Version | None = None
-        self.a_jour = False  # GitHub a répondu : pas de version plus récente, bêtas comprises
+        self.github_a_repondu = False
+        self.betas = mise_a_jour.betas_voulues(self.dossier, __version__)  # case de l'onglet « Options »
+        self.beta: mise_a_jour.Version | None = None  # à installer dans l'onglet « Options »
+        self.nouvelle: mise_a_jour.Version | None = None  # vraie version, à installer en haut à droite
         self.revalidation = False
         self.verdicts_vus = False
         self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
@@ -656,25 +658,33 @@ class FenetreAccueil(QMainWindow):
             self.informer(tr("Recherche finie, puis PC éteint"), texte)
 
     def chercher_versions(self) -> None:
-        """À l'ouverture, puis seulement si l'utilisateur le demande dans l'onglet « Bêtas »."""
+        """À l'ouverture, puis seulement si l'utilisateur le demande dans l'onglet « Options »."""
         if self.versions_demandees:
             return
         self.versions_demandees = True
         self._verification = _Verification()
         self._verification.fini.connect(self._versions_lues)
         self._verification.lancer(self.verifier_versions)
-        self.page_betas.afficher()
+        self.panneau_betas.afficher()
 
     def _versions_lues(self, repondu: bool, versions: Any) -> None:
         self.versions_demandees = False
         if repondu:
             self.versions = versions
-        self._version_verifiee(repondu, mise_a_jour.a_proposer(self.versions or []))
-        self.page_betas.afficher(repondu)
+        self.github_a_repondu = repondu
+        self.nouvelle = mise_a_jour.a_proposer(self.versions or [])
+        self._maj_betas()
 
-    def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
-        self.nouvelle, self.a_jour = nouvelle, repondu and not self.versions
+    def choisir_betas(self, oui: bool) -> None:
+        self.betas = oui
+        with contextlib.suppress(OSError):  # disque plein : gardé jusqu'à la fermeture
+            mise_a_jour.garder_betas(self.dossier, oui)
+        self._maj_betas()
+
+    def _maj_betas(self) -> None:
+        self.beta = mise_a_jour.beta_a_proposer(self.versions or []) if self.betas else None
         self._maj_version()
+        self.panneau_betas.afficher()
 
     def _maj_version(self) -> None:
         self.version.setVisible(self.nouvelle is None)
@@ -682,7 +692,8 @@ class FenetreAccueil(QMainWindow):
         if self.nouvelle is not None:
             self.b_version.setText(tr("Nouvelle version {version} : installer", version=self.nouvelle.nom))
         else:
-            self.version.setText(tr("Version {version} · à jour", version=__version__) if self.a_jour
+            self.version.setText(tr("Version {version} · à jour", version=__version__)
+                                 if self.github_a_repondu and self.beta is None
                                  else tr("Version {version}", version=__version__))
 
     def installer_version(self, v: mise_a_jour.Version) -> None:
@@ -865,8 +876,6 @@ class FenetreAccueil(QMainWindow):
         self.onglets.addTab(self._defilant(self.page_ventilateurs), tr("Ventilateurs"))
         self.page_options = self._page_options()
         self.onglets.addTab(self._defilant(self.page_options), tr("Options"))
-        self.page_betas = PageBetas(self)
-        self.onglets.addTab(self._defilant(self.page_betas), tr("Bêtas"))
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 
@@ -1012,6 +1021,8 @@ class FenetreAccueil(QMainWindow):
                               "logiciel."), "discret"))
         v.addWidget(panneau)
         v.addWidget(self._panneau_puce())
+        self.panneau_betas = PanneauBetas(self)
+        v.addWidget(self.panneau_betas)
         v.addStretch(1)
         return page
 

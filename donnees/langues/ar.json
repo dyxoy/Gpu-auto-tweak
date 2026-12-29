@@ -556,17 +556,12 @@
  "Réglage déjà trouvé appliqué et vérifié.": "طُبق ما عُثر عليه وتم التحقق منه.",
  "Mise à jour non installée": "لم يُثبَّت التحديث",
  "Télécharger avec le navigateur": "التنزيل بالمتصفح",
- "Bêtas": "الإصدارات التجريبية",
  "La mise à jour n'a pas pu être téléchargée ou lancée : votre version n'a pas changé. Vérifiez votre connexion à Internet et réessayez, ou téléchargez l'installateur avec votre navigateur.": "تعذر تنزيل التحديث أو تشغيله: لم يتغير إصدارك. تحقق من اتصالك بالإنترنت وحاول مرة أخرى، أو نزّل برنامج التثبيت بمتصفحك.",
  "Une bêta est une version d'essai : elle sort avant les autres, avec les dernières nouveautés, mais elle a été moins testée et peut avoir des défauts. Quand une version normale plus récente sort, elle vous est proposée aussi.": "الإصدار التجريبي (بيتا) يصدر قبل غيره وفيه أحدث الميزات، لكنه خضع لاختبارات أقل وقد تكون فيه عيوب. وعندما يصدر إصدار عادي أحدث، يُعرض عليك أيضًا.",
  "GitHub n'a pas répondu. Vérifiez votre connexion à Internet, puis cherchez de nouveau.": "لم يستجب GitHub. تحقق من اتصالك بالإنترنت ثم ابحث من جديد.",
  "Versions bêta": "الإصدارات التجريبية (بيتا)",
- "Chercher de nouveau": "البحث من جديد",
- "Version installée : {version}": "الإصدار المثبَّت: {version}",
  "Recherche des bêtas sur GitHub…": "جارٍ البحث عن الإصدارات التجريبية على GitHub…",
- "Bêtas plus récentes que votre version :": "إصدارات تجريبية أحدث من إصدارك:",
  "Aucune bêta plus récente que votre version pour le moment.": "لا يوجد حاليًا إصدار تجريبي أحدث من إصدارك.",
- "Installer": "تثبيت",
  "Mise à jour": "تحديث",
  "Téléchargement de la version {version}…": "جارٍ تنزيل الإصدار {version}…",
  "Nouvelle version {version} : installer": "إصدار جديد {version}: تثبيت",
@@ -589,5 +584,9 @@
  "Aucun navigateur trouvé sur ce PC.": "لم يُعثر على أي متصفح في هذا الحاسوب.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "تعذّر إجراء التغيير: تبقى متصفحاتك كما كانت.",
  "Navigateurs réglés : {navigateurs}.": "المتصفحات المضبوطة: {navigateurs}.",
- "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "هذا الكرت غير مستقر بجهد أقل عند تردده الأصلي: لا يمكن عمل undervolt دون خسارة في الأداء."
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "هذا الكرت غير مستقر بجهد أقل عند تردده الأصلي: لا يمكن عمل undervolt دون خسارة في الأداء.",
+ "Je veux les versions bêta": "أريد الإصدارات التجريبية",
+ "Mettre à jour": "تحديث الآن",
+ "Rechercher les mises à jour": "البحث عن تحديثات",
+ "Nouvelle bêta : {version}": "إصدار تجريبي جديد: {version}"
 }
