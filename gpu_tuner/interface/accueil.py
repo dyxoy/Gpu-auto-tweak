@@ -12,6 +12,7 @@ embarquées Chakra Petch (titres) et Titillium Web (texte). Sur le vrai matérie
 from __future__ import annotations
 
 import contextlib
+import functools
 import math
 import os
 import sys
@@ -272,15 +273,18 @@ APPLIQUER_QUAND_MEME = 0
 MODIFIER_AVANT = 1
 
 
+@functools.cache
+def _polices_embarquees() -> tuple[str, ...]:
+    """Une seule fois : chaque ajout fait recalculer toutes les fenêtres. Par leur contenu : ouvert par Windows, le
+    fichier ne pourrait plus être remplacé par une mise à jour."""
+    ajoutees = [QFontDatabase.addApplicationFontFromData(f.read_bytes()) for f in sorted(POLICES.glob("*.ttf"))]
+    return tuple(nom for i in ajoutees if i >= 0 for nom in QFontDatabase.applicationFontFamilies(i))
+
+
 def charger_polices() -> tuple[str, str]:
     """(texte, titres), en listes de polices pour le thème : Titillium Web et Chakra Petch (licence OFL,
     donnees/polices), ou la police de Windows de la langue quand elles n'ont pas son écriture."""
-    familles: list[str] = []
-    for f in sorted(POLICES.glob("*.ttf")):
-        # Par son contenu : ouvert par Windows, le fichier ne pourrait plus être remplacé par une mise à jour.
-        i = QFontDatabase.addApplicationFontFromData(f.read_bytes())
-        if i >= 0:
-            familles += QFontDatabase.applicationFontFamilies(i)
+    familles = _polices_embarquees()
     systeme = active().polices
     texte = [*systeme, *([POLICE_TEXTE] if POLICE_TEXTE in familles else []), "Segoe UI"]
     titres = [*([POLICE_TITRES] if POLICE_TITRES in familles else []), *texte]
