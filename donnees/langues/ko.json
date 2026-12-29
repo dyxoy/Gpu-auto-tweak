@@ -380,7 +380,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "일시 정지 요청됨: 원래 설정으로 되돌렸습니다. 나중에 계속할 수 있습니다.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "탐색 중 드라이버가 바뀌었습니다({avant} → {apres}). 측정값을 더는 비교할 수 없어 새로 탐색해야 합니다.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "VRAM 설정의 단위를 확인할 수 없어 만일을 위해 VRAM 조정을 껐습니다.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "원래 값 쪽으로 3단계 물러난 뒤에도 긴 검증에 실패했습니다. 이 그래픽카드에는 충분히 안전한 설정이 없습니다.",
  "Revalidation du réglage enregistré": "저장된 설정 다시 검증",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "저장된 설정은 조금 완화해도 이 드라이버에서 긴 검증을 통과하지 못합니다. 전체 탐색을 새로 시작하세요.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "원래 설정보다 나은 설정을 검증하지 못했습니다.",
@@ -524,5 +523,8 @@
  "Nouvelle version {version} : installer": "새 버전 {version}: 설치",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "업데이트가 설치되었습니다. 사용하려면 Gpu-auto-tweak을 닫았다가 다시 여세요.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "{version} 버전 설치 중… Gpu-auto-tweak은 계속 열려 있습니다.",
- "Ouverture de la nouvelle version…": "새 버전을 여는 중…"
+ "Ouverture de la nouvelle version…": "새 버전을 여는 중…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "전압을 낮추지 않아도 긴 테스트에 실패합니다. 원인은 설정이 아닐 가능성이 큽니다.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "가장 약한 설정으로도 긴 테스트에 실패했습니다. 이 그래픽 카드에는 충분히 안전한 설정이 없습니다.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "마지막 테스트가 실패한 원인: {raisons}."
 }

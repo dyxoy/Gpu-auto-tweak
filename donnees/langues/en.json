@@ -428,7 +428,6 @@
  "réglages": "settings",
  "La mesure de l'unité VRAM a été interrompue par un arrêt brutal : réglage de la VRAM désactivé par prudence.": "The VRAM unit measurement was interrupted by a sudden stop: VRAM tuning disabled as a precaution.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "The unit of the VRAM setting could not be confirmed: VRAM tuning disabled as a precaution.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "The long validation failed after 3 steps back towards the original: no settings are safe enough on this card.",
  "Revalidation du réglage enregistré": "Revalidation of the saved settings",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "The saved settings no longer pass the long validation with this driver, even pushed a little less: run a full search again.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "No settings better than the original could be validated.",
@@ -692,5 +691,8 @@
  "Nouvelle version {version} : installer": "New version {version}: install",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "The update is installed. Close Gpu-auto-tweak and open it again to use it.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Installing version {version}… Gpu-auto-tweak stays open.",
- "Ouverture de la nouvelle version…": "Opening the new version…"
+ "Ouverture de la nouvelle version…": "Opening the new version…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "The long test fails even without lowering the voltage: the problem probably does not come from the settings.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "The long test failed even with the gentlest settings: no settings are safe enough on this card.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "What made the last test fail: {raisons}."
 }

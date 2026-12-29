@@ -387,7 +387,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pausa pedida: definições originais repostas. Pode continuar mais tarde.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "O controlador mudou durante a procura ({avant} → {apres}). As medições já não são comparáveis: é necessária uma nova procura.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "Não foi possível confirmar a unidade do ajuste da VRAM: ajuste da VRAM desativado por precaução.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "A validação longa falhou depois de 3 passos atrás em direção ao original: nenhuma definição é suficientemente segura nesta placa.",
  "Revalidation du réglage enregistré": "Nova validação das definições guardadas",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "As definições guardadas já não passam na validação longa com este controlador, mesmo um pouco menos agressivas: faça uma nova procura completa.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Não foi possível validar nenhuma definição melhor do que a original.",
@@ -534,5 +533,8 @@
  "Nouvelle version {version} : installer": "Nova versão {version}: instalar",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "A atualização está instalada. Feche o Gpu-auto-tweak e volte a abri-lo para a usar.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "A instalar a versão {version}… O Gpu-auto-tweak continua aberto.",
- "Ouverture de la nouvelle version…": "A abrir a nova versão…"
+ "Ouverture de la nouvelle version…": "A abrir a nova versão…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "O teste longo falha mesmo sem baixar a tensão: o problema provavelmente não vem da definição.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "O teste longo falhou mesmo com a definição mais suave: nenhuma definição é suficientemente segura nesta placa.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "O que fez falhar o último teste: {raisons}."
 }

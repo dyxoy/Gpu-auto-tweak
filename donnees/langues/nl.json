@@ -387,7 +387,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pauze gevraagd: originele instellingen teruggezet. Je kunt later verdergaan.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "De driver is tijdens het zoeken veranderd ({avant} → {apres}). De metingen zijn niet meer vergelijkbaar: een nieuwe zoekactie is nodig.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "De eenheid van de VRAM-instelling kon niet worden bevestigd: VRAM-instelling uit voorzorg uitgeschakeld.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "De lange validatie is mislukt na 3 stappen terug richting origineel: geen enkele instelling is veilig genoeg op deze kaart.",
  "Revalidation du réglage enregistré": "Opnieuw valideren van de opgeslagen instellingen",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "De opgeslagen instellingen doorstaan de lange validatie niet meer met deze driver, zelfs niet iets minder ver: start een nieuwe volledige zoekactie.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Er konden geen betere instellingen dan het origineel worden gevalideerd.",
@@ -534,5 +533,8 @@
  "Nouvelle version {version} : installer": "Nieuwe versie {version}: installeren",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "De update is geïnstalleerd. Sluit Gpu-auto-tweak en open het opnieuw om ze te gebruiken.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Versie {version} installeren… Gpu-auto-tweak blijft open.",
- "Ouverture de la nouvelle version…": "De nieuwe versie openen…"
+ "Ouverture de la nouvelle version…": "De nieuwe versie openen…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "De lange test mislukt zelfs zonder lagere spanning: het probleem ligt waarschijnlijk niet aan de instelling.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "De lange test is zelfs met de zachtste instelling mislukt: geen enkele instelling is veilig genoeg op deze kaart.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Waardoor de laatste test mislukte: {raisons}."
 }

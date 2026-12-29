@@ -415,7 +415,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "طُلب إيقاف مؤقت: عادت الإعدادات الأصلية. يمكنك المتابعة لاحقًا.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "تغيّر التعريف أثناء البحث ({avant} ← {apres}). لم تعد القياسات قابلة للمقارنة: يلزم بحث جديد.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "تعذّر تأكيد وحدة ضبط VRAM: عُطّل ضبط VRAM من باب الحذر.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "فشل التحقق الطويل حتى بعد 3 خطوات تراجع نحو الأصلي: لا توجد إعدادات آمنة بما يكفي على هذا الكرت.",
  "Revalidation du réglage enregistré": "إعادة التحقق من الإعدادات المحفوظة",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "لم تعد الإعدادات المحفوظة تجتاز التحقق الطويل مع هذا التعريف، حتى بعد خفضها قليلًا: ابدأ بحثًا كاملًا جديدًا.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "لم يُتحقق من أي إعدادات أفضل من الأصلية.",
@@ -574,5 +573,8 @@
  "Nouvelle version {version} : installer": "إصدار جديد {version}: تثبيت",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "تم تثبيت التحديث. أغلق Gpu-auto-tweak ثم افتحه من جديد لاستخدامه.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "جارٍ تثبيت الإصدار {version}… يبقى Gpu-auto-tweak مفتوحًا.",
- "Ouverture de la nouvelle version…": "جارٍ فتح الإصدار الجديد…"
+ "Ouverture de la nouvelle version…": "جارٍ فتح الإصدار الجديد…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "يفشل الاختبار الطويل حتى دون خفض الجهد: المشكلة على الأرجح ليست من الإعداد.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "فشل الاختبار الطويل حتى بأخف إعداد: لا توجد إعدادات آمنة بما يكفي على هذا الكرت.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "ما جعل الاختبار الأخير يفشل: {raisons}."
 }

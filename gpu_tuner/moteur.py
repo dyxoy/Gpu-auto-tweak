@@ -1105,7 +1105,7 @@ class Session:
                       marges: bool = True) -> tuple[Reglage | None, ResultatEssai | None]:
         """Marges, mesure finale puis validation longue. La mesure (quelques minutes) passe d'abord : un réglage qui manque
         le but du mode (trop de watts, trop lent) est corrigé avant la validation, qui dure des heures. Un échec fait
-        reculer d'un pas fin vers l'origine, au plus 3 fois. Sans marges : revalidation d'un réglage déjà validé (ses
+        reculer d'un pas fin vers l'origine, 3 fois, puis de 2, 4, 8… pas (`_reculer`). Sans marges : revalidation d'un réglage déjà validé (ses
         marges sont déjà prises)."""
         final = strat.marges(dernier) if marges else dernier
         reculs = 0
@@ -1133,14 +1133,27 @@ class Session:
                     final = moins_chaud
                     continue
             reculs += 1
-            if reculs > config.RECULS_VALIDATION_MAX:
-                strat.explication = strat.explication or tr(
-                    "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur "
-                    "cette carte.")
-                return None, None
-            # Un pas de plus vers l'origine.
-            final = strat.reculer(final, echec.memoire, dernier=reculs == config.RECULS_VALIDATION_MAX)
+            final, essaye = self._reculer(strat, final, echec.memoire, reculs), final
+            if final is None:
+                strat.explication = suite(
+                    tr("Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du "
+                       "réglage.") if self.options.mode == Mode.UV and strat.tension_d_origine(essaye)
+                    else strat.explication or tr("Le test long a échoué même avec le réglage le plus doux : aucun "
+                                                 "réglage n'est assez sûr sur cette carte."),
+                    dernier_echec(echec.motifs))
         return None, None
+
+    def _reculer(self, strat: Any, r: Reglage, memoire: bool, reculs: int) -> Reglage | None:
+        """Réglage suivant après `reculs` échecs de suite. Les premiers ne coûtent qu'un pas fin. Ensuite, la carte est bien
+        plus fragile en continu que pendant les essais courts (RTX 5070, 29/12/2026 : 4 échecs, toute la recherche perdue) :
+        des reculs qui doublent trouvent en peu de tests longs un réglage qui tient. Jamais l'origine elle-même."""
+        suivant = r
+        for _ in range(2 ** max(0, reculs - config.RECULS_VALIDATION_MAX)):
+            essai = strat.reculer(suivant, memoire, dernier=reculs >= config.RECULS_VALIDATION_MAX)
+            if essai is None or essai == self.origine:
+                break
+            suivant = essai
+        return None if suivant == r else suivant
 
     # ------------------------------------------------------------------ déroulé complet
     def rechercher(self) -> ResultatRecherche:
@@ -1253,6 +1266,12 @@ class Session:
             profil["au_demarrage"] = True
             profil["garder_maj_pilote"] = bool(ancien.get("garder_maj_pilote"))
         ecrire_json(self.dossier / "profil.json", profil)
+
+
+def dernier_echec(motifs: list[str]) -> str:
+    """Ce que l'utilisateur peut comprendre et nous transmettre : l'outil, et ce qui s'est passé. Les
+    deux premières raisons suffisent (les autres en découlent) ; le rapport les a toutes."""
+    return tr("Ce qui a fait échouer le dernier essai : {raisons}.", raisons=phrases(motifs[:2])) if motifs else ""
 
 
 def PARAM(marque: Marque) -> tuple[str, ...]:  # noqa: N802

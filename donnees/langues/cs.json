@@ -394,7 +394,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Vyžádáno pozastavení: původní nastavení je obnovené. Pokračovat můžete později.",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "Ovladač se během hledání změnil ({avant} → {apres}). Měření už nelze porovnávat: je potřeba nové hledání.",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "Jednotku nastavení VRAM se nepodařilo potvrdit: ladění VRAM je pro jistotu vypnuté.",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "Dlouhé ověření selhalo i po 3 krocích zpět k původní hodnotě: na této kartě není žádné nastavení dost bezpečné.",
  "Revalidation du réglage enregistré": "Nové ověření uloženého nastavení",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "Uložené nastavení s tímto ovladačem už dlouhým ověřením neprojde, ani o něco mírnější: spusťte nové úplné hledání.",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "Nepodařilo se ověřit žádné nastavení lepší než původní.",
@@ -544,5 +543,8 @@
  "Nouvelle version {version} : installer": "Nová verze {version}: nainstalovat",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "Aktualizace je nainstalovaná. Zavřete Gpu-auto-tweak a znovu ho otevřete, abyste ji mohli používat.",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "Instalace verze {version}… Gpu-auto-tweak zůstává otevřený.",
- "Ouverture de la nouvelle version…": "Otevírání nové verze…"
+ "Ouverture de la nouvelle version…": "Otevírání nové verze…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Dlouhý test selhává i bez snížení napětí: problém nejspíš není v nastavení.",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Dlouhý test selhal i s nejmírnějším nastavením: žádné nastavení není na této kartě dost bezpečné.",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Co způsobilo selhání posledního testu: {raisons}."
 }

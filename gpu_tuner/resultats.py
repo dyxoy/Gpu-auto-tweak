@@ -25,11 +25,12 @@ from .journal import (
     PAUSE,
     RECUPERATION,
     RESULTAT,
+    VERDICT,
     ContenuJournal,
     Journal,
     lire_journal,
 )
-from .langue import a_traduire, date, joindre, liste, nombre, suite, tr, trn
+from .langue import a_traduire, date, joindre, liste, nombre, phrases, suite, tr, trn
 from .materiel.base import PiloteGPU
 from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
@@ -717,8 +718,22 @@ def recherche_sans_validation(dossier: Path) -> RechercheEnPause | None:
     a = avancee_recherche(dossier, j, coupee=True)
     if a is None or a.trouve is None:
         return None
-    a.reprenable, a.raison = False, _raison(j)
+    a.reprenable, a.raison = False, _avec_echec(_raison(j), j)
     return a
+
+
+def _avec_echec(raison: str, j: ContenuJournal) -> str:
+    """Les recherches faites jusqu'à la v0.1.1-demo4 ne disaient pas ce qui avait fait échouer le test long."""
+    from .moteur import dernier_echec
+
+    verdicts = [e for e in j.derniere_session() if e.get("type") == VERDICT]
+    if not raison or not verdicts:
+        return raison
+    e = verdicts[-1]
+    motifs = [str(m) for m in e.get("motifs") or []]
+    if e.get("phase") not in PHASES_FINALES or e.get("verdict") == Verdict.STABLE.value or phrases(motifs[:2]) in raison:
+        return raison
+    return suite(raison, dernier_echec(motifs))
 
 
 def recherche_a_montrer(dossier: Path, info: InfoGPU) -> RechercheEnPause | None:
@@ -741,7 +756,7 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
     """L'avancée de la dernière recherche du journal, quel que soit son état (en cours, en pause, finie) : les
     réglages stables retenus et leurs mesures, pour l'écran de recherche (en direct et à la fin). `coupee` : la
     recherche ne tourne plus, un essai resté ouvert (PC planté, carte muette…) compte donc comme instable."""
-    from .journal import INFO, ORIGINE, RECUPERATION, REFERENCE, VERDICT
+    from .journal import INFO, ORIGINE, REFERENCE
     from .modeles import Marque
 
     j = j if j is not None else lire_journal(dossier / "essais.jsonl")

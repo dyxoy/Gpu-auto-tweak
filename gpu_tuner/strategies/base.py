@@ -38,9 +38,15 @@ class Strategie:
 
     def reculer(self, r: Reglage, memoire: bool = False, dernier: bool = False) -> Reglage | None:
         """Un pas vers l'origine, cœur et mémoire ensemble : on ne sait pas lequel des deux a fait échouer la validation.
-        ``memoire`` : son test a vu des erreurs, elle recule d'un gros pas. ``dernier`` : plus d'autre essai après celui-ci,
-        elle revient à l'origine (ne pas perdre toute la recherche à cause d'elle)."""
+        ``memoire`` : son test a vu des erreurs, elle recule d'un gros pas. ``dernier`` : elle
+        revient à l'origine (ne pas perdre toute la recherche à cause d'elle)."""
         raise NotImplementedError
+
+    def tension_d_origine(self, r: Reglage) -> bool:
+        """Ce réglage garde la courbe et la mémoire d'origine : au plus une fréquence maximale plus basse. S'il plante, la
+        carte planterait sans doute aussi à l'origine."""
+        return all(r[k] == self.o[k] for k in ("decalage_gpu_mhz", "decalage_vram_mhz", "tension_gpu", "freq_max_vram")
+                   if k in r)
 
     def score_memoire_seule(self, seule: Reglage) -> float:
         """Score de départ de la mémoire : cœur d'origine, avec la limite de puissance du mode."""

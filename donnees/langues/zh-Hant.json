@@ -380,7 +380,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "已要求暫停：原始設定已還原。您可以稍後繼續。",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "搜尋期間驅動程式變更（{avant} → {apres}）。測量結果無法再比較：需要重新搜尋。",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "無法確認 VRAM 設定的單位：為謹慎起見，已停用 VRAM 調校。",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "朝原始值退回 3 步後，長時間驗證仍然失敗：這張顯示卡沒有足夠可靠的設定。",
  "Revalidation du réglage enregistré": "重新驗證已儲存的設定",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "已儲存的設定在此驅動程式下不再通過長時間驗證，稍微保守一些也不行：請重新進行完整搜尋。",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "未能驗證任何比原始設定更好的設定。",
@@ -524,5 +523,8 @@
  "Nouvelle version {version} : installer": "新版本 {version}：安裝",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "更新已安裝。請關閉 Gpu-auto-tweak 再重新開啟，即可使用。",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "正在安裝版本 {version}… Gpu-auto-tweak 保持開啟。",
- "Ouverture de la nouvelle version…": "正在開啟新版本…"
+ "Ouverture de la nouvelle version…": "正在開啟新版本…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "即使不降低電壓，長時間測試也會失敗：問題很可能不在設定。",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "即使用最溫和的設定，長時間測試也失敗了：這張顯示卡上沒有足夠安全的設定。",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "最後一次測試失敗的原因：{raisons}。"
 }

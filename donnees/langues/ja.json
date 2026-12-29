@@ -380,7 +380,6 @@
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "一時停止が要求されました。元の設定に戻しました。後で再開できます。",
  "Le pilote a changé pendant la recherche ({avant} → {apres}). Les mesures ne sont plus comparables : une nouvelle recherche est nécessaire.": "探索中にドライバーが変わりました（{avant} → {apres}）。測定値を比べられなくなったため、新しい探索が必要です。",
  "L'unité du réglage de la VRAM n'a pas pu être confirmée : réglage de la VRAM désactivé par prudence.": "VRAM設定の単位を確認できませんでした。念のためVRAMの調整は行いません。",
- "La validation longue a échoué après 3 reculs vers l'origine : aucun réglage n'est assez sûr sur cette carte.": "元の値に向けて3段階戻しても、長時間の検証に合格しませんでした。このグラボには十分に安全な設定がありません。",
  "Revalidation du réglage enregistré": "保存した設定の再検証",
  "Le réglage enregistré ne tient plus la validation longue avec ce pilote, même un peu moins poussé : relancez une recherche complète.": "保存した設定は、少し控えめにしても、このドライバーでは長時間の検証に合格しません。最初から探索し直してください。",
  "Aucun réglage meilleur que l'origine n'a pu être validé.": "元の設定より良い設定を検証できませんでした。",
@@ -524,5 +523,8 @@
  "Nouvelle version {version} : installer": "新しいバージョン {version}：インストール",
  "La mise à jour est installée. Fermez Gpu-auto-tweak et rouvrez-le pour l'utiliser.": "アップデートをインストールしました。使うには、Gpu-auto-tweakを閉じて、もう一度開いてください。",
  "Installation de la version {version}… Gpu-auto-tweak reste ouvert.": "バージョン {version} をインストール中… Gpu-auto-tweakは開いたままです。",
- "Ouverture de la nouvelle version…": "新しいバージョンを開いています…"
+ "Ouverture de la nouvelle version…": "新しいバージョンを開いています…",
+ "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "電圧を下げなくても長時間テストに合格しません。原因はおそらく設定ではありません。",
+ "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "最も控えめな設定でも長時間テストに合格しませんでした。このグラボには十分に安全な設定がありません。",
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "最後のテストが失敗した原因：{raisons}。"
 }
