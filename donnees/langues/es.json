@@ -223,7 +223,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Lleva la tarjeta lo más lejos posible: el voltaje no se baja y el límite de potencia pasa al máximo del fabricante. Es el modo que más rendimiento gana, pero la ganancia depende de la tarjeta. A cambio, la tarjeta se calienta, hace más ruido y consume más.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "El voltaje se baja, lo que libera un poco de margen para subir la frecuencia sin consumir ni calentarse mucho más que ahora. La ganancia es menor que en el modo 1, a veces casi nula.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "La tarjeta se calienta un poco menos, a veces hace un poco menos de ruido y consume un poco menos; el rendimiento es más o menos el mismo. La diferencia depende de la tarjeta.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Se mantiene la frecuencia original y el voltaje se baja justo hasta lo que necesita tu tarjeta: el mismo rendimiento, un poco menos de calor y de consumo. En un juego muy exigente, que ya lleva la tarjeta a su límite de potencia, el consumo es el mismo y la tarjeta va un poco más rápido.",
  "Un peu plus, souvent +3 à +6 % environ": "Un poco más, a menudo de +3 a +6 %",
  "Plus chaude, de plusieurs degrés": "Más caliente, varios grados",
  "Ventilateurs plus audibles": "Ventiladores más audibles",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Más o menos el mismo, a veces un poco más",
  "À peu près le même": "Más o menos el mismo",
  "À peu près la même": "Más o menos el mismo",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Más o menos el mismo, a veces hasta un 2 % menos",
+ "Les mêmes, à la précision des mesures près": "El mismo, dentro de la precisión de las medidas",
  "Un peu plus fraîche, quelques degrés": "Un poco más fresca, unos pocos grados",
  "Parfois un peu plus silencieuse": "A veces un poco más silenciosa",
  "Un peu moins": "Un poco menos",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows no ve ningún chip gráfico en el procesador. Actívelo en la BIOS de su placa base y vuelva a marcar esta casilla.",
  "Aucun navigateur trouvé sur ce PC.": "No se ha encontrado ningún navegador en este PC.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "No se pudo hacer el cambio: sus navegadores siguen como antes.",
- "Navigateurs réglés : {navigateurs}.": "Navegadores ajustados: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Navegadores ajustados: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Esta tarjeta no es estable con un voltaje más bajo a su frecuencia original: no se puede hacer undervolt sin perder rendimiento."
 }

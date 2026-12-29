@@ -229,7 +229,7 @@
  "Undervolting": "Андервольт",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Розганяє карту якнайдалі: напруга не знижується, а ліміт потужності (Power Limit) піднімається до максимуму виробника. Цей режим дає найбільше продуктивності, але приріст залежить від карти. Натомість карта сильніше гріється, шумить і споживає більше.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Напруга знижується, і з'являється невеликий запас, щоб підняти частоту, майже не збільшуючи споживання й нагрів. Приріст менший, ніж у режимі 1, інколи майже нульовий.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Карта гріється трохи менше, інколи трохи тихіша й споживає трохи менше; продуктивність лишається приблизно такою самою. Різниця залежить від карти.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Початкова частота зберігається, а напруга знижується рівно до того, що потрібно вашій карті: та сама продуктивність, трохи менше нагріву й споживання. У дуже важкій грі, яка вже доводить карту до ліміту потужності, споживання лишається тим самим, а карта працює трохи швидше.",
  "Un peu plus, souvent +3 à +6 % environ": "Трохи більше, часто приблизно +3…+6 %",
  "Plus chaude, de plusieurs degrés": "Гарячіше на кілька градусів",
  "Ventilateurs plus audibles": "Вентилятори чутно сильніше",
@@ -238,7 +238,7 @@
  "À peu près la même, parfois un peu plus": "Приблизно так само, інколи трохи більше",
  "À peu près le même": "Приблизно так само",
  "À peu près la même": "Приблизно так само",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Приблизно так само, інколи до 2 % менше",
+ "Les mêmes, à la précision des mesures près": "Така сама, у межах точності вимірювань",
  "Un peu plus fraîche, quelques degrés": "Трохи прохолодніше, на кілька градусів",
  "Parfois un peu plus silencieuse": "Інколи трохи тихіше",
  "Un peu moins": "Трохи менше",
@@ -559,5 +559,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows не бачить графічного чипа в процесорі. Увімкніть його в BIOS материнської плати, потім знову поставте цю позначку.",
  "Aucun navigateur trouvé sur ce PC.": "На цьому ПК не знайдено жодного браузера.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Не вдалося внести зміну: ваші браузери залишаються як раніше.",
- "Navigateurs réglés : {navigateurs}.": "Налаштовані браузери: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Налаштовані браузери: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ця карта нестабільна з нижчою напругою на початковій частоті: андервольт неможливий без втрати продуктивності."
 }

@@ -247,7 +247,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "يدفع الكرت إلى أبعد حد ممكن: لا تُخفض الفولتية، ويُرفع حد الطاقة (Power Limit) إلى أقصى ما تسمح به الشركة المصنّعة. هذا هو الوضع الذي يمنح أكبر زيادة في الأداء، لكن الزيادة تختلف حسب الكرت. في المقابل يصبح الكرت أسخن وأعلى صوتًا وأكثر استهلاكًا.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "تُخفض الفولتية، فيتوفر مجال لرفع التردد دون أن يستهلك الكرت أو يسخن أكثر بكثير من الآن. الزيادة أقل من الوضع 1، وأحيانًا شبه معدومة.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "يسخن الكرت أقل قليلًا، وأحيانًا يهدأ صوته قليلًا، ويستهلك أقل قليلًا، بأداء شبه مماثل. الفرق يختلف حسب الكرت.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "يبقى التردد الأصلي كما هو، ويُخفض الجهد إلى ما يحتاجه كرتك بالضبط: الأداء نفسه، مع حرارة واستهلاك أقل قليلًا. في لعبة ثقيلة جدًا توصل الكرت أصلًا إلى حد الطاقة، يبقى الاستهلاك كما هو ويصبح الكرت أسرع قليلًا.",
  "Un peu plus, souvent +3 à +6 % environ": "أعلى قليلًا، غالبًا نحو +3 إلى +6%",
  "Plus chaude, de plusieurs degrés": "أسخن بعدة درجات",
  "Ventilateurs plus audibles": "صوت المراوح مسموع أكثر",
@@ -256,7 +256,7 @@
  "À peu près la même, parfois un peu plus": "شبه مماثل، وأحيانًا أعلى قليلًا",
  "À peu près le même": "شبه مماثلة",
  "À peu près la même": "شبه مماثل",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "شبه مماثل، وأحيانًا أقل حتى 2%",
+ "Les mêmes, à la précision des mesures près": "نفسه، ضمن دقة القياس",
  "Un peu plus fraîche, quelques degrés": "أبرد قليلًا، ببضع درجات",
  "Parfois un peu plus silencieuse": "أهدأ قليلًا أحيانًا",
  "Un peu moins": "أقل قليلًا",
@@ -589,5 +589,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "لا يرى Windows شريحة رسوميات في المعالج. فعّلها من BIOS اللوحة الأم، ثم ضع العلامة في هذا المربع من جديد.",
  "Aucun navigateur trouvé sur ce PC.": "لم يُعثر على أي متصفح في هذا الحاسوب.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "تعذّر إجراء التغيير: تبقى متصفحاتك كما كانت.",
- "Navigateurs réglés : {navigateurs}.": "المتصفحات المضبوطة: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "المتصفحات المضبوطة: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "هذا الكرت غير مستقر بجهد أقل عند تردده الأصلي: لا يمكن عمل undervolt دون خسارة في الأداء."
 }

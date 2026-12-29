@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage, Verdict
-from .base import ETAPE_MEMOIRE, Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, SANS_UNDERVOLT, Strategie, arrondir_bas
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai
@@ -85,6 +85,23 @@ class StrategieNvidia(Strategie):
 
     # ------------------------------------------------------------------ mode 3
     def _uv(self) -> Reglage | None:
+        """Même fréquence, moins de tension : plafond à la fréquence la plus haute atteinte à l'origine, puis le plus grand
+        décalage que CETTE carte supporte. Aucune charge ne tourne donc moins vite qu'à l'origine."""
+        if self.s.options.perte_max:
+            return self._uv_avec_perte()
+        d = self._decalage_sans_perte(self._plafond_origine(), self.ref.score)
+        if d < config.MARGES[Marque.NVIDIA]["gpu_mhz"] + PAS:  # plus rien après la marge
+            self.explication = tr(SANS_UNDERVOLT)
+            return None
+        return self._r(d, self._plafond_origine())
+
+    def _plafond_origine(self) -> int:
+        """Arrondi au pas du dessus : jamais sous la fréquence d'origine."""
+        p = self.pl["plafond_gpu_mhz"]
+        return min(max(math.ceil(self.ref.f_haute / PAS) * PAS, p.min), p.max)
+
+    def _uv_avec_perte(self) -> Reglage | None:
+        """Perte permise par l'utilisateur (--perte-max) : la fréquence baisse d'abord, puis la tension."""
         perte = self.s.options.perte_max
         seuil = self.ref.score * (1 - perte + min(self.ref.t, perte) / 2)  # demi-marge contre le bruit
         f = arrondir_bas(self.ref.f_score, PAS)
@@ -101,14 +118,16 @@ class StrategieNvidia(Strategie):
             if not e2.stable or (e2.score or 0) < seuil:
                 break
             f -= PAS
-        self.plafond_uv = f
+        # Déjà mesuré (cache) : le plafond retenu, sans décalage.
+        return self._r(self._decalage_sans_perte(f, self.s.essai(self._r(0, f)).score or self.ref.score), f)
 
+    def _decalage_sans_perte(self, f: int, score_sans_decalage: float) -> int:
+        """Le plus grand décalage stable à ce plafond, donc la tension la plus basse, sans perte de performances."""
         # Le décalage monte tant que la carte est stable ET garde ses performances : trop sous-alimentée, une
         # carte peut rester stable mais ralentir à fréquence affichée égale (vu sur la RTX 5070, partie 6).
         # Comparaison au meilleur score déjà mesuré plus bas à ce plafond, à la variation normale près (comme
         # pour la VRAM) : le bruit de mesure n'arrête pas la montée, une vraie baisse si.
-        e0 = self.s.essai(self._r(0, f))  # déjà mesuré (cache) : le plafond retenu, sans décalage
-        scores: dict[int, float] = {0: e0.score or self.ref.score}
+        scores: dict[int, float] = {0: score_sans_decalage}
 
         def tient(x: int, phase: str) -> bool:
             minimum = max(v for k, v in scores.items() if k < x) * (1 - self.ref.t)
@@ -117,9 +136,8 @@ class StrategieNvidia(Strategie):
                 scores[x] = ex.score
             return ex.stable
 
-        d = self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max, test=tient,
-                              depart=self.s.depart_gpu)
-        return self._r(d or 0, f)
+        return self.chercher_max(lambda x: self._r(x, f), 0, 60, PAS, self.pl["decalage_gpu_mhz"].max, test=tient,
+                                 depart=self.s.depart_gpu) or 0
 
     # ------------------------------------------------------------------ VRAM (après le GPU, puis ensemble)
     def _vram(self, r: Reglage) -> Reglage:
@@ -172,9 +190,15 @@ class StrategieNvidia(Strategie):
                 "La validation longue a échoué jusqu'au dernier pas de décalage : cette carte n'a pas assez de "
                 "marge pour gagner des performances à chaleur égale. Essayez le mode 3 (undervolting).")
             return None
+        if self._uv_strict() and d < 2 * PAS:  # sans décalage, il ne resterait que les réglages d'origine
+            return None
         # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
         return r.avec(decalage_gpu_mhz=d - PAS if d >= PAS else d,
                       decalage_vram_mhz=max(min(m, 0), m - moins))
+
+    def _uv_strict(self) -> bool:
+        o = self.s.options
+        return o.mode == Mode.UV and not o.perte_max and o.revalider is None
 
     def _pas_plus_lent(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         """Mode 2 : réglage final plus lent qu'à l'origine (au-delà du bruit de mesure) → un pas de décalage de moins est
@@ -208,9 +232,12 @@ class StrategieNvidia(Strategie):
             if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
                 return None
             return r.avec(plafond_gpu_mhz=f)
-        if (self.s.options.mode != Mode.UV
-                or mesure.score is not None and mesure.score >= self.ref.score * (1 - self.s.options.perte_max)):
+        if self.s.options.mode != Mode.UV or self.memes_performances(mesure):
             return r
+        if self._uv_strict():  # trop sous-alimentée, la carte ralentit sans planter : un peu plus de tension
+            moins = self.reculer(r)
+            self.explication = "" if moins is not None else tr(SANS_UNDERVOLT)
+            return moins
         f = r["plafond_gpu_mhz"] + PAS
         if f > arrondir_bas(self.ref.f_haute, PAS):
             return None

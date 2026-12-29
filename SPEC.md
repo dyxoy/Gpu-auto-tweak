@@ -182,12 +182,15 @@ Objectif : **même chaleur, plus de performances**. Tension plus basse pour chaq
 
 ### Mode 3 — Undervolting seul
 
-Objectif : **mêmes performances, moins de chaleur**. Conserver les performances d'origine (perte max configurable, **2 % par défaut**) avec la tension la plus basse possible. Limite de puissance et VRAM d'origine.
+Objectif : **mêmes performances, moins de chaleur**. **Fréquence d'origine gardée**, tension la plus basse que cet exemplaire de la carte supporte (demande de l'utilisateur, 29/12/2026). Limite de puissance et VRAM d'origine.
+
+Jusqu'à la démo 9, une perte de 2 % était permise et la fréquence baissait d'abord : sur la RTX 5070 de l'utilisateur, −3 % de fréquence, −1,8 % de score, −17 % de watts. Ce comportement reste possible sur demande (`--perte-max 2`, 0 par défaut). « Mêmes performances » se juge à T/2 près (0,5 % sur une carte régulière), sur des moyennes d'au moins 5 passages, à l'origine comme à la mesure finale. Limite connue : une carte déjà bridée par sa limite de puissance garde les mêmes watts et va un peu plus vite. La revalidation d'un réglage trouvé avant ce changement accepte encore 2 % de moins.
 
 | | NVIDIA | AMD |
 |---|---|---|
-| Réglé | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte), jamais sous les trois quarts de la fréquence d'origine : garde-fou du 23/12/2026 si le score ne dépendait pas de la carte), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
-| Retenu | Tension la plus basse stable avec score ≥ référence × (1 − perte) | Idem |
+| Réglé | Plafond F = fréquence la plus haute atteinte à l'origine (arrondie au pas du dessus), puis décalage Δ le plus grand qui tient : même fréquence, moins de tension | Fréquence max d'origine, puis tension la plus basse qui tient |
+| Retenu | Δ stable le plus grand, marge déduite, avec score ≥ référence − T/2 ; sinon Δ un pas plus bas (la carte, trop sous-alimentée, ralentit). Rien n'est retenu si même un pas ne tient pas | Tension la plus basse stable, marge déduite, même contrôle du score (+ 5 mV sinon) |
+| Avec une perte permise (`--perte-max`) | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte), jamais sous les trois quarts de la fréquence d'origine : garde-fou du 23/12/2026 si le score ne dépendait pas de la carte), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
 
 ## 8. Algorithmes de recherche par marque
 
@@ -214,7 +217,9 @@ Notations : **Δ** = décalage de fréquence GPU (toute la courbe monte de Δ) ;
 2. Pour chaque Δ : plafond F le plus haut stable, au plus **Fref + Δ − 90 MHz**. Cette borne garantit qu'après la marge (30 MHz à l'origine, 15 MHz depuis le 20/12/2026 : la garantie n'en est que plus forte) la fréquence demandée reste au moins un point de courbe (≤ 60 MHz) sous Fref sur la courbe d'origine, donc à une tension plus basse : NVML ne donnant ni la courbe ni la tension, c'est la seule garantie par construction (correction du 18 décembre, trouvée par les tests sur GPU simulés : l'ancienne borne Fref + Δ − 45 laissait parfois la tension inchangée). Départ à min(Fref, borne), montée par **+60 MHz**, dichotomie à **15 MHz** ; si le départ est instable, descente par **−60 MHz**.
 3. Candidat retenu : score ≥ référence − T et **puissance moyenne la plus basse** ; à égalité (± 3 %), le meilleur score. VRAM facultative.
 
-**Mode 3 (undervolting seul)** :
+**Mode 3 (undervolting seul)** : plafond F à la fréquence la plus haute de l'origine, Δ par pas de **+60 MHz** puis dichotomie à **15 MHz**. Mesure finale : si le score a baissé, Δ recule d'un pas, la fréquence ne bouge jamais.
+
+Avec une perte permise (`--perte-max`) :
 1. Plafond F* : départ à Fref, descente par **15 MHz** tant que le score reste ≥ référence × (1 − perte) + T.
 2. À plafond F* fixe, Δ de 0 vers le haut : pas de **+60 MHz**, puis dichotomie à **15 MHz** ; chaque pas abaisse la tension au plafond.
 3. Arrêt au premier échec, retour au dernier stable. Contrôle final de la perte de performance ; si elle dépasse la limite, F* remonte d'un pas et le réglage est revalidé.
@@ -231,7 +236,7 @@ Données lues : `GetGPUMaxFrequencyRange`, `GetGPUVoltageRange`, `GetMaxVRAMFreq
 3. Revalidation de la tension avec la nouvelle fréquence, **en particulier en charge légère** (le point faible typique des Radeon sous-voltées).
 4. Au plus 3 alternances ; on garde le meilleur couple selon le §7.
 
-**Mode 3.** Fréquence max plafonnée à la fréquence effective d'origine sous charge (+1 pas), puis tension par pas de **−25 mV** et **−5 mV** ; vérification de la perte de score.
+**Mode 3.** Fréquence max d'origine, tension par pas de **−25 mV** et **−5 mV** ; score en baisse à la mesure finale : +5 mV. Avec une perte permise (`--perte-max`) : fréquence max plafonnée à la fréquence effective d'origine sous charge (+1 pas), puis tension par pas de **−25 mV** et **−5 mV** ; vérification de la perte de score.
 
 ### 8.3 Marges de sécurité et validation longue
 
@@ -270,7 +275,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 1. **Vérifications** : GPU et génération, pilote, droits administrateur, Windows et redémarrage en attente, secteur (portable), espace disque, outils présents et versions (`donnees/outils.toml`), aucun autre logiciel d'overclocking actif (liste de processus dans `donnees/conflits.toml` : réglage automatique de NVIDIA App, Adrenalin en mode overclocking automatique, Precision X1, GPU Tweak, etc.), aucun bureau à distance. Un accès à distance qui passe par la carte elle-même (Parsec) n'est pas refusé mais donne un avertissement : le fermer pendant la recherche (§9.5).
 2. **Sauvegarde** : état du pilote (valeurs NVML ou ADLX), réglages des benchmarks de jeu modifiés (`GameUserSettings.ini`). Sauvegarde horodatée dans `%LOCALAPPDATA%\gpu-tuner\sauvegardes`.
 3. **Avant de commencer** : message expliquant pourquoi ne pas utiliser le PC, demande d'enregistrer les fichiers et de fermer les applications, durée estimée, bouton « Commencer ». Mise en veille bloquée (`SetThreadExecutionState`), rétablie à la fin. Application des réglages au démarrage de Windows désactivée (§12).
-4. **Référence** : préchauffage, puis au moins 3 passages de chaque benchmark de score (5 si la variation dépasse 1,5 %).
+4. **Référence** : préchauffage, puis au moins 3 passages de chaque benchmark de score (2 de plus si la variation dépasse 1,5 %) ; au moins 5 en mode 3.
 5. **Boucle de recherche** (§8).
 6. **Marges + validation longue** (§8.3).
 7. **Enregistrement** : profil gpu-tuner (fichier lisible, exportable). Les réglages NVML s'effacent au redémarrage : s'il l'accepte, une petite tâche « à l'ouverture de session » les réapplique (après vérification que le pilote et la carte n'ont pas changé ; sinon elle s'abstient et prévient). Sur AMD, le réglage est enregistré par ADLX comme dans Adrenalin ; rapport avant/après.
@@ -671,7 +676,7 @@ tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU sim
 gpu-tuner diagnostic [--json]
 gpu-tuner outils {liste,installer,verifier}
 gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
-                     [--temp-max-gpu 90] [--perte-max 2] [--autoriser-puissance N]
+                     [--temp-max-gpu 90] [--perte-max 0] [--autoriser-puissance N]
                      [--outils ...] [--vram] [--simulation {nvidia,amd,...}]
                      (le vrai matériel exige --hardware et une confirmation tapée ; mode simulé par défaut)
 gpu-tuner pause | reprendre | restaurer

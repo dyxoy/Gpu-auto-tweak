@@ -1058,7 +1058,9 @@ def test_duree_de_chaque_essai(scene, duree, secondes, mode):
     for phase, total in secondes.items():
         plan = x.s.plan(phase)
         assert sum(d for _, d in plan) == pytest.approx(total)
-        assert [c for c, _ in plan].count(T.SCORE) == n[phase != "gros"]
+        # Mode 3 : au moins 5 passages pour la mesure finale, une petite perte ne se voit pas sur 3.
+        attendu = 5 if (phase, mode) == ("mesure", Mode.UV) else n[phase != "gros"]
+        assert [c for c, _ in plan].count(T.SCORE) == attendu
     assert x.s.plan("vram")[0] == (T.VRAM, secondes["fin"] / 2)
     longue = x.s.plan("validation")
     prevu = config.DUREES[duree]["validation"]

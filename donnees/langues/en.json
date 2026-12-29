@@ -223,7 +223,7 @@
  "Undervolting": "Undervolting",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Pushes the card as far as possible: the voltage is not lowered and the power limit goes up to the manufacturer's maximum. This mode gains the most performance, but the gain depends on the card. In return, the card runs hotter and louder, and draws more power.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "The voltage is lowered, which frees up a little headroom to raise the clock without drawing much more power or getting much hotter than today. The gain is smaller than in mode 1, sometimes almost zero.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "The card runs a little cooler, is sometimes a little quieter and draws a little less power; performance stays about the same. The difference depends on the card.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "The original clock is kept and the voltage is lowered to just what your card needs: same performance, a little less heat and power draw. In a very heavy game that already pushes the card to its power limit, the power draw stays the same and the card runs a little faster.",
  "Un peu plus, souvent +3 à +6 % environ": "A little more, often around +3 to +6%",
  "Plus chaude, de plusieurs degrés": "Hotter, by several degrees",
  "Ventilateurs plus audibles": "Fans more audible",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "About the same, sometimes a little more",
  "À peu près le même": "About the same",
  "À peu près la même": "About the same",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "About the same, sometimes up to 2% less",
+ "Les mêmes, à la précision des mesures près": "The same, within measurement accuracy",
  "Un peu plus fraîche, quelques degrés": "A little cooler, by a few degrees",
  "Parfois un peu plus silencieuse": "Sometimes a little quieter",
  "Un peu moins": "A little less",
@@ -707,5 +707,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows sees no graphics chip in the processor. Turn it on in your motherboard's BIOS, then tick this box again.",
  "Aucun navigateur trouvé sur ce PC.": "No browser found on this PC.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "The change could not be made: your browsers stay as before.",
- "Navigateurs réglés : {navigateurs}.": "Browsers set: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Browsers set: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "This card is not stable with a lower voltage at its original clock: no undervolting is possible without losing performance."
 }

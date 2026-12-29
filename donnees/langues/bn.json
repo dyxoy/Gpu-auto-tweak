@@ -223,7 +223,7 @@
  "Undervolting": "আন্ডারভোল্টিং",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "কার্ডকে যতদূর সম্ভব এগিয়ে নেয়: ভোল্টেজ কমানো হয় না এবং পাওয়ার লিমিট নির্মাতার সর্বোচ্চ পর্যন্ত ওঠে। এই মোডে পারফরম্যান্স সবচেয়ে বেশি বাড়ে, তবে কতটা বাড়বে তা কার্ডের উপর নির্ভর করে। বিনিময়ে কার্ড বেশি গরম হয়, বেশি শব্দ করে ও বেশি বিদ্যুৎ খরচ করে।",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "ভোল্টেজ কমানো হয়, তাতে ক্লক স্পিড বাড়ানোর একটু জায়গা তৈরি হয়, অথচ বিদ্যুৎ খরচ ও তাপ এখনকার চেয়ে খুব বেশি বাড়ে না। লাভ মোড 1-এর চেয়ে কম, কখনো কখনো প্রায় শূন্য।",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "কার্ড একটু কম গরম হয়, কখনো কখনো একটু কম শব্দ করে এবং একটু কম বিদ্যুৎ খরচ করে; পারফরম্যান্স প্রায় একই থাকে। পার্থক্য কার্ডের উপর নির্ভর করে।",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "মূল ক্লক একই থাকে এবং ভোল্টেজ আপনার কার্ডের ঠিক যতটা দরকার ততটাই কমানো হয়: একই পারফরম্যান্স, একটু কম তাপ ও বিদ্যুৎ খরচ। খুব ভারী গেমে, যা কার্ডকে আগেই পাওয়ার সীমায় নিয়ে যায়, বিদ্যুৎ খরচ একই থাকে এবং কার্ড একটু দ্রুত চলে।",
  "Un peu plus, souvent +3 à +6 % environ": "একটু বেশি, সাধারণত প্রায় +3 থেকে +6%",
  "Plus chaude, de plusieurs degrés": "কয়েক ডিগ্রি বেশি গরম",
  "Ventilateurs plus audibles": "ফ্যানের শব্দ বেশি",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "প্রায় একই, কখনো একটু বেশি",
  "À peu près le même": "প্রায় একই",
  "À peu près la même": "প্রায় একই",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "প্রায় একই, কখনো 2% পর্যন্ত কম",
+ "Les mêmes, à la précision des mesures près": "একই, মাপার নির্ভুলতার মধ্যে",
  "Un peu plus fraîche, quelques degrés": "কয়েক ডিগ্রি ঠান্ডা",
  "Parfois un peu plus silencieuse": "কখনো একটু শান্ত",
  "Un peu moins": "একটু কম",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows প্রসেসরে কোনো গ্রাফিক্স চিপ দেখছে না। মাদারবোর্ডের BIOS-এ সেটি চালু করুন, তারপর এই বাক্সে আবার টিক দিন।",
  "Aucun navigateur trouvé sur ce PC.": "এই PC-তে কোনো ব্রাউজার পাওয়া যায়নি।",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "পরিবর্তন করা যায়নি: আপনার ব্রাউজারগুলো আগের মতোই আছে।",
- "Navigateurs réglés : {navigateurs}.": "সেট করা ব্রাউজার: {navigateurs}।"
+ "Navigateurs réglés : {navigateurs}.": "সেট করা ব্রাউজার: {navigateurs}।",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "এই কার্ড মূল ক্লকে কম ভোল্টেজে স্থিতিশীল থাকে না: পারফরম্যান্স না হারিয়ে আন্ডারভোল্টিং সম্ভব নয়।"
 }

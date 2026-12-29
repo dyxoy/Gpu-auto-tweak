@@ -121,9 +121,9 @@ def test_journal_de_la_v0_1_0(tmp_path):
 
 def test_plafond_perdu_une_fois(tmp_path):
     """Pilote redémarré en plein essai : son plafond oublié arrêtait toute la recherche. L'essai est refait."""
-    carte = creer_carte("nvidia", 2)
-    oubli = au_verdict(3, lambda s: setattr(carte.pannes, "verrou_sans_effet", True))
-    retour = au_verdict(4, lambda s: setattr(carte.pannes, "verrou_sans_effet", False))
+    carte = creer_carte("nvidia", 3)
+    oubli = au_verdict(1, lambda s: setattr(carte.pannes, "verrou_sans_effet", True))
+    retour = au_verdict(2, lambda s: setattr(carte.pannes, "verrou_sans_effet", False))
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.UV, duree=Duree.RAPIDE),
                                       sur_session=lambda s: (oubli(s), retour(s)))
     assert any("plafond n'est pas appliqué" in m for e in res.historique for m in e.motifs), "panne pas atteinte"

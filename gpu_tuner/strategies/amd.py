@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage
-from .base import ETAPE_MEMOIRE, Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, SANS_UNDERVOLT, Strategie, arrondir_bas
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai
@@ -99,6 +99,18 @@ class StrategieAmd(Strategie):
 
     # ------------------------------------------------------------------ mode 3
     def _uv(self) -> Reglage | None:
+        """Même fréquence max, tension la plus basse que CETTE carte supporte (voir strategies/nvidia.py)."""
+        if self.s.options.perte_max:
+            return self._uv_avec_perte()
+        o = self.o
+        v = self.chercher_min(lambda x: self._r(v=x), o[V], self._p(V, 25), self._p(V, 5), self.pl[V].min)
+        if v is None or v + config.MARGES[Marque.AMD]["tension_mv"] >= o[V]:  # plus rien après la marge
+            self.explication = tr(SANS_UNDERVOLT)
+            return None
+        return self._r(v=v)
+
+    def _uv_avec_perte(self) -> Reglage | None:
+        """Perte permise par l'utilisateur (--perte-max) : la fréquence max baisse aussi."""
         o = self.o
         # Plafond près de la fréquence effective d'origine (sinon l'undervolt se transforme en hausse de
         # fréquence et de consommation). Exprimé en écart à l'origine : valable en absolu et en décalage.
@@ -172,9 +184,12 @@ class StrategieAmd(Strategie):
             if r[F] - self._p(F, 10) < self.o[F]:
                 return None
             return r.avec(**{F: r[F] - self._p(F, 10)})  # fréquence max un pas plus bas : moins de watts
-        if (self.s.options.mode != Mode.UV
-                or mesure.score is not None and mesure.score >= self.ref.score * (1 - self.s.options.perte_max)):
+        if self.s.options.mode != Mode.UV or self.memes_performances(mesure):
             return r
+        if r[F] == self.o[F] and not self.s.options.perte_max and self.s.options.revalider is None:
+            moins = self.reculer(r)  # fréquence déjà à l'origine : un peu plus de tension
+            self.explication = "" if moins is not None else tr(SANS_UNDERVOLT)
+            return moins
         if r[F] + 10 > self.o[F]:
             return None
         return r.avec(**{F: r[F] + 10})

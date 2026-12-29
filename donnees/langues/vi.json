@@ -217,7 +217,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Đẩy card đi xa nhất có thể: điện áp không giảm và giới hạn điện năng (power limit) được nâng lên mức tối đa của nhà sản xuất. Đây là chế độ tăng hiệu năng nhiều nhất, nhưng mức tăng tùy từng card. Đổi lại, card nóng hơn, ồn hơn và ăn điện hơn.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Điện áp được hạ xuống, nhờ đó có thêm một chút dư địa để tăng xung nhịp mà không ăn điện hay nóng hơn hiện nay bao nhiêu. Mức tăng nhỏ hơn chế độ 1, đôi khi gần như bằng không.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Card mát hơn một chút, đôi khi êm hơn một chút và ăn điện ít hơn một chút; hiệu năng gần như giữ nguyên. Mức chênh lệch tùy từng card.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Xung nhịp gốc được giữ nguyên và điện áp được hạ vừa đúng mức card của bạn cần: hiệu năng như cũ, bớt nóng và bớt tốn điện một chút. Trong một game rất nặng, vốn đã đẩy card tới giới hạn công suất, điện năng tiêu thụ vẫn vậy và card chạy nhanh hơn một chút.",
  "Un peu plus, souvent +3 à +6 % environ": "Cao hơn một chút, thường khoảng +3 đến +6%",
  "Plus chaude, de plusieurs degrés": "Nóng hơn vài độ",
  "Ventilateurs plus audibles": "Nghe tiếng quạt rõ hơn",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "Gần như nhau, đôi khi cao hơn một chút",
  "À peu près le même": "Gần như nhau",
  "À peu près la même": "Gần như nhau",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Gần như nhau, đôi khi giảm tới 2%",
+ "Les mêmes, à la précision des mesures près": "Như nhau, trong phạm vi độ chính xác của phép đo",
  "Un peu plus fraîche, quelques degrés": "Mát hơn một chút, vài độ",
  "Parfois un peu plus silencieuse": "Đôi khi êm hơn một chút",
  "Un peu moins": "Thấp hơn một chút",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows không thấy chip đồ họa trong bộ xử lý. Hãy bật nó trong BIOS của bo mạch chủ, rồi đánh dấu lại ô này.",
  "Aucun navigateur trouvé sur ce PC.": "Không tìm thấy trình duyệt nào trên PC này.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Không thể thực hiện thay đổi: các trình duyệt của bạn vẫn như cũ.",
- "Navigateurs réglés : {navigateurs}.": "Trình duyệt đã đặt: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Trình duyệt đã đặt: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Card này không ổn định với điện áp thấp hơn ở xung nhịp gốc: không thể undervolt mà không mất hiệu năng."
 }

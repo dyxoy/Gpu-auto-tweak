@@ -5,12 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from .. import config
 from ..langue import a_traduire
 from ..modeles import Reglage
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai, Session
 
+SANS_UNDERVOLT = a_traduire("Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting "
+                            "n'est possible sans perdre de performances.")
 ETAPE_MEMOIRE = a_traduire("Recherche du meilleur réglage de la mémoire vidéo…")
 
 
@@ -52,6 +55,12 @@ class Strategie:
         """Score de départ de la mémoire : cœur d'origine, avec la limite de puissance du mode."""
         return self.ref.score if seule == self.o else self.s.essai(seule, "vram").score or self.ref.score
 
+    def memes_performances(self, mesure: ResultatEssai) -> bool:
+        """Mode 3 : score mesuré à la hauteur de celui d'origine, au bruit de mesure près (ou à la perte demandée)."""
+        options = self.s.options
+        perte = options.perte_max or (config.PERTE_REVALIDATION if options.revalider is not None else self.ref.t / 2)
+        return mesure.score is not None and mesure.score >= self.ref.score * (1 - perte)
+
     def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         """Le réglage final (marges prises, `mesure` stable) atteint-il le but du mode ? Lui-même si oui, un réglage corrigé à
         mesurer à son tour sinon, None s'il n'y en a pas. Les marges peuvent faire monter la consommation (avec un
@@ -71,7 +80,6 @@ class Strategie:
         """Mode 2 « même chaleur » : consommation maximale permise en charge de score (None : non mesurable)."""
         if not self.ref.puissance_w:
             return None
-        from .. import config
         return self.ref.puissance_w * (1 + config.TOLERANCE_PUISSANCE_MODE2)
 
     def meme_chaleur(self, puissance_w: float | None) -> bool:

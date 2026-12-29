@@ -223,7 +223,7 @@
  "Undervolting": "Undervolten",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Drijft de kaart zo ver mogelijk: de spanning wordt niet verlaagd en de power limit gaat naar het maximum van de fabrikant. Deze modus levert de meeste prestaties op, maar de winst hangt af van de kaart. Daar staat tegenover dat de kaart warmer en luider wordt en meer verbruikt.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "De spanning wordt verlaagd. Dat geeft wat ruimte om de kloksnelheid te verhogen zonder veel meer te verbruiken of veel warmer te worden dan nu. De winst is kleiner dan in modus 1, soms bijna nul.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "De kaart wordt iets minder warm, is soms iets stiller en verbruikt iets minder; de prestaties blijven ongeveer gelijk. Het verschil hangt af van de kaart.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "De originele kloksnelheid blijft behouden en de spanning gaat omlaag tot precies wat uw kaart nodig heeft: dezelfde prestaties, iets minder warmte en verbruik. In een heel zwaar spel dat de kaart al aan haar vermogenslimiet brengt, blijft het verbruik gelijk en is de kaart iets sneller.",
  "Un peu plus, souvent +3 à +6 % environ": "Iets meer, vaak ongeveer +3 tot +6%",
  "Plus chaude, de plusieurs degrés": "Warmer, met meerdere graden",
  "Ventilateurs plus audibles": "Ventilatoren beter hoorbaar",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Ongeveer gelijk, soms iets meer",
  "À peu près le même": "Ongeveer gelijk",
  "À peu près la même": "Ongeveer gelijk",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Ongeveer gelijk, soms tot 2% minder",
+ "Les mêmes, à la précision des mesures près": "Gelijk, binnen de meetnauwkeurigheid",
  "Un peu plus fraîche, quelques degrés": "Iets koeler, een paar graden",
  "Parfois un peu plus silencieuse": "Soms iets stiller",
  "Un peu moins": "Iets minder",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows ziet geen grafische chip in de processor. Schakel die in het BIOS van uw moederbord in en vink dit vakje opnieuw aan.",
  "Aucun navigateur trouvé sur ce PC.": "Geen browser gevonden op deze pc.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "De wijziging is niet gelukt: uw browsers blijven zoals eerst.",
- "Navigateurs réglés : {navigateurs}.": "Ingestelde browsers: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Ingestelde browsers: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Deze kaart is niet stabiel met een lagere spanning op haar originele kloksnelheid: undervolten kan niet zonder prestaties te verliezen."
 }

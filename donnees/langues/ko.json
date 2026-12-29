@@ -217,7 +217,7 @@
  "Undervolting": "언더볼팅",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "그래픽카드를 최대한 끌어올립니다. 전압은 낮추지 않고 전력 제한(Power Limit)은 제조사 최댓값까지 올립니다. 성능이 가장 많이 오르는 모드이지만, 오르는 정도는 그래픽카드마다 다릅니다. 대신 더 뜨겁고 시끄러우며 전기를 더 씁니다.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "전압을 낮춰 생긴 여유로, 지금보다 전기를 훨씬 더 쓰거나 더 뜨거워지지 않게 클럭을 올립니다. 모드 1보다 적게 오르고, 거의 오르지 않을 때도 있습니다.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "그래픽카드가 조금 덜 뜨겁고, 때로는 조금 더 조용하며, 전기를 조금 덜 씁니다. 성능은 거의 그대로입니다. 차이는 그래픽카드마다 다릅니다.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "원래 클럭을 유지하고 전압을 사용 중인 그래픽카드에 꼭 필요한 만큼만 낮춥니다. 성능은 그대로이고 발열과 전력 소비가 조금 줄어듭니다. 이미 그래픽카드를 전력 제한까지 몰아붙이는 아주 무거운 게임에서는 전력 소비는 그대로이고 그래픽카드가 조금 더 빨라집니다.",
  "Un peu plus, souvent +3 à +6 % environ": "조금 더 높음, 보통 약 +3~+6%",
  "Plus chaude, de plusieurs degrés": "몇 도 이상 더 뜨거움",
  "Ventilateurs plus audibles": "팬 소리가 더 큼",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "거의 같음, 가끔 조금 더 높음",
  "À peu près le même": "거의 같음",
  "À peu près la même": "거의 같음",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "거의 같음, 가끔 최대 2% 낮음",
+ "Les mêmes, à la précision des mesures près": "같음(측정 정확도 범위 안)",
  "Un peu plus fraîche, quelques degrés": "몇 도 정도 더 시원함",
  "Parfois un peu plus silencieuse": "가끔 조금 더 조용함",
  "Un peu moins": "조금 더 낮음",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows가 프로세서의 그래픽 칩을 찾지 못했습니다. 메인보드 BIOS에서 켠 다음 이 상자를 다시 선택하세요.",
  "Aucun navigateur trouvé sur ce PC.": "이 PC에서 브라우저를 찾지 못했습니다.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "변경하지 못했습니다. 브라우저는 그대로입니다.",
- "Navigateurs réglés : {navigateurs}.": "설정된 브라우저: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "설정된 브라우저: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "이 그래픽카드는 원래 클럭에서 전압을 낮추면 안정적이지 않습니다. 성능을 잃지 않고는 언더볼팅할 수 없습니다."
 }

@@ -360,11 +360,11 @@ def test_test_long_dit_reussi_seulement_apres_la_validation():
 @pytest.mark.parametrize("mode,score,watts,garde", [
     (Mode.OC_UV, 99.0, 206.0, True), (Mode.OC_UV, 98.9, 206.0, False),  # à la variation normale près (1 %)
     (Mode.OC_UV, 102.0, 206.1, False), (Mode.OC_UV, 102.0, None, False),  # origine (200 W) + 3 % au plus, et mesurée
-    (Mode.UV, 98.0, 150, True), (Mode.UV, 97.9, 150, False), (Mode.OC, 90.0, 300, True)])
+    (Mode.UV, 99.0, 150, True), (Mode.UV, 98.9, 150, False), (Mode.OC, 90.0, 300, True)])
 def test_but_du_mode_a_la_limite(mode, score, watts, garde):
     from gpu_tuner.config import Options
 
-    assert Options().perte_max == 0.02
+    assert Options().perte_max == 0
     verdicts = [v(1, score, watts, decalage_gpu_mhz=150, plafond_gpu_mhz=2700)]
     assert bool(resultats.etapes_trouvees(mode, Marque.NVIDIA, REF, REPOS, verdicts)) == garde
     sans_watts = {**REF, "puissance_w": None}  # portable qui ne donne pas ses watts : on ne peut pas les comparer

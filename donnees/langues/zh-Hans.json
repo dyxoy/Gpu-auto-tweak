@@ -217,7 +217,7 @@
  "Undervolting": "降压",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "把显卡推到尽可能高：不降低电压，功耗限制（Power Limit）提高到厂商允许的最大值。这是性能提升最多的模式，但提升幅度因显卡而异。代价是显卡更热、更吵、更耗电。",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "降低电压，从而腾出一些余量来提高频率，而功耗和发热与现在相差不大。提升比模式 1 小，有时几乎为零。",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "显卡发热略少，有时噪音略低，功耗也略低；性能大致不变。差别因显卡而异。",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "保持原始频率，并把电压降到您的显卡刚好需要的程度：性能相同，发热和功耗略低。在已经让显卡达到功耗上限的大型游戏中，功耗不变，显卡会稍快一些。",
  "Un peu plus, souvent +3 à +6 % environ": "略高，通常约 +3% 到 +6%",
  "Plus chaude, de plusieurs degrés": "更热，高出好几度",
  "Ventilateurs plus audibles": "风扇声更明显",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "大致相同，有时略高",
  "À peu près le même": "大致相同",
  "À peu près la même": "大致相同",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "大致相同，有时最多低 2%",
+ "Les mêmes, à la précision des mesures près": "相同（在测量精度范围内）",
  "Un peu plus fraîche, quelques degrés": "略凉，低几度",
  "Parfois un peu plus silencieuse": "有时略安静",
  "Un peu moins": "略低",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows 没有发现处理器的图形芯片。请在主板 BIOS 中启用它，然后重新勾选此框。",
  "Aucun navigateur trouvé sur ce PC.": "在这台电脑上没有找到浏览器。",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "无法进行更改：您的浏览器保持原样。",
- "Navigateurs réglés : {navigateurs}.": "已设置的浏览器：{navigateurs}。"
+ "Navigateurs réglés : {navigateurs}.": "已设置的浏览器：{navigateurs}。",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "这张显卡在原始频率下无法用更低的电压稳定运行：不损失性能就无法降压。"
 }

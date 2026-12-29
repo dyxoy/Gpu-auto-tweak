@@ -223,7 +223,7 @@
  "Undervolting": "Alulfeszelés",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "A lehető legmesszebb viszi a kártyát: a feszültség nem csökken, a teljesítménylimit (power limit) pedig a gyártó maximumára kerül. Ez a mód adja a legtöbb teljesítményt, de a nyereség a kártyától függ. Cserébe a kártya jobban melegszik, hangosabb és többet fogyaszt.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "A feszültség csökken, így marad egy kis tartalék az órajel emelésére anélkül, hogy a mostaninál sokkal többet fogyasztana vagy melegedne. A nyereség kisebb, mint az 1. módban, néha szinte nulla.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "A kártya kicsit kevésbé melegszik, néha kicsit halkabb, és kicsit kevesebbet fogyaszt; a teljesítmény nagyjából ugyanaz marad. A különbség a kártyától függ.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Az eredeti órajel megmarad, a feszültség pedig pontosan annyira csökken, amennyire a kártyájának szüksége van: ugyanaz a teljesítmény, kicsit kevesebb hő és fogyasztás. Egy nagyon nehéz játékban, amely már a teljesítménykorlátig hajtja a kártyát, a fogyasztás ugyanaz marad, és a kártya kicsit gyorsabb.",
  "Un peu plus, souvent +3 à +6 % environ": "Kicsivel több, gyakran kb. +3–6%",
  "Plus chaude, de plusieurs degrés": "Melegebb, több fokkal",
  "Ventilateurs plus audibles": "Hangosabb ventilátorok",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Nagyjából ugyanaz, néha kicsivel több",
  "À peu près le même": "Nagyjából ugyanaz",
  "À peu près la même": "Nagyjából ugyanaz",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Nagyjából ugyanaz, néha akár 2%-kal kevesebb",
+ "Les mêmes, à la précision des mesures près": "Ugyanaz, a mérési pontosságon belül",
  "Un peu plus fraîche, quelques degrés": "Kicsit hűvösebb, néhány fokkal",
  "Parfois un peu plus silencieuse": "Néha kicsit halkabb",
  "Un peu moins": "Kicsivel kevesebb",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "A Windows nem lát grafikus chipet a processzorban. Kapcsolja be az alaplap BIOS-ában, majd jelölje be újra ezt a négyzetet.",
  "Aucun navigateur trouvé sur ce PC.": "Nem található böngésző ezen a gépen.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "A módosítás nem sikerült: a böngészői maradnak, ahogy voltak.",
- "Navigateurs réglés : {navigateurs}.": "Beállított böngészők: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Beállított böngészők: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Ez a kártya az eredeti órajelén nem stabil alacsonyabb feszültséggel: teljesítményvesztés nélkül nem lehetséges az alulfeszelés."
 }

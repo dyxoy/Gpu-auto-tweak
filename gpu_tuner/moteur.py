@@ -750,6 +750,8 @@ class Session:
             u = d["fin"] / 2
             return [(TypeCharge.VRAM, u), (TypeCharge.LOURDE, u / 2)] + [(TypeCharge.SCORE, 0)] * n
         if phase == "mesure":
+            if self.options.mode == Mode.UV:  # une petite perte ne se voit que sur une moyenne de plusieurs passages
+                n = max(n, config.PASSAGES_UV)
             return [(TypeCharge.LOURDE, 120)] + [(TypeCharge.SCORE, 0)] * n + [(TypeCharge.LEGERE, 60)]
         if phase == "validation":
             if uv:
@@ -784,7 +786,7 @@ class Session:
         if self.reference is not None:
             return self.reference
         self.observateur("etape", a_traduire("Mesure de référence aux réglages d'origine"))
-        n = max(3, config.DUREES[self.options.duree]["repetitions"])
+        n = max(config.PASSAGES_UV if self.options.mode == Mode.UV else 3, config.DUREES[self.options.duree]["repetitions"])
         charges: list[ResultatCharge] = []
         for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
@@ -793,7 +795,7 @@ class Session:
                 brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-                    brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(5 - n)]
+                    brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(max(5, n + 2) - n)]
                 brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
                 if tentative == config.ESSAIS_NON_CONCLUANTS_MAX or not self._carte_repond():

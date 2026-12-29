@@ -37,7 +37,7 @@ These translations were written by an AI and **have not been proofread by native
 
 1. **Overclocking (“More performance”)**: more performance, more heat. Higher clocks, power limit at the maximum allowed by the manufacturer, voltage never above the original.
 2. **Overclocking + undervolting (“A little more performance, without extra heat”)**: same heat, more performance. Lower voltage, and higher clocks as long as the power drawn under load stays at its original level (+3% at most).
-3. **Undervolting (“A little less heat and noise”)**: same performance (2% maximum loss by default), less heat, with the lowest possible voltage.
+3. **Undervolting (“A little less heat and noise”)**: same performance, less heat: the original clock is kept, and only the voltage goes down, to the lowest your own card can handle.
 
 The result is called **“best validated settings”**, never “perfect settings”: no test can guarantee stability in every game.
 

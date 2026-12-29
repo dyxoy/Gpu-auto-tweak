@@ -217,7 +217,7 @@
  "Undervolting": "低電圧化",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "グラボの限界まで攻めます。電圧は下げず、電力制限（Power Limit）はメーカーの上限まで上げます。性能がいちばん伸びるモードですが、伸び幅はグラボしだいです。その代わり、熱くなり、うるさくなり、消費電力も増えます。",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "電圧を下げて余裕を作り、消費電力や発熱を今とあまり変えずにクロックを上げます。伸びはモード 1 より小さく、ほとんどゼロのこともあります。",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "グラボの発熱が少し減り、静かになることもあり、消費電力も少し下がります。性能はほぼ同じです。違いはグラボしだいです。",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "元のクロックを保ったまま、電圧をお使いのグラボに必要な分だけに下げます。性能は同じで、発熱と消費電力が少し減ります。すでに電力制限に達するような非常に重いゲームでは、消費電力は変わらず、グラボが少し速くなります。",
  "Un peu plus, souvent +3 à +6 % environ": "少しアップ（多くは約+3～+6%）",
  "Plus chaude, de plusieurs degrés": "数度ほど熱くなる",
  "Ventilateurs plus audibles": "ファンの音が大きくなる",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "ほぼ同じ、少し増えることも",
  "À peu près le même": "ほぼ同じ",
  "À peu près la même": "ほぼ同じ",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "ほぼ同じ、最大2%下がることも",
+ "Les mêmes, à la précision des mesures près": "同じ（測定の精度の範囲内）",
  "Un peu plus fraîche, quelques degrés": "数度ほど涼しくなる",
  "Parfois un peu plus silencieuse": "少し静かになることも",
  "Un peu moins": "少し減る",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windowsがプロセッサー内蔵のグラフィックチップを認識していません。マザーボードのBIOSで有効にしてから、もう一度チェックを入れてください。",
  "Aucun navigateur trouvé sur ce PC.": "このPCにブラウザーが見つかりません。",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "変更できませんでした。ブラウザーは元のままです。",
- "Navigateurs réglés : {navigateurs}.": "設定したブラウザー：{navigateurs}。"
+ "Navigateurs réglés : {navigateurs}.": "設定したブラウザー：{navigateurs}。",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "このグラボは、元のクロックのまま電圧を下げると安定しません。性能を落とさずに低電圧化することはできません。"
 }

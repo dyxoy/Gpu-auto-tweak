@@ -217,7 +217,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Mendorong kartu sejauh mungkin: tegangan tidak diturunkan dan power limit dinaikkan ke maksimum produsen. Mode ini memberi kenaikan performa terbesar, tetapi hasilnya tergantung kartu. Sebagai gantinya, kartu lebih panas, lebih bising, dan lebih boros daya.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Tegangan diturunkan, sehingga ada sedikit ruang untuk menaikkan clock tanpa jauh lebih boros daya atau lebih panas dari sekarang. Kenaikannya lebih kecil daripada mode 1, kadang hampir nol.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Kartu sedikit lebih dingin, kadang sedikit lebih senyap, dan sedikit lebih hemat daya; performa kurang lebih sama. Selisihnya tergantung kartu.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Clock asli dipertahankan dan tegangan diturunkan pas sesuai kebutuhan kartu Anda: performa sama, panas dan konsumsi daya sedikit berkurang. Dalam game yang sangat berat, yang sudah mendorong kartu ke batas dayanya, konsumsi daya tetap sama dan kartu sedikit lebih cepat.",
  "Un peu plus, souvent +3 à +6 % environ": "Sedikit lebih tinggi, sering sekitar +3 sampai +6%",
  "Plus chaude, de plusieurs degrés": "Lebih panas, beberapa derajat",
  "Ventilateurs plus audibles": "Kipas lebih terdengar",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "Kurang lebih sama, kadang sedikit lebih tinggi",
  "À peu près le même": "Kurang lebih sama",
  "À peu près la même": "Kurang lebih sama",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Kurang lebih sama, kadang turun sampai 2%",
+ "Les mêmes, à la précision des mesures près": "Sama, dalam batas ketelitian pengukuran",
  "Un peu plus fraîche, quelques degrés": "Sedikit lebih dingin, beberapa derajat",
  "Parfois un peu plus silencieuse": "Kadang sedikit lebih senyap",
  "Un peu moins": "Sedikit lebih rendah",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows tidak melihat chip grafis di prosesor. Aktifkan di BIOS motherboard Anda, lalu centang lagi kotak ini.",
  "Aucun navigateur trouvé sur ce PC.": "Tidak ada browser yang ditemukan di PC ini.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Perubahan tidak dapat dilakukan: browser Anda tetap seperti semula.",
- "Navigateurs réglés : {navigateurs}.": "Browser yang diatur: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Browser yang diatur: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Kartu ini tidak stabil dengan tegangan lebih rendah pada clock aslinya: undervolt tidak mungkin tanpa kehilangan performa."
 }
