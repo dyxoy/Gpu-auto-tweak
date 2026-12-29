@@ -53,6 +53,7 @@ from ..rapport.rapport import ecrire as ecrire_rapport
 from ..resultats import DUREES_TYPIQUES
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import rechercher_en_simulation
+from ..systeme.environnement import sortie_utf8
 from ..systeme.windows import signaler_ouvert
 from .cli import carte_pour, dossier_defaut
 
@@ -509,6 +510,7 @@ def demarrage_sans_fenetre(argv: list[str]) -> int:
 
 
 def main() -> int:
+    sortie_utf8()  # rouverte par une mise à jour, la fenêtre a une sortie (vers NUL), en cp1252
     langue.activer(base=dossier_demande(sys.argv[1:]))  # avant le premier texte : langue choisie, ou celle de Windows
     if "--demarrage" in sys.argv[1:]:  # avant tout écran : la tâche de démarrage ne montre aucune fenêtre
         return demarrage_sans_fenetre(sys.argv[1:])

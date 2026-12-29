@@ -36,6 +36,7 @@ from ..rapport.rapport import PHASES, exporter_anonyme, resume_console, statut_c
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent
 from ..simulation import PAS_SIMULATION_S
+from ..systeme.environnement import sortie_utf8
 from ..systeme.simule import SystemeSimule
 from ..systeme.windows import signaler_ouvert
 
@@ -624,18 +625,6 @@ def cmd_rapport(a: argparse.Namespace, dossier: Path) -> int:
     else:
         print(trt("Rapport : {fichier}", fichier=dossier / "rapport.html"))
     return 0
-
-
-def sortie_utf8() -> None:
-    """Sous Windows, une sortie redirigée (fichier, tâche planifiée, tube) est encodée en cp1252 : un « → »
-    ou un « ≥ » y lève UnicodeEncodeError et arrêtait la recherche. UTF-8, et remplacement en dernier recours."""
-    for flux in (sys.stdout, sys.stderr):
-        reconfigurer = getattr(flux, "reconfigure", None)
-        if reconfigurer is not None:
-            try:
-                reconfigurer(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
 
 
 def main(argv: list[str] | None = None, entree=input) -> int:

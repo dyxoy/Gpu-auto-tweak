@@ -192,12 +192,12 @@ FICHIER_SORTIE = "sortie_recherche.txt"  # tout ce qui est affiché, à renvoyer
 
 class _Copie:
     """Écrit ce qui est affiché à l'écran ET dans un fichier (UTF-8), au fil de l'eau. Fichier verrouillé ou disque
-    plein : la copie s'arrête là, jamais la recherche."""
+    plein, écran fermé ou qui ne connaît pas un caractère : l'affichage s'arrête là, jamais la recherche."""
 
     def __init__(self, ecran: Any, chemin: Path, a_la_suite: bool) -> None:
         self.ecran, self.fichier = ecran, None
         with contextlib.suppress(OSError):
-            self.fichier = chemin.open("a" if a_la_suite else "w", encoding="utf-8")
+            self.fichier = chemin.open("a" if a_la_suite else "w", encoding="utf-8", errors="replace")
             if self.fichier.tell() > 0:
                 self._copier("\n" + "=" * 70 + "\n")
 
@@ -218,11 +218,15 @@ class _Copie:
     # Application fenêtrée (écran pour débutants, .exe sans console) : sys.stdout vaut None, seul le fichier reste.
     def write(self, texte: str) -> int:
         self._copier(texte)
-        return self.ecran.write(texte) if self.ecran is not None else len(texte)
+        if self.ecran is not None:
+            with contextlib.suppress(OSError, ValueError):  # UnicodeEncodeError est une ValueError
+                self.ecran.write(texte)
+        return len(texte)
 
     def flush(self) -> None:
         if self.ecran is not None:
-            self.ecran.flush()
+            with contextlib.suppress(OSError, ValueError):
+                self.ecran.flush()
 
     def isatty(self) -> bool:
         return self.ecran is not None and bool(self.ecran.isatty())
