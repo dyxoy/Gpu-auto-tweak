@@ -547,5 +547,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Testul lung eșuează chiar și fără scăderea tensiunii: probabil problema nu vine de la setare.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Testul lung a eșuat chiar și cu cea mai blândă setare: nicio setare nu este destul de sigură pe această placă.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Ce a făcut ca ultimul test să eșueze: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Jocul de test nu funcționează pe acest PC, nici măcar cu setările originale: testul lung s-a făcut fără el."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Jocul de test nu funcționează pe acest PC, nici măcar cu setările originale: testul lung s-a făcut fără el.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Jocul de test se deschide pe cipul grafic al procesorului, nu pe placa de reglat: nu dovedește nimic. Conectați ecranul principal la placa grafică.",
+ "Le test long s'est fait sans lui.": "Testul lung s-a făcut fără el.",
+ "Puce graphique du processeur": "Cipul grafic al procesorului",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Ia în calcul și ce rulează pe cipul grafic al procesorului",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Nebifat: un videoclip redat de acest cip nu mai face ca testele să fie refăcute. Gpu-auto-tweak nu reglează niciodată acest cip. Alegerea se aplică de la următoarea căutare."
 }

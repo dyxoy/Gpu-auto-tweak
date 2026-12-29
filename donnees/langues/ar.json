@@ -577,5 +577,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "يفشل الاختبار الطويل حتى دون خفض الجهد: المشكلة على الأرجح ليست من الإعداد.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "فشل الاختبار الطويل حتى بأخف إعداد: لا توجد إعدادات آمنة بما يكفي على هذا الكرت.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "ما جعل الاختبار الأخير يفشل: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "لعبة الاختبار لا تعمل على هذا الحاسوب حتى بالإعدادات الأصلية: أُجري الاختبار الطويل من دونها."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "لعبة الاختبار لا تعمل على هذا الحاسوب حتى بالإعدادات الأصلية: أُجري الاختبار الطويل من دونها.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "تُفتح لعبة الاختبار على شريحة الرسوميات في المعالج، لا على البطاقة المراد ضبطها: فهي لا تثبت شيئًا. وصّل الشاشة الرئيسية ببطاقة الرسوميات.",
+ "Le test long s'est fait sans lui.": "أُجري الاختبار الطويل من دونها.",
+ "Puce graphique du processeur": "شريحة الرسوميات في المعالج",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "احتساب ما يعمل على شريحة الرسوميات في المعالج أيضًا",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "بلا علامة: الفيديو الذي تشغّله هذه الشريحة لم يعد يتسبب في إعادة الاختبارات. لا يضبط Gpu-auto-tweak هذه الشريحة أبدًا. يسري اختيارك من البحث التالي."
 }

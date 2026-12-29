@@ -527,5 +527,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "即使不降低電壓，長時間測試也會失敗：問題很可能不在設定。",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "即使用最溫和的設定，長時間測試也失敗了：這張顯示卡上沒有足夠安全的設定。",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "最後一次測試失敗的原因：{raisons}。",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "測試遊戲在這台電腦上無法執行，即使用原始設定也不行：長時間測試已在沒有它的情況下完成。"
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "測試遊戲在這台電腦上無法執行，即使用原始設定也不行：長時間測試已在沒有它的情況下完成。",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "測試遊戲在處理器的圖形晶片上開啟，而不是在要調整的顯示卡上：它證明不了什麼。請將主螢幕連接到顯示卡。",
+ "Le test long s'est fait sans lui.": "長時間測試已在沒有它的情況下完成。",
+ "Puce graphique du processeur": "處理器的圖形晶片",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "也計入在處理器圖形晶片上執行的內容",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "不勾選：由該晶片播放的影片不再導致測試重做。Gpu-auto-tweak 從不調整該晶片。您的選擇從下一次搜尋開始生效。"
 }

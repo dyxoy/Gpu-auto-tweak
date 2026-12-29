@@ -527,5 +527,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Bài kiểm tra dài thất bại ngay cả khi không giảm điện áp: có lẽ vấn đề không phải do thiết lập.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Bài kiểm tra dài thất bại ngay cả với thiết lập nhẹ nhất: không có thiết lập nào đủ an toàn trên card này.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Nguyên nhân khiến lần kiểm tra cuối thất bại: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Trò chơi thử không chạy được trên PC này, kể cả với thiết lập gốc: bài kiểm tra dài đã được thực hiện mà không có nó."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Trò chơi thử không chạy được trên PC này, kể cả với thiết lập gốc: bài kiểm tra dài đã được thực hiện mà không có nó.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Trò chơi thử mở trên chip đồ họa của bộ xử lý, không phải trên card đang được chỉnh: nó không chứng minh được gì. Hãy cắm màn hình chính vào card đồ họa.",
+ "Le test long s'est fait sans lui.": "Bài kiểm tra dài đã được thực hiện mà không có nó.",
+ "Puce graphique du processeur": "Chip đồ họa của bộ xử lý",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Tính cả những gì chạy trên chip đồ họa của bộ xử lý",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Không đánh dấu: video do chip này phát không còn làm các bài thử phải chạy lại. Gpu-auto-tweak không bao giờ chỉnh chip này. Lựa chọn có hiệu lực từ lần tìm kiếm sau."
 }

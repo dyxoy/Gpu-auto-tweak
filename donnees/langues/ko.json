@@ -527,5 +527,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "전압을 낮추지 않아도 긴 테스트에 실패합니다. 원인은 설정이 아닐 가능성이 큽니다.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "가장 약한 설정으로도 긴 테스트에 실패했습니다. 이 그래픽 카드에는 충분히 안전한 설정이 없습니다.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "마지막 테스트가 실패한 원인: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "테스트 게임이 이 PC에서는 원래 설정으로도 작동하지 않습니다. 긴 테스트는 게임 없이 진행했습니다."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "테스트 게임이 이 PC에서는 원래 설정으로도 작동하지 않습니다. 긴 테스트는 게임 없이 진행했습니다.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "테스트 게임이 조정할 카드가 아니라 프로세서의 그래픽 칩에서 열립니다. 이 테스트로는 아무것도 확인할 수 없습니다. 주 화면을 그래픽 카드에 연결하세요.",
+ "Le test long s'est fait sans lui.": "긴 테스트는 게임 없이 진행했습니다.",
+ "Puce graphique du processeur": "프로세서의 그래픽 칩",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "프로세서의 그래픽 칩에서 실행되는 것도 포함",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "선택 안 함: 이 칩으로 재생하는 동영상 때문에 테스트를 다시 하지 않습니다. Gpu-auto-tweak은 이 칩을 절대 조정하지 않습니다. 선택은 다음 검색부터 적용됩니다."
 }

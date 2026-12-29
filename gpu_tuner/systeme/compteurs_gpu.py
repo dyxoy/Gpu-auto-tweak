@@ -6,14 +6,16 @@ un moteur de la carte à plus de 5 % pendant plus de 5 s d'affilée rend le test
 Lecture : interface PDH de Windows (pdh.dll), compteur `\\GPU Engine(*)\\Utilization Percentage` ajouté par
 `PdhAddEnglishCounterW` (nom anglais : marche aussi sur un Windows en français, où les noms affichés sont
 traduits). Chaque instance s'appelle « pid_<numéro>_luid_…_phys_…_eng_…_engtype_<type> » (format de Windows,
-le même que celui du Gestionnaire des tâches) : seul le numéro de processus est lu. Pour un processus, on
-garde son moteur le plus chargé (comme la colonne « GPU » du Gestionnaire des tâches).
+le même que celui du Gestionnaire des tâches) : le numéro de processus et la puce (« luid ») sont lus. Pour un processus,
+on garde son moteur le plus chargé (comme la colonne « GPU » du Gestionnaire des tâches).
+
+La puce graphique intégrée au processeur (`puces_integrees.py`) est relevée à part (`a_cote`) : ce qui tourne dessus ne
+gêne pas la carte réglée et ne compte pas, sauf si la case de l'onglet « Options » le demande.
 
 Un relevé par seconde, dans un fil à part, pendant toute la recherche. Le nom du processus vient de
 `QueryFullProcessImageNameW`.
 
-Limites connues : sur un PC à plusieurs cartes (iGPU activé), une application qui n'utilise que l'autre carte
-compte aussi (le lien entre « luid » et la carte réglée n'est pas fait). À tester sur le PC : format réel des
+Limite connue : avec deux cartes dédiées, une application qui n'utilise que l'autre compte aussi. À tester sur le PC : format réel des
 instances, apparition des processus lancés après le début du relevé, valeurs pendant FurMark.
 """
 
@@ -28,12 +30,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import PureWindowsPath
 
+from .puces_integrees import Luid
+
 SEUIL_PCT = 5.0
 DUREE_MIN_S = 5.0
 PERIODE_S = 1.0
 GARDE_S = 3600.0  # relevés gardés une heure (une phase dure au plus quelques minutes)
 COMPTEUR = r"\GPU Engine(*)\Utilization Percentage"
-INSTANCE = re.compile(r"^pid_(\d+)_", re.IGNORECASE)
+INSTANCE = re.compile(r"^pid_(\d+)_(?:luid_0x([0-9a-f]+)_0x([0-9a-f]+)_)?", re.IGNORECASE)
 # Composants de Windows qui dessinent l'écran ou le pilote : toujours un peu de charge, jamais « une autre
 # application ». Motifs de nom de processus sans « .exe », sans la casse.
 COMPOSANTS_WINDOWS = ("dwm", "csrss", "system", "idle", "registry", "memory compression")
@@ -51,10 +55,22 @@ def par_processus(valeurs: Iterable[tuple[str, float]]) -> dict[int, float]:
     return res
 
 
+def separer(valeurs: Iterable[tuple[str, float]],
+            integrees: frozenset[Luid]) -> tuple[dict[int, float], dict[int, float]]:
+    """(ce qui tourne sur les cartes, ce qui tourne sur la puce du processeur). Puce illisible : comptée avec les cartes."""
+    cartes, a_cote = [], []
+    for nom, pct in valeurs:
+        m = INSTANCE.match(nom)
+        luid = (int(m[2], 16), int(m[3], 16)) if m is not None and m[2] else None
+        (a_cote if luid in integrees else cartes).append((nom, pct))
+    return par_processus(cartes), par_processus(a_cote)
+
+
 @dataclass
 class Releve:
     t: float
     usages: dict[int, float]
+    a_cote: dict[int, float] = field(default_factory=dict)  # sur la puce du processeur
 
 
 @dataclass
@@ -65,17 +81,24 @@ class SuiviGpu:
     nom_processus: Callable[[int], str | None]
     maintenant: Callable[[], float] = time.monotonic
     exclus: tuple[str, ...] = ()
+    a_cote: Callable[[], dict[int, float]] = dict  # même relevé, pour la puce du processeur
+    reconnaitre: Callable[[], object] = lambda: None  # quelles puces sont celles du processeur (avant une recherche)
+    compter_a_cote: bool = False  # case de l'onglet « Options »
+    noms: dict[int, str] = field(default_factory=dict)  # vus sur cette puce : illisibles une fois le programme fermé
     releves: list[Releve] = field(default_factory=list)
     erreur: str = ""
 
     def relever(self) -> None:
         try:
-            usages = self.lire()
+            usages, a_cote = self.lire(), self.a_cote()
         except Exception as e:  # noqa: BLE001 - un compteur muet ne doit jamais arrêter la recherche
             self.erreur = f"{type(e).__name__}: {e}"
             return
+        for pid, pct in a_cote.items():
+            if pct > SEUIL_PCT and (nom := self.nom_processus(pid)):
+                self.noms[pid] = nom
         t = self.maintenant()
-        self.releves.append(Releve(t, usages))
+        self.releves.append(Releve(t, usages, a_cote))
         while self.releves and self.releves[0].t < t - GARDE_S:
             self.releves.pop(0)
 
@@ -92,10 +115,14 @@ class SuiviGpu:
         debut: dict[int, float] = {}  # depuis quand chaque processus est au-dessus du seuil
         coupables: set[int] = set()
         for r in releves:
+            usages = dict(r.usages)
+            if self.compter_a_cote:
+                for pid, pct in r.a_cote.items():
+                    usages[pid] = max(usages.get(pid, 0.0), pct)
             for pid in list(debut):
-                if r.usages.get(pid, 0.0) <= SEUIL_PCT:
+                if usages.get(pid, 0.0) <= SEUIL_PCT:
                     del debut[pid]
-            for pid, pct in r.usages.items():
+            for pid, pct in usages.items():
                 if pct > SEUIL_PCT:
                     debut.setdefault(pid, r.t)
                     if r.t - debut[pid] >= DUREE_MIN_S:
@@ -109,6 +136,20 @@ class SuiviGpu:
             if base not in noms:
                 noms.append(base)
         return noms
+
+    def surtout_a_cote_depuis(self, t: float, motif: str) -> bool:
+        """Ce programme a-t-il travaillé sur la puce du processeur plutôt que sur la carte ? L'afficher sur un écran branché
+        sur la carte mère ne suffit pas : la puce ne fait alors que recopier l'image, la carte travaille bien plus."""
+        carte: dict[int, float] = {}
+        puce: dict[int, float] = {}
+        for r in self.releves:
+            if r.t >= t:
+                for cumul, usages in ((carte, r.usages), (puce, r.a_cote)):
+                    for pid, pct in usages.items():
+                        cumul[pid] = cumul.get(pid, 0.0) + pct * PERIODE_S
+        return any(x > SEUIL_PCT * DUREE_MIN_S and x > carte.get(pid, 0.0)
+                   and fnmatch.fnmatch(PureWindowsPath(self.noms.get(pid, "")).name.lower(), motif)
+                   for pid, x in puce.items())
 
 
 class FilSuivi:
@@ -166,6 +207,8 @@ class LecteurPdh:
 
     def __init__(self, pdh: object = None) -> None:
         self.pdh = pdh if pdh is not None else ctypes.WinDLL("pdh")  # type: ignore[attr-defined]
+        self.integrees: frozenset[Luid] = frozenset()
+        self.a_cote: dict[int, float] = {}  # dernier relevé de la puce du processeur
         self.requete = ctypes.c_void_p()
         self.compteur = ctypes.c_void_p()
         self._verifier(self.pdh.PdhOpenQueryW(None, None, ctypes.byref(self.requete)), "PdhOpenQueryW")
@@ -179,6 +222,7 @@ class LecteurPdh:
             raise OSError(f"{fonction} : code 0x{code & 0xFFFFFFFF:08X}")
 
     def lire(self) -> dict[int, float]:
+        self.a_cote = {}
         self._verifier(self.pdh.PdhCollectQueryData(self.requete), "PdhCollectQueryData")
         taille, nombre = ctypes.c_ulong(0), ctypes.c_ulong(0)
         code = self.pdh.PdhGetFormattedCounterArrayW(self.compteur, PDH_FMT_DOUBLE, ctypes.byref(taille),
@@ -195,7 +239,8 @@ class LecteurPdh:
             e = elements[i]
             if e.FmtValue.CStatus in (PDH_CSTATUS_VALID_DATA, PDH_CSTATUS_NEW_DATA) and e.szName:
                 valeurs.append((e.szName, e.FmtValue.u.doubleValue))
-        return par_processus(valeurs)
+        usages, self.a_cote = separer(valeurs, self.integrees)
+        return usages
 
 
 def nom_processus_windows(pid: int, kernel32: object = None) -> str | None:

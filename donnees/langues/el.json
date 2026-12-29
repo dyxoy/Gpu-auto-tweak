@@ -537,5 +537,10 @@
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Η μεγάλη δοκιμή αποτυγχάνει ακόμη και χωρίς μείωση της τάσης: το πρόβλημα μάλλον δεν οφείλεται στη ρύθμιση.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Η μεγάλη δοκιμή απέτυχε ακόμη και με την πιο ήπια ρύθμιση: καμία ρύθμιση δεν είναι αρκετά ασφαλής σε αυτή την κάρτα.",
  "Ce qui a fait échouer le dernier essai : {raisons}.": "Τι έκανε την τελευταία δοκιμή να αποτύχει: {raisons}.",
- "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Το δοκιμαστικό παιχνίδι δεν λειτουργεί σε αυτόν τον υπολογιστή, ούτε με τις αρχικές ρυθμίσεις: η μεγάλη δοκιμή έγινε χωρίς αυτό."
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Το δοκιμαστικό παιχνίδι δεν λειτουργεί σε αυτόν τον υπολογιστή, ούτε με τις αρχικές ρυθμίσεις: η μεγάλη δοκιμή έγινε χωρίς αυτό.",
+ "Le jeu de test s'ouvre sur la puce graphique du processeur, pas sur la carte à régler : il ne prouve rien. Branchez l'écran principal sur la carte graphique.": "Το δοκιμαστικό παιχνίδι ανοίγει στο τσιπ γραφικών του επεξεργαστή, όχι στην κάρτα που ρυθμίζεται: δεν αποδεικνύει τίποτα. Συνδέστε την κύρια οθόνη στην κάρτα γραφικών.",
+ "Le test long s'est fait sans lui.": "Η μεγάλη δοκιμή έγινε χωρίς αυτό.",
+ "Puce graphique du processeur": "Τσιπ γραφικών του επεξεργαστή",
+ "Compter aussi ce qui tourne sur la puce graphique du processeur": "Να μετρά και ό,τι τρέχει στο τσιπ γραφικών του επεξεργαστή",
+ "Décoché : une vidéo lue par cette puce ne fait plus refaire les essais. Gpu-auto-tweak ne règle jamais cette puce. Votre choix compte dès la prochaine recherche.": "Χωρίς επιλογή: ένα βίντεο που παίζει αυτό το τσιπ δεν προκαλεί πλέον επανάληψη των δοκιμών. Το Gpu-auto-tweak δεν ρυθμίζει ποτέ αυτό το τσιπ. Η επιλογή σας ισχύει από την επόμενη αναζήτηση."
 }

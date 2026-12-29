@@ -22,7 +22,15 @@ from gpu_tuner.installation.reseau import SignaturesWindows
 from gpu_tuner.journal import lire_journal
 from gpu_tuner.outils.processus import fermer, lancer_reel
 from gpu_tuner.securite import ventilateurs
-from gpu_tuner.systeme import commandes, compteurs_gpu, reprise_auto, tache_demarrage, verrou, windows
+from gpu_tuner.systeme import (
+    commandes,
+    compteurs_gpu,
+    puces_integrees,
+    reprise_auto,
+    tache_demarrage,
+    verrou,
+    windows,
+)
 from tests.programme_ventilateurs import CarteEssai, construire
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="vrai Windows seulement")
@@ -86,6 +94,14 @@ def test_journal_d_evenements():
     evenements = json.loads(sortie)  # toujours une liste, même vide
     assert isinstance(evenements, list)
     assert len(windows.analyser_evenements(sortie)) == len(evenements)
+
+
+def test_puces_graphiques_vues_par_windows():
+    """DXCore appelé pour de vrai : une erreur d'ordre des fonctions ou d'identifiant se verrait ici. Ces machines n'ont
+    que le rendu de secours de Windows, donc aucune puce de processeur à ignorer."""
+    puces = puces_integrees.lire()
+    assert puces and all(isinstance(x.luid[1], int) and x.luid != (0, 0) for x in puces)
+    assert puces_integrees.integrees() == frozenset(x.luid for x in puces if x.materielle and x.integree)
 
 
 def test_application_ouverte_pendant_un_test():
