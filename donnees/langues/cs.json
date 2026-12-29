@@ -229,7 +229,7 @@
  "Undervolting": "Undervolting",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Dostane kartu co nejdál: napětí se nesnižuje a power limit jde na maximum výrobce. Tento režim přidá nejvíc výkonu, ale zisk závisí na kartě. Karta za to víc hřeje, je hlučnější a má vyšší spotřebu.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Napětí se sníží, čímž vznikne trocha rezervy pro zvýšení taktu, aniž by spotřeba a teplo byly o moc vyšší než dnes. Zisk je menší než v režimu 1, někdy skoro nulový.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Karta o něco méně hřeje, někdy je o něco tišší a má o něco nižší spotřebu; výkon zůstává přibližně stejný. Rozdíl závisí na kartě.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Původní takt zůstává a napětí se sníží přesně na to, co vaše karta potřebuje: stejný výkon, o něco méně tepla a nižší spotřeba. Ve velmi náročné hře, která už kartu tlačí na její limit příkonu, zůstává spotřeba stejná a karta je o něco rychlejší.",
  "Un peu plus, souvent +3 à +6 % environ": "O něco víc, často asi +3 až +6 %",
  "Plus chaude, de plusieurs degrés": "Teplejší, o několik stupňů",
  "Ventilateurs plus audibles": "Ventilátory jsou víc slyšet",
@@ -238,7 +238,7 @@
  "À peu près la même, parfois un peu plus": "Přibližně stejně, někdy o něco víc",
  "À peu près le même": "Přibližně stejný",
  "À peu près la même": "Přibližně stejná",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Přibližně stejný, někdy až o 2 % nižší",
+ "Les mêmes, à la précision des mesures près": "Stejný, v rámci přesnosti měření",
  "Un peu plus fraîche, quelques degrés": "O něco chladnější, o pár stupňů",
  "Parfois un peu plus silencieuse": "Někdy o něco tišší",
  "Un peu moins": "O něco méně",
@@ -559,5 +559,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows nevidí v procesoru žádný grafický čip. Zapněte ho v BIOSu základní desky a pak toto políčko znovu zaškrtněte.",
  "Aucun navigateur trouvé sur ce PC.": "Na tomto počítači nebyl nalezen žádný prohlížeč.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Změnu se nepodařilo provést: vaše prohlížeče zůstávají jako předtím.",
- "Navigateurs réglés : {navigateurs}.": "Nastavené prohlížeče: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Nastavené prohlížeče: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Tato karta není při původním taktu s nižším napětím stabilní: undervolting není možný bez ztráty výkonu."
 }

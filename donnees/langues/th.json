@@ -217,7 +217,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "ดัน​การ์ดจอ​ไป​ให้​ไกล​ที่สุด: ไม่​ลด​แรงดันไฟ และ​เพิ่ม​ขีดจำกัด​พลังงาน (Power Limit) จนถึง​ค่าสูงสุด​ของ​ผู้ผลิต เป็น​โหมด​ที่​ได้​ประสิทธิภาพ​เพิ่ม​มาก​ที่สุด แต่​จะ​ได้​เท่าไร​ขึ้นอยู่กับ​การ์ดจอ​แต่ละ​ใบ แลก​กับ​การ์ดจอ​ที่​ร้อน​ขึ้น เสียงดัง​ขึ้น และ​ใช้​ไฟ​มากขึ้น",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "ลด​แรงดันไฟ​ลง จึง​มี​ที่ว่าง​ให้​เพิ่ม​ความเร็ว​ได้​โดย​ไม่​กิน​ไฟ​หรือ​ร้อน​กว่า​ตอนนี้​มาก​นัก ได้​เพิ่ม​น้อยกว่า​โหมด 1 บางครั้ง​แทบ​ไม่​ต่าง",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "การ์ดจอ​ร้อน​น้อยลง​เล็กน้อย บางครั้ง​เงียบ​ลง​นิดหน่อย และ​ใช้​ไฟ​น้อยลง​เล็กน้อย ประสิทธิภาพ​เกือบ​เท่าเดิม ผลต่าง​ขึ้นอยู่กับ​การ์ดจอ​แต่ละ​ใบ",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "ความเร็ว​เดิม​ยังคง​อยู่ และ​ลด​แรงดัน​ลง​พอดี​กับ​ที่​การ์ดจอ​ของ​คุณ​ต้องการ: ประสิทธิภาพ​เท่าเดิม ความร้อน​และ​การ​ใช้​ไฟ​น้อยลง​เล็กน้อย ใน​เกม​ที่​หนัก​มาก ซึ่ง​ดัน​การ์ดจอ​ไป​ถึง​ขีด​จำกัด​พลังงาน​อยู่​แล้ว การ​ใช้​ไฟ​จะ​เท่าเดิม​และ​การ์ดจอ​จะ​เร็ว​ขึ้น​เล็กน้อย",
  "Un peu plus, souvent +3 à +6 % environ": "เพิ่มขึ้น​เล็กน้อย มัก​อยู่​ที่​ประมาณ +3 ถึง +6%",
  "Plus chaude, de plusieurs degrés": "ร้อน​ขึ้น​หลาย​องศา",
  "Ventilateurs plus audibles": "ได้ยิน​เสียง​พัดลม​ชัด​ขึ้น",
@@ -226,7 +226,7 @@
  "À peu près la même, parfois un peu plus": "เกือบ​เท่าเดิม บางครั้ง​มากขึ้น​เล็กน้อย",
  "À peu près le même": "เกือบ​เท่าเดิม",
  "À peu près la même": "เกือบ​เท่าเดิม",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "เกือบ​เท่าเดิม บางครั้ง​ลดลง​ได้​ถึง 2%",
+ "Les mêmes, à la précision des mesures près": "เท่าเดิม ภายใน​ความแม่นยำ​ของ​การ​วัด",
  "Un peu plus fraîche, quelques degrés": "เย็น​ลง​เล็กน้อย ไม่​กี่​องศา",
  "Parfois un peu plus silencieuse": "บางครั้ง​เงียบ​ลง​เล็กน้อย",
  "Un peu moins": "น้อยลง​เล็กน้อย",
@@ -539,5 +539,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows ไม่​พบ​ชิป​กราฟิก​ใน​โปรเซสเซอร์ โปรด​เปิด​ใช้งาน​ใน BIOS ของ​เมนบอร์ด แล้ว​เลือก​ช่อง​นี้​อีก​ครั้ง",
  "Aucun navigateur trouvé sur ce PC.": "ไม่​พบ​เบราว์เซอร์​บน​พีซี​นี้",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "เปลี่ยน​ไม่​สำเร็จ: เบราว์เซอร์​ของ​คุณ​ยัง​เหมือน​เดิม",
- "Navigateurs réglés : {navigateurs}.": "เบราว์เซอร์​ที่​ตั้งค่า​แล้ว: {navigateurs}"
+ "Navigateurs réglés : {navigateurs}.": "เบราว์เซอร์​ที่​ตั้งค่า​แล้ว: {navigateurs}",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "การ์ดจอ​นี้​ไม่​เสถียร​เมื่อ​ใช้​แรงดัน​ต่ำ​ลง​ที่​ความเร็ว​เดิม: ทำ undervolt ไม่​ได้​โดย​ไม่​เสีย​ประสิทธิภาพ"
 }

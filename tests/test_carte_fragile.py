@@ -11,12 +11,12 @@ from gpu_tuner.materiel.simulation import creer_carte
 from gpu_tuner.modeles import Duree, Mode, Verdict
 from gpu_tuner.simulation import rechercher_en_simulation
 from tests.test_charges_par_mode import session, strategie
-from tests.verifications_sim import problemes
+from tests.verifications_sim import avec_reglage, problemes, stable_cache
 
 
-def chercher(dossier, marque, graine, zone, mode=Mode.UV):
+def chercher(dossier, marque, graine, zone, mode=Mode.UV, perte=0.0):
     carte = creer_carte(marque, graine, zone_tardive=zone, proba_redemarrage=0.0)
-    res, s = rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE))
+    res, s = rechercher_en_simulation(carte, dossier, Options(mode=mode, duree=Duree.RAPIDE, perte_max=perte))
     return carte, res, s
 
 
@@ -24,13 +24,34 @@ def chercher(dossier, marque, graine, zone, mode=Mode.UV):
 def test_mode_3_finit_par_trouver(tmp_path, marque, zone):
     plus_de_trois = 0
     for graine in range(1, 21):
-        carte, res, s = chercher(tmp_path / str(graine), marque, graine, zone)
+        carte, res, s = chercher(tmp_path / str(graine), marque, graine, zone, perte=0.02)
         assert res.statut == "valide", (graine, res.motif)
-        assert problemes(carte, Mode.UV, res.final.en_dict()) == [] and carte.reglage == carte.origine
+        assert problemes(carte, Mode.UV, res.final.en_dict(), 0.02) == [] and carte.reglage == carte.origine
         rates = [e for e in s.historique if e.phase == "validation" and not e.stable]
         assert len(rates) <= 8
         plus_de_trois += len(rates) > 3
     assert plus_de_trois  # ceux-là finissaient sans rien
+
+
+@pytest.mark.parametrize(("marque", "zone"), [("nvidia", 100.0), ("nvidia", 150.0), ("amd", 45.0)])
+def test_mode_3_sans_perte_trouve_ou_dit_pourquoi(tmp_path, marque, zone):
+    """Fréquence d'origine gardée : une carte trop fragile n'a pas d'undervolting possible. Alors rien n'est retenu (jamais
+    un réglage qui ne change rien), et c'est vrai : même le plus petit pas plante en continu, ou coûte des performances."""
+    trouves = 0
+    for graine in range(1, 21):
+        carte, res, _ = chercher(tmp_path / str(graine), marque, graine, zone)
+        assert carte.reglage == carte.origine
+        if res.statut == "valide":
+            trouves += 1
+            assert problemes(carte, Mode.UV, res.final.en_dict()) == []
+            continue
+        assert res.statut == "aucun" and res.motif
+        petit = ({"decalage_gpu_mhz": 15, "plafond_gpu_mhz": round(carte.params["f_max_horloge"])} if marque == "nvidia"
+                 else {"tension_gpu": carte.origine["tension_gpu"] - 5})
+        petit = {**carte.origine, **petit}
+        avant, apres = (avec_reglage(carte, r, carte.score_vrai) for r in (carte.origine, petit))
+        assert not stable_cache(carte, petit) or apres < avant * 0.995, (graine, res.motif)
+    assert trouves
 
 
 def test_reculs_qui_doublent(tmp_path):
@@ -43,7 +64,9 @@ def test_reculs_qui_doublent(tmp_path):
 
     s.origine = x.o
     assert [reculer(465, n) for n in range(1, 8)] == [450, 450, 450, 435, 405, 345, 225]
-    assert reculer(60, 6) == 0 and reculer(15, 1) == 0  # il reste la fréquence maximale, à la tension d'origine
+    assert reculer(60, 6) == 15 and reculer(15, 1) is None  # sans décalage, il ne resterait que l'origine
+    s.options.perte_max = 0.02  # fréquence abaissée : elle seule, à la tension d'origine, est encore un réglage
+    assert reculer(60, 6) == 0 and reculer(15, 1) == 0
     assert reculer(0, 1) is None
     r = s._reculer(x, x.o.avec(decalage_gpu_mhz=60), False, 6)
     assert r["decalage_gpu_mhz"] == 15  # jamais l'origine elle-même : le dernier réglage avant elle est essayé
@@ -63,7 +86,7 @@ def test_echec_meme_sans_baisser_la_tension(tmp_path, monkeypatch):
         return r
 
     monkeypatch.setattr(Session, "essai", essai)
-    _, res, s = chercher(tmp_path, "nvidia", 3, 0.0)
+    _, res, s = chercher(tmp_path, "nvidia", 3, 0.0, perte=0.02)
     assert res.statut == "aucun" and s.historique[-1].reglage["decalage_gpu_mhz"] == 0
     assert "même sans baisser la tension" in res.motif
     assert res.motif.endswith("Ce qui a fait échouer le dernier essai : test de jeu : plantage.")

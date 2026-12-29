@@ -223,7 +223,7 @@
  "Undervolting": "Undervoltning",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Driver kortet så långt det går: spänningen sänks inte och effektgränsen (power limit) höjs till tillverkarens maximum. Det här läget ger mest prestanda, men vinsten beror på kortet. I gengäld blir kortet varmare och ljudligare och drar mer ström.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Spänningen sänks, vilket ger lite marginal att höja klockfrekvensen utan att dra mycket mer ström eller bli mycket varmare än i dag. Vinsten är mindre än i läge 1, ibland nästan noll.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Kortet blir lite mindre varmt, är ibland lite tystare och drar lite mindre ström; prestandan är ungefär densamma. Skillnaden beror på kortet.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Originalets klockfrekvens behålls och spänningen sänks till precis vad ditt kort behöver: samma prestanda, lite mindre värme och förbrukning. I ett mycket tungt spel som redan pressar kortet till effektgränsen är förbrukningen densamma och kortet lite snabbare.",
  "Un peu plus, souvent +3 à +6 % environ": "Lite mer, ofta cirka +3 till +6 %",
  "Plus chaude, de plusieurs degrés": "Varmare, med flera grader",
  "Ventilateurs plus audibles": "Fläktarna hörs mer",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Ungefär densamma, ibland lite mer",
  "À peu près le même": "Ungefär detsamma",
  "À peu près la même": "Ungefär densamma",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Ungefär densamma, ibland upp till 2 % mindre",
+ "Les mêmes, à la précision des mesures près": "Densamma, inom mätnoggrannheten",
  "Un peu plus fraîche, quelques degrés": "Lite svalare, några grader",
  "Parfois un peu plus silencieuse": "Ibland lite tystare",
  "Un peu moins": "Lite mindre",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows ser ingen grafikkrets i processorn. Aktivera den i moderkortets BIOS och bocka sedan i rutan igen.",
  "Aucun navigateur trouvé sur ce PC.": "Ingen webbläsare hittades på den här datorn.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Ändringen kunde inte göras: dina webbläsare är som förut.",
- "Navigateurs réglés : {navigateurs}.": "Inställda webbläsare: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Inställda webbläsare: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Det här kortet är inte stabilt med lägre spänning vid originalets klockfrekvens: undervoltning är inte möjlig utan att förlora prestanda."
 }

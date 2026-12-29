@@ -223,7 +223,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Kartı olabildiğince ileri götürür: voltaj düşürülmez ve güç limiti (power limit) üreticinin izin verdiği en yüksek değere çıkar. En çok performans kazandıran mod budur ama kazanç karta bağlıdır. Buna karşılık kart daha çok ısınır, daha çok ses çıkarır ve daha çok güç tüketir.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Voltaj düşürülür; bu da bugünkünden çok daha fazla güç tüketmeden ve ısınmadan frekansı artırmak için biraz pay bırakır. Kazanç mod 1'dekinden azdır, bazen neredeyse sıfırdır.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Kart biraz daha az ısınır, bazen biraz daha az ses çıkarır ve biraz daha az güç tüketir; performans aşağı yukarı aynı kalır. Fark karta bağlıdır.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Orijinal frekans korunur ve voltaj tam kartınızın ihtiyacı kadar düşürülür: aynı performans, biraz daha az ısı ve güç tüketimi. Kartı zaten güç sınırına dayayan çok ağır bir oyunda güç tüketimi aynı kalır ve kart biraz daha hızlı çalışır.",
  "Un peu plus, souvent +3 à +6 % environ": "Biraz daha fazla, çoğu zaman yaklaşık +%3 ila +%6",
  "Plus chaude, de plusieurs degrés": "Birkaç derece daha sıcak",
  "Ventilateurs plus audibles": "Fanlar daha çok duyulur",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Aşağı yukarı aynı, bazen biraz daha fazla",
  "À peu près le même": "Aşağı yukarı aynı",
  "À peu près la même": "Aşağı yukarı aynı",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Aşağı yukarı aynı, bazen %2'ye kadar daha az",
+ "Les mêmes, à la précision des mesures près": "Aynı, ölçüm hassasiyeti içinde",
  "Un peu plus fraîche, quelques degrés": "Birkaç derece daha serin",
  "Parfois un peu plus silencieuse": "Bazen biraz daha sessiz",
  "Un peu moins": "Biraz daha az",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows işlemcide grafik yongası görmüyor. Anakartınızın BIOS'unda etkinleştirin, sonra bu kutuyu yeniden işaretleyin.",
  "Aucun navigateur trouvé sur ce PC.": "Bu bilgisayarda tarayıcı bulunamadı.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Değişiklik yapılamadı: tarayıcılarınız eskisi gibi kalıyor.",
- "Navigateurs réglés : {navigateurs}.": "Ayarlanan tarayıcılar: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Ayarlanan tarayıcılar: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Bu kart orijinal frekansında daha düşük voltajla kararlı değil: performans kaybetmeden undervolt mümkün değil."
 }

@@ -118,7 +118,7 @@ def test_validation_longue_jamais_refaite_pour_rien(tmp_path, mode, graines):
         if mode == Mode.OC_UV:
             assert final.puissance_w <= s.reference.puissance_w * (1 + config.TOLERANCE_PUISSANCE_MODE2)
         else:
-            assert final.score >= s.reference.score * (1 - s.options.perte_max)
+            assert final.score >= s.reference.score * (1 - s.reference.t / 2)
 
 
 # ---------------------------------------------------------------- reculer après un échec

@@ -25,7 +25,7 @@ def stable_cache(carte: CarteSimulee, reglage: dict, tardive: bool = True) -> bo
     return avec_reglage(carte, reglage, ok)
 
 
-def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0.02) -> list[str]:
+def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0.0) -> list[str]:
     p = carte.params
     o = carte.origine
     pb = []
@@ -95,8 +95,13 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
     if mode == Mode.UV:
         s_o = avec_reglage(carte, o, lambda: carte.score_vrai())
         s_f = avec_reglage(carte, final, lambda: carte.score_vrai())
-        if s_f < s_o * (1 - perte_max):
+        # Sans perte permise : seulement ce qu'aucune mesure ne peut voir (1 %, variation normale).
+        if s_f < s_o * (1 - (perte_max or 0.01)):
             pb.append(f"mode 3 : perte de performance {100 * (1 - s_f / s_o):.2f} % > {100 * perte_max:.0f} %")
+        plafond = final["plafond_gpu_mhz"] if carte.marque == "nvidia" else final["freq_max_gpu"]
+        haute = p["f_max_horloge"] if carte.marque == "nvidia" else o["freq_max_gpu"]
+        if not perte_max and plafond < haute:
+            pb.append(f"mode 3 : fréquence maximale abaissée ({plafond} MHz, {haute:.0f} à l'origine)")
         if not v_final_score <= v_origine_score:
             pb.append("mode 3 : tension en charge pas plus basse que l'origine")
     return pb

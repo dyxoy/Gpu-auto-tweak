@@ -63,8 +63,9 @@ EXPLICATIONS = {
         "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer "
         "beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul."),
     Mode.UV: a_traduire(
-        "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les "
-        "performances restent à peu près les mêmes. L'écart dépend de la carte."),
+        "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, "
+        "un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de "
+        "puissance, la consommation reste la même et la carte va un peu plus vite."),
 }
 # Ce qui change, en quatre lignes (performances, chaleur, bruit, consommation).
 # Volontairement prudent et approximatif (demande de l'utilisateur, 20/12/2026) : mieux vaut une bonne surprise
@@ -76,7 +77,7 @@ EFFETS = {
     Mode.OC_UV: (a_traduire("Un peu plus, souvent +1 à +4\u00a0% environ"),
                  a_traduire("À peu près la même, parfois un peu plus"), a_traduire("À peu près le même"),
                  a_traduire("À peu près la même")),
-    Mode.UV: (a_traduire("À peu près les mêmes, parfois jusqu'à 2\u00a0% de moins"),
+    Mode.UV: (a_traduire("Les mêmes, à la précision des mesures près"),
               a_traduire("Un peu plus fraîche, quelques degrés"), a_traduire("Parfois un peu plus silencieuse"),
               a_traduire("Un peu moins")),
 }
@@ -825,7 +826,6 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
     valides = {Reglage(e["reglage"]).cle() for e in verdicts
                if e.get("phase") == "validation" and e.get("verdict") == Verdict.STABLE.value and e.get("reglage")}
     cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
-    seuil_uv = score_ref * (1 - Options().perte_max)
 
     def retenu(e: dict[str, Any]) -> bool:
         if (e.get("type") != "verdict" or e.get("verdict") != Verdict.STABLE.value
@@ -838,7 +838,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
             return e["score"] >= score_ref * (1 - t) and (
                 cap is None or (e.get("puissance_w") is not None and e["puissance_w"] <= cap))
         if mode == Mode.UV:
-            return e["score"] >= seuil_uv
+            return e["score"] >= score_ref * (1 - t)
         return True
 
     def memoire_seule(e: dict[str, Any]) -> bool:

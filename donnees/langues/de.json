@@ -223,7 +223,7 @@
  "Undervolting": "Undervolting",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Treibt die Karte so weit wie möglich: Die Spannung wird nicht gesenkt und das Power-Limit geht auf das Maximum des Herstellers. Dieser Modus bringt am meisten Leistung, der Gewinn hängt aber von der Karte ab. Dafür wird die Karte wärmer und lauter und verbraucht mehr.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Die Spannung wird gesenkt. Das schafft etwas Spielraum, um den Takt zu erhöhen, ohne viel mehr zu verbrauchen oder viel wärmer zu werden als heute. Der Gewinn ist kleiner als in Modus 1, manchmal fast null.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Die Karte wird etwas weniger warm, ist manchmal etwas leiser und verbraucht etwas weniger; die Leistung bleibt ungefähr gleich. Der Unterschied hängt von der Karte ab.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Der Originaltakt bleibt erhalten und die Spannung wird genau so weit gesenkt, wie Ihre Karte es verträgt: gleiche Leistung, etwas weniger Wärme und Verbrauch. In einem sehr anspruchsvollen Spiel, das die Karte schon an ihr Leistungslimit bringt, bleibt der Verbrauch gleich und die Karte ist etwas schneller.",
  "Un peu plus, souvent +3 à +6 % environ": "Etwas mehr, oft etwa +3 bis +6 %",
  "Plus chaude, de plusieurs degrés": "Wärmer, um mehrere Grad",
  "Ventilateurs plus audibles": "Lüfter besser hörbar",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Ungefähr gleich, manchmal etwas mehr",
  "À peu près le même": "Ungefähr gleich",
  "À peu près la même": "Ungefähr gleich",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Ungefähr gleich, manchmal bis zu 2 % weniger",
+ "Les mêmes, à la précision des mesures près": "Gleich, im Rahmen der Messgenauigkeit",
  "Un peu plus fraîche, quelques degrés": "Etwas kühler, um ein paar Grad",
  "Parfois un peu plus silencieuse": "Manchmal etwas leiser",
  "Un peu moins": "Etwas weniger",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows sieht keinen Grafikchip im Prozessor. Aktivieren Sie ihn im BIOS Ihres Mainboards und setzen Sie dann das Häkchen erneut.",
  "Aucun navigateur trouvé sur ce PC.": "Kein Browser auf diesem PC gefunden.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Die Änderung war nicht möglich: Ihre Browser bleiben wie vorher.",
- "Navigateurs réglés : {navigateurs}.": "Eingestellte Browser: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Eingestellte Browser: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Diese Karte läuft bei ihrem Originaltakt mit niedrigerer Spannung nicht stabil: Undervolting ist ohne Leistungsverlust nicht möglich."
 }

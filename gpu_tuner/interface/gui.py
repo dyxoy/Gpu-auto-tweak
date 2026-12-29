@@ -62,7 +62,7 @@ DESCRIPTIONS = {
              "relevée au maximum du fabricant ; tension jamais au-dessus de l'origine.",
     Mode.OC_UV: "Même chaleur, plus de performances : tension abaissée, fréquence relevée, consommation "
                 "gardée à celle d'origine.",
-    Mode.UV: "Mêmes performances (perte max réglable), moins de chaleur : la tension la plus basse possible.",
+    Mode.UV: "Mêmes performances, moins de chaleur : fréquence d'origine, tension la plus basse possible.",
 }
 AVANT_DE_COMMENCER = a_traduire(
     "Pendant la recherche, n'utilisez pas le PC : cela fausse les mesures, et un plantage pourrait vous faire perdre "
@@ -187,8 +187,8 @@ class FenetrePrincipale(QMainWindow):
         self.temp_max.setValue(Temperatures().gpu)
         self.temp_max.setSuffix(" °C")
         self.perte = QDoubleSpinBox()
-        self.perte.setRange(0.5, 10)
-        self.perte.setValue(2.0)
+        self.perte.setRange(0, 10)
+        self.perte.setValue(0)
         self.perte.setSuffix(" %")
         self.puissance = QSpinBox()
         self.puissance.setRange(-1, 30)

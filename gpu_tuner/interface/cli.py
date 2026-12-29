@@ -83,7 +83,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
                    help="oc = overclocking seul, oc-uv = overclocking + undervolting, uv = undervolting seul")
     r.add_argument("--duree", choices=[x.value for x in Duree], default="normale")
     r.add_argument("--temp-max-gpu", type=float, default=Temperatures().gpu)
-    r.add_argument("--perte-max", type=float, default=2.0, help="mode uv : perte de performance max (%%)")
+    r.add_argument("--perte-max", type=float, default=0.0,
+                   help="mode uv : perte de performance permise (%%) ; 0 = fréquence d'origine gardée")
     r.add_argument("--autoriser-puissance", type=int, default=None,
                    help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
                         "+N %%, 0 = limite d'origine. Modes oc-uv et uv : toujours la limite d'origine")

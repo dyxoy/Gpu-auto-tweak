@@ -63,10 +63,12 @@ def test_trop_chaud_a_la_fin_baisse_la_puissance_pas_la_frequence(tmp_path):
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
 def test_les_trois_modes_tiennent_leur_promesse(tmp_path, marque):
-    """En moyenne sur 20 cartes : OC = + perfs + watts ; OC+UV = + perfs, watts ≤ origine ; UV = ≈ perfs, − watts."""
+    """En moyenne sur 20 cartes : OC = + perfs + watts ; OC+UV = + perfs, watts ≤ origine ; UV = mêmes perfs, − watts quand
+    la limite de puissance ne bride pas déjà la carte (ici la charge légère)."""
     bilan = {}
     for mode in Mode:
         perf, watts = [], []
+        charge = "legere" if mode == Mode.UV else "score"
         for graine in range(1, 21):
             carte = creer_carte(marque, graine)
             res, _ = rechercher_en_simulation(carte, tmp_path / f"{mode.value}{graine}",
@@ -74,9 +76,27 @@ def test_les_trois_modes_tiennent_leur_promesse(tmp_path, marque):
             assert res.statut == "valide", (mode, graine, res.motif)
             o, f = carte.origine, res.final.en_dict()
             perf.append(avec_reglage(carte, f, carte.score_vrai) / avec_reglage(carte, o, carte.score_vrai))
-            watts.append(avec_reglage(carte, f, lambda c=carte: c.point("score")["p"])
-                         / avec_reglage(carte, o, lambda c=carte: c.point("score")["p"]))
+            watts.append(avec_reglage(carte, f, lambda c=carte, x=charge: c.point(x)["p"])
+                         / avec_reglage(carte, o, lambda c=carte, x=charge: c.point(x)["p"]))
         bilan[mode] = (sum(perf) / len(perf), sum(watts) / len(watts))
     assert bilan[Mode.OC][0] > 1.03 and bilan[Mode.OC][1] > 1.02
     assert bilan[Mode.OC_UV][0] > 1.01 and bilan[Mode.OC_UV][1] <= 1.02  # tolérance de 3 % par carte
-    assert bilan[Mode.UV][0] >= 0.98 and bilan[Mode.UV][1] < 0.97
+    assert bilan[Mode.UV][0] >= 1 and bilan[Mode.UV][1] < 0.98
+
+
+def test_mode_uv_garde_exactement_la_frequence(tmp_path):
+    """Demande de l'utilisateur (29/12/2026). Cartes que Blender ne bride pas, comme sa RTX 5070 (126 W sur 250) : même
+    fréquence au MHz près dans chaque charge, même score, moins de tension et de watts."""
+    watts = []
+    for graine in range(1, 41):
+        carte = creer_carte("nvidia", graine, c_puissance=creer_carte("nvidia", graine).params["c_puissance"] / 2)
+        res, _ = rechercher_en_simulation(carte, tmp_path / str(graine), Options(mode=Mode.UV, duree=Duree.RAPIDE))
+        assert res.statut == "valide", (graine, res.motif)
+
+        def mesurer(reglage, c=carte):
+            return [avec_reglage(c, reglage, lambda x=x: c.point(x)) for x in ("score", "jeu", "legere", "lourde")]
+        avant, apres = mesurer(carte.origine), mesurer(res.final.en_dict())
+        assert [x["f"] for x in avant] == [x["f"] for x in apres], graine
+        assert all(b["v"] <= a["v"] and b["p"] <= a["p"] for a, b in zip(avant, apres, strict=True))
+        watts.append(apres[0]["p"] / avant[0]["p"])
+    assert sum(watts) / len(watts) < 0.97

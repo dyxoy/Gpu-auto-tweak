@@ -22,8 +22,13 @@ FRACTION_BRIDEE_MAX = 0.25
 # Modes 2 et 3 : charge lourde courte (préchauffage, chaleur, watts) ; elle bride la carte loin du point
 # éprouvé par un undervolt (94 % de mesures bridées sous FurMark sur le PC de test, partie 5).
 LOURDE_UV_S = 60.0
-# Mode 3 : le plafond ne descend jamais sous cette part de la fréquence d'origine. Garde-fou : perdre 2 % de score demande
-# 2 à 5 % de fréquence ; un score qui ne bougerait pas (test bridé par autre chose que la carte) mènerait à 300 MHz.
+# Mode 3 (demande de l'utilisateur, 29/12/2026) : fréquence d'origine gardée, seule la tension baisse. « Mêmes performances »
+# se juge sur des moyennes de 5 passages, à la moitié de la variation normale près (0,5 % sur une carte régulière).
+PASSAGES_UV = 5
+# Réglages du mode 3 trouvés avant ce changement (jusqu'à 2 % de moins) : une revalidation les accepte encore.
+PERTE_REVALIDATION = 0.02
+# Mode 3 avec une perte permise (--perte-max) : le plafond ne descend jamais sous cette part de la fréquence d'origine.
+# Garde-fou : perdre 2 % de score demande 2 à 5 % de fréquence ; un score qui ne bougerait pas (test bridé par autre chose que la carte) mènerait à 300 MHz.
 PLAFOND_UV_MIN = 0.75
 # Validation longue : une charge finie avant sa durée est relancée (« en boucle »), sauf si elle n'a presque pas tourné.
 PASSAGE_MIN_S = 5.0
@@ -102,7 +107,9 @@ class Options:
     mode: Mode = Mode.OC_UV
     duree: Duree = Duree.NORMALE
     temperatures: Temperatures = field(default_factory=Temperatures)
-    perte_max: float = 0.02  # mode 3
+    # Mode 3 : 0 = fréquence d'origine gardée. Au-dessus (seulement si l'utilisateur le demande), la fréquence peut baisser
+    # tant que la perte de score reste sous cette part.
+    perte_max: float = 0.0
     # Mode 1 seulement : None = maximum du fabricant ; N = au plus +N % ; 0 = limite d'origine.
     # Modes 2 et 3 : toujours la limite d'origine (même chaleur / moins de chaleur).
     autoriser_puissance_pct: int | None = None

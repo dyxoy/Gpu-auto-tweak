@@ -223,7 +223,7 @@
  "Undervolting": "अंडरवोल्टिंग",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "कार्ड को जितना हो सके उतना आगे ले जाता है: वोल्टेज नहीं घटाया जाता और पावर लिमिट निर्माता की अधिकतम सीमा तक जाती है। यह मोड सबसे ज़्यादा परफ़ॉर्मेंस देता है, पर फ़ायदा कार्ड पर निर्भर है। बदले में कार्ड ज़्यादा गर्म होता है, ज़्यादा शोर करता है और ज़्यादा बिजली लेता है।",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "वोल्टेज घटाया जाता है, जिससे क्लॉक स्पीड बढ़ाने की थोड़ी गुंजाइश बनती है, जबकि बिजली और गर्मी आज से बहुत ज़्यादा नहीं बढ़ती। फ़ायदा मोड 1 से कम होता है, कभी-कभी लगभग शून्य।",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "कार्ड थोड़ा कम गर्म होता है, कभी-कभी थोड़ा कम शोर करता है और थोड़ी कम बिजली लेता है; परफ़ॉर्मेंस लगभग वही रहती है। फ़र्क़ कार्ड पर निर्भर है।",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "मूल क्लॉक वही रहती है और वोल्टेज उतना ही घटाया जाता है जितना आपके कार्ड को चाहिए: वही परफ़ॉर्मेंस, थोड़ी कम गर्मी और थोड़ी कम बिजली की खपत। बहुत भारी गेम में, जो कार्ड को पहले ही उसकी पावर सीमा तक ले जाता है, खपत वही रहती है और कार्ड थोड़ा तेज़ चलता है।",
  "Un peu plus, souvent +3 à +6 % environ": "थोड़ी ज़्यादा, अक्सर लगभग +3 से +6%",
  "Plus chaude, de plusieurs degrés": "कई डिग्री ज़्यादा गर्म",
  "Ventilateurs plus audibles": "पंखों की आवाज़ ज़्यादा",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "लगभग वही, कभी-कभी थोड़ी ज़्यादा",
  "À peu près le même": "लगभग वही",
  "À peu près la même": "लगभग वही",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "लगभग वही, कभी-कभी 2% तक कम",
+ "Les mêmes, à la précision des mesures près": "वही, माप की सटीकता के भीतर",
  "Un peu plus fraîche, quelques degrés": "कुछ डिग्री ठंडा",
  "Parfois un peu plus silencieuse": "कभी-कभी थोड़ा शांत",
  "Un peu moins": "थोड़ी कम",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows को प्रोसेसर में कोई ग्राफ़िक्स चिप नहीं दिखती। इसे अपने मदरबोर्ड के BIOS में चालू करें, फिर इस बॉक्स पर दोबारा टिक करें।",
  "Aucun navigateur trouvé sur ce PC.": "इस PC पर कोई ब्राउज़र नहीं मिला।",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "बदलाव नहीं हो सका: आपके ब्राउज़र पहले जैसे ही हैं।",
- "Navigateurs réglés : {navigateurs}.": "सेट किए गए ब्राउज़र: {navigateurs}।"
+ "Navigateurs réglés : {navigateurs}.": "सेट किए गए ब्राउज़र: {navigateurs}।",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "यह कार्ड अपनी मूल क्लॉक पर कम वोल्टेज में स्थिर नहीं रहता: परफ़ॉर्मेंस खोए बिना अंडरवोल्टिंग मुमकिन नहीं।"
 }

@@ -229,7 +229,7 @@
  "Undervolting": "Undervolting",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Duce placa cât mai departe: tensiunea nu este micșorată, iar limita de putere (power limit) urcă la maximul producătorului. Este modul care câștigă cea mai multă performanță, dar câștigul depinde de placă. În schimb, placa se încălzește, face mai mult zgomot și consumă mai mult.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Tensiunea este micșorată, ceea ce lasă puțin loc pentru a crește frecvența fără a consuma sau a încălzi mult mai mult decât astăzi. Câștigul este mai mic decât în modul 1, uneori aproape zero.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Placa se încălzește puțin mai puțin, uneori face puțin mai puțin zgomot și consumă puțin mai puțin; performanța rămâne cam aceeași. Diferența depinde de placă.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Frecvența originală este păstrată, iar tensiunea este coborâtă exact cât îi trebuie plăcii dvs.: aceeași performanță, puțin mai puțină căldură și un consum puțin mai mic. Într-un joc foarte greu, care duce deja placa la limita de putere, consumul rămâne același și placa merge puțin mai repede.",
  "Un peu plus, souvent +3 à +6 % environ": "Puțin mai multă, adesea cam +3 până la +6%",
  "Plus chaude, de plusieurs degrés": "Mai cald, cu mai multe grade",
  "Ventilateurs plus audibles": "Ventilatoare mai audibile",
@@ -238,7 +238,7 @@
  "À peu près la même, parfois un peu plus": "Cam la fel, uneori puțin mai mult",
  "À peu près le même": "Cam la fel",
  "À peu près la même": "Cam la fel",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Cam aceeași, uneori cu până la 2% mai puțin",
+ "Les mêmes, à la précision des mesures près": "Aceeași, în limita preciziei măsurătorilor",
  "Un peu plus fraîche, quelques degrés": "Puțin mai rece, cu câteva grade",
  "Parfois un peu plus silencieuse": "Uneori puțin mai silențios",
  "Un peu moins": "Puțin mai mic",
@@ -559,5 +559,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Windows nu vede niciun cip grafic în procesor. Activați-l în BIOS-ul plăcii de bază, apoi bifați din nou această casetă.",
  "Aucun navigateur trouvé sur ce PC.": "Niciun browser găsit pe acest PC.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Modificarea nu a putut fi făcută: browserele rămân ca înainte.",
- "Navigateurs réglés : {navigateurs}.": "Browsere setate: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Browsere setate: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Această placă nu este stabilă cu o tensiune mai mică la frecvența originală: niciun undervolting nu este posibil fără pierdere de performanță."
 }

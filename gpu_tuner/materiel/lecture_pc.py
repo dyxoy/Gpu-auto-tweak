@@ -140,7 +140,7 @@ REGLES_MODE = {
           "au maximum du fabricant (si min = max, elle y est déjà)",
     "oc-uv": "même chaleur : décalage avec plafond ; consommation en charge au plus l'origine + 3 % ; "
              "limite de puissance d'origine",
-    "uv": "mêmes performances : décalage avec plafond ; perte de score au plus 2 % ; VRAM et limite de "
+    "uv": "mêmes performances : décalage avec plafond à la fréquence d'origine ; VRAM et limite de "
           "puissance d'origine",
 }
 

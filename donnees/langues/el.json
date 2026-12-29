@@ -223,7 +223,7 @@
  "Undervolting": "Undervolt",
  "Pousse la carte le plus loin possible : la tension n'est pas baissée et la limite de puissance passe au maximum du fabricant. C'est le mode qui gagne le plus de performances, mais le gain dépend de la carte. En échange, la carte chauffe, fait plus de bruit et consomme plus.": "Πηγαίνει την κάρτα όσο πιο μακριά γίνεται: η τάση δεν μειώνεται και το όριο ισχύος (power limit) ανεβαίνει στο μέγιστο του κατασκευαστή. Είναι η λειτουργία που κερδίζει τις περισσότερες επιδόσεις, αλλά το κέρδος εξαρτάται από την κάρτα. Σε αντάλλαγμα η κάρτα ζεσταίνεται, κάνει περισσότερο θόρυβο και καταναλώνει περισσότερο.",
  "La tension est baissée, ce qui libère un peu de marge pour monter la fréquence sans consommer ni chauffer beaucoup plus qu'aujourd'hui. Le gain est plus petit qu'en mode 1, parfois presque nul.": "Η τάση μειώνεται, κι έτσι μένει λίγο περιθώριο για να ανέβει η συχνότητα χωρίς η κάρτα να καταναλώνει ή να ζεσταίνεται πολύ περισσότερο από σήμερα. Το κέρδος είναι μικρότερο από της λειτουργίας 1, μερικές φορές σχεδόν μηδενικό.",
- "La carte chauffe un peu moins, fait parfois un peu moins de bruit et consomme un peu moins ; les performances restent à peu près les mêmes. L'écart dépend de la carte.": "Η κάρτα ζεσταίνεται λίγο λιγότερο, μερικές φορές κάνει λίγο λιγότερο θόρυβο και καταναλώνει λίγο λιγότερο· οι επιδόσεις μένουν περίπου ίδιες. Η διαφορά εξαρτάται από την κάρτα.",
+ "La fréquence d'origine est gardée et la tension est baissée au plus juste pour votre carte : mêmes performances, un peu moins de chaleur et de consommation. Dans un jeu très lourd, qui pousse déjà la carte à sa limite de puissance, la consommation reste la même et la carte va un peu plus vite.": "Η αρχική συχνότητα διατηρείται και η τάση χαμηλώνει ακριβώς όσο χρειάζεται η κάρτα σας: ίδιες επιδόσεις, λίγο λιγότερη θερμότητα και κατανάλωση. Σε ένα πολύ βαρύ παιχνίδι, που φτάνει ήδη την κάρτα στο όριο ισχύος της, η κατανάλωση μένει ίδια και η κάρτα είναι λίγο πιο γρήγορη.",
  "Un peu plus, souvent +3 à +6 % environ": "Λίγο περισσότερες, συχνά περίπου +3 έως +6%",
  "Plus chaude, de plusieurs degrés": "Πιο ζεστά, κατά αρκετούς βαθμούς",
  "Ventilateurs plus audibles": "Οι ανεμιστήρες ακούγονται περισσότερο",
@@ -232,7 +232,7 @@
  "À peu près la même, parfois un peu plus": "Περίπου ίδια, μερικές φορές λίγο παραπάνω",
  "À peu près le même": "Περίπου ίδιος",
  "À peu près la même": "Περίπου ίδια",
- "À peu près les mêmes, parfois jusqu'à 2 % de moins": "Περίπου ίδιες, μερικές φορές ως 2% λιγότερες",
+ "Les mêmes, à la précision des mesures près": "Ίδιες, στα όρια της ακρίβειας των μετρήσεων",
  "Un peu plus fraîche, quelques degrés": "Λίγο πιο δροσερά, κατά λίγους βαθμούς",
  "Parfois un peu plus silencieuse": "Μερικές φορές λίγο πιο ήσυχα",
  "Un peu moins": "Λίγο λιγότερη",
@@ -549,5 +549,6 @@
  "Windows ne voit pas de puce graphique dans le processeur. Activez-la dans le BIOS de votre carte mère, puis cochez de nouveau cette case.": "Τα Windows δεν βλέπουν τσιπ γραφικών στον επεξεργαστή. Ενεργοποιήστε το στο BIOS της μητρικής και επιλέξτε ξανά αυτό το πλαίσιο.",
  "Aucun navigateur trouvé sur ce PC.": "Δεν βρέθηκε browser σε αυτόν τον υπολογιστή.",
  "Le changement n'a pas pu être fait : vos navigateurs restent comme avant.": "Η αλλαγή δεν έγινε: οι browser σας μένουν όπως πριν.",
- "Navigateurs réglés : {navigateurs}.": "Browser που ρυθμίστηκαν: {navigateurs}."
+ "Navigateurs réglés : {navigateurs}.": "Browser που ρυθμίστηκαν: {navigateurs}.",
+ "Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting n'est possible sans perdre de performances.": "Αυτή η κάρτα δεν είναι σταθερή με χαμηλότερη τάση στην αρχική της συχνότητα: δεν γίνεται undervolt χωρίς απώλεια επιδόσεων."
 }

@@ -210,10 +210,46 @@ def test_mode_2_au_moins_les_performances_d_origine(score, garde):
 
 
 # ---------------------------------------------------------------- NVIDIA, mode 3
-def mode3(carte, **kw):
+def mode3(carte, perte=0.02, **kw):
     s = Essais(carte, Mode.UV, **kw)
+    s.options.perte_max = perte
     r = StrategieNvidia(s).rechercher()
     return r and (r[D], r[P]), s
+
+
+@pytest.mark.parametrize("limite,trouve,marge,plafond", [(130, 120, 105, 2400), (44, 30, 15, 2400), (29, None, None, None)])
+def test_mode_3_frequence_d_origine_gardee(limite, trouve, marge, plafond):
+    r, s = mode3(lambda r: {"stable": r[D] <= limite}, perte=0)
+    x = StrategieNvidia(s)
+    assert r == (trouve and (trouve, plafond))
+    assert set(s.valeurs(P)) == {2400} and min(s.valeurs(D)) > 0  # aucun essai à une fréquence plus basse
+    if r:
+        assert x.marges(x._r(*r))[D] == marge
+    else:
+        assert x.rechercher() is None and "aucun undervolting" in x.explication
+
+
+@pytest.mark.parametrize("haute,plafond", [(2400.0, 2400), (2401.0, 2415), (2399.0, 2400), (3100.0, 3000)])
+def test_mode_3_plafond_jamais_sous_l_origine(haute, plafond):
+    r, _ = mode3(lambda r: {"stable": r[D] <= 100}, perte=0, f_legere=haute)
+    assert r == (90, plafond)
+
+
+@pytest.mark.parametrize("score,d,attendu", [
+    (99.5, 90, 90), (99.4, 90, 75), (None, 90, 75), (99.4, 30, 15), (99.4, 15, None), (120.0, 90, 90)])
+def test_mode_3_un_peu_plus_de_tension_si_la_carte_ralentit(score, d, attendu):
+    x = StrategieNvidia(Essais(dict, Mode.UV))
+    r = x.verifier_final(x._r(d, 2400), mesure(score=score))
+    assert (r and (r[D], r[P])) == (attendu and (attendu, 2400))
+    assert ("aucun undervolting" in x.explication) == (attendu is None)
+
+
+def test_mode_3_revalider_un_reglage_d_avant():
+    """Trouvé quand le mode 3 permettait 2 % de moins : une mise à jour du pilote ne doit pas le faire refuser."""
+    x = StrategieNvidia(Essais(dict, Mode.UV))
+    x.s.options.revalider = {}
+    r = x._r(150, 2100)
+    assert x.verifier_final(r, mesure(score=98.0)) is r and x.verifier_final(r, mesure(score=97.9))[P] == 2115
 
 
 @pytest.mark.parametrize("carte,attendu,plafonds", [
@@ -322,6 +358,7 @@ def test_mode_2_trop_de_watts_limite_basse_du_pilote():
     (98.0, 2100, 2100), (97.9, 2100, 2115), (None, 2100, 2115), (90.0, 2385, 2400), (90.0, 2400, None)])
 def test_mode_3_plafond_releve_avant_la_validation(score, plafond, attendu):
     x = StrategieNvidia(Essais(dict, Mode.UV))
+    x.s.options.perte_max = 0.02
     r = x.verifier_final(x._r(90, plafond), mesure(score=score))
     assert (r and r[P]) == attendu
 
@@ -336,8 +373,9 @@ def test_mode_1_garde_tel_quel():
 REPOS = {F: 2500, V: 1100, MA: 2400, "limite_puissance_pct": 0}
 
 
-def amd(carte, mode, **kw):
+def amd(carte, mode, perte=0.0, **kw):
     s = Essais(carte, mode, plages=kw.pop("plages", AMD), origine=REPOS, **kw)
+    s.options.perte_max = perte
     x = StrategieAmd(s)
     r = x.rechercher()
     return r and (r[F], r[V], r[MA]), x, s
@@ -401,8 +439,23 @@ def test_amd_mode_2_frequence_relevee_mais_plus_lente(score, freq):
                                         (lambda f: 98.5 if f >= 2200 else 98.4, 2200), (lambda f: 90.0, 2500)])
 def test_amd_mode_3(score, freq):
     """Plafond près de la fréquence atteinte sous charge (2 000 MHz sur 2 400), relevé tant que les performances baissent."""
-    r, x, _ = amd(lambda r: {"stable": r[V] >= 1002, "score": score(r[F])}, Mode.UV)
-    assert r == (freq, 1005, 2400) and x.plafond_uv == freq
+    r, x, _ = amd(lambda r: {"stable": r[V] >= 1002, "score": score(r[F])}, Mode.UV, perte=0.02)
+    assert r == (freq, 1005, 2400)
+
+
+@pytest.mark.parametrize("vmin,trouve", [(1002, 1005), (1000, 1000), (1085, 1085), (1086, None), (1100, None)])
+def test_amd_mode_3_frequence_d_origine_gardee(vmin, trouve):
+    r, x, s = amd(lambda r: {"stable": r[V] >= vmin}, Mode.UV)
+    assert r == (trouve and (2500, trouve, 2400)) and set(s.valeurs(F)) == {2500}
+    assert ("aucun undervolting" in x.explication) == (trouve is None)
+
+
+@pytest.mark.parametrize("score,v,attendu", [(99.5, 1000, 1000), (99.4, 1000, 1005), (None, 1000, 1005), (99.4, 1095, None)])
+def test_amd_mode_3_un_peu_plus_de_tension_si_la_carte_ralentit(score, v, attendu):
+    x = StrategieAmd(Essais(dict, Mode.UV, plages=AMD, origine=REPOS))
+    r = x.verifier_final(x._r(v=v), mesure(score=score))
+    assert (r and (r[F], r[V])) == (attendu and (2500, attendu))
+    assert ("aucun undervolting" in x.explication) == (attendu is None)
 
 
 @pytest.mark.parametrize("mode,watts,score,f,attendu", [
@@ -412,6 +465,7 @@ def test_amd_mode_3(score, freq):
     (Mode.OC, 999.0, 1.0, 2700, 2700)])
 def test_amd_but_du_mode_avant_la_validation(mode, watts, score, f, attendu):
     x = StrategieAmd(Essais(dict, mode, plages=AMD, origine=REPOS))
+    x.s.options.perte_max = 0.02
     r = x.verifier_final(x._r(f=f, v=1000), mesure(puissance_w=watts, score=score))
     assert (r and r[F]) == attendu
 
