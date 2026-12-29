@@ -59,6 +59,7 @@ from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
+from .versions import BETA, MISE_A_JOUR_DIRECTE, MISE_A_JOUR_RATEE, PageBetas, telecharger_version
 
 RAPPEL = a_traduire("Pendant la recherche, n'utilisez pas le PC. Il peut redémarrer tout seul si un réglage est trop "
                     "poussé : c'est prévu, la recherche reprend seule et les réglages d'origine sont remis.")
@@ -73,6 +74,7 @@ REVALIDER, FORCER = 0, 1
 TOUR_SIGNE_MS, TOURS_FIGE = 5_000, 9  # 45 s sans signe de vie du moteur : la recherche est figée
 FERMETURE_MS = 2_000  # croix de la fenêtre : au-delà, elle reste affichée et se ferme dès que l'origine est remise
 FIN_DE_WINDOWS_MS = 4_000  # Windows ferme de force un programme qui ne répond pas en 5 s
+AUTRE_QUESTION_MS = 2_000  # nouvel essai d'annoncer une mise à jour
 WINDOWS_ENCORE_LA_MS = 60_000  # toujours là une minute après : l'arrêt de Windows a été annulé
 MODES = (Mode.OC, Mode.OC_UV, Mode.UV)
 NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
@@ -541,7 +543,7 @@ class FenetreAccueil(QMainWindow):
                  carte: Any = None, taches: Executer | None = None, saisir: Saisir | None = None,
                  lire_communaute: Callable[[], tuple[bool, Any]] | None = None,
                  eteindre: extinction.Eteindre | None = None,
-                 quitter: Callable[[], None] = lambda: os._exit(1)) -> None:
+                 quitter: Callable[[], None] = lambda: os._exit(1), installateur: Any = None) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -574,6 +576,13 @@ class FenetreAccueil(QMainWindow):
         self.minuteur_signe.timeout.connect(self._surveiller_signe)
         self.arret_voulu = False  # « Pause », « Arrêter » ou fenêtre fermée pendant cette recherche
         self.windows_ferme = False  # Windows s'éteint ou redémarre : la recherche reprendra à la prochaine session
+        # Mise à jour directe : seulement dans le logiciel installé (None : le navigateur télécharge l'installateur).
+        self.installateur = installateur
+        self.version_installee = __version__
+        self.betas = mise_a_jour.betas_voulues(self.dossier, __version__)
+        self.versions: list[mise_a_jour.Version] | None = None  # plus récentes que la nôtre ; None : pas de réponse
+        self.verifier_versions: Callable[[], tuple[bool, Any]] = lambda: mise_a_jour.verifier(self.version_installee)
+        self.versions_demandees = False
         self.nouvelle: mise_a_jour.Version | None = None
         self.a_jour = False  # GitHub a répondu : pas de version plus récente
         self.revalidation = False
@@ -626,9 +635,8 @@ class FenetreAccueil(QMainWindow):
     # ------------------------------------------------------------------ à l'ouverture (une seule fois)
     def ouverture(self, verifier: Callable[[], tuple[bool, Any]] | None = None) -> None:
         """Appelée une fois, fenêtre affichée : cherche une nouvelle version, puis retrouve les paramètres."""
-        self._verification = _Verification()
-        self._verification.fini.connect(self._version_verifiee)
-        self._verification.lancer(verifier or (lambda: mise_a_jour.verifier(__version__)))
+        self.verifier_versions = verifier or self.verifier_versions
+        self.chercher_versions()
         self.retrouver_parametres()
         if lire_choix(self.dossier).actif:
             self.ventilateurs_lances = time.monotonic()
@@ -638,6 +646,44 @@ class FenetreAccueil(QMainWindow):
         if texte:
             self.informer(tr("Recherche finie, puis PC éteint"), texte)
 
+    def chercher_versions(self) -> None:
+        """À l'ouverture, puis seulement si l'utilisateur le demande dans l'onglet « Bêtas »."""
+        if self.versions_demandees:
+            return
+        self.versions_demandees = True
+        self._verification = _Verification()
+        self._verification.fini.connect(self._versions_lues)
+        self._verification.lancer(self.verifier_versions)
+        self.page_betas.afficher()
+
+    def _versions_lues(self, repondu: bool, versions: Any) -> None:
+        self.versions_demandees = False
+        if repondu:
+            self.versions = versions
+        self._version_verifiee(repondu, mise_a_jour.a_proposer(self.versions or [], self.betas))
+        self.page_betas.afficher(repondu)
+        self._annoncer_version()
+
+    def choisir_betas(self, oui: bool) -> None:
+        """Case « Me prévenir aussi… » de l'onglet « Bêtas » : le bouton en haut à droite suit tout de suite."""
+        self.betas = oui
+        with contextlib.suppress(OSError):  # disque plein : gardé jusqu'à la fermeture
+            mise_a_jour.garder_betas(self.dossier, oui)
+        if self.versions is not None:
+            self._version_verifiee(True, mise_a_jour.a_proposer(self.versions, oui))
+
+    def _annoncer_version(self) -> None:
+        """Un message, une seule fois par version ; ensuite, le bouton en haut à droite suffit."""
+        if (self.nouvelle is None or self.fil is not None and self.fil.isRunning()
+                or mise_a_jour.deja_annoncee(self.dossier, self.nouvelle)):
+            return
+        if QApplication.activeModalWidget() is not None:  # une autre question attend déjà une réponse
+            QTimer.singleShot(AUTRE_QUESTION_MS, self._annoncer_version)
+            return
+        with contextlib.suppress(OSError):
+            mise_a_jour.noter_annoncee(self.dossier, self.nouvelle)
+        self.installer_version(self.nouvelle)
+
     def _version_verifiee(self, repondu: bool, nouvelle: Any) -> None:
         self.nouvelle, self.a_jour = nouvelle, repondu and nouvelle is None
         self._maj_version()
@@ -646,19 +692,57 @@ class FenetreAccueil(QMainWindow):
         self.version.setVisible(self.nouvelle is None)
         self.b_version.setVisible(self.nouvelle is not None)
         if self.nouvelle is not None:
-            self.b_version.setText(tr("Nouvelle version {version} : télécharger", version=self.nouvelle.nom))
+            self.b_version.setText(tr("Mise à jour disponible : {version}", version=self.nouvelle.nom))
         else:
             self.version.setText(tr("Version {version} · à jour", version=__version__) if self.a_jour
                                  else tr("Version {version}", version=__version__))
 
-    def telecharger_version(self) -> None:
-        if self.nouvelle is None:
-            return
+    def installer_version(self, v: mise_a_jour.Version) -> None:
+        """Téléchargée, vérifiée puis installée par le logiciel, qui se ferme et se rouvre. Impossible (ancienne
+        installation hors de Program Files, empreinte absente) : l'installateur s'ouvre dans le navigateur."""
         if self.fil is not None and self.fil.isRunning():
             self.informer(tr("Nouvelle version"), tr("Une recherche est en cours : mettez-la en pause ou attendez la "
                                                      "fin avant d'installer la nouvelle version."))
             return
-        self._ouvrir_adresse(self.nouvelle.installateur)
+        direct = self.installateur is not None and bool(v.empreinte)
+        textes = [tr("La version {version} est disponible. Vous utilisez la version {actuelle}.", version=v.nom,
+                     actuelle=self.version_installee)]
+        if v.beta:
+            textes.append(tr(BETA))
+        if direct:
+            textes.append(tr(MISE_A_JOUR_DIRECTE))
+        if self.choisir(tr("Mise à jour disponible"), "\n\n".join(textes), [tr("Installer maintenant")]) != 0:
+            return
+        if not direct:
+            self._telecharger_au_navigateur(v)
+            return
+        try:
+            fichier = telecharger_version(self, v, self.installateur.telecharger)
+            if fichier is None:  # « Annuler »
+                return
+            self._installer_et_fermer(fichier)
+        except Exception:  # noqa: BLE001 - réseau coupé, fichier modifié, disque plein, Windows qui refuse…
+            if self.choisir(tr("Mise à jour non installée"), tr(MISE_A_JOUR_RATEE),
+                            [tr("Télécharger avec le navigateur")]) == 0:
+                self._telecharger_au_navigateur(v)
+
+    def _installer_et_fermer(self, fichier: Path) -> None:
+        cle = verrou.Verrou(self.dossier)  # rendu avec le processus : aucune recherche ne démarre d'ici là
+        if not cle.prendre():
+            self.informer(tr("Nouvelle version"), tr(verrou.OCCUPE))
+            return
+        try:
+            self.installateur.lancer(fichier)
+        except BaseException:
+            cle.rendre()
+            raise
+        self._cle_mise_a_jour = cle
+        if self.details is not None:
+            self.details.close()
+        self.close()
+
+    def _telecharger_au_navigateur(self, v: mise_a_jour.Version) -> None:
+        self._ouvrir_adresse(v.installateur)
         self.informer(tr("Nouvelle version"), tr("Le téléchargement s'ouvre dans votre navigateur. Fermez "
                                                  "Gpu-auto-tweak, puis lancez le fichier téléchargé : il remplace "
                                                  "l'ancienne version, sans rien désinstaller. Vos résultats, votre "
@@ -767,7 +851,7 @@ class FenetreAccueil(QMainWindow):
         h.addStretch(1)
         self.version = _label("", "info", retour=False)
         self.b_version = _bouton("", "nouvelle_version")
-        self.b_version.clicked.connect(self.telecharger_version)
+        self.b_version.clicked.connect(lambda: self.nouvelle and self.installer_version(self.nouvelle))
         h.addWidget(self.version)
         h.addWidget(self.b_version)
         v.addWidget(barre)
@@ -804,6 +888,8 @@ class FenetreAccueil(QMainWindow):
         self.onglets.addTab(self._defilant(self.page_ventilateurs), tr("Ventilateurs"))
         self.page_options = self._page_options()
         self.onglets.addTab(self._defilant(self.page_options), tr("Options"))
+        self.page_betas = PageBetas(self)
+        self.onglets.addTab(self._defilant(self.page_betas), tr("Bêtas"))
         self.onglets.currentChanged.connect(self._onglet)
         v.addWidget(self.onglets, 1)
 

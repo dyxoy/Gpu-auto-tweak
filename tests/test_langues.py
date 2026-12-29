@@ -382,7 +382,7 @@ def test_petit_ecran(ouvrir):
 ENTRE_CROCHETS = re.compile(r"⟦[^⟦⟧]*⟧")
 # Ce qui n'est pas une phrase : la carte, les noms de réglages d'Afterburner, les unités, les noms de fabricants.
 PAS_A_TRADUIRE = re.compile(r"GeForce RTX 5070|Blackwell|NVIDIA|Core Clock|Memory Clock|Power Limit|Afterburner|GitHub|"
-                            r"Gpu-auto-tweak|MHz|mV|GB|°C|W|OC|UV|OK|·  Language$", re.IGNORECASE)
+                            r"Gpu-auto-tweak|MHz|mV|GB|°C|W|OC|UV|OK|-demo\d+|·  Language$", re.IGNORECASE)
 
 
 @pytest.fixture

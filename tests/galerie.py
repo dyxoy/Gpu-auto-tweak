@@ -20,7 +20,7 @@ from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from gpu_tuner import langue, resultats, ventilation  # noqa: E402
 from gpu_tuner.config import Options  # noqa: E402
-from gpu_tuner.interface import accueil, gui  # noqa: E402
+from gpu_tuner.interface import accueil, gui, versions  # noqa: E402
 from gpu_tuner.interface import ventilateurs as page_ventilateurs  # noqa: E402
 from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo  # noqa: E402
 from gpu_tuner.interface.cli import carte_pour  # noqa: E402
@@ -193,6 +193,14 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "ventilateurs_testes", f
     f.onglets.setCurrentWidget(f._defil[f.page_options])
     yield "options", f
+    f._versions_lues(False, [])
+    f.onglets.setCurrentWidget(f._defil[f.page_betas])
+    yield "betas_hors_ligne", f
+    beta = mise_a_jour.Version("9.9.9-demo12", "", "AB", 1, "2026-12-29")
+    mise_a_jour.noter_annoncee(dossier, beta)
+    f.betas = True
+    f._versions_lues(True, [beta, replace(beta, nom="9.9.9-demo11")])
+    yield "betas", f
     f.lancer(Mode.OC_UV, reprise=True)
     f._maj_stables(tr("RÉGLAGES STABLES TROUVÉS (EN DIRECT)"))
     f._evenement("duree_validation", 1800.0)
@@ -218,6 +226,10 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
         "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
                                               [tr("Le garder aussi après une mise à jour")]),
         "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
+        "mise_a_jour": lambda: _annonce(f, beta),
+        "mise_a_jour_ratee": lambda: f._choisir_dialogue(tr("Mise à jour non installée"), tr(versions.MISE_A_JOUR_RATEE),
+                                                         [tr("Télécharger avec le navigateur")]),
+        "telechargement": lambda: _telechargement(f, beta),
         "occupe": lambda: f._informer_dialogue(tr("Recherche déjà en cours"), tr(verrou.OCCUPE)),
         "sans_carte": lambda: f._informer_dialogue(tr("Attention"), gui.texte_carte_inaccessible("NVML 9")),
         "personnalise": lambda: f._saisir_dialogue(ok, plages),
@@ -233,6 +245,20 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     for i, (titre, texte) in enumerate(messages):
         yield f"message_{i}", QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Information, titre, texte)
     f.close()
+
+
+def _annonce(f: Any, v: mise_a_jour.Version) -> None:
+    choisir, f.choisir, f.installateur = f.choisir, f._choisir_dialogue, True
+    try:
+        f.installer_version(v)
+    finally:
+        f.choisir, f.installateur = choisir, None
+
+
+def _telechargement(f: Any, v: mise_a_jour.Version) -> None:
+    boite = versions.FenetreTelechargement(f, v)
+    boite.barre.setValue(45)
+    boite.exec()
 
 
 def main(sortie: str, *codes: str) -> None:

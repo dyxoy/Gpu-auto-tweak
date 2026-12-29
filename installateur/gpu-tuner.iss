@@ -239,8 +239,19 @@ Filename: "{app}\gpu-tuner-cli.exe"; Parameters: "installer-outils"; StatusMsg: 
 ; Une fois tout téléchargé, Gpu-auto-tweak s'ouvre tout seul (pas de case à cocher à la dernière page). Pas de
 ; « Tester mon PC » ici : il ouvrait un terminal et le Bloc-notes (il reste dans « Tests avancés » du menu Démarrer).
 Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifsilent
+; Mise à jour lancée par le logiciel (gpu_tuner/systeme/mise_a_jour.py, /SILENT /MISEAJOUR=1) : il se rouvre à la fin.
+Filename: "{app}\gpu-tuner.exe"; StatusMsg: "{cm:Ouverture}"; Flags: nowait skipifnotsilent; Check: MiseAJour
+
+[UninstallDelete]
+; Installateur téléchargé par le logiciel pour se mettre à jour. Jamais rien d'autre ici : résultats et réglages restent.
+Type: filesandordirs; Name: "{app}\mise_a_jour"
 
 [Code]
+function MiseAJour: Boolean;
+begin
+  Result := ExpandConstant('{param:MISEAJOUR|0}') = '1';
+end;
+
 // Mise à jour : le programme qui suit la courbe des ventilateurs (gpu-tuner-ventilateurs.exe) tourne même quand la fenêtre
 // est fermée, et tient les anciens fichiers. Il rend les ventilateurs à la carte, puis s'arrête ; le nouveau
 // logiciel le relance. Une ancienne version ne connaît pas cette commande, et n'a pas ce programme : rien à faire.

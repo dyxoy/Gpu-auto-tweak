@@ -442,6 +442,7 @@ def _vraie_carte(app: QApplication) -> int:
     from .accueil import FenetreAccueil
     from .cartes import CarteReelle
     from .materiel import Materiel, dossier_materiel
+    from .versions import installateur
 
     dossier = dossier_materiel(dossier_defaut())
     dossier.mkdir(parents=True, exist_ok=True)
@@ -454,7 +455,7 @@ def _vraie_carte(app: QApplication) -> int:
         montrer(None, QMessageBox.Icon.Warning, "Gpu-auto-tweak", texte_carte_inaccessible(e))
         return 3
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
-                       eteindre=extinction.eteindre)
+                       eteindre=extinction.eteindre, installateur=installateur())
     f.show()
     prevenir_avant_l_extinction(app, f)
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage

@@ -63,19 +63,23 @@ The result is called **“best validated settings”**, never “perfect setting
 - A separate watchdog process restores the original settings if the software freezes.
 - After a PC crash, the test in progress is marked unstable and the PC restarts with the original settings.
 - Only one search at a time: a second window refuses to touch the card.
-- What comes from the Internet is checked: encrypted connections only, tools verified by their fingerprint. From the community results, the software only keeps numbers, within safe limits.
+- What comes from the Internet is checked: encrypted connections only, tools and updates verified by their fingerprint. From the community results, the software only keeps numbers, within safe limits.
 
 Overclocking and undervolting remain at your own risk: unstable settings can crash a game or the driver. Save your work before a search.
 
 ## Privacy and updates
 
-**Update**: when a new version exists, a button appears at the top right. Download it, close Gpu-auto-tweak and run the file over the old version, without uninstalling: results, settings and ticked boxes are kept. If you uninstall then reinstall, the results remain and the software offers to restore your settings.
+**Update**: when a new version exists, a message tells you, and a button stays at the top right. Click “Install now”: Gpu-auto-tweak downloads the new version, checks it, installs it and reopens by itself. Results, settings and ticked boxes are kept. Nothing is installed without your click.
+
+**Betas**: the “Betas” tab lists the newer trial versions (the “demos”), each with an “Install” button. They have the latest new features but have been tested less. Tick “Also tell me when a new beta comes out” to be told about them.
+
+**Uninstall**: if you uninstall then reinstall, the results remain and the software offers to restore your settings.
 
 **Community results**: in “My results”, each mode shows the gain obtained by people who have the same card. To add yours: “Share my result” opens a GitHub page that is already filled in, which you submit with your GitHub account (free). Only the card, the mode, the measured gains, the settings found and the software version are shared; they are public, with your GitHub name. Without this click, nothing is shared.
 
 Once two people have shared their settings for the same card and mode, a new search starts from one of the most cautious ones, so fewer tests are needed. Nothing is applied without testing: everything is checked on your card.
 
-The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown and when a search starts), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
+The software never sends any data by itself. It only connects to the Internet for three things: reading the community results on GitHub (when “My results” is shown and when a search starts), asking GitHub, once each time the window opens, whether a new version exists (never when Windows starts; again if you click “Search again” or install an update), and downloading the tools listed in [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directly from their publishers and verified by their fingerprint. You can export an anonymized report.
 
 ## Download and verification
 

@@ -50,6 +50,17 @@ $null = $fenetre.CloseMainWindow()
 if (-not $fenetre.WaitForExit(30000)) { $fenetre.Kill(); Echec "la fenêtre ne se ferme pas" }
 if ($fenetre.ExitCode -ne 0) { Echec "fenêtre fermée avec le code $($fenetre.ExitCode)" }
 
+# Mise à jour lancée par le logiciel (gpu_tuner/systeme/mise_a_jour.py) : installée sans question, puis il se rouvre.
+$code = Lancer $Installateur @("/SILENT", "/NORESTART", "/MISEAJOUR=1")
+if ($code -ne 0) { Echec "mise à jour depuis le logiciel : code $code" }
+$rouvert = $null; $debut = Get-Date
+while (-not ($rouvert -and $rouvert.MainWindowHandle -ne 0) -and ((Get-Date) - $debut).TotalSeconds -lt 60) {
+  Start-Sleep -Milliseconds 500; $rouvert = Get-Process gpu-tuner -ErrorAction SilentlyContinue | Select-Object -First 1
+}
+if (-not $rouvert -or $rouvert.MainWindowHandle -eq 0) { Echec "le logiciel ne se rouvre pas après sa mise à jour" }
+Start-Sleep 2; $rouvert.Refresh(); $null = $rouvert.CloseMainWindow()
+if (-not $rouvert.WaitForExit(30000)) { $rouvert.Kill(); Echec "la fenêtre rouverte ne se ferme pas" }
+
 # Une courbe de ventilateurs est suivie : son programme tourne fenêtre fermée, et tient les fichiers du logiciel. Ici, sans
 # carte graphique, il attend qu'une carte réponde.
 $carte = "$env:LOCALAPPDATA\gpu-tuner\materiel"

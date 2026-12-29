@@ -185,7 +185,9 @@ def test_installateur_lance_gpu_tuner_sans_terminal():
     lignes = [ligne for ligne in run.splitlines() if ligne.startswith("Filename:")]
     assert not any("tests-pc" in ligne for ligne in lignes)
     lancement = [ligne for ligne in lignes if ligne.startswith('Filename: "{app}\\gpu-tuner.exe"')]
-    assert len(lancement) == 1 and "postinstall" not in lancement[0] and "nowait" in lancement[0]
+    assert len(lancement) == 2 and all("postinstall" not in x and "nowait" in x for x in lancement)
+    # Une seule des deux sert : à la main, ou mise à jour lancée par le logiciel (fenêtres cachées).
+    assert "skipifsilent" in lancement[0] and lancement[1].endswith("skipifnotsilent; Check: MiseAJour")
     assert lignes.index(lancement[0]) > next(i for i, ligne in enumerate(lignes) if "installer-outils" in ligne)
 
 

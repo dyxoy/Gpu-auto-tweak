@@ -63,19 +63,23 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 - Un processus de surveillance séparé remet les réglages d'origine si le logiciel se fige.
 - Après un plantage du PC, l'essai en cours est marqué instable et le PC repart aux réglages d'origine.
 - Une seule recherche à la fois : une seconde fenêtre refuse de toucher à la carte.
-- Ce qui vient d'Internet est contrôlé : connexions chiffrées seulement, outils vérifiés par leur empreinte. Des résultats de la communauté, le logiciel ne garde que des nombres, dans des limites sûres.
+- Ce qui vient d'Internet est contrôlé : connexions chiffrées seulement, outils et mises à jour vérifiés par leur empreinte. Des résultats de la communauté, le logiciel ne garde que des nombres, dans des limites sûres.
 
 L'overclocking et l'undervolting restent à vos risques : un réglage instable peut faire planter un jeu ou le pilote. Enregistrez votre travail avant une recherche.
 
 ## Vie privée et mises à jour
 
-**Mettre à jour** : quand une nouvelle version existe, un bouton apparaît en haut à droite. Téléchargez, fermez Gpu-auto-tweak et lancez le fichier par-dessus l'ancienne version, sans désinstaller : résultats, réglage et cases cochées sont gardés. Si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
+**Mettre à jour** : quand une nouvelle version existe, un message vous le dit, et un bouton reste en haut à droite. Cliquez sur « Installer maintenant » : Gpu-auto-tweak télécharge la nouvelle version, la vérifie, l'installe et se rouvre tout seul. Résultats, réglage et cases cochées sont gardés. Rien ne s'installe sans votre clic.
+
+**Bêtas** : l'onglet « Bêtas » montre les versions d'essai plus récentes (les « démos »), chacune avec un bouton « Installer ». Elles ont les dernières nouveautés, mais ont été moins testées. Cochez « Me prévenir aussi quand une nouvelle bêta sort » pour en être averti.
+
+**Désinstaller** : si vous désinstallez puis réinstallez, les résultats restent et le logiciel propose de remettre votre réglage.
 
 **Résultats de la communauté** : dans « Mes résultats », chaque mode montre le gain obtenu par ceux qui ont la même carte. Pour ajouter le vôtre : « Partager mon résultat » ouvre une page GitHub déjà remplie, que vous validez avec votre compte GitHub (gratuit). Seuls la carte, le mode, les gains mesurés, le réglage trouvé et la version du logiciel sont partagés ; ils sont publics, avec votre pseudo. Sans ce clic, rien n'est partagé.
 
 Dès que deux personnes ont partagé leur réglage pour la même carte et le même mode, une nouvelle recherche part d'un des réglages les plus prudents pour faire moins d'essais. Rien n'est appliqué sans test : tout est vérifié sur votre carte.
 
-Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche et au début d'une recherche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
+Le logiciel n'envoie aucune donnée tout seul. Il ne se connecte à Internet que pour trois choses : lire les résultats de la communauté sur GitHub (quand « Mes résultats » s'affiche et au début d'une recherche), demander à GitHub, une fois à chaque ouverture de la fenêtre, s'il existe une nouvelle version (jamais au démarrage de Windows ; de nouveau si vous cliquez sur « Chercher de nouveau » ou installez une mise à jour), et télécharger les outils listés dans [OUTILS_EXTERNES.md](OUTILS_EXTERNES.md), directement chez leurs éditeurs, vérifiés par leur empreinte. Vous pouvez exporter un rapport anonymisé.
 
 ## Téléchargement et vérification
 

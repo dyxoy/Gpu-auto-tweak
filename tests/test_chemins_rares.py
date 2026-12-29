@@ -26,6 +26,7 @@ from gpu_tuner.securite.bornes import Bornes, calculer_bornes
 from gpu_tuner.securite.surveillant import SurveillantAbsent
 from gpu_tuner.simulation import rechercher_en_simulation
 from gpu_tuner.systeme import extinction, reprise_auto
+from gpu_tuner.systeme.mise_a_jour import Version
 from tests.test_recherche_reelle import Windows, arguments, lancer, preparer
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -109,10 +110,10 @@ def test_boutons_cliques_pendant_une_recherche(ouvrir):
     """Un clic parti juste avant que les boutons se grisent : rien n'est écrit, rien n'est ouvert."""
     x = ouvrir(0, 0, 0)
     f = x.f
-    f.nouvelle = SimpleNamespace(nom="v9", installateur="https://exemple/v9.exe")
+    f.nouvelle = Version("9.0.0", "https://exemple/v9.exe")
     avant, ecritures = (x.dossier / "profil.json").read_text(encoding="utf-8"), len(x.carte.appels_ecriture)
     x.occupee()
-    f.telecharger_version()
+    f.b_version.click()
     assert not x.adresses and "Une recherche est en cours" in x.messages.pop()[1]
     f.lancer(Mode.UV)
     f.reglage_personnalise()
@@ -126,12 +127,14 @@ def test_boutons_cliques_pendant_une_recherche(ouvrir):
 
 
 def test_nouvelle_version(ouvrir):
-    x = ouvrir()
+    x = ouvrir(None, 0)
     x.f.nouvelle = None
-    x.f.telecharger_version()
+    x.f.b_version.click()
     assert not x.adresses and not x.messages
-    x.f.nouvelle = SimpleNamespace(nom="v9", installateur="https://exemple/v9.exe")
-    x.f.telecharger_version()
+    x.f.nouvelle = Version("9.0.0", "https://exemple/v9.exe")
+    x.f.b_version.click()
+    assert not x.adresses and not x.messages  # « Annuler »
+    x.f.b_version.click()
     assert x.adresses == ["https://exemple/v9.exe"] and "navigateur" in x.messages[-1][1]
 
 
