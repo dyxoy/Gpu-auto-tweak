@@ -546,5 +546,6 @@
  "Ouverture de la nouvelle version…": "Se deschide versiunea nouă…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Testul lung eșuează chiar și fără scăderea tensiunii: probabil problema nu vine de la setare.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Testul lung a eșuat chiar și cu cea mai blândă setare: nicio setare nu este destul de sigură pe această placă.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Ce a făcut ca ultimul test să eșueze: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Ce a făcut ca ultimul test să eșueze: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Jocul de test nu funcționează pe acest PC, nici măcar cu setările originale: testul lung s-a făcut fără el."
 }

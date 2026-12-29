@@ -68,6 +68,7 @@ from .systeme.base import Systeme, motif_evenement
 PHASES_SEPAREES = ("validation", "mesure")
 BENCHMARKS = (TypeCharge.SCORE, TypeCharge.JEU)  # finissent d'eux-mêmes, quelle que soit la durée demandée
 PHASE_CALIBRATION = "calibration_vram"
+VERIFICATION_JEU_S = 120.0  # une course (elle finit d'elle-même), délai avant de déclarer le jeu bloqué compris
 
 
 # ====================================================================== exceptions d'arrêt
@@ -1108,6 +1109,7 @@ class Session:
         reculer d'un pas fin vers l'origine, 3 fois, puis de 2, 4, 8… pas (`_reculer`). Sans marges : revalidation d'un réglage déjà validé (ses
         marges sont déjà prises)."""
         final = strat.marges(dernier) if marges else dernier
+        jeu_verifie = False
         reculs = 0
         reculs_puissance = 0
         for _tour in range(4 * (config.RECULS_VALIDATION_MAX + config.RECULS_PUISSANCE_MAX + 1)):
@@ -1121,6 +1123,9 @@ class Session:
                 if ajuste != final:
                     final = ajuste
                     continue
+                if not jeu_verifie:
+                    self._verifier_jeu()
+                    jeu_verifie = True
                 echec = self.essai(final, "validation")
                 if echec.stable:
                     return final, mesure
@@ -1142,6 +1147,25 @@ class Session:
                                                  "réglage n'est assez sûr sur cette carte."),
                     dernier_echec(echec.motifs))
         return None, None
+
+    def _verifier_jeu(self) -> None:
+        """Le jeu ne sert qu'au test long : une course d'abord aux réglages d'origine. S'il ne marche pas même là, c'est lui
+        qui est écarté (il est facultatif) ; sinon chaque réglage serait accusé à sa place (jusqu'à la v0.1.1-demo5)."""
+        if not self.banc.pour(TypeCharge.JEU):
+            return
+        self._controles_avant_essai()
+        try:
+            c = self.executer_charge(TypeCharge.JEU, VERIFICATION_JEU_S)
+        except OutilEnPanne:
+            rate = True
+        else:
+            rate = c is not None and not c.fenetre_fermee and bool(
+                c.plantage or c.bloque or c.sans_fin or c.code_sortie)
+        if rate:
+            self.banc.outils = [o for o in self.banc.outils if TypeCharge.JEU not in o.description.charges]
+            self.avertissements.append(tr("Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test "
+                                          "long s'est fait sans lui."))
+        self.journal.ecrire(INFO, cle="jeu_verifie", valeur=not rate)
 
     def _reculer(self, strat: Any, r: Reglage, memoire: bool, reculs: int) -> Reglage | None:
         """Réglage suivant après `reculs` échecs de suite. Les premiers ne coûtent qu'un pas fin. Ensuite, la carte est bien

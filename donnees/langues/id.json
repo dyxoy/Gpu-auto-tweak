@@ -526,5 +526,6 @@
  "Ouverture de la nouvelle version…": "Membuka versi baru…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Tes panjang gagal bahkan tanpa menurunkan tegangan: masalahnya mungkin bukan dari setelan.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Tes panjang gagal bahkan dengan setelan paling ringan: tidak ada setelan yang cukup aman di kartu ini.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Penyebab tes terakhir gagal: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Penyebab tes terakhir gagal: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Game uji tidak berjalan di PC ini, bahkan dengan setelan asli: tes panjang dilakukan tanpanya."
 }

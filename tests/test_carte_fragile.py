@@ -69,6 +69,40 @@ def test_echec_meme_sans_baisser_la_tension(tmp_path, monkeypatch):
     assert res.motif.endswith("Ce qui a fait échouer le dernier essai : test de jeu : plantage.")
 
 
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+@pytest.mark.parametrize("mode", list(Mode))
+@pytest.mark.parametrize("panne", ["sans_fin", "code", "leve"])
+def test_jeu_qui_ne_marche_pas_n_accuse_pas_le_reglage(tmp_path, monkeypatch, marque, mode, panne):
+    """RTX 5070, 29/12/2026 : le jeu « échouait » à chaque test long, donc aucun mode ne pouvait finir."""
+    from gpu_tuner.modeles import TypeCharge
+    from gpu_tuner.moteur import OutilEnPanne, Session
+
+    vraie, lancements = Session.executer_charge, []
+
+    def charge(self, type_, duree_s, index_outil=0):
+        if type_ != TypeCharge.JEU:
+            return vraie(self, type_, duree_s, index_outil)
+        lancements.append(self.pilote.lire_reglage() == self.origine)
+        if panne == "leve":
+            raise OutilEnPanne("fichier absent")
+        c = vraie(self, type_, duree_s, index_outil)
+        c.sans_fin, c.code_sortie = panne == "sans_fin", 3 if panne == "code" else 0
+        return c
+
+    monkeypatch.setattr(Session, "executer_charge", charge)
+    _, res, s = chercher(tmp_path, marque, 3, 0.0, mode)
+    assert res.statut == "valide", res.motif
+    assert lancements == [True]  # une seule fois, aux réglages d'origine
+    assert not res.charge_de_jeu and any("jeu de test ne marche pas" in a for a in res.avertissements)
+
+
+def test_jeu_verifie_puis_joue_pendant_le_test_long(tmp_path):
+    _, res, s = chercher(tmp_path, "nvidia", 3, 0.0)
+    assert res.statut == "valide" and res.charge_de_jeu and not any("jeu de test" in a for a in res.avertissements)
+    lignes = [json.loads(x) for x in (tmp_path / "essais.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["valeur"] for e in lignes if e.get("cle") == "jeu_verifie"] == [True]
+
+
 def test_raison_montree_pour_une_ancienne_recherche(tmp_path):
     """Jusqu'à la v0.1.1-demo4, le journal connaissait la cause, mais l'écran ne la disait pas."""
     chercher(tmp_path, "nvidia", 3, 0.0)

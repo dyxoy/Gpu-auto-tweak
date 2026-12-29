@@ -251,7 +251,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 **En cas d'échec** (mesure ou validation) : on ne sait pas toujours lequel des deux a planté, donc le cœur **et** la mémoire reculent d'un pas fin, 3 fois. La mémoire recule d'un gros pas si son test a vu des erreurs, et revient à l'origine au 3e recul : une mémoire fragile, qui ne fait des erreurs qu'au bout de quelques minutes, faisait perdre toute la recherche. Échec par la température en mode 1 : la limite de puissance d'abord (§7). Ensuite : aucun réglage retenu, origine, avec explication.
 
-**Au-delà de 3 reculs (29/12/2026)** : sur la RTX 5070 de l'utilisateur, le mode 3 a raté 4 tests longs de suite et toute la recherche a été perdue, sans que l'écran dise pourquoi. Les reculs continuent maintenant en doublant (2, 4, 8… pas fins) jusqu'au réglage le plus doux avant l'origine ; en mode 3, c'est la fréquence maximale seule, à la tension d'origine. Si même lui échoue, l'écran dit que le problème ne vient sans doute pas du réglage. La cause du dernier échec (outil et événement) est toujours affichée, y compris pour une recherche faite avec une version plus ancienne. Cartes simulées très fragiles en continu (zone tardive de 150 MHz) : 60 sur 60 trouvent un réglage validé en mode 3, contre 11 avant. La cause des échecs sur la RTX 5070 reste à lire dans son rapport.
+**Au-delà de 3 reculs (29/12/2026)** : sur la RTX 5070 de l'utilisateur, le mode 3 a raté 4 tests longs de suite et toute la recherche a été perdue, sans que l'écran dise pourquoi. Les reculs continuent maintenant en doublant (2, 4, 8… pas fins) jusqu'au réglage le plus doux avant l'origine ; en mode 3, c'est la fréquence maximale seule, à la tension d'origine. Si même lui échoue, l'écran dit que le problème ne vient sans doute pas du réglage. La cause du dernier échec (outil et événement) est toujours affichée, y compris pour une recherche faite avec une version plus ancienne. Cartes simulées très fragiles en continu (zone tardive de 150 MHz) : 60 sur 60 trouvent un réglage validé en mode 3, contre 11 avant. La cause sur la RTX 5070 : le jeu de test, pas la carte (§9.2, « Défaut corrigé »).
 
 **En boucle pour de vrai** (demande de l'utilisateur, 22/12/2026) : un benchmark s'arrête de lui-même (Blender : 34 s de rendu sur la RTX 5070, pour 5 min prévues) ; il est maintenant relancé jusqu'à la fin de ses 5 min, sauf au premier signe d'instabilité. Un outil absent (ex. pas de benchmark de jeu) ne compte plus dans la durée : son temps va aux autres charges. Le dernier tour est toujours fini : une validation rapide dure de 25 à 30 min, une normale (durée par défaut) de 1 h à 1 h 20. L'écran de recherche annonce cette étape et sa durée. La revalidation après une mise à jour du pilote fait exactement la même validation. À tester sur le PC : durée réelle.
 
@@ -315,8 +315,13 @@ contrat. Tout vient de son code source (tag 1.5), pas encore d'un essai :
   sans limite d'images par seconde, écrit son rapport et quitte seul ; options d'effets les plus lourds, fenêtre
   1920×1080 (`STK_OPTIONS`, toutes présentes dans l'aide de la 1.5) ;
 - `SUPERTUXKART_SAVEDIR` pointe vers le dossier de gpu-tuner : configuration et rapport à part de ceux d'un joueur ;
+  le jeu y ajoute son propre sous-dossier (`config-0.10` en 1.5). **Défaut corrigé le 29/12/2026** : le rapport était cherché
+  un dossier trop haut, donc jamais trouvé ; chaque test long échouait (« arrêté sans résultat »), dans tous les modes, dès que
+  le jeu était installé, ainsi que les tests des ventilateurs. Vu sur la RTX 5070 de l'utilisateur ;
+- le jeu est d'abord essayé **aux réglages d'origine**, juste avant le premier test long : s'il n'y marche pas, il est écarté
+  (avertissement au rapport, « non testé en charge de jeu ») et aucun réglage n'est accusé à sa place ;
 - la phase de jeu (5 min) rejoue la course autant de fois qu'elle tient dans la durée ; plantage ou code d'erreur →
-  instable ; sortie sans rapport → « arrêté sans résultat » ; course qui ne finit pas → avancement figé, blocage ;
+  instable ; sortie avant la fin de la course (73 s) sans rapport → « arrêté sans résultat » ; course qui ne finit pas → avancement figé, blocage ;
 - aucun score comparé : la phase juge la stabilité dans une charge qui varie sans cesse (virages, effets) ; les
   images par seconde vont au rapport ;
 - **facultatif** : téléchargé (922 Mo) à la première recherche depuis la version officielle GitHub de ses auteurs,

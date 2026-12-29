@@ -694,5 +694,6 @@
  "Ouverture de la nouvelle version…": "Opening the new version…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "The long test fails even without lowering the voltage: the problem probably does not come from the settings.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "The long test failed even with the gentlest settings: no settings are safe enough on this card.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "What made the last test fail: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "What made the last test fail: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "The test game does not work on this PC, even at the original settings: the long test was done without it."
 }

@@ -52,7 +52,9 @@ def fabrique_jeu(duree: float = 90.0, images: int = 21900, ms: int = 73000, code
 
         def ecrire() -> None:
             assert dossier is not None
-            (Path(dossier) / STK_RAPPORT).write_text(rapport(images, ms), encoding="utf-8")
+            # Le jeu ajoute lui-même ce sous-dossier (src/io/file_manager.cpp, checkAndCreateConfigDir).
+            (Path(dossier) / "config-0.10").mkdir(exist_ok=True)
+            (Path(dossier) / "config-0.10" / STK_RAPPORT).write_text(rapport(images, ms), encoding="utf-8")
 
         actions = [(duree - 0.5, ecrire)] if ecrit else []
         return actions, fin if fin is not None else duree, code
@@ -124,13 +126,21 @@ def test_ferme_sans_rapport_pas_de_fin(tmp_path):
     assert fin is None  # « arrêté sans résultat » pour le moteur, comme un plantage silencieux
 
 
+def test_course_finie_sans_rapport_lisible(tmp_path):
+    """Il ne sert qu'aux images par seconde : son absence n'accuse pas le réglage si la course est allée au bout."""
+    outil, lanceur, _ = jeu(tmp_path, fabrique_jeu(duree=90, ecrit=False))
+    _, fin = derouler(outil.executer(T.JEU, 300, CONTEXTE))
+    assert fin is not None and fin.code_sortie == 0 and fin.images_par_seconde is None
+    assert len(lanceur.lancements) == 3
+
+
 def test_ancien_rapport_jamais_relu(tmp_path):
     outil, _, _ = jeu(tmp_path, fabrique_jeu(duree=30, ecrit=False))
-    configuration = tmp_path / "travail" / "configuration"
+    configuration = tmp_path / "travail" / "configuration" / "config-0.10"
     configuration.mkdir(parents=True)
     (configuration / STK_RAPPORT).write_text(rapport(100, 1000), encoding="utf-8")
     _, fin = derouler(outil.executer(T.JEU, 10, CONTEXTE))
-    assert fin is None
+    assert fin is None and not (configuration / STK_RAPPORT).exists()
 
 
 def test_course_figee_n_avance_plus(tmp_path):

@@ -546,5 +546,6 @@
  "Ouverture de la nouvelle version…": "Відкриття нової версії…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Довгий тест не проходить навіть без зниження напруги: найімовірніше, справа не в налаштуванні.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Довгий тест не пройдено навіть із найм'якшим налаштуванням: жодне налаштування не є достатньо надійним на цій карті.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Через що не пройдено останній тест: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Через що не пройдено останній тест: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Тестова гра не працює на цьому ПК навіть на початкових налаштуваннях: довгий тест виконано без неї."
 }

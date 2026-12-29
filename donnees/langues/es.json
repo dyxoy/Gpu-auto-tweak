@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "Abriendo la nueva versión…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "La prueba larga falla incluso sin bajar el voltaje: seguramente el problema no viene del ajuste.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "La prueba larga falló incluso con el ajuste más suave: ningún ajuste es lo bastante seguro en esta tarjeta.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Lo que hizo fallar la última prueba: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Lo que hizo fallar la última prueba: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "El juego de prueba no funciona en este PC, ni siquiera con los ajustes originales: la prueba larga se hizo sin él."
 }

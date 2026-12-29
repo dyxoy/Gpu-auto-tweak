@@ -526,5 +526,6 @@
  "Ouverture de la nouvelle version…": "Đang mở phiên bản mới…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "Bài kiểm tra dài thất bại ngay cả khi không giảm điện áp: có lẽ vấn đề không phải do thiết lập.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "Bài kiểm tra dài thất bại ngay cả với thiết lập nhẹ nhất: không có thiết lập nào đủ an toàn trên card này.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "Nguyên nhân khiến lần kiểm tra cuối thất bại: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "Nguyên nhân khiến lần kiểm tra cuối thất bại: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "Trò chơi thử không chạy được trên PC này, kể cả với thiết lập gốc: bài kiểm tra dài đã được thực hiện mà không có nó."
 }

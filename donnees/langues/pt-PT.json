@@ -536,5 +536,6 @@
  "Ouverture de la nouvelle version…": "A abrir a nova versão…",
  "Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du réglage.": "O teste longo falha mesmo sem baixar a tensão: o problema provavelmente não vem da definição.",
  "Le test long a échoué même avec le réglage le plus doux : aucun réglage n'est assez sûr sur cette carte.": "O teste longo falhou mesmo com a definição mais suave: nenhuma definição é suficientemente segura nesta placa.",
- "Ce qui a fait échouer le dernier essai : {raisons}.": "O que fez falhar o último teste: {raisons}."
+ "Ce qui a fait échouer le dernier essai : {raisons}.": "O que fez falhar o último teste: {raisons}.",
+ "Le jeu de test ne marche pas sur ce PC, même aux réglages d'origine : le test long s'est fait sans lui.": "O jogo de teste não funciona neste PC, nem com as definições originais: o teste longo foi feito sem ele."
 }

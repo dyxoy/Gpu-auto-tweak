@@ -512,10 +512,13 @@ class ControleVram(OutilDeTest):
 # « black_forest », 1 tour, environ 73 s), SANS limite d'images par seconde (src/main_loop.cpp), puis écrit le
 # rapport et quitte seul (src/states_screens/race_result_gui.cpp). Le rapport s'écrit dans le dossier de
 # configuration, que la variable SUPERTUXKART_SAVEDIR remplace (src/io/file_manager.cpp) : la configuration de
-# Gpu-auto-tweak reste à part de celle d'un joueur. À tester sur le PC : durée réelle d'un passage (chargement
-# compris), charge de la carte, absence de fenêtre de première ouverture.
+# Gpu-auto-tweak reste à part de celle d'un joueur. ATTENTION : le jeu y ajoute lui-même un sous-dossier à son numéro
+# (« config-0.10 » en 1.5). Cherché un dossier trop haut jusqu'à la v0.1.1-demo5, le rapport n'était jamais trouvé :
+# chaque test long échouait « sans résultat », quel que soit le réglage (RTX 5070 de l'utilisateur, 29/12/2026).
+# À tester sur le PC : durée réelle d'un passage (chargement compris), charge de la carte.
 STK_VARIABLE_DOSSIER = "SUPERTUXKART_SAVEDIR"
 STK_RAPPORT = "stdout.log.perf-report-black_forest.csv"  # src/utils/profiler.cpp, Profiler::writeToFile
+STK_COURSE_S = 73.0  # la course rejouée dure toujours autant
 STK_PASSE_ATTENDUE_S = 100.0  # 73 s de course + chargement (estimation, à relever sur le PC)
 STK_PASSE_MAX_S = 3 * STK_PASSE_ATTENDUE_S  # au-delà, l'avancement ne bouge plus : le moteur voit un blocage
 # Options de la vraie aide (src/main.cpp, cmdLineHelp) : effets les plus lourds, en fenêtre de 1920×1080.
@@ -584,12 +587,13 @@ class JeuSuperTuxKart(OutilDeTest):
         yield Fin(images_par_seconde=statistics.fmean(mesures) if mesures else None)
 
     def _passage(self, contexte: Contexte, deja: float, total: float) -> Iterator[Tic]:
-        """Un lancement. Renvoie (par `return`) la `Fin`, ou None s'il s'est arrêté sans écrire son rapport."""
+        """Un lancement. Renvoie (par `return`) la `Fin`, ou None s'il s'est arrêté avant la fin de la course."""
         self._n += 1
         configuration = self.dossier / "configuration"
         configuration.mkdir(parents=True, exist_ok=True)
-        rapport = configuration / STK_RAPPORT
-        rapport.unlink(missing_ok=True)
+        for ancien_rapport in configuration.rglob(STK_RAPPORT):
+            ancien_rapport.unlink(missing_ok=True)
+        t0 = self.temps.maintenant()
         sortie = self.dossier / f"supertuxkart_{self._n}.txt"
         ancien = os.environ.get(STK_VARIABLE_DOSSIER)
         os.environ[STK_VARIABLE_DOSSIER] = str(configuration)  # hérité par SuperTuxKart au lancement
@@ -610,9 +614,10 @@ class JeuSuperTuxKart(OutilDeTest):
             fermer(p)
         if code not in (0, None):
             return Fin(code_sortie=code, message=_code("SuperTuxKart", code))
-        texte = _lire(rapport)
-        if not texte:
-            return None  # fermé sans rapport ni code d'erreur : « arrêté sans résultat » pour le moteur
+        texte = next((t for f in configuration.rglob(STK_RAPPORT) if (t := _lire(f))), "")
+        if not texte and self.temps.maintenant() - t0 < STK_COURSE_S:
+            return None  # fermé en pleine course, sans code d'erreur : « arrêté sans résultat » pour le moteur
+        # Course finie, sortie normale, mais rapport introuvable : il ne sert qu'aux images par seconde.
         return Fin(images_par_seconde=images_par_seconde_stk(texte))
 
 
