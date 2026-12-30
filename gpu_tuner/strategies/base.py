@@ -15,9 +15,16 @@ if TYPE_CHECKING:
 SANS_UNDERVOLT = a_traduire("Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting "
                             "n'est possible sans perdre de performances.")
 ETAPE_MEMOIRE = a_traduire("Recherche du meilleur réglage de la mémoire vidéo…")
+ETAPE_UNDERVOLT = a_traduire("Essai d'un undervolting en plus…")
+UNDERVOLT_GARDE = a_traduire("Undervolting ajouté : la carte va plus vite avec lui, il est gardé.")
+UNDERVOLT_ECARTE = a_traduire("Undervolting essayé : la carte n'allait pas plus vite avec lui, il n'est pas gardé.")
 
 
 class Strategie:
+    # Mode 1, « Ajouter de l'undervolting » : écarté pendant la validation, et échecs qui ne comptent plus depuis.
+    undervolt_abandonne: bool = False
+    reculs_oublies: int = 0
+
     def __init__(self, session: Session) -> None:
         self.s = session
         assert session.origine is not None and session.bornes is not None and session.reference is not None
@@ -44,6 +51,24 @@ class Strategie:
         ``memoire`` : son test a vu des erreurs, elle recule d'un gros pas. ``dernier`` : elle
         revient à l'origine (ne pas perdre toute la recherche à cause d'elle)."""
         raise NotImplementedError
+
+    # ------------------------------------------------------------------ mode 1 : « Ajouter de l'undervolting »
+    def plus_rapide(self, sans: Reglage, avec: Reglage) -> bool:
+        """Le réglage avec undervolting n'est gardé que si son gain dépasse le bruit de mesure (moyennes d'au moins 3
+        passages). Les deux sont mesurés marges prises, comme ils seraient appliqués : un pas de moins peut faire tomber
+        la carte sous un cran de tension, et le plus rapide des deux change (une carte simulée sur dix)."""
+        sans, avec = self.marges(sans) or self.o, self.marges(avec) or self.o
+        a = self.ref.score if sans == self.o else self.s.essai(sans, "mesure").score
+        e = self.s.essai(avec, "mesure")
+        gagne = e.stable and e.score is not None and e.score > (a or self.ref.score) * (1 + self.ref.t / 2)
+        self.dire_undervolt(gagne)
+        return gagne
+
+    def dire_undervolt(self, garde: bool) -> None:
+        """Une seule des deux phrases dans le rapport : la dernière dite."""
+        a = self.s.avertissements
+        a[:] = [x for x in a if x not in (tr(UNDERVOLT_GARDE), tr(UNDERVOLT_ECARTE))]
+        a.append(tr(UNDERVOLT_GARDE) if garde else tr(UNDERVOLT_ECARTE))
 
     def tension_d_origine(self, r: Reglage) -> bool:
         """Ce réglage garde la courbe et la mémoire d'origine : au plus une fréquence maximale plus basse. S'il plante, la

@@ -88,6 +88,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     r.add_argument("--autoriser-puissance", type=int, default=None,
                    help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
                         "+N %%, 0 = limite d'origine. Modes oc-uv et uv : toujours la limite d'origine")
+    r.add_argument("--undervolting", action="store_true",
+                   help="mode oc : essayer aussi un undervolting, gardé seulement si la carte va plus vite")
     r.add_argument("--vram", choices=["oui", "non", "defaut"], default="defaut")
     r.add_argument("--sans-surveillant", action="store_true", help=argparse.SUPPRESS)  # tests seulement
     r.add_argument("--oui", action="store_true",
@@ -332,7 +334,8 @@ def options_depuis(a: argparse.Namespace) -> Options:
     t = Temperatures(gpu=a.temp_max_gpu)
     vram = None if a.vram == "defaut" else a.vram == "oui"
     return Options(mode=Mode(a.mode), duree=Duree(a.duree), temperatures=t, perte_max=a.perte_max / 100,
-                   autoriser_puissance_pct=a.autoriser_puissance, vram=vram, ia=a.ia)
+                   autoriser_puissance_pct=a.autoriser_puissance, vram=vram, ia=a.ia,
+                   undervolting=a.undervolting)
 
 
 def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None = None,

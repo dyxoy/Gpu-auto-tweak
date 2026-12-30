@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage
-from .base import ETAPE_MEMOIRE, SANS_UNDERVOLT, Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, ETAPE_UNDERVOLT, SANS_UNDERVOLT, Strategie, arrondir_bas
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai
@@ -33,8 +33,15 @@ class StrategieAmd(Strategie):
     def rechercher(self) -> Reglage | None:
         mode = self.s.options.mode
         if mode == Mode.OC:
-            f = self._monter_frequence(None)
-            return self._vram(self._r(f=f))
+            r = self._r(f=self._monter_frequence(None))
+            if self.s.options.undervolting:
+                self.s.observateur("etape", ETAPE_UNDERVOLT)
+                autre = self._tension_puis_frequence()
+                if autre is not None and self.plus_rapide(r, self._r(f=autre[0], v=autre[1])):
+                    r = self._r(f=autre[0], v=autre[1])
+                else:
+                    self.dire_undervolt(False)
+            return self._vram(r)
         if mode == Mode.OC_UV:
             return self._oc_uv()
         return self._uv()
@@ -60,11 +67,8 @@ class StrategieAmd(Strategie):
                               test=test)
         return f if f is not None else o[F]
 
-    # ------------------------------------------------------------------ mode 2
-    def _oc_uv(self) -> Reglage | None:
-        """Même chaleur, plus de performances (SPEC.md §7, mode 2) : tension la plus basse, puis fréquence max
-        la plus haute qui tient à cette tension. La limite de puissance reste celle d'origine ; si la
-        consommation mesurée dépasse celle d'origine, la fréquence max redescend jusqu'à la retrouver."""
+    def _tension_puis_frequence(self) -> tuple[int, int] | None:
+        """(Fréquence max, tension) : la tension la plus basse, puis la fréquence max la plus haute qui tient avec elle."""
         o = self.o
         v = self.chercher_min(lambda x: self._r(v=x), o[V], self._p(V, 25), self._p(V, 5), self.pl[V].min)
         if v is None or v >= o[V] - 15:
@@ -84,6 +88,18 @@ class StrategieAmd(Strategie):
             if (f_nouveau, v_bas) == (f, v):
                 break
             f, v = f_nouveau, v_bas
+        return f, v
+
+    # ------------------------------------------------------------------ mode 2
+    def _oc_uv(self) -> Reglage | None:
+        """Même chaleur, plus de performances (SPEC.md §7, mode 2) : tension la plus basse, puis fréquence max
+        la plus haute qui tient à cette tension. La limite de puissance reste celle d'origine ; si la
+        consommation mesurée dépasse celle d'origine, la fréquence max redescend jusqu'à la retrouver."""
+        o = self.o
+        trouve = self._tension_puis_frequence()
+        if trouve is None:
+            return None
+        f, v = trouve
         e = self.s.essai(self._r(f=f, v=v))
         while e.stable and not self.meme_chaleur(e.puissance_w) and f - self._p(F, 10) >= o[F]:
             f -= self._p(F, 10)  # plus de watts qu'à l'origine : fréquence max redescendue

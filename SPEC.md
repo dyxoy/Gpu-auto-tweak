@@ -168,7 +168,7 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 | | NVIDIA | AMD |
 |---|---|---|
 | Réglé | Décalage de fréquence GPU (toute la courbe), décalage VRAM | Fréquence max GPU (absolue sur RDNA2/3, décalage sur RDNA4), fréquence max VRAM, option « timings rapides » si le pilote l'expose |
-| Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence | Toute tension supérieure à l'origine ; la tension reste à l'origine |
+| Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence (sauf case « Ajouter de l'undervolting », ci-dessous) | Toute tension supérieure à l'origine ; la tension reste à l'origine (sauf même case) |
 | Retenu | Réglage stable au meilleur score moyen ; une hausse de fréquence qui n'apporte pas au moins T de score en 2 pas (gain compté sur les deux ensemble, 23/12/2026) n'est pas poursuivie | Idem. Sur AMD, la fréquence max ne sert que si la carte l'atteint (§10.3) |
 
 **Limite de puissance fixée par le BIOS de la carte** (demande de l'utilisateur, 30/12/2026) : elle est respectée, et n'annule jamais la recherche.
@@ -179,6 +179,17 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 - Limite si basse que même la charge légère est freinée : l'essai se termine par le contrôle de la mémoire, la charge qui consomme le moins, pour vérifier aussi le haut de la courbe.
 
 En simulation, 24 cartes par cas : BIOS qui refuse ou qui baisse la limite, 0 recherche réussie avant, 24 après, +4,7 % de score en moyenne à consommation égale ; carte très bridée au maximum du fabricant, 0 avant, 24 après, +5,4 %. À tester sur le PC.
+
+**Case « Ajouter de l'undervolting »** (demande de l'utilisateur, 30/12/2026 ; décochée par défaut, `--undervolting`) : sous le mode 1, avec un petit « i » qui l'explique. Sans elle, rien ne change.
+
+- **Quand** : après la recherche normale du cœur, avant la mémoire. Seul ce mode lève alors ses deux interdits : le plafond de fréquence (NVIDIA) et la tension plus basse que l'origine (AMD ; jamais plus haute).
+- **NVIDIA** : la courbe est coupée 60 MHz au-dessus de la fréquence de la carte en charge lourde (`MARGE_PLAFOND_OC`) et le décalage monte plus loin : c'est le haut de la courbe qui plantait le premier. **AMD** : tension la plus basse, puis fréquence max la plus haute (comme le mode 2, sans sa limite de watts) ; la mémoire est vérifiée à chaque essai à tension baissée, car AMD ne dit pas que la carte est freinée.
+- **Gardé seulement s'il va plus vite** : les deux réglages sont mesurés marges prises, et le gain doit dépasser T/2. Le rapport dit s'il est gardé ou écarté. « Appliquer ce qui est déjà trouvé » suit la même règle.
+- **Échecs de la validation** : au 3ᵉ, ou dès que le décalage revient à celui du réglage normal, la courbe n'est plus coupée et le réglage normal repart avec tous ses essais (`reculs_oublies`).
+- **Reprise** : le choix vient du journal (`undervolting`), pas de la case.
+- **Partages de la communauté** : le décalage d'un partage du mode 1 qui a un plafond ne sert pas de départ.
+
+En simulation, 48 cartes par cas, performances sans → avec : NVIDIA peu freinée +5,1 → +5,2 % (gardé 10 fois sur 48) ; très freinée +5,7 → +6,7 % (29) ; extrêmement freinée +5,7 → +7,5 % (30), aux mêmes watts à 1 % près ; AMD +8,1 → +8,7 % (13) ; AMD très freinée +8,9 → +18,1 % (46). Aucun réglage retenu instable ; 1 carte NVIDIA sur 144 finit un peu plus lente (−0,9 %). **Inconvénient** : en charge légère, une carte NVIDIA où il est gardé perd de la fréquence, 6 % en moyenne si elle est peu freinée, 26 % si elle l'est beaucoup. À tester sur le PC.
 
 ### Mode 2 — Overclocking + undervolting
 
@@ -695,7 +706,7 @@ tests/            unitaires, propriétés (hypothesis), bout en bout sur GPU sim
 gpu-tuner diagnostic [--json]
 gpu-tuner outils {liste,installer,verifier}
 gpu-tuner rechercher --mode {oc,oc-uv,uv} [--duree {rapide,normale,approfondie}]
-                     [--temp-max-gpu 90] [--perte-max 0] [--autoriser-puissance N]
+                     [--temp-max-gpu 90] [--perte-max 0] [--autoriser-puissance N] [--undervolting]
                      [--outils ...] [--vram] [--simulation {nvidia,amd,...}]
                      (le vrai matériel exige --hardware et une confirmation tapée ; mode simulé par défaut)
 gpu-tuner pause | reprendre | restaurer

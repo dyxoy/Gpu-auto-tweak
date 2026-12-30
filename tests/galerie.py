@@ -225,6 +225,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
             [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),
         "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
                                               [tr("Le garder aussi après une mise à jour")]),
+        "aide_undervolting": lambda: f._informer_dialogue(tr(accueil.UNDERVOLT_EN_PLUS), "\n\n".join(
+            tr(t) for t in accueil.AIDE_UNDERVOLT)),
         "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
         "a_rouvrir": lambda: f._informer_dialogue(tr("Mise à jour"), tr(versions.A_ROUVRIR)),
         "installation": lambda: _mise_a_jour(f, beta, installation=True),

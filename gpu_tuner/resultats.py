@@ -852,7 +852,14 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         return e.get("phase") == "vram" and all(
             v == origine[k] for k, v in e["reglage"].items() if k not in MEMOIRE and not k.startswith("limite"))
 
+    def undervolte(e: dict[str, Any]) -> bool:
+        return any(e["reglage"].get(k, origine.get(k)) != origine.get(k) for k in ("plafond_gpu_mhz", "tension_gpu"))
+
     retenus = [e for e in verdicts if retenu(e)]
+    if mode == Mode.OC:  # « Ajouter de l'undervolting » : seulement s'il va plus vite que sans
+        sans = max((e["score"] for e in retenus if not undervolte(e)
+                    and all(e["reglage"].get(k, origine.get(k)) == origine.get(k) for k in MEMOIRE)), default=score_ref)
+        retenus = [e for e in retenus if not undervolte(e) or e["score"] > sans]
     if not all(memoire_seule(e) for e in retenus):
         retenus = [e for e in retenus if not memoire_seule(e)]
     par_reglage: dict[str, list[dict[str, Any]]] = {}

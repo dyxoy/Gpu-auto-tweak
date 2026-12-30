@@ -358,9 +358,10 @@ def test_test_long_dit_reussi_seulement_apres_la_validation():
 
 
 @pytest.mark.parametrize("mode,score,watts,garde", [
+    (Mode.OC, 100.0, 300, False), (Mode.OC, 100.1, 300, True),  # mode 1 avec undervolting : seulement s'il va plus vite
     (Mode.OC_UV, 99.0, 206.0, True), (Mode.OC_UV, 98.9, 206.0, False),  # à la variation normale près (1 %)
     (Mode.OC_UV, 102.0, 206.1, False), (Mode.OC_UV, 102.0, None, False),  # origine (200 W) + 3 % au plus, et mesurée
-    (Mode.UV, 99.0, 150, True), (Mode.UV, 98.9, 150, False), (Mode.OC, 90.0, 300, True)])
+    (Mode.UV, 99.0, 150, True), (Mode.UV, 98.9, 150, False)])
 def test_but_du_mode_a_la_limite(mode, score, watts, garde):
     from gpu_tuner.config import Options
 
@@ -370,6 +371,10 @@ def test_but_du_mode_a_la_limite(mode, score, watts, garde):
     sans_watts = {**REF, "puissance_w": None}  # portable qui ne donne pas ses watts : on ne peut pas les comparer
     e = resultats.etapes_trouvees(mode, Marque.NVIDIA, sans_watts, REPOS, verdicts)
     assert bool(e) == (garde or (mode == Mode.OC_UV and score > 99)) and all(x.watts is None for x in e)
+
+
+def test_mode_1_sans_undervolting_garde_tout_reglage_stable():
+    assert resultats.etapes_trouvees(Mode.OC, Marque.NVIDIA, REF, REPOS, [v(1, 90.0, 300, decalage_gpu_mhz=150)])
 
 
 @pytest.mark.parametrize("facteur,marge", [(None, 50), (2.0, 25), (0.5, 100), (3.0, 17)])
