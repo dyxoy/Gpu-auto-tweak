@@ -432,6 +432,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "ทดสอบ​ที่ {part} ของ​ขีดจำกัด​พลังงาน​ของ​การ์ด เหมือน​ใน​เกม​หนัก",
  "Vérification de la même courbe à pleine puissance": "กำลัง​ตรวจสอบ​กราฟ​เดิม​ที่​กำลัง​ไฟ​เต็ม",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "คืน​ค่า​ขีดจำกัด​พลังงาน​ของ​การ์ด​ไม่​ได้: รีสตาร์ต​เครื่อง แล้ว​เปิด Gpu-auto-tweak อีกครั้ง",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "เพิ่ม​ขีดจำกัด​พลังงาน​ของ​การ์ด​นี้​ไม่​ได้: Gpu-auto-tweak ทำ​ตาม​ขีดจำกัด​นี้ และ​ค้นหา​ความเร็ว​ที่​สูงขึ้น​โดย​ใช้​พลังงาน​เท่า​เดิม",
  "Préréglages des ventilateurs": "โปรไฟล์​พัดลม",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "พัดลม: คุณ​อยาก​ให้​เงียบ​แค่​ไหน",
  "Remettre cette courbe à chaque démarrage de Windows": "คืน​กราฟ​นี้​ทุกครั้งที่​เปิด Windows",

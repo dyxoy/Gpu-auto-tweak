@@ -442,6 +442,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Testler, ağır bir oyundaki gibi, kartın güç limitinin şu oranında yapıldı: {part}.",
  "Vérification de la même courbe à pleine puissance": "Aynı eğri tam güçte doğrulanıyor",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Kartın güç limiti geri konamadı: bilgisayarı yeniden başlatın, sonra Gpu-auto-tweak'i yeniden açın.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Bu kartın güç limiti yükseltilemiyor: Gpu-auto-tweak bu limite uyar ve aynı güç tüketimiyle daha yüksek frekanslar arar.",
  "Préréglages des ventilateurs": "Fan profilleri",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Fanlar: ne kadar sessiz olsun?",
  "Remettre cette courbe à chaque démarrage de Windows": "Windows her açıldığında bu eğriyi geri yükle",

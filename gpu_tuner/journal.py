@@ -218,7 +218,8 @@ _FORMES: dict[str, Callable[[Any], bool]] = {
     "origine_mesuree": lambda x: x is None or isinstance(x, dict) and all(_nombre(v) for v in x.values()),
     "raison_visible": lambda x: type(x) is bool,
     **dict.fromkeys(("motif", "phase", "mode", "duree", "empreinte", "marque"), _texte),
-    **dict.fromkeys(("score", "puissance_w", "temp_max", "freq_score", "freq_legere", "tension_mv"), _nombre)}
+    **dict.fromkeys(("score", "puissance_w", "temp_max", "freq_score", "freq_legere", "tension_mv",
+                     "puissance_max"), _nombre)}
 _EXIGES = {ORIGINE: ("reglage",), REFERENCE: ("reference",), ESSAI_PREVU: ("essai", "reglage"),
            VERDICT: ("essai", "reglage", "verdict"), RECUPERATION: ("essai", "reglage")}
 

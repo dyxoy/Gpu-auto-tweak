@@ -482,6 +482,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "أُجريت الاختبارات عند {part} من حد طاقة البطاقة، كما في لعبة ثقيلة.",
  "Vérification de la même courbe à pleine puissance": "التحقق من المنحنى نفسه بكامل الطاقة",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "تعذّرت إعادة حد طاقة البطاقة: أعد تشغيل الكمبيوتر، ثم افتح Gpu-auto-tweak من جديد.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "لا يمكن رفع حد طاقة هذه البطاقة: يلتزم به Gpu-auto-tweak، ويبحث عن ترددات أعلى بنفس استهلاك الطاقة.",
  "Préréglages des ventilateurs": "أوضاع المراوح",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "المراوح: ما مستوى الهدوء الذي تريده؟",
  "Remettre cette courbe à chaque démarrage de Windows": "إعادة هذا المنحنى عند كل بدء لنظام Windows",

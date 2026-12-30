@@ -452,6 +452,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Тести проведено на {part} ліміту потужності карти, як у важкій грі.",
  "Vérification de la même courbe à pleine puissance": "Перевірка тієї самої кривої на повній потужності",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Не вдалося повернути ліміт потужності карти: перезавантажте комп'ютер і знову відкрийте Gpu-auto-tweak.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Ліміт потужності цієї карти не можна підвищити: Gpu-auto-tweak його дотримується й шукає вищі частоти за того самого споживання.",
  "Préréglages des ventilateurs": "Профілі вентиляторів",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Вентилятори: наскільки тихо має бути?",
  "Remettre cette courbe à chaque démarrage de Windows": "Повертати цю криву під час кожного запуску Windows",

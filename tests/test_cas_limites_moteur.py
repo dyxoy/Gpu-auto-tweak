@@ -748,7 +748,8 @@ def test_pilote_qui_refuse_et_origine_pas_remise(scene):
     x, motifs = scene(), []
     x.s.garde = SimpleNamespace(
         valider=lambda r, n: None, derniere_restauration_ok=False, restaurer=lambda m: motifs.append(m) or True,
-        appliquer=lambda r, essai: SimpleNamespace(conforme=False, motif="refusé", applique=None))
+        appliquer=lambda r, essai: SimpleNamespace(conforme=False, motif="refusé", applique=None,
+                                                          puissance_max=None))
     r = x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75))
     assert motifs == ["refus du pilote"] * 3 and r.verdict == RIEN_PROUVE and r.relecture and r.motifs == ["refusé"]
 

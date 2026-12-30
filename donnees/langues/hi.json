@@ -442,6 +442,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "टेस्ट कार्ड की पावर लिमिट के {part} पर किए गए, जैसे किसी भारी गेम में।",
  "Vérification de la même courbe à pleine puissance": "उसी कर्व की पूरी पावर पर जाँच",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "कार्ड की पावर लिमिट वापस पहले जैसी नहीं हो सकी: PC रीस्टार्ट करें, फिर Gpu-auto-tweak दोबारा खोलें।",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "इस कार्ड की पावर लिमिट बढ़ाई नहीं जा सकती: Gpu-auto-tweak इसका पालन करता है, और उतनी ही बिजली खपत में ज़्यादा क्लॉक खोजता है।",
  "Préréglages des ventilateurs": "पंखों के प्रोफ़ाइल",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "पंखे: आपको कितनी शांति चाहिए?",
  "Remettre cette courbe à chaque démarrage de Windows": "Windows शुरू होने पर हर बार यह कर्व वापस लगाएँ",

@@ -542,6 +542,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Tests done at {part} of the card's power limit, as in a heavy game.",
  "Vérification de la même courbe à pleine puissance": "Checking the same curve at full power",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "The card's power limit could not be put back: restart the PC, then open Gpu-auto-tweak again.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "This card's power limit cannot be raised: Gpu-auto-tweak respects it, and looks for higher clocks at the same power draw.",
  "Préréglages des ventilateurs": "Fan presets",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Fans: how quiet do you want them?",
  "Remettre cette courbe à chaque démarrage de Windows": "Restore this curve every time Windows starts",

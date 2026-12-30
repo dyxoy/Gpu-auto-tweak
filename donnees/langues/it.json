@@ -442,6 +442,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Test eseguiti con la scheda a questa parte del suo limite di potenza: {part}, come in un gioco pesante.",
  "Vérification de la même courbe à pleine puissance": "Verifica della stessa curva a piena potenza",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Non è stato possibile ripristinare il limite di potenza della scheda: riavvia il PC, poi riapri Gpu-auto-tweak.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Il limite di potenza di questa scheda non può essere alzato: Gpu-auto-tweak lo rispetta e cerca frequenze più alte a parità di consumo.",
  "Préréglages des ventilateurs": "Profili delle ventole",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Ventole: quanto silenzio vuoi?",
  "Remettre cette courbe à chaque démarrage de Windows": "Ripristina questa curva a ogni avvio di Windows",

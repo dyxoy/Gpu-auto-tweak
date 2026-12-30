@@ -452,6 +452,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Teste făcute la {part} din limita de putere a plăcii, ca într-un joc greu.",
  "Vérification de la même courbe à pleine puissance": "Verificarea aceleiași curbe la putere maximă",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Limita de putere a plăcii nu a putut fi pusă la loc: reporniți PC-ul, apoi redeschideți Gpu-auto-tweak.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Limita de putere a acestei plăci nu poate fi mărită: Gpu-auto-tweak o respectă și caută frecvențe mai mari la același consum.",
  "Préréglages des ventilateurs": "Profiluri de ventilatoare",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Ventilatoare: cât de silențios doriți să fie?",
  "Remettre cette courbe à chaque démarrage de Windows": "Pune la loc această curbă la fiecare pornire a Windows",

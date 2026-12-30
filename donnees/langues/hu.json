@@ -442,6 +442,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "A tesztek a kártya teljesítménylimitjének ennyi részén futottak: {part}, mint egy nehéz játékban.",
  "Vérification de la même courbe à pleine puissance": "Ugyanannak a görbének az ellenőrzése teljes teljesítményen",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "A kártya teljesítménylimitjét nem sikerült visszaállítani: indítsa újra a gépet, majd nyissa meg ismét a Gpu-auto-tweaket.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Ennek a kártyának a teljesítménylimitje nem emelhető: a Gpu-auto-tweak betartja, és ugyanakkora fogyasztás mellett keres magasabb órajeleket.",
  "Préréglages des ventilateurs": "Ventilátorprofilok",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Ventilátorok: mennyire legyen csendes?",
  "Remettre cette courbe à chaque démarrage de Windows": "A görbe visszaállítása a Windows minden indításakor",

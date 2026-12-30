@@ -432,6 +432,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "무거운 게임처럼 그래픽 카드 전력 제한의 {part}에서 테스트했습니다.",
  "Vérification de la même courbe à pleine puissance": "같은 곡선을 최대 전력에서 확인하는 중",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "그래픽 카드의 전력 제한을 되돌리지 못했습니다. PC를 다시 시작한 뒤 Gpu-auto-tweak을 다시 여세요.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "이 그래픽 카드의 전력 제한은 올릴 수 없습니다. Gpu-auto-tweak은 이 제한을 지키면서 같은 소비 전력으로 더 높은 클럭을 찾습니다.",
  "Préréglages des ventilateurs": "팬 프리셋",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "팬: 얼마나 조용하게 할까요?",
  "Remettre cette courbe à chaque démarrage de Windows": "Windows를 시작할 때마다 이 곡선 복원",
