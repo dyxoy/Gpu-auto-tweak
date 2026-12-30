@@ -270,7 +270,7 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 | Durée | Charge par essai (gros pas) | Pas fins | Répétitions du score | Durée totale typique* |
 |---|---|---|---|---|
-| Rapide | 2 min | 6 min (3 min avant le 22/12/2026) | 2 pendant la montée, puis 3 | 1 h 30 à 3 h 30 (2 h 30 avant le 23/12/2026) |
+| Rapide | 2 min | 6 min (3 min avant le 22/12/2026) | 3 (2 pendant la montée avant le 30/12/2026) | 1 h 30 à 3 h 30 (2 h 30 avant le 23/12/2026) |
 | Normale | 4 min | 6 min | 3 | 3 à 5 h |
 | Approfondie | 8 min | 12 min | 5 | 7 à 12 h |
 
@@ -291,7 +291,8 @@ Durée de la validation longue : rapide **20 min**, normale **60 min**, approfon
 
 - Préchauffage : charge lourde jusqu'à ce que la température GPU varie de moins de 1 °C en 60 s (5 min max), avant la référence et avant chaque série de mesures de score.
 - **Correction du 18 décembre** : l'ancienne règle « comparer seulement à ± 3 °C de la référence » est impossible en undervolting, puisque le but est justement de chauffer moins. Règle retenue : une série de mesures n'est valable que si la température **reste stable pendant la série** (écart ≤ 3 °C entre le début et la fin) ; sinon, préchauffage et série refaite (non concluant). Option écartée : forcer les ventilateurs pour égaliser les températures (une recherche de réglages laisse les ventilateurs à la carte, §12 bis).
-- **Correction du 23 décembre 2026** : les premiers passages de la série servent de fin de préchauffage tant que l'écart dépasse 3 °C (carte encore froide, ou qui refroidit après la charge lourde) ; au moins deux passages sont gardés, sinon tous, et la règle s'applique. Avant, un tiers des recherches simulées en mode 2 perdait des essais entiers, refaits trois fois pour rien.
+- **Correction du 23 décembre 2026** : les premiers passages de la série servent de fin de préchauffage tant que l'écart dépasse 3 °C (carte encore froide, ou qui refroidit après la charge lourde) ; au moins deux passages sont gardés, sinon tous, et la règle s'applique (trois depuis le 30/12/2026, ci-dessous). Avant, un tiers des recherches simulées en mode 2 perdait des essais entiers, refaits trois fois pour rien.
+- **Toujours une moyenne de 3 passages** (demande de l'utilisateur, 30/12/2026) : un gain ou une perte ne se juge que sur la moyenne d'au moins 3 passages du même benchmark, au même réglage et à température stable, à toutes les étapes et pour toutes les durées (`PASSAGES_MIN`). Passage écarté parce que la carte était encore froide : il est remplacé (2 de plus au maximum, `PASSAGES_EN_PLUS`). La mesure à l'origine et la mesure finale du mode 3 en font 5. Avant : 2 pendant la montée en recherche rapide, et parfois 2 au lieu de 3 ailleurs.
 - **Correction du 22 décembre 2026** : cette règle ne s'applique pas à la **validation longue**, où la carte chauffe et refroidit d'une charge à l'autre. La validation cherche des plantages ; le score retenu vient de la mesure finale, qui garde la règle.
 
 ### 9.2 Charges utilisées

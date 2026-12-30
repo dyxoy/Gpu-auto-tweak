@@ -30,6 +30,7 @@ from .analyse.criteres import (
     Jugement,
     ResultatCharge,
     juger,
+    manque_un_passage,
     passages_compares,
     variation_normale,
 )
@@ -806,6 +807,9 @@ class Session:
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
                     brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(max(5, n + 2) - n)]
+                for _ in range(config.PASSAGES_EN_PLUS):
+                    if manque_un_passage([c for c in brutes if c]):
+                        brutes.append(self.executer_charge(TypeCharge.SCORE, 0))
                 if legere:
                     brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
@@ -1036,6 +1040,7 @@ class Session:
         charges: list[ResultatCharge] = []
         nr = self.garde.non_relisibles if self.garde else ()
         a_faire = [(i, type_, duree, duree) for i, (type_, duree) in enumerate(plan)]
+        en_plus = config.PASSAGES_EN_PLUS
         while a_faire:
             i, type_, duree, reste = a_faire.pop(0)
             t0 = self._maintenant()
@@ -1056,6 +1061,11 @@ class Session:
             if res.plantage or res.bloque or res.surchauffe or res.erreurs_memoire or res.evenements \
                     or res.reglage_revenu or res.sans_fin or res.code_sortie:
                 break  # inutile de continuer : l'essai est déjà instable ou à refaire
+            # Fin d'une série de scores (durée 0 ; pas la validation) : trop peu de passages valables pour une moyenne sûre.
+            if (type_ == TypeCharge.SCORE and not duree and res.score is not None and en_plus
+                    and not (a_faire and a_faire[0][1] == TypeCharge.SCORE) and manque_un_passage(charges)):
+                en_plus -= 1
+                a_faire.insert(0, (i, type_, 0.0, 0.0))
         return charges
 
     def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None,
