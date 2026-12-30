@@ -96,6 +96,10 @@ class PiloteGPU(ABC):
     def fermer(self) -> None:  # noqa: B027 - facultatif
         """Rend la connexion avec la carte (rien à rendre par défaut)."""
 
+    def rouvrir(self) -> None:  # noqa: B027 - facultatif
+        """Refait la connexion : celle d'avant un plantage du pilote peut ne plus jamais répondre. Lève l'erreur de la
+        bibliothèque si la carte ne répond pas encore ; à refaire alors plus tard."""
+
     def reglage_usine(self) -> Reglage:
         """Réglages d'usine, d'après les valeurs par défaut déclarées par le pilote (SPEC.md §16 cas 14)."""
         return Reglage({k: p.defaut for k, p in self.plages().items()})

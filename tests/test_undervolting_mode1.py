@@ -202,7 +202,7 @@ def test_case_et_petit_i(app, tmp_path):  # noqa: F811
     f.b_aide_undervolt.click()
     titre, texte = messages[-1]
     assert titre == f.case_undervolt.text() and texte.count("\n\n") == len(accueil.AIDE_UNDERVOLT) - 1
-    for mot in ("limite de puissance", "que si la carte va plus vite", "jeu léger", "cartes simulées"):
+    for mot in ("limite de puissance", "jeu léger", "un quart de fréquence"):
         assert mot in texte
     f.case_undervolt.click()
     assert f.undervolting

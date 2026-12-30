@@ -292,16 +292,18 @@ def test_origine_remise_apres_plusieurs_tentatives(scene):
     x, motifs = scene(), []
     x.s.horloge = HorlogeVirtuelle()
     x.s.garde = SimpleNamespace(restaurer=lambda motif: motifs.append(motif) or len(motifs) == reussit)
-    reussit = 5
-    assert x.s._restaurer("fin") is True and x.s.horloge.maintenant() == 8.0  # 2 s entre deux tentatives
-    assert motifs == ["fin"] + ["fin (nouvelle tentative)"] * 4
+    reussit = 40
+    assert x.s._restaurer("fin") is True and x.s.horloge.maintenant() == 117.0  # 3 s entre deux tentatives
+    assert motifs == ["fin"] + ["fin (nouvelle tentative)"] * 39
     motifs.clear()
-    reussit = 6
-    assert x.s._restaurer("fin") is False and len(motifs) == 5
+    reussit = 41
+    assert x.s._restaurer("fin") is False and len(motifs) == 40
     motifs.clear()
     with pytest.raises(ArretSecurite, match="ÉCHEC") as e:
         x.s._restaurer_ou_arreter("fin")
     assert e.value.reprenable  # l'avancée reste bonne
+    motifs.clear()
+    assert x.s._restaurer("fin") is False and len(motifs) == 5  # dernier passage, juste après : plus court
 
 
 # ---------------------------------------------------------------- vérifications avant de commencer

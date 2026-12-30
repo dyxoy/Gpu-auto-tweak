@@ -64,6 +64,8 @@ class Pannes:
     temperature_muette_apres_lectures: int = 0  # 0 = jamais ; ensuite la température lue vaut 0 (capteur muet)
     verrou_sans_effet: bool = False  # le pilote accepte le plafond de fréquence sans l'appliquer
     muet_apres_plantage: int = 0  # après un plantage du pilote, nombre d'appels NVML qui échouent (il redémarre)
+    # Après un plantage du pilote, l'ancienne connexion ne répond plus jamais : NVML doit être fermé partout, puis rouvert.
+    connexion_perdue_apres_plantage: bool = False
     plantage_silencieux: bool = False  # l'outil qui plante sort avec un code d'erreur, sans message de plantage
     proba_redemarrage: float = 0.05  # en cas de plantage
     proba_plantage_outil_seul: float = 0.15
@@ -93,6 +95,7 @@ class CarteSimulee:
     ecritures: int = 0
     redemarrages: int = 0
     appels_muets: int = 0  # appels NVML qui échouent encore (pilote qui redémarre)
+    connexion_perdue: bool = False
     evenements: list[dict[str, Any]] = field(default_factory=list)
     appels_ecriture: list[list[Any]] = field(default_factory=list)  # [fonction, valeur]
     tension_max_vue: float = 0.0
@@ -158,6 +161,7 @@ class CarteSimulee:
         self.remettre_origine()
         self.ventilateurs_usine()
         self.appels_muets = self.pannes.muet_apres_plantage
+        self.connexion_perdue = self.pannes.connexion_perdue_apres_plantage
         self.sauvegarder()
         return "pilote"
 

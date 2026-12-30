@@ -87,14 +87,11 @@ UNDERVOLT_EN_PLUS = a_traduire("Ajouter de l'undervolting")
 AIDE_UNDERVOLT = (  # le petit « i » à côté de la case, sous le mode 1 (demande de l'utilisateur, 30/12/2026)
     a_traduire("Utile surtout si votre carte est freinée par sa limite de puissance. Baisser la tension libère alors des "
                "watts, et la carte s'en sert pour monter en fréquence."),
-    a_traduire("Le logiciel cherche d'abord le réglage normal du mode 1. Il essaie ensuite de baisser la tension : sur une "
-               "carte NVIDIA, il coupe le haut de la courbe de fréquence, que la carte n'atteint presque jamais dans un jeu "
-               "lourd. Il ne garde ce réglage que si la carte va plus vite."),
-    a_traduire("Sur des cartes simulées très freinées : +6,7 % de performances au lieu de +5,7 %. Sur une carte peu freinée, "
-               "presque aucune différence."),
     a_traduire("Inconvénient : dans un jeu léger, la carte peut aller moins vite, surtout si elle est très freinée (environ "
                "un quart de fréquence en moins sur les cartes simulées). La recherche est aussi un peu plus longue."),
 )
+ORIGINE_INSISTE = a_traduire("La carte ne répond pas : son pilote redémarre sans doute. Gpu-auto-tweak réessaie de remettre "
+                             "les réglages d'origine, pendant deux minutes au plus.")
 LIGNES_EFFETS = (a_traduire("Performances"), a_traduire("Chaleur"), a_traduire("Bruit"), a_traduire("Consommation"))
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
 ICONES = POLICES.parent / "icones"  # flèches des cases à chiffres (le thème sombre remplace celles du système)
@@ -600,6 +597,7 @@ class FenetreAccueil(QMainWindow):
         self.etape_avant = ""
         self.minuteur_signe = QTimer(self)
         self.minuteur_signe.timeout.connect(self._surveiller_signe)
+        self.avant_muette = ""  # l'étape affichée avant « La carte ne répond pas… »
         self.arret_voulu = False  # « Pause », « Arrêter » ou fenêtre fermée pendant cette recherche
         self.windows_ferme = False  # Windows s'éteint ou redémarre : la recherche reprendra à la prochaine session
         # Mise à jour directe : seulement dans le logiciel installé (None : le navigateur télécharge l'installateur).
@@ -1492,6 +1490,7 @@ class FenetreAccueil(QMainWindow):
 
     def _ouvrir_page_recherche(self, mode: Mode, titre: str) -> None:
         """La page « en cours », tout le reste de la fenêtre grisé."""
+        self.avant_muette = ""
         self.titre_recherche.setText(titre)
         self.titre_recherche.setProperty("mode", mode.value)
         self.titre_recherche.style().unpolish(self.titre_recherche)
@@ -1576,6 +1575,13 @@ class FenetreAccueil(QMainWindow):
         if type_ == "etape":
             simple = ETAPES_SIMPLES.get(str(donnee))
             self.etape.setText(tr(simple, n=self.minutes_validation) if simple else tr(str(donnee)))
+        elif type_ == "carte_muette":  # pendant les nouvelles tentatives : sans ce texte, la recherche paraîtrait figée
+            if donnee:
+                self.avant_muette = self.avant_muette or self.etape.text()
+                self.etape.setText(tr(ORIGINE_INSISTE))
+            elif self.avant_muette:
+                self.etape.setText(self.avant_muette)
+                self.avant_muette = ""
         elif type_ == "duree_validation":
             self.minutes_validation = round(donnee / 60)
         elif type_ == "depart":

@@ -319,6 +319,7 @@ class Session:
         self._origine_t = 0.0
         self._puissances_refusees: set[str] = set()  # voir `_respecter_puissance`
         self.avertissements: list[str] = []
+        self._origine_perdue = False  # l'origine n'a pas pu être remise, malgré toutes les tentatives
 
     # ------------------------------------------------------------------ vérifications (§9 étape 1)
     def verifier(self) -> Diagnostic:
@@ -558,16 +559,27 @@ class Session:
         """Remet l'origine ; si la relecture ne le confirme pas (malgré plusieurs tentatives : un pilote qui
         redémarre refuse tout pendant quelques secondes), la recherche s'arrête."""
         if not self._restaurer(motif):
+            self._origine_perdue = True
             raise ArretSecurite(tr("ÉCHEC de la remise des réglages d'origine : recherche arrêtée."), reprenable=True)
 
     def _restaurer(self, motif: str) -> bool:
+        """Remet l'origine, et insiste : un pilote qui vient de planter refuse tout pendant qu'il redémarre, et l'ancienne
+        connexion peut ne plus jamais répondre. Elle est donc refaite avant chaque nouvelle tentative."""
         assert self.garde is not None
-        for n in range(config.RESTAURATION_ESSAIS):
+        for n in range(config.RESTAURATION_DERNIERS if self._origine_perdue else config.RESTAURATION_ESSAIS):
             if n:
+                self.observateur("carte_muette", True)
                 self._patienter(config.RESTAURATION_PAUSE_S)
+                self._rouvrir()
             if self.garde.restaurer(motif + (" (nouvelle tentative)" if n else "")):
+                if n:
+                    self.observateur("carte_muette", False)
                 return True
         return False
+
+    def _rouvrir(self) -> None:
+        with contextlib.suppress(Exception):  # la carte ne répond pas encore : refait à la tentative suivante
+            self.pilote.rouvrir()
 
     # ------------------------------------------------------------------ attendre sans paraître figé
     def _patienter(self, secondes: float) -> None:
@@ -614,6 +626,7 @@ class Session:
             except Exception as e:  # noqa: BLE001 - erreur propre à la bibliothèque du fabricant
                 derniere = e
             self._patienter(config.CARTE_PAUSE_S)
+            self._rouvrir()
         raise CapteursPerdus(tr("La carte ne répond plus ({erreur}) : arrêt de sécurité, réglages d'origine remis.",
                                 erreur=f"{quoi} : {derniere}")) from derniere
 
@@ -1374,7 +1387,9 @@ class Session:
             res.statut = "restauration_echouee"
             res.motif = suite(
                 tr("ÉCHEC de la remise des réglages d'origine : la carte garde peut-être un réglage d'essai."),
-                conseil_restauration(self.marque), f"({res.motif})")
+                conseil_restauration(self.marque),
+                # Le motif répéterait « ÉCHEC de la remise… » : ce que la carte a répondu aide bien plus à comprendre.
+                f"({(self._origine_perdue and self.garde is not None and self.garde.derniere_erreur) or res.motif})")
         if res.statut != "valide":  # arrêt juste après la validation, ou origine pas remise : aucun réglage à garder
             res.final = None
         res.historique = list(self.historique)
