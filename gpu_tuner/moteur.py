@@ -382,7 +382,8 @@ class Session:
         pause_reprenable = (etat == "pause" and not self.reprise and origine_journal is not None
                             and chaine[-1][0].get("mode") == self.options.mode.value
                             and chaine[-1][0].get("duree") == self.options.duree.value
-                            and bool(chaine[-1][0].get("revalidation")) == (self.options.revalider is not None))
+                            and bool(chaine[-1][0].get("revalidation")) == (self.options.revalider is not None)
+                            and bool(chaine[-1][0].get("undervolting")) == self.options.undervolting)
         reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise or pause_reprenable)
         if etat == "interrompue" and chaine and origine_journal is None:
             self.avertissements.append(trt("Une recherche interrompue concernait une autre carte ou un autre pilote : "
@@ -412,11 +413,14 @@ class Session:
             self.origine = actuel
         if reprendre:
             self.depart_gpu = chaine[-1][0].get("depart_gpu")
+            # La recherche commencée continue, quelle que soit la case au moment de la reprise.
+            self.options = replace(self.options, undervolting=bool(chaine[-1][0].get("undervolting")))
         self._preparer_garde()
         self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
                             duree=self.options.duree.value, empreinte=self.info.empreinte(),
                             carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord),
-                            revalidation=self.options.revalider is not None, depart_gpu=self.depart_gpu)
+                            revalidation=self.options.revalider is not None, depart_gpu=self.depart_gpu,
+                            undervolting=self.options.undervolting)
         self._session_ouverte = True
         if actuel is not None and usine is not None:
             self._verifier_depart_usine(actuel, usine)
@@ -445,7 +449,7 @@ class Session:
             desactives |= {"decalage_vram_mhz", "freq_max_vram"}
         self.bornes = calculer_bornes(self.marque, self.options.mode, self.pilote.plages(), self.origine,
                                       self.options.puissance_pct(), self.options.bornes_utilisateur,
-                                      desactives & set(PARAM(self.marque)))
+                                      desactives & set(PARAM(self.marque)), self.options.undervolting_permis())
         nr = () if self.capacites.plafond_relisible else ("plafond_gpu_mhz",)
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
         # Le surveillant (autre processus) et la commande « restaurer » remettent cette origine-là.
@@ -1105,8 +1109,11 @@ class Session:
             if not a_faire and applique is not None and self.options.mode == Mode.OC:
                 # Limite de puissance si basse que même la charge légère est freinée : seul le contrôle de la mémoire, qui
                 # consomme le moins, laisse encore la carte monter tout en haut de sa courbe.
+                # (AMD ne dit pas quand la carte est freinée : toujours, dès que la tension est baissée.)
                 legeres = [c for c in charges if c.charge == TypeCharge.LEGERE]
-                if (legeres and all(c.fraction_bridee() > config.FRACTION_BRIDEE_MAX for c in legeres)
+                assert self.origine is not None
+                baissee = applique.get("tension_gpu", 0) < self.origine.get("tension_gpu", 0)
+                if (legeres and (baissee or all(c.fraction_bridee() > config.FRACTION_BRIDEE_MAX for c in legeres))
                         and not any(c.charge == TypeCharge.VRAM for c in charges)):
                     d = legeres[0].duree_prevue
                     a_faire.append((len(plan), TypeCharge.VRAM, d, d))
@@ -1280,12 +1287,15 @@ class Session:
         """Réglage suivant après `reculs` échecs de suite. Les premiers ne coûtent qu'un pas fin. Ensuite, la carte est bien
         plus fragile en continu que pendant les essais courts (RTX 5070, 29/12/2026 : 4 échecs, toute la recherche perdue) :
         des reculs qui doublent trouvent en peu de tests longs un réglage qui tient. Jamais l'origine elle-même."""
-        suivant = r
+        abandonne, suivant = strat.undervolt_abandonne, r
+        reculs -= strat.reculs_oublies
         for _ in range(2 ** max(0, reculs - config.RECULS_VALIDATION_MAX)):
             essai = strat.reculer(suivant, memoire, dernier=reculs >= config.RECULS_VALIDATION_MAX)
             if essai is None or essai == self.origine:
                 break
             suivant = essai
+        if strat.undervolt_abandonne and not abandonne:
+            strat.reculs_oublies += reculs
         return None if suivant == r else suivant
 
     # ------------------------------------------------------------------ déroulé complet

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage, Verdict
-from .base import ETAPE_MEMOIRE, SANS_UNDERVOLT, Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, ETAPE_UNDERVOLT, SANS_UNDERVOLT, Strategie, arrondir_bas
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai
@@ -20,9 +20,12 @@ if TYPE_CHECKING:
 PAS = 15
 GROS_PAS_UV = 60
 GROS_PAS_VRAM = 5  # 5 pas fins de 50 MHz mesurés
+# Mode 1 avec undervolting : la courbe est coupée à cette distance de la fréquence de la carte en charge lourde
+MARGE_PLAFOND_OC = 60
 
 
 class StrategieNvidia(Strategie):
+    _sans_plafond: int | None = None  # mode 1 avec undervolting : décalage maximal trouvé sans couper la courbe
     _pas_compares = False  # mode 2 : un pas de décalage de moins a déjà été comparé (_pas_plus_lent)
 
     def _r(self, d: int = 0, f: int = 0, m: int | None = None) -> Reglage:
@@ -35,11 +38,33 @@ class StrategieNvidia(Strategie):
             d = self.chercher_max(lambda x: self._r(x), 0, 75, PAS, self.pl["decalage_gpu_mhz"].max,
                                   depart=self.s.depart_gpu)
             r = self._r(d or 0)
+            if self.s.options.undervolting:
+                r = self._ajouter_undervolt(r)
             return self._vram(r)
         if mode == Mode.OC_UV:
             r = self._oc_uv()
             return self._vram(r) if r is not None else None
         return self._uv()
+
+    # ------------------------------------------------------------------ mode 1 : « Ajouter de l'undervolting »
+    def _ajouter_undervolt(self, r: Reglage) -> Reglage:
+        """C'est le haut de la courbe qui plante le premier. Freinée par sa limite de puissance, la carte n'y monte presque
+        jamais en charge lourde : ce haut est coupé (plafond un peu au-dessus de sa fréquence en charge lourde), et le
+        décalage monte plus loin. Chaque fréquence demande alors moins de tension, donc moins de watts, que la carte
+        rend en fréquence."""
+        d, pl_f = r["decalage_gpu_mhz"], self.pl["plafond_gpu_mhz"]
+        freq = self.ref.f_score if r == self.o else self.s.essai(r).freq_score or self.ref.f_score
+        f = max(math.ceil((freq + MARGE_PLAFOND_OC) / PAS) * PAS, pl_f.min)
+        if f > pl_f.max or f >= self.ref.f_haute + d:  # rien à couper : la carte monte déjà tout en haut
+            self.dire_undervolt(False)
+            return r
+        self.s.observateur("etape", ETAPE_UNDERVOLT)
+        plus = self.chercher_max(lambda x: self._r(x, f), d, 2 * PAS, PAS, self.pl["decalage_gpu_mhz"].max)
+        if not plus or plus <= d or not self.plus_rapide(r, self._r(plus, f)):
+            self.dire_undervolt(False)
+            return r
+        self._sans_plafond = d
+        return self._r(plus, f)
 
     # ------------------------------------------------------------------ mode 2
     def _oc_uv(self) -> Reglage | None:
@@ -219,6 +244,15 @@ class StrategieNvidia(Strategie):
             return None
         if self._uv_strict() and d < 2 * PAS + self._releve(r["plafond_gpu_mhz"]):  # sans décalage, il ne resterait que les réglages d'origine
             return None
+        if self._sans_plafond is not None and r["plafond_gpu_mhz"]:
+            normal = self._sans_plafond - config.MARGES[Marque.NVIDIA]["gpu_mhz"]
+            if dernier or d - PAS <= normal:
+                # Mode 1 : à ce décalage, la carte tenait aussi sans couper la courbe. Trop d'échecs ramènent là d'un coup,
+                # et le réglage normal repart avec tous ses essais (sinon il paierait pour ceux de l'undervolting).
+                self.undervolt_abandonne = True
+                self.dire_undervolt(False)
+                return r.avec(plafond_gpu_mhz=0, decalage_gpu_mhz=max(0, min(d - PAS, normal)),
+                              decalage_vram_mhz=max(min(m, 0), m - self._pas_vram() * (GROS_PAS_VRAM if memoire else 1)))
         # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
         return r.avec(decalage_gpu_mhz=d - PAS if d >= PAS else d,
                       decalage_vram_mhz=max(min(m, 0), m - moins))

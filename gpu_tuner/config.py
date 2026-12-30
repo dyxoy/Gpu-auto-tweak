@@ -119,6 +119,8 @@ class Options:
     # Mode 1 seulement : None = maximum du fabricant ; N = au plus +N % ; 0 = limite d'origine.
     # Modes 2 et 3 : toujours la limite d'origine (même chaleur / moins de chaleur).
     autoriser_puissance_pct: int | None = None
+    # Mode 1 seulement, case « Ajouter de l'undervolting » : essayé en plus, gardé seulement si la carte va plus vite.
+    undervolting: bool = False
     vram: bool | None = None  # None = valeur par défaut du mode
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -137,6 +139,10 @@ class Options:
         if self.autoriser_puissance_pct is None:
             return PUISSANCE_MAX_FABRICANT
         return max(0, self.autoriser_puissance_pct)
+
+    def undervolting_permis(self) -> bool:
+        """Mode 1 : un réglage à tension plus basse est permis. (Revalidation : il a pu être trouvé avec la case.)"""
+        return self.mode == Mode.OC and (self.undervolting or self.revalider is not None)
 
     def vram_active(self) -> bool:
         if self.vram is not None:

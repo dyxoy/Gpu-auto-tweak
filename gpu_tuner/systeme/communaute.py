@@ -40,7 +40,8 @@ MODES = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 LIMITES = {"performances": (-15.0, 30.0), "temperature": (-40.0, 40.0), "consommation": (-300.0, 200.0),
            "decalage_gpu_mhz": (0.0, BORNES_PROPRES_MAX["decalage_gpu_mhz"])}
 CHAMPS = {"Carte": "carte", "Mode": "mode", "Performances (%)": "performances", "Température (°C)": "temperature",
-          "Consommation (W)": "consommation", "Décalage GPU (MHz)": "decalage_gpu_mhz"}
+          "Consommation (W)": "consommation", "Décalage GPU (MHz)": "decalage_gpu_mhz",
+          "Fréquence max GPU (MHz)": "plafond_gpu_mhz"}
 # Écrits dans le ticket (absents des partages d'avant la démo 21) ; les deux derniers, pour les lecteurs seulement.
 REGLAGES = ("decalage_gpu_mhz", "plafond_gpu_mhz", "decalage_vram_mhz")
 # Départ de la recherche : à partir de 2 comptes, la valeur du quart le plus bas (la plus basse jusqu'à 4 comptes),
@@ -123,6 +124,8 @@ def lire_ticket(ticket: Any) -> Partage | None:
         mode = {n: m for m, n in MODES.items()}[lu["mode"]]
         if perf is None or not lu["carte"]:
             return None
+        if mode == Mode.OC and lu.get("plafond_gpu_mhz", "") not in ("", "0", "_No response_"):
+            lu["decalage_gpu_mhz"] = ""  # trouvé avec l'undervolting en plus : trop haut pour partir sans lui
         return Partage(str(ticket["user"]["login"]), nom_carte(lu["carte"]), mode, perf,
                        _nombre("temperature", lu.get("temperature", "")),
                        _nombre("consommation", lu.get("consommation", "")),

@@ -83,6 +83,18 @@ NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
 SOUS_TITRES = {Mode.OC: a_traduire("MODE 1 · OVERCLOCKING"), Mode.OC_UV: a_traduire("MODE 2 · OC + UNDERVOLTING"),
                Mode.UV: a_traduire("MODE 3 · UNDERVOLTING")}
+UNDERVOLT_EN_PLUS = a_traduire("Ajouter de l'undervolting")
+AIDE_UNDERVOLT = (  # le petit « i » à côté de la case, sous le mode 1 (demande de l'utilisateur, 30/12/2026)
+    a_traduire("Utile surtout si votre carte est freinée par sa limite de puissance. Baisser la tension libère alors des "
+               "watts, et la carte s'en sert pour monter en fréquence."),
+    a_traduire("Le logiciel cherche d'abord le réglage normal du mode 1. Il essaie ensuite de baisser la tension : sur une "
+               "carte NVIDIA, il coupe le haut de la courbe de fréquence, que la carte n'atteint presque jamais dans un jeu "
+               "lourd. Il ne garde ce réglage que si la carte va plus vite."),
+    a_traduire("Sur des cartes simulées très freinées : +6,7 % de performances au lieu de +5,7 %. Sur une carte peu freinée, "
+               "presque aucune différence."),
+    a_traduire("Inconvénient : dans un jeu léger, la carte peut aller moins vite, surtout si elle est très freinée (environ "
+               "un quart de fréquence en moins sur les cartes simulées). La recherche est aussi un peu plus longue."),
+)
 LIGNES_EFFETS = (a_traduire("Performances"), a_traduire("Chaleur"), a_traduire("Bruit"), a_traduire("Consommation"))
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
 ICONES = POLICES.parent / "icones"  # flèches des cases à chiffres (le thème sombre remplace celles du système)
@@ -337,6 +349,9 @@ def theme(polices: tuple[str, str]) -> str:
     QScrollBar::add-line, QScrollBar::sub-line {{ width: 0px; height: 0px; }}
     QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
     QPushButton#lien {{ background: transparent; border: none; color: #c07bff; text-decoration: underline; }}
+    QPushButton#info {{ background: transparent; color: #c07bff; border: 2px solid #6b5a8f; border-radius: 11px;
+        min-width: 18px; max-width: 18px; min-height: 18px; max-height: 18px; padding: 0; font-weight: 700; }}
+    QPushButton#info:hover {{ border-color: #c07bff; color: #ffffff; }}
     QCheckBox#case_demarrage {{ color: #ece6ff; font-weight: 600; spacing: 10px; }}
     QCheckBox#case_demarrage:disabled {{ color: #5e5478; }}
     QCheckBox#case_demarrage::indicator {{ width: 20px; height: 20px; border-radius: 5px; border: 2px solid #6b5a8f;
@@ -600,6 +615,7 @@ class FenetreAccueil(QMainWindow):
         self.revalidation = False
         self.verdicts_vus = False
         self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
+        self.undervolting = False  # case « Ajouter de l'undervolting » du mode 1, gardée si la langue change
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
         self.courbe_manuelle: Courbe | None = None  # en cours de dessin, gardée si la langue change
@@ -941,6 +957,8 @@ class FenetreAccueil(QMainWindow):
             c.addSpacing(4)
             c.addLayout(grille)
             c.addStretch(1)
+            if m == Mode.OC:
+                c.addLayout(self._option_undervolt())
             duree = _label("", "discret")
             b = _bouton(tr("LANCER"), "lancer", m)
             b.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
@@ -952,6 +970,25 @@ class FenetreAccueil(QMainWindow):
         v.addLayout(rangee, 1)
         v.addWidget(_label(tr(RAPPEL), "discret"))
         return page
+
+    def _option_undervolt(self) -> QHBoxLayout:
+        """Sous le mode 1 : la case, et un petit « i » qui explique à quoi elle sert."""
+        rangee = QHBoxLayout()
+        rangee.setSpacing(8)
+        self.case_undervolt = QCheckBox(tr(UNDERVOLT_EN_PLUS))
+        self.case_undervolt.setObjectName("case_demarrage")
+        self.case_undervolt.setChecked(self.undervolting)
+        self.case_undervolt.toggled.connect(lambda oui: setattr(self, "undervolting", oui))
+        self.b_aide_undervolt = _bouton("i", "info")
+        self.b_aide_undervolt.setAccessibleName(tr(UNDERVOLT_EN_PLUS))
+        self.b_aide_undervolt.clicked.connect(self.expliquer_undervolt)
+        rangee.addWidget(self.case_undervolt)
+        rangee.addWidget(self.b_aide_undervolt)
+        rangee.addStretch(1)
+        return rangee
+
+    def expliquer_undervolt(self) -> None:
+        self.informer(tr(UNDERVOLT_EN_PLUS), "\n\n".join(tr(t) for t in AIDE_UNDERVOLT))
 
     def _page_recherche(self) -> QWidget:
         page = QWidget()
@@ -1445,7 +1482,8 @@ class FenetreAccueil(QMainWindow):
                               if deja is not None and deja.interrompue
                               else tr("RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE"))
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
-                   if revalider is not None else Options(mode=mode, duree=duree or self._duree()))
+                   if revalider is not None else Options(mode=mode, duree=duree or self._duree(),
+                                                         undervolting=self.undervolting and mode == Mode.OC))
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)

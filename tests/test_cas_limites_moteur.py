@@ -858,6 +858,8 @@ def test_unite_de_la_memoire_genee_par_une_application(scene, genees):
 class Strategie:
     """Stratégie à un seul nombre : elle note ce que le moteur lui demande."""
 
+    undervolt_abandonne, reculs_oublies = False, 0
+
     def __init__(self, puissance=0):
         self.explication, self.reculs, self.puissance = "", [], puissance
 
