@@ -36,7 +36,7 @@ def creer_carte(marque: str, graine: int = 1, **surcharges: Any) -> CarteSimulee
         "fonctions_absentes", "refus", "applique_autre", "version_change_apres_ecritures",
         "capteurs_muets_apres_lectures", "outil_bloque", "surchauffe", "proba_redemarrage",
         "proba_plantage_outil_seul", "temperature_muette_apres_lectures", "verrou_sans_effet",
-        "plantage_silencieux", "muet_apres_plantage")}
+        "plantage_silencieux", "muet_apres_plantage", "connexion_perdue_apres_plantage")}
     carte = creer_nvidia(graine, **surcharges) if marque == "nvidia" else creer_amd(graine, **surcharges)
     for k, v in pannes.items():
         setattr(carte.pannes, k, v)

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import weakref
 from collections.abc import Callable
 from typing import Any
 
@@ -72,19 +73,19 @@ R555 = "R555+ (ClockOffsets)"
 ANCIENNE = "ancienne (VfOffset)"
 
 
+_PILOTES: weakref.WeakSet[PiloteNvml] = weakref.WeakSet()  # ceux de ce programme (voir `PiloteNvml.rouvrir`)
+
+
 class PiloteNvml(PiloteGPU):
     marque = Marque.NVIDIA
 
     def __init__(self, nvml: Any, index: int = 0, portable: bool = False,
                  tension: Callable[[], float] | None = None) -> None:
         self.n = nvml
+        self.index = index
         self._tension = tension  # lecture NVAPI (mV), facultative
-        self.n.nvmlInit()
-        try:
-            self.h = self.n.nvmlDeviceGetHandleByIndex(index)
-        except Exception:
-            self.fermer()
-            raise
+        self._ouvert = False
+        self._connecter()
         self.portable = portable
         # Dernier plafond écrit par cette instance (NVML ne sait pas le relire). None : inconnu, un autre
         # processus (tâche de démarrage, ancienne fenêtre) a pu en poser un : la première écriture l'écrit toujours.
@@ -97,8 +98,29 @@ class PiloteNvml(PiloteGPU):
     def fermer(self) -> None:
         """Rend cette ouverture de NVML. La bibliothèque les compte : tant qu'il en reste une, « rouvrir » garde
         l'ancienne connexion, qui peut ne plus servir quand le pilote a redémarré ou a été mis à jour."""
+        if not self._ouvert:
+            return
+        self._ouvert = False
         with contextlib.suppress(Exception):  # déjà fermée
             self.n.nvmlShutdown()
+
+    def _connecter(self) -> None:
+        self.n.nvmlInit()
+        self._ouvert = True
+        _PILOTES.add(self)
+        try:
+            self.h = self.n.nvmlDeviceGetHandleByIndex(self.index)
+        except Exception:
+            self.fermer()
+            raise
+
+    def rouvrir(self) -> None:
+        """Une vraie réouverture demande que plus personne ne tienne NVML : les autres pilotes de ce programme (celui de la
+        fenêtre) sont fermés aussi. Le leur se rouvre tout seul à sa prochaine lecture (`CarteReelle.avec_pilote`)."""
+        for p in list(_PILOTES):
+            if p.n is self.n:
+                p.fermer()
+        self._connecter()
 
     # ------------------------------------------------------------------ identification
     def _a(self, nom: str) -> bool:

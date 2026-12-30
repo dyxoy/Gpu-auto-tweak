@@ -115,6 +115,8 @@ class NvmlSimule:
         if c.appels_muets > 0:  # le pilote vient de planter : Windows le redémarre
             c.appels_muets -= 1
             raise NVMLError(NVML_ERROR_GPU_IS_LOST)
+        if c.connexion_perdue:
+            raise NVMLError(NVML_ERROR_GPU_IS_LOST)
         return c
 
     def _lecture(self, c: CarteSimulee) -> None:
@@ -133,6 +135,9 @@ class NvmlSimule:
     def nvmlShutdown(self) -> None:
         self._ouverte()
         self._ouvertures -= 1
+        if not self._ouvertures:  # vraiment fermée : la prochaine ouverture sera neuve
+            for c in self._cartes:
+                c.connexion_perdue = False
 
     def nvmlSystemGetDriverVersion(self) -> str:
         self._ouverte()

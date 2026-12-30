@@ -21,6 +21,7 @@ point le plus chaud de la puce, l'écart est mesuré et la courbe décalée d'au
 
 from __future__ import annotations
 
+import contextlib
 import statistics
 from collections.abc import Callable
 from datetime import datetime
@@ -286,16 +287,23 @@ class TestsVentilateurs(Session):
 
     def _rendre(self) -> None:
         self._imposee = None
-        for n in range(config.RESTAURATION_ESSAIS):
+        for n in range(config.RESTAURATION_DERNIERS):  # court : appelé aussi pendant une charge, qu'il faut continuer à surveiller
             if n:
-                self.horloge.avancer(config.RESTAURATION_PAUSE_S)
+                self._laisser_repondre()
             if self.garde_ventilateurs.automatique():
                 return
+
+    def _laisser_repondre(self) -> None:
+        """Entre deux tentatives. Jamais `_patienter` : son signal de vie (`_battre`) imposerait de nouveau une vitesse."""
+        self.horloge.avancer(config.RESTAURATION_PAUSE_S)
+        with contextlib.suppress(Exception):  # le gardien a pu intervenir : c'est vu au relevé suivant
+            self._battement_externe()
+        self._rouvrir()
 
     def _remettre_puissance(self) -> bool:
         for n in range(config.RESTAURATION_ESSAIS):
             if n:
-                self.horloge.avancer(config.RESTAURATION_PAUSE_S)
+                self._laisser_repondre()
             if self.garde_puissance.remettre():
                 return True
         return False

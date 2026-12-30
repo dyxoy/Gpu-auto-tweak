@@ -44,7 +44,10 @@ CAPTEURS_MUETS_S = 5.0
 # Après un plantage du pilote, Windows le redémarre en quelques secondes : la carte répond par des erreurs pendant ce
 # temps. On la réinterroge (et on retente la remise de l'origine) avant de déclarer une panne.
 CARTE_ESSAIS, CARTE_PAUSE_S = 10, 1.0
-RESTAURATION_ESSAIS, RESTAURATION_PAUSE_S = 5, 2.0
+# Deux minutes d'essais, connexion rouverte à chaque fois (RTX 5070, 30/12/2026 : 5 essais en 8 s sur l'ancienne connexion
+# ne suffisaient pas). Le dernier passage, juste après un échec complet, est plus court.
+RESTAURATION_ESSAIS, RESTAURATION_PAUSE_S = 40, 3.0
+RESTAURATION_DERNIERS = 5
 # §10.2 dépassement de température pendant 3 s
 DEPASSEMENT_TEMP_S = 3.0
 # §10.2 blocage : aucune progression pendant 60 s, ou durée > 1,5 × prévue + 60 s

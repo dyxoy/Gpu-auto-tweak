@@ -136,6 +136,7 @@ class PiloteAdlx(PiloteGPU):
 
     def __init__(self, adlx: Any, index: int = 0) -> None:
         self.adlx = adlx
+        self.index = index
         self.sys = _Connexion.prendre(adlx).systeme
         self.gpu: Any = None
         self.tuning: Any = None
@@ -143,12 +144,22 @@ class PiloteAdlx(PiloteGPU):
         self._ouvert = True
         self._capacites: Capacites | None = None
         try:
-            self.gpu = self.sys.GetGPUs()[index]
-            self.tuning = _lu(self.sys.GetGPUTuningServices(), "réglages")
-            self.perf = _lu(self.sys.GetPerformanceMonitoringServices(), "capteurs")
+            self._connecter()
         except Exception:
             self.fermer()
             raise
+
+    def _connecter(self) -> None:
+        gpu = self.sys.GetGPUs()[self.index]
+        tuning = _lu(self.sys.GetGPUTuningServices(), "réglages")
+        perf = _lu(self.sys.GetPerformanceMonitoringServices(), "capteurs")
+        self.gpu, self.tuning, self.perf = gpu, tuning, perf
+
+    def rouvrir(self) -> None:
+        """La carte et ses services sont redemandés, sans fermer ADLX : un seul de ses objets encore tenu par la fenêtre
+        ferait planter tout le programme (voir `_Connexion.rendre`). À tester sur le PC."""
+        if self._ouvert:
+            self._connecter()
 
     def fermer(self) -> None:
         if self._ouvert:

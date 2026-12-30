@@ -25,7 +25,7 @@ from ..config import Options
 from ..langue import a_traduire, tr
 from ..materiel.ouverture import muette
 from ..materiel.simulation import pilote_pour
-from ..modeles import Mode
+from ..modeles import Marque, Mode
 from ..securite import ventilateurs, ventilateurs_amd
 from ..systeme import extinction, reprise_auto, verrou
 from ..ventilation import Choix, lire_choix, noter_choix, noter_mesures
@@ -230,7 +230,14 @@ class CarteReelle:
             return tester_ventilateurs(argparse.Namespace(sans_surveillant=self.sans_surveillant, **chemins),
                                        self.dossier, m)
         finally:
-            self._pilote = None  # rouvert à la prochaine lecture : le pilote a pu redémarrer pendant les tests
+            self.rendre()
+
+    def rendre(self) -> None:
+        """Connexion de la fenêtre à refaire à la prochaine lecture : le pilote a pu redémarrer entre-temps. NVML compte
+        ses ouvertures : celle-ci doit être rendue, sinon plus aucune réouverture n'en serait une vraie."""
+        pilote, self._pilote = self._pilote, None
+        if pilote is not None and pilote.marque == Marque.NVIDIA:  # AMD : ADLX reste ouvert tant que la fenêtre vit
+            pilote.fermer()
 
     def travailleur(self, options: Options, reprise: bool = False) -> Any:
         return TravailleurReel(self, options, reprise)
@@ -283,7 +290,7 @@ class TravailleurReel(QObject):
             res = m.resultat or ResultatRecherche(statut="arret", origine_remise=avant, motif=(
                 tr(MUETTE, erreur=e) if avant and self.carte.muette(e) else tr("Erreur interne : {erreur}", erreur=e)))
         finally:
-            self.carte._pilote = None  # la recherche ferme NVML à la fin : la carte sera rouverte
+            self.carte.rendre()
         self.termine.emit(res)
 
     def _noter(self, session: Any) -> None:

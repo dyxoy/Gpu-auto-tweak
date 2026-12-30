@@ -73,6 +73,7 @@ class Garde:
         self.non_relisibles = non_relisibles
         self._jeton = _nouveau_jeton()
         self.derniere_restauration_ok = True
+        self.derniere_erreur = ""  # pourquoi la dernière remise de l'origine a échoué, à montrer
 
     def valider(self, reglage: object, essai: int | None = None) -> Reglage:
         """Vérifie un réglage sans rien écrire. Un refus est journalisé (SPEC.md §12.2)."""
@@ -133,14 +134,19 @@ class Garde:
 
     def restaurer(self, motif: str) -> bool:
         """Remet l'origine. Renvoie True si la relecture confirme."""
-        ok = True
+        ok, self.derniere_erreur = True, ""
         try:
             self.pilote.restaurer_origine(self._jeton, self.origine)
             relu = self.pilote.lire_reglage()
-            ok = all(relu[k] == self.origine[k] for k in self.origine if k not in self.non_relisibles)
+            ecarts = [k for k in self.origine if k not in self.non_relisibles and relu[k] != self.origine[k]]
+            if ecarts:
+                ok = False
+                self.derniere_erreur = liste(trt("{cle} demandé {demande}, relu {relu}", cle=k, demande=self.origine[k],
+                                                 relu=relu[k]) for k in ecarts)
         except Exception as e:  # noqa: BLE001 - on veut tout noter, et ne jamais lever ici
-            motif = f"{motif} ; ÉCHEC de la restauration : {e}"
-            ok = False
+            ok, self.derniere_erreur = False, str(e) or type(e).__name__
+        if not ok:
+            motif = f"{motif} ; ÉCHEC de la restauration : {self.derniere_erreur}"
         self.derniere_restauration_ok = ok
         if self.journal:
             with contextlib.suppress(OSError):  # disque plein : l'origine est remise, c'est ce qui compte
