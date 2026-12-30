@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .. import config
-from ..langue import a_traduire
+from ..langue import a_traduire, tr
 from ..modeles import Reglage
 
 if TYPE_CHECKING:
@@ -59,7 +59,22 @@ class Strategie:
         """Mode 3 : score mesuré à la hauteur de celui d'origine, au bruit de mesure près (ou à la perte demandée)."""
         options = self.s.options
         perte = options.perte_max or (config.PERTE_REVALIDATION if options.revalider is not None else self.ref.t / 2)
-        return mesure.score is not None and mesure.score >= self.ref.score * (1 - perte)
+        origine = self.origine_mesuree(mesure, "score", self.ref.score)
+        memes = mesure.score is not None and mesure.score >= origine * (1 - perte)
+        if not memes:
+            self.noter_plus_lent(mesure, origine)
+        return memes
+
+    @staticmethod
+    def noter_plus_lent(e: ResultatEssai, attendu: float) -> None:
+        if e.score is not None:
+            e.noter(tr("score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté", score=f"{e.score:.0f}",
+                       attendu=f"{attendu:.0f}"))
+
+    @staticmethod
+    def origine_mesuree(mesure: ResultatEssai, cle: str, defaut: float) -> float:
+        """La valeur à l'origine à laquelle comparer cette mesure : celle prise juste avant elle, si elle existe."""
+        return (mesure.origine_mesuree or {}).get(cle) or defaut
 
     def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         """Le réglage final (marges prises, `mesure` stable) atteint-il le but du mode ? Lui-même si oui, un réglage corrigé à

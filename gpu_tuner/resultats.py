@@ -830,6 +830,10 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
                if e.get("phase") == "validation" and e.get("verdict") == Verdict.STABLE.value and e.get("reglage")}
     cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
 
+    def origine_de(e: dict[str, Any]) -> float:
+        """Score d'origine auquel comparer cet essai : celui mesuré juste avant lui (mode 3, fin de recherche), s'il existe."""
+        return (e.get("origine_mesuree") or {}).get("score") or score_ref
+
     def retenu(e: dict[str, Any]) -> bool:
         if (e.get("type") != "verdict" or e.get("verdict") != Verdict.STABLE.value
                 or e.get("phase") == PHASE_CALIBRATION or e.get("score") is None or not e.get("reglage")):
@@ -841,7 +845,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
             return e["score"] >= score_ref * (1 - t) and (
                 cap is None or (e.get("puissance_w") is not None and e["puissance_w"] <= cap))
         if mode == Mode.UV:
-            return e["score"] >= score_ref * (1 - t)
+            return e["score"] >= origine_de(e) * (1 - t)
         return True
 
     def memoire_seule(e: dict[str, Any]) -> bool:
@@ -874,14 +878,15 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         if reglage == origine:
             continue
         score = moyenne([e.get("score") for e in es])
+        avant = moyenne([origine_de(e) for e in es])
         watts = moyenne([e.get("puissance_w") for e in es])
         temp = moyenne([e.get("temp_max") for e in es])
         etapes.append(EtapeTrouvee(
             mesure, reglage, len(es),
-            perf_pct=(score / score_ref - 1) * 100 if score is not None and score_ref else None,
+            perf_pct=(score / avant - 1) * 100 if score is not None and avant else None,
             watts=watts - p_ref if watts is not None and p_ref is not None else None,
             degres=temp - temp_ref if temp is not None and temp_ref is not None else None,
-            score=score, score_origine=score_ref or None, puissance_w=watts, temp_max=temp,
+            score=score, score_origine=avant or None, puissance_w=watts, temp_max=temp,
             test_long="validation" in phases))
     return etapes
 

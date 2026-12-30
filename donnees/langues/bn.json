@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "কোনো স্কোর পড়া যায়নি",
  "score anormalement bas ({score} < {minimum})": "অস্বাভাবিক কম স্কোর ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "স্কোর কমছে ({score} < {minimum}): ক্র্যাশ ছাড়াই পারফরম্যান্স কমেছে (VRAM ভুল শুধরাচ্ছে, অথবা ভোল্টেজ খুব কম বলে কার্ড ধীর হয়ে যাচ্ছে)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "স্কোর একটু কম ({attendu}-এর বদলে {score}): সেটিংটি বাদ দেওয়া হয়েছে",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "ক্লক আসলটির চেয়ে একটু কম ({origine} MHz-এর বদলে {freq} MHz): ক্লকের সর্বোচ্চ সীমা এক ধাপ বাড়ছে",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "মাপের সময় তাপমাত্রা স্থির ছিল না ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{plafond} MHz সীমায় {mesure} MHz মাপা হয়েছে: ড্রাইভার সীমা মানে না",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% রিডিং বিদ্যুৎ বা তাপমাত্রার কারণে সীমিত ছিল",

@@ -408,6 +408,8 @@
  "aucun score n'a pu être lu": "スコアを読み取れませんでした",
  "score anormalement bas ({score} < {minimum})": "スコアが異常に低い（{score} < {minimum}）",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "スコアが下がっています（{score} < {minimum}）：クラッシュせずに性能が落ちています（VRAMがエラーを訂正しているか、電圧が低すぎてグラボが遅くなっています）",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "スコアが少し低めです（{attendu}に対して{score}）：この設定は除外しました",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "クロックが元より少し低めです（{origine} MHzに対して{freq} MHz）：クロックの上限を一段階上げます",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "測定中に温度が安定しませんでした（{mini}–{maxi} °C）",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "上限 {plafond} MHz に対して {mesure} MHz を測定：ドライバーが上限を適用していません",
  "{part} % des mesures bridées par la puissance ou la température": "読み取りの{part}%が電力か温度で制限されていました",

@@ -244,6 +244,52 @@ def test_mode_3_un_peu_plus_de_tension_si_la_carte_ralentit(score, d, attendu):
     assert ("aucun undervolting" in x.explication) == (attendu is None)
 
 
+@pytest.mark.parametrize("origine,score,attendu", [
+    ({"score": 98.0}, 97.6, 90), ({"score": 98.0}, 97.5, 75), ({"score": 101.0}, 100.4, 75), ({"score": None}, 99.5, 90),
+    (None, 99.5, 90)])
+def test_mode_3_compare_a_l_origine_mesuree_juste_avant(origine, score, attendu):
+    x = StrategieNvidia(Essais(dict, Mode.UV))
+    e = mesure(score=score, origine_mesuree=origine)
+    assert x.verifier_final(x._r(90, 2400), e)[D] == attendu
+    assert [m for m in e.motifs if "score un peu trop bas" in m] == e.motifs and bool(e.motifs) == (attendu == 75)
+
+
+@pytest.mark.parametrize("freq,d,avant,attendu", [
+    (1995.0, 90, 2400, (90, 2400)), (1994.9, 90, 2400, (90, 2415)), (1985.0, 30, 2400, (30, 2415)),
+    (1985.0, 15, 2400, (15, 2400)),  # rien à gagner : la tension serait celle d'origine
+    (1985.0, 90, 2415, (90, 2415)),  # une seule fois
+    (None, 90, 2400, (90, 2400))])
+def test_mode_3_carte_qui_tourne_sous_le_plafond(freq, d, avant, attendu):
+    x = StrategieNvidia(Essais(dict, Mode.UV))
+    e = mesure(freq_score=freq)
+    r = x.verifier_final(x._r(d, avant), e)
+    assert (r[D], r[P]) == attendu
+    assert bool(e.motifs) == (attendu != (d, avant))
+
+
+def test_mode_3_plafond_au_maximum_de_la_carte():
+    x = StrategieNvidia(Essais(dict, Mode.UV, f_legere=3000.0))
+    r = x._r(90, 3000)
+    assert x.verifier_final(r, mesure(freq_score=1980.0)) == r
+
+
+def test_mode_3_sous_le_plafond_des_le_premier_essai():
+    """La perte vient du plafond, pas de la tension : elle ne doit pas arrêter la montée."""
+    def carte(r):
+        return {"stable": r[D] <= 130, "freq": r[P] - 2410.0 + 2000, "score": 98.9 if r[P] == 2400 else 100.0}
+    r, s = mode3(carte, perte=0)
+    assert r == (120, 2415)
+    assert s.valeurs(D) == [60, 60, 120, 180, 150, 135] and s.valeurs(P) == [2400] + [2415] * 5
+    # Toujours trop lente un pas plus haut : la montée s'arrête, sans refaire le premier essai.
+    r, s = mode3(lambda r: {"score": 98.9 if r[D] > 45 else 100.0}, perte=0)
+    assert r == (45, 2400) and s.valeurs(D) == [60, 30, 45]
+    # Décalage qui ne fait qu'atteindre le plafond relevé : la tension ne baisserait pas.
+    r, s = mode3(lambda r: {"stable": r[D] in (15, 30) or r[P] == 2400, "freq": 1990.0}, perte=0)
+    assert r is None and "aucun undervolting" in StrategieNvidia(s).explication + "aucun undervolting"
+    x = StrategieNvidia(s)
+    assert x.reculer(x._r(45, 2415))[D] == 30 and x.reculer(x._r(30, 2415)) is None and x.reculer(x._r(30, 2400))[D] == 15
+
+
 def test_mode_3_revalider_un_reglage_d_avant():
     """Trouvé quand le mode 3 permettait 2 % de moins : une mise à jour du pilote ne doit pas le faire refuser."""
     x = StrategieNvidia(Essais(dict, Mode.UV))

@@ -428,6 +428,8 @@
  "aucun score n'a pu être lu": "nu s-a putut citi niciun scor",
  "score anormalement bas ({score} < {minimum})": "scor anormal de mic ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "scorul scade ({score} < {minimum}): performanță pierdută fără blocare (VRAM care corectează erori sau tensiune prea mică și placa încetinește)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "scor puțin prea mic ({score} în loc de {attendu}): setare eliminată",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "frecvență puțin mai mică decât cea originală ({freq} MHz în loc de {origine} MHz): plafonul de frecvență urcă o treaptă",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "temperatură instabilă în timpul seriei de măsurători ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{mesure} MHz măsurați pentru un plafon de {plafond} MHz: driverul nu aplică plafonul",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% din citiri limitate de putere sau de temperatură",

@@ -261,7 +261,8 @@ class CarteSimulee:
         return max(0.5, 1.0 - p.get("etirement_k", 0.1) * max(0.0, profondeur - seuil) / 100.0)
 
     def score_mesure(self, rng: random.Random) -> float:
-        return self.score_vrai() * (1 + rng.gauss(0, self.params["bruit"]))
+        derive = 1 - self.params.get("derive_par_heure", 0.0) * self.t / 3600
+        return self.score_vrai() * (1 + rng.gauss(0, self.params["bruit"])) * derive
 
 
 # ====================================================================== NVIDIA
@@ -286,7 +287,7 @@ def point_nvidia(c: CarteSimulee, charge: str) -> dict[str, float]:
     p = c.params
     r = c.reglage
     d = r["decalage_gpu_mhz"]
-    plafond = r["plafond_gpu_mhz"] or math.inf
+    plafond = r["plafond_gpu_mhz"] - p["sous_plafond_mhz"] if r["plafond_gpu_mhz"] else math.inf
     limite = r["limite_puissance_w"]
     k = CHARGES[charge]
     if charge == "repos":
@@ -346,6 +347,8 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # « Clock stretching » (voir facteur_etirement) : absent par défaut.
         "etirement_mv": None,
         "etirement_k": 0.1,
+        "sous_plafond_mhz": 0,  # carte qui tourne un peu sous le plafond demandé (RTX 5070 : 2872 MHz pour 2880)
+        "derive_par_heure": 0.0,  # part du score perdue par heure, sans aucun réglage (le score bouge tout seul)
         "vram_tardive": 0.0,  # mémoire qui ne fait des erreurs qu'après quelques minutes, sous sa limite (en unités)
     }
     p["h_bas"] = p["h_haut"] + rng.uniform(0, 0.4) * (p["v_max"] - p["v_min"])

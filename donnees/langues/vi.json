@@ -408,6 +408,8 @@
  "aucun score n'a pu être lu": "không đọc được điểm số nào",
  "score anormalement bas ({score} < {minimum})": "điểm số thấp bất thường ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "điểm số giảm ({score} < {minimum}): mất hiệu năng mà không bị crash (VRAM đang tự sửa lỗi, hoặc điện áp quá thấp khiến card chậm lại)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "điểm số hơi thấp ({score} thay vì {attendu}): loại thiết lập này",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "xung nhịp hơi thấp hơn ban đầu ({freq} MHz thay vì {origine} MHz): mức trần xung nhịp tăng một nấc",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "nhiệt độ chưa ổn định trong loạt phép đo ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "đo được {mesure} MHz với mức trần {plafond} MHz: driver không áp dụng mức trần",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% số lần đọc bị giới hạn bởi điện năng hoặc nhiệt độ",

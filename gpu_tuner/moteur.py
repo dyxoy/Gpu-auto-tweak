@@ -66,6 +66,9 @@ from .systeme.base import Systeme, motif_evenement
 # Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
 # mesure finale doivent être faites pour de vrai, même si le réglage a déjà passé un essai court.
 PHASES_SEPAREES = ("validation", "mesure")
+ETAPE_FIN = "Marges de sécurité, validation longue et mesure finale"
+ETAPE_REVALIDATION = a_traduire("Revalidation du réglage enregistré")
+ORIGINE_MESUREE = ("score", "puissance_w", "freq_score", "tension_mv")
 BENCHMARKS = (TypeCharge.SCORE, TypeCharge.JEU)  # finissent d'eux-mêmes, quelle que soit la durée demandée
 PHASE_CALIBRATION = "calibration_vram"
 VERIFICATION_JEU_S = 120.0  # une course (elle finit d'elle-même), délai avant de déclarer le jeu bloqué compris
@@ -157,10 +160,17 @@ class ResultatEssai:
     revenu: bool = False  # non concluant : réglages revenus à l'origine sans événement
     relecture: bool = False  # non concluant : le pilote a refusé ou appliqué une autre valeur
     memoire: bool = False  # instable : erreurs vues par le test de mémoire
+    # Mode 3, mesure finale et validation : la carte aux réglages d'origine, mesurée juste avant (clés d'`ORIGINE_MESUREE`).
+    origine_mesuree: dict[str, float | None] | None = None
 
     @property
     def stable(self) -> bool:
         return self.verdict == Verdict.STABLE
+
+    def noter(self, motif: str) -> None:
+        """Raison ajoutée pour le rapport : réglage stable, mais écarté par la stratégie."""
+        if motif not in self.motifs:
+            self.motifs.append(motif)
 
     def en_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -298,6 +308,8 @@ class Session:
         self.arret_urgence = False
         self.seuil_memoire = config.Temperatures().memoire_min
         self.facteur_vram: float | None = None
+        self._origine: dict[str, float | None] | None = None  # voir `_origine_fraiche`
+        self._origine_t = 0.0
         self.avertissements: list[str] = []
 
     # ------------------------------------------------------------------ vérifications (§9 étape 1)
@@ -782,21 +794,20 @@ class Session:
         raise ValueError(phase)
 
     # ------------------------------------------------------------------ référence (§9 étape 4)
-    def mesurer_reference(self) -> Reference:
-        if self.reference is not None:
-            return self.reference
+    def _charges_origine(self, chauffe_s: float, n: int, legere: bool = True) -> list[ResultatCharge]:
+        """Chauffe, puis `n` passages du score (et la charge légère), aux réglages d'origine déjà en place."""
         self.observateur("etape", a_traduire("Mesure de référence aux réglages d'origine"))
-        n = max(config.PASSAGES_UV if self.options.mode == Mode.UV else 3, config.DUREES[self.options.duree]["repetitions"])
         charges: list[ResultatCharge] = []
         for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
             try:
-                brutes = [self.executer_charge(TypeCharge.LOURDE, 180)]
+                brutes = [self.executer_charge(TypeCharge.LOURDE, chauffe_s)]
                 brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
                     brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(max(5, n + 2) - n)]
-                brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
+                if legere:
+                    brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
                 if tentative == config.ESSAIS_NON_CONCLUANTS_MAX or not self._carte_repond():
                     raise
@@ -813,6 +824,33 @@ class Session:
                            raisons=phrases(jug.causes)), tr(CONSEIL_ENVIRONNEMENT)))
                 continue
             break
+        return charges
+
+    def _origine_fraiche(self, mesurer: bool) -> dict[str, float | None] | None:
+        """Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
+        remesurée). Le score d'une carte change tout seul d'une heure à l'autre (1777 puis 1803 sur la RTX 5070, sans aucun
+        réglage) : comparée à une mesure trop ancienne, la perte cherchée, trois fois plus petite, ne se voit pas."""
+        if self.options.mode != Mode.UV:
+            return None
+        age = self._maintenant() - self._origine_t
+        if mesurer and (self._origine is None or not 0 <= age < config.FRAICHEUR_ORIGINE_S):
+            sc = passages_compares(self._charges_origine(120, config.PASSAGES_UV, legere=False))
+            self._noter_origine_mesuree(sc)
+            self.observateur("etape", ETAPE_REVALIDATION if self.options.revalider is not None else ETAPE_FIN)
+        return self._origine
+
+    def _noter_origine_mesuree(self, sc: list[ResultatCharge]) -> None:
+        scores = [c.score for c in sc if c.score is not None]
+        self._origine_t = self._maintenant()
+        self._origine = dict(zip(ORIGINE_MESUREE, (
+            statistics.fmean(scores), _moy([c.moyenne("puissance_w") for c in sc]), _moy([c.median("freq_gpu") for c in sc]),
+            _moy([c.median("tension_mv") for c in sc])), strict=True)) if scores else None
+
+    def mesurer_reference(self) -> Reference:
+        if self.reference is not None:
+            return self.reference
+        n = max(config.PASSAGES_UV if self.options.mode == Mode.UV else 3, config.DUREES[self.options.duree]["repetitions"])
+        charges = self._charges_origine(180, n)
         sc = passages_compares(charges)
         scores = [c.score for c in sc if c.score is not None]
         if not scores:
@@ -839,6 +877,7 @@ class Session:
             f_hautes=f_hautes,
         )
         self.reference = ref
+        self._noter_origine_mesuree(sc)
         self.journal.ecrire(REFERENCE, reference=asdict(ref))
         return ref
 
@@ -906,6 +945,7 @@ class Session:
                    score_minimum: float | None) -> tuple[ResultatEssai, Jugement | None]:
         """Une application du réglage : journal, écriture, charges, remise de l'origine. Pas de verdict écrit."""
         assert self.garde is not None
+        origine_mesuree = self._origine_fraiche(phase == "mesure") if phase in PHASES_SEPAREES else None
         self._controles_avant_essai()
         self._numero += 1
         n = self._numero
@@ -942,7 +982,8 @@ class Session:
             freq_legere=_moy([c.median("freq_gpu") for c in lg]),
             tension_mv=_moy([c.median("tension_mv") for c in sc]),
             thermique=jug.thermique, point_non_atteint=jug.point_non_atteint, phase=phase,
-            applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu, memoire=jug.memoire)
+            applique=ecr.applique, environnement=jug.environnement, revenu=jug.revenu, memoire=jug.memoire,
+            origine_mesuree=origine_mesuree)
         return r, jug
 
     def _carte_perdue(self, n: int, reglage: Reglage, phase: str, applique: Reglage | None, t0: float,
@@ -1207,14 +1248,14 @@ class Session:
             strat = strategie_pour(self)
             final, mesure = None, None
             if self.options.revalider is not None:
-                self.observateur("etape", a_traduire("Revalidation du réglage enregistré"))
+                self.observateur("etape", ETAPE_REVALIDATION)
                 final, mesure = self.valider_final(strat, Reglage(self.options.revalider), marges=False)
             else:
                 self.observateur("etape", "Recherche à gros pas puis à pas fins")
                 dernier = strat.rechercher()
                 if dernier is not None and dernier != self.origine:
                     self.observateur("duree_validation", sum(d for _, d in self.plan("validation")))
-                    self.observateur("etape", "Marges de sécurité, validation longue et mesure finale")
+                    self.observateur("etape", ETAPE_FIN)
                     final, mesure = self.valider_final(strat, dernier)
             if final is None:
                 res.statut = "aucun"

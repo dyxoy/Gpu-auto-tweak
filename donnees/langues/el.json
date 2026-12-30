@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "δεν ήταν δυνατό να διαβαστεί κανένα σκορ",
  "score anormalement bas ({score} < {minimum})": "ασυνήθιστα χαμηλό σκορ ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "το σκορ πέφτει ({score} < {minimum}): απώλεια επιδόσεων χωρίς κρασάρισμα (η VRAM διορθώνει σφάλματα, ή πολύ χαμηλή τάση και η κάρτα επιβραδύνει)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "το σκορ είναι λίγο χαμηλό ({score} αντί για {attendu}): η ρύθμιση απορρίφθηκε",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "η συχνότητα είναι λίγο χαμηλότερη από την αρχική ({freq} MHz αντί για {origine} MHz): το ανώτατο όριο συχνότητας ανεβαίνει ένα βήμα",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "ασταθής θερμοκρασία στη σειρά μετρήσεων ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "μετρήθηκαν {mesure} MHz με ανώτατο όριο {plafond} MHz: ο driver δεν εφαρμόζει το όριο",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% των αναγνώσεων περιορίστηκαν από την ισχύ ή τη θερμοκρασία",

@@ -45,6 +45,8 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     info = res.info
     ref = res.reference
     fin = res.mesure_finale
+    # Mode 3 : « avant » vient de la mesure faite juste avant la mesure finale, à laquelle le réglage a été comparé.
+    avant = {k: v for k, v in ((fin.origine_mesuree if fin else None) or {}).items() if v is not None}
     tension_dispo = bool(ref and ref.tension_mv is not None)
 
     def mesure(cle: str, nom: str, avant: float | None, apres: float | None, unite: str) -> dict[str, Any]:
@@ -56,19 +58,19 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     mesures = []
     if ref:
         mesures = [
-            mesure("score", tr("Score (moyenne)"), round(ref.score),
+            mesure("score", tr("Score (moyenne)"), round(avant.get("score", ref.score)),
                    round(fin.score) if fin and fin.score else None, ""),
-            mesure("puissance", tr("Puissance en charge de score"), _r(ref.puissance_w),
+            mesure("puissance", tr("Puissance en charge de score"), _r(avant.get("puissance_w", ref.puissance_w)),
                    _r(fin.puissance_w if fin else None), "W"),
             mesure("temperature", tr("Température GPU max"), _r(ref.temp_max_gpu),
                    _r(fin.temp_max if fin else None), "°C"),
-            mesure("frequence_score", tr("Fréquence GPU en charge de score"), _r(ref.f_score),
+            mesure("frequence_score", tr("Fréquence GPU en charge de score"), _r(avant.get("freq_score", ref.f_score)),
                    _r(fin.freq_score if fin else None), "MHz"),
             mesure("frequence_legere", tr("Fréquence GPU en charge légère"), _r(ref.f_legere),
                    _r(fin.freq_legere if fin else None), "MHz"),
         ]
         if tension_dispo:
-            mesures.append(mesure("tension", tr("Tension en charge de score"), _r(ref.tension_mv),
+            mesures.append(mesure("tension", tr("Tension en charge de score"), _r(avant.get("tension_mv", ref.tension_mv)),
                                   _r(fin.tension_mv if fin else None), "mV"))
     niveau = None
     if res.statut == "valide":

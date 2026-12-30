@@ -458,6 +458,8 @@
  "aucun score n'a pu être lu": "تعذّرت قراءة أي نتيجة",
  "score anormalement bas ({score} < {minimum})": "نتيجة منخفضة بشكل غير طبيعي ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "النتيجة في انخفاض ({score} < {minimum}): فقدان أداء دون انهيار (ذاكرة VRAM تصحح أخطاء، أو فولتية منخفضة جدًا فيبطئ الكرت)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "النتيجة منخفضة قليلًا ({score} بدلًا من {attendu}): استُبعد هذا الإعداد",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "التردد أقل قليلًا من الأصلي ({freq} MHz بدلًا من {origine} MHz): يرتفع سقف التردد درجة واحدة",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "لم تستقر الحرارة خلال سلسلة القياسات ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "قيس {mesure} MHz مع سقف {plafond} MHz: لا يطبق التعريف السقف",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% من القراءات قيّدها الاستهلاك أو الحرارة",

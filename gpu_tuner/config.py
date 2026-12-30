@@ -25,6 +25,8 @@ LOURDE_UV_S = 60.0
 # Mode 3 (demande de l'utilisateur, 29/12/2026) : fréquence d'origine gardée, seule la tension baisse. « Mêmes performances »
 # se juge sur des moyennes de 5 passages, à la moitié de la variation normale près (0,5 % sur une carte régulière).
 PASSAGES_UV = 5
+# Mesure finale du mode 3 : comparée à la carte aux réglages d'origine, remesurée si la dernière mesure est plus ancienne.
+FRAICHEUR_ORIGINE_S = 900.0
 # Réglages du mode 3 trouvés avant ce changement (jusqu'à 2 % de moins) : une revalidation les accepte encore.
 PERTE_REVALIDATION = 0.02
 # Mode 3 avec une perte permise (--perte-max) : le plafond ne descend jamais sous cette part de la fréquence d'origine.

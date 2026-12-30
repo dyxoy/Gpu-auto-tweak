@@ -59,7 +59,7 @@ def test_reculs_qui_doublent(tmp_path):
     x = strategie(s, score=100.0, t=0.01, puissance_w=200.0)
 
     def reculer(d, n):
-        r = s._reculer(x, x.o.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=2850), False, n)
+        r = s._reculer(x, x.o.avec(decalage_gpu_mhz=d, plafond_gpu_mhz=x._plafond_origine()), False, n)
         return r and r["decalage_gpu_mhz"]
 
     s.origine = x.o
