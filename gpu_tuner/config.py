@@ -25,6 +25,10 @@ LOURDE_UV_S = 60.0
 # Mode 3 (demande de l'utilisateur, 29/12/2026) : fréquence d'origine gardée, seule la tension baisse. « Mêmes performances »
 # se juge sur des moyennes de 5 passages, à la moitié de la variation normale près (0,5 % sur une carte régulière).
 PASSAGES_UV = 5
+# Tous les modes (demande de l'utilisateur, 30/12/2026) : un gain ou une perte ne se juge que sur la moyenne d'au moins 3
+# passages du même benchmark, au même réglage et à température stable. Passages ajoutés au plus quand il en manque.
+PASSAGES_MIN = 3
+PASSAGES_EN_PLUS = 2
 # Mesure finale du mode 3 : comparée à la carte aux réglages d'origine, remesurée si la dernière mesure est plus ancienne.
 FRAICHEUR_ORIGINE_S = 900.0
 # Réglages du mode 3 trouvés avant ce changement (jusqu'à 2 % de moins) : une revalidation les accepte encore.
@@ -78,7 +82,7 @@ MARGES = {
 # Rapide : seules la montée et la validation sont plus courtes. Autour de la limite, essais aussi longs qu'en normale
 # (demande de l'utilisateur, 22/12/2026) : la validation échoue moins souvent, donc peu de temps perdu.
 DUREES = {
-    Duree.RAPIDE: {"gros": 120, "fin": 360, "repetitions": 2, "repetitions_fin": 3, "validation": 20 * 60},
+    Duree.RAPIDE: {"gros": 120, "fin": 360, "repetitions": 3, "repetitions_fin": 3, "validation": 20 * 60},
     Duree.NORMALE: {"gros": 240, "fin": 360, "repetitions": 3, "repetitions_fin": 3, "validation": 60 * 60},
     Duree.APPROFONDIE: {"gros": 480, "fin": 720, "repetitions": 5, "repetitions_fin": 5, "validation": 180 * 60},
 }

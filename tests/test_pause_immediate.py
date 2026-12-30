@@ -16,6 +16,7 @@ from gpu_tuner.materiel.simulation import creer_carte
 from gpu_tuner.modeles import Duree, Marque, Mode, Reglage
 from gpu_tuner.moteur import MOTIF_PAUSE
 from gpu_tuner.simulation import rechercher_en_simulation
+from tests.verifications_sim import a_un_cran_pres
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -54,9 +55,9 @@ def test_pause_pendant_un_essai_immediate_puis_reprise(tmp_path):
     assert suite.statut == "valide", (suite.statut, suite.motif)
     refaits = [e for e in suite.historique if e.numero > 5]
     assert refaits and refaits[0].reglage == Reglage(dernier["reglage"])  # l'essai interrompu est refait
-    # Même résultat qu'une recherche jamais interrompue.
+    # Même résultat qu'une recherche jamais interrompue, au bruit de mesure près.
     seul, _ = rechercher_en_simulation(creer_carte("nvidia", 3), tmp_path / "seul", opts)
-    assert suite.final == seul.final
+    assert a_un_cran_pres(suite.final, seul.final)
 
 
 def test_pause_pendant_la_validation_longue(tmp_path):

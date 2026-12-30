@@ -83,6 +83,13 @@ def passages_compares(charges: list[ResultatCharge]) -> list[ResultatCharge]:
     return tous
 
 
+def manque_un_passage(charges: list[ResultatCharge]) -> bool:
+    """La moyenne du score ne porte pas encore sur `PASSAGES_MIN` passages à température stable."""
+    gardes = passages_compares(charges)
+    temp = [t for c in gardes if (t := c.median("temp_gpu")) is not None]
+    return len(gardes) < config.PASSAGES_MIN or bool(temp) and max(temp) - min(temp) > config.DERIVE_TEMP_MAX
+
+
 @dataclass
 class Jugement:
     verdict: Verdict

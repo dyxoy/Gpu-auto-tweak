@@ -82,7 +82,14 @@ def test_pause_pendant_la_nouvelle_mesure_a_l_origine(tmp_path):
     """Mode 3 : la carte est remesurée sans réglage avant la mesure finale. Empêchée 3 fois, cette mesure met la recherche
     en pause sans accuser aucun réglage, et la reprise la refait."""
     carte = creer_carte("nvidia", 3)
-    avant = en_pause(tmp_path, carte, 25)
+    vus = []
+
+    def quand_l_origine_est_remesuree(s):
+        s.activite_utilisateur_depuis = lambda t: vus.count("Mesure de référence aux réglages d'origine") >= 2
+
+    avant, _ = rechercher_en_simulation(carte, tmp_path, UV, configurer_systeme=quand_l_origine_est_remesuree,
+                                        observateur=lambda t, d: vus.append(d) if t == "etape" else None)
+    assert avant.statut == "pause" and carte.reglage == carte.origine
     assert "mesure de référence" in avant.motif
     assert not [e for e in avant.historique if e.environnement or e.phase == "mesure"]
     res, _ = rechercher_en_simulation(carte, tmp_path, UV, confirmer_reprise=lambda: True)

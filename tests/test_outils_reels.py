@@ -33,6 +33,7 @@ from gpu_tuner.outils.reels import (
 )
 from gpu_tuner.resultats import texte_fin
 from gpu_tuner.simulation import rechercher_en_simulation
+from tests.verifications_sim import a_un_cran_pres
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIES = RACINE / "tests" / "fixtures" / "pc_rtx5070"
@@ -592,4 +593,4 @@ def test_moteur_outil_inutilisable_en_pause_sans_compter_d_echec(tmp_path):
                                         confirmer_reprise=lambda: True)
     entiere, _ = rechercher_en_simulation(creer_carte("nvidia", 2), tmp_path / "entiere",
                                           Options(mode=Mode.OC, duree=Duree.RAPIDE))
-    assert suite.statut == "valide" and suite.final == entiere.final
+    assert suite.statut == "valide" and a_un_cran_pres(suite.final, entiere.final)

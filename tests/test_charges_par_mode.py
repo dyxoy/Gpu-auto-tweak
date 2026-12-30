@@ -12,7 +12,7 @@ from dataclasses import asdict
 import pytest
 
 from gpu_tuner import config
-from gpu_tuner.analyse.criteres import ResultatCharge, juger
+from gpu_tuner.analyse.criteres import ResultatCharge, juger, passages_compares
 from gpu_tuner.config import Options
 from gpu_tuner.journal import Journal
 from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
@@ -178,6 +178,39 @@ def test_boucle_arretee_au_premier_probleme(tmp_path, monkeypatch):
     duree_passage, resultats = 50.0, [{"score": 1.0}]
     s._executer_plan([(T.SCORE, 0.0)] * 3, None)  # essais courts : un passage chacun, comme avant
     assert len(passages) == 3
+
+
+@pytest.mark.parametrize("prevus,temperatures,attendu,comptes", [
+    (3, [70], 3, 3),  # déjà à sa température : rien de plus
+    (3, [60, 70], 4, 3),  # premier passage trop froid : il est remplacé
+    (3, [60, 65, 70], 5, 3),
+    (3, [60, 64, 68, 72, 76, 80], 5, 5),  # ne se stabilise pas : 2 passages de plus au maximum
+    (5, [60, 70], 5, 4),  # il en reste assez
+    (1, [70], 3, 3)])
+def test_toujours_une_moyenne_de_3_passages(tmp_path, monkeypatch, prevus, temperatures, attendu, comptes):
+    """Demande de l'utilisateur (30/12/2026) : une perte ou un gain ne se juge jamais sur un ou deux passages."""
+    s = session(tmp_path, Mode.UV)
+    faits = []
+
+    def faux(type_, duree, index_outil=0, **k):
+        faits.append(type_)
+        c = charge(type_, 2880.0, score=100.0 if type_ == T.SCORE else None)
+        for e in c.echantillons:
+            e.temp_gpu = float(temperatures[min(faits.count(T.SCORE), len(temperatures)) - 1])
+        return c
+
+    monkeypatch.setattr(s, "executer_charge", faux)
+    charges = s._executer_plan([(T.LOURDE, 60.0)] + [(T.SCORE, 0.0)] * prevus + [(T.LEGERE, 60.0)], None)
+    assert faits == [T.LOURDE] + [T.SCORE] * attendu + [T.LEGERE]
+    assert len(passages_compares(charges)) == comptes
+
+
+@pytest.mark.parametrize("mode", list(Mode))
+@pytest.mark.parametrize("duree", list(Duree))
+def test_au_moins_3_passages_a_chaque_etape(tmp_path, mode, duree):
+    s = session(tmp_path, mode, duree)
+    for phase in ("gros", "fin", "vram", "mesure"):
+        assert [c for c, _ in s.plan(phase)].count(T.SCORE) >= config.PASSAGES_MIN
 
 
 def test_carte_qui_chauffe_entre_deux_benchmarks():

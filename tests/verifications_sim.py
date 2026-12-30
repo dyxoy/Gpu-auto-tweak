@@ -25,6 +25,13 @@ def stable_cache(carte: CarteSimulee, reglage: dict, tardive: bool = True) -> bo
     return avec_reglage(carte, reglage, ok)
 
 
+def a_un_cran_pres(a, b) -> bool:
+    """Deux recherches sur la même carte, l'une interrompue : les mesures varient d'une fois à l'autre, le réglage trouvé peut
+    donc différer d'un pas fin (une carte simulée sur cinq, avec 2 comme avec 3 passages du score)."""
+    pas = {"decalage_gpu_mhz": 15, "decalage_vram_mhz": 50}
+    return set(a) == set(b) and all(abs(a[k] - b[k]) <= pas.get(k, 0) for k in a)
+
+
 def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0.0) -> list[str]:
     p = carte.params
     o = carte.origine

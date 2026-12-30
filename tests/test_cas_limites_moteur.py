@@ -516,9 +516,9 @@ def test_ce_que_note_la_reference(scene, bridees, libre):
 def test_reference_carte_qui_finit_de_chauffer(scene):
     """Premier passage plus froid : il sert de fin de préchauffage, pour la référence comme pour les essais."""
     x = scene(reference=False)
-    x.outil.suite = [CHAUFFE, *scores(99, 100, 101)]
+    x.outil.suite = [CHAUFFE, *scores(99, 100, 101, 102)]
     x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu={2: 60.0}.get(len(x.outil.lances), 64.0))
-    assert x.s.mesurer_reference().scores == [100.0, 101.0]
+    assert x.s.mesurer_reference().scores == [100.0, 101.0, 102.0]  # 3 passages comptés : un de plus
 
 
 @pytest.mark.parametrize("champ", ["score", "t", "f_score", "f_legere"])
@@ -716,12 +716,11 @@ def test_mesures_d_un_essai(scene):
 def test_carte_qui_finit_de_chauffer_pendant_un_essai(scene):
     """Le premier passage du test de score, plus froid de plus de 3 °C, faisait refaire l'essai trois fois pour rien."""
     x = scene()
-    x.outil.suite = [CHAUFFE, *scores(130, 100, 101)]
+    x.outil.suite = [CHAUFFE, *scores(130, 100, 101, 102)]
     x.s.pilote.capteurs = lambda t: mesure(t, freq_gpu=2075.0, **(
         dict(temp_gpu=60.0, puissance_w=100.0) if len(x.outil.lances) == 2 else dict(temp_gpu=64.0, puissance_w=200.0)))
-    x.s.options.duree = Duree.NORMALE  # trois passages dès la montée
     r = x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75))
-    assert r.verdict == STABLE and r.score == 100.5 and r.puissance_w == 200.0
+    assert r.verdict == STABLE and r.score == 101.0 and r.puissance_w == 200.0  # un passage de plus : moyenne de 3
     assert len(lignes(x.dossier, "verdict")) == 1
 
 
@@ -1054,7 +1053,7 @@ def test_deux_essais_du_meme_reglage_repris(tmp_path):
 def test_duree_de_chaque_essai(scene, duree, secondes, mode):
     x = scene(mode, demarrer=False)
     x.s.options.duree = duree
-    n = {Duree.RAPIDE: (2, 3), Duree.NORMALE: (3, 3), Duree.APPROFONDIE: (5, 5)}[duree]
+    n = {Duree.RAPIDE: (3, 3), Duree.NORMALE: (3, 3), Duree.APPROFONDIE: (5, 5)}[duree]
     for phase, total in secondes.items():
         plan = x.s.plan(phase)
         assert sum(d for _, d in plan) == pytest.approx(total)
@@ -1226,7 +1225,7 @@ def test_reference_a_temperature_instable_acceptee(scene):
     """Refaire ne changerait rien : la carte chauffe pendant la série. La mesure sert quand même, sans pause."""
     x = scene(reference=False)
     x.s.pilote.capteurs = lambda t: mesure(t, temp_gpu=50.0 + 5 * len(x.outil.lances))
-    assert x.s.mesurer_reference().scores == [100.0] * 3 and len(x.outil.lances) == 5
+    assert x.s.mesurer_reference().scores == [100.0] * 5 and len(x.outil.lances) == 7  # 2 passages de plus
 
 
 def test_chiffres_de_la_validation_longue(scene):
