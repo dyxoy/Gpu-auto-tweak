@@ -428,6 +428,8 @@
  "aucun score n'a pu être lu": "nie udało się odczytać żadnego wyniku",
  "score anormalement bas ({score} < {minimum})": "nienormalnie niski wynik ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "wynik spada ({score} < {minimum}): utrata wydajności bez awarii (VRAM poprawia błędy albo napięcie jest za niskie i karta zwalnia)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "wynik trochę za niski ({score} zamiast {attendu}): ustawienie odrzucone",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "taktowanie trochę niższe niż oryginalne ({freq} MHz zamiast {origine} MHz): górna granica taktowania rośnie o jeden krok",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "niestabilna temperatura podczas serii pomiarów ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "zmierzono {mesure} MHz przy górnej granicy {plafond} MHz: sterownik nie stosuje tej granicy",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% odczytów ograniczonych mocą lub temperaturą",

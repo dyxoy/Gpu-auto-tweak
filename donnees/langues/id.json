@@ -408,6 +408,8 @@
  "aucun score n'a pu être lu": "tidak ada skor yang bisa dibaca",
  "score anormalement bas ({score} < {minimum})": "skor sangat rendah ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "skor turun ({score} < {minimum}): performa hilang tanpa crash (VRAM mengoreksi kesalahan, atau tegangan terlalu rendah sehingga kartu melambat)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "skor sedikit terlalu rendah ({score}, seharusnya {attendu}): setelan disingkirkan",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "clock sedikit lebih rendah dari aslinya ({freq} MHz, aslinya {origine} MHz): batas atas clock naik satu tingkat",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "suhu belum stabil selama rangkaian pengukuran ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "terukur {mesure} MHz untuk batas atas {plafond} MHz: driver tidak menerapkan batas itu",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% pembacaan dibatasi oleh daya atau suhu",

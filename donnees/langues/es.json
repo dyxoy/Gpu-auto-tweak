@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "no se ha podido leer ninguna puntuación",
  "score anormalement bas ({score} < {minimum})": "puntuación anormalmente baja ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "la puntuación baja ({score} < {minimum}): rendimiento perdido sin fallo (VRAM que corrige errores, o voltaje demasiado bajo que frena la tarjeta)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "puntuación un poco baja ({score} en lugar de {attendu}): ajuste descartado",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "frecuencia un poco más baja que la original ({freq} MHz en lugar de {origine} MHz): el tope de frecuencia sube un paso",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "temperatura inestable durante la serie de medidas ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{mesure} MHz medidos para un tope de {plafond} MHz: el controlador no aplica el tope",
  "{part} % des mesures bridées par la puissance ou la température": "{part} % de las lecturas limitadas por la potencia o la temperatura",

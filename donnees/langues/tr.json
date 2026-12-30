@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "hiçbir puan okunamadı",
  "score anormalement bas ({score} < {minimum})": "anormal derecede düşük puan ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "puan düşüyor ({score} < {minimum}): çökme olmadan performans kaybı (VRAM hataları düzeltiyor ya da voltaj çok düşük olduğu için kart yavaşlıyor)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "puan biraz düşük ({attendu} yerine {score}): ayar elendi",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "frekans orijinalden biraz düşük ({origine} MHz yerine {freq} MHz): frekans tavanı bir adım yükseliyor",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "ölçüm dizisi sırasında sıcaklık oturmadı ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{plafond} MHz tavan için {mesure} MHz ölçüldü: sürücü tavanı uygulamıyor",
  "{part} % des mesures bridées par la puissance ou la température": "okumaların %{part} kadarı güç veya sıcaklık nedeniyle sınırlandı",

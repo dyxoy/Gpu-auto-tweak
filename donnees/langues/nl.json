@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "er kon geen score worden gelezen",
  "score anormalement bas ({score} < {minimum})": "ongewoon lage score ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "de score daalt ({score} < {minimum}): prestaties verloren zonder crash (VRAM die fouten corrigeert, of te lage spanning waardoor de kaart trager wordt)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "score iets te laag ({score} in plaats van {attendu}): instelling afgevallen",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "kloksnelheid iets lager dan origineel ({freq} MHz in plaats van {origine} MHz): de bovengrens gaat één stap omhoog",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "temperatuur niet stabiel tijdens de reeks metingen ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{mesure} MHz gemeten bij een bovengrens van {plafond} MHz: de driver past de bovengrens niet toe",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% van de metingen beperkt door vermogen of temperatuur",

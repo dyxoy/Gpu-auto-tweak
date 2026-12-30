@@ -408,6 +408,8 @@
  "aucun score n'a pu être lu": "점수를 읽을 수 없음",
  "score anormalement bas ({score} < {minimum})": "비정상적으로 낮은 점수 ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "점수가 떨어짐 ({score} < {minimum}): 충돌 없이 성능이 줄어듦 (VRAM이 오류를 고치는 중이거나, 전압이 너무 낮아 그래픽카드가 느려짐)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "점수가 조금 낮음 ({attendu} 대신 {score}): 이 설정은 제외됨",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "클럭이 원래보다 조금 낮음 ({origine} MHz 대신 {freq} MHz): 클럭 상한을 한 단계 올림",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "측정하는 동안 온도가 안정되지 않음 ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "상한 {plafond} MHz인데 {mesure} MHz 측정됨: 드라이버가 상한을 적용하지 않음",
  "{part} % des mesures bridées par la puissance ou la température": "읽기의 {part}%가 전력이나 온도로 제한됨",

@@ -418,6 +418,8 @@
  "aucun score n'a pu être lu": "کوئی اسکور پڑھا نہ جا سکا",
  "score anormalement bas ({score} < {minimum})": "اسکور غیر معمولی طور پر کم ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "اسکور گر رہا ہے ({score} < {minimum}): بغیر کریش کے پرفارمنس گھٹی (VRAM غلطیاں درست کر رہی ہے، یا وولٹیج بہت کم ہے اور کارڈ سست ہو رہا ہے)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "اسکور تھوڑا کم ہے ({attendu} کی جگہ {score}): یہ سیٹنگ ہٹا دی گئی",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "کلاک اصل سے تھوڑا کم ہے ({origine} MHz کی جگہ {freq} MHz): کلاک کی بالائی حد ایک قدم بڑھتی ہے",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "پیمائش کے دوران درجہ حرارت مستحکم نہیں تھا ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{plafond} MHz کی حد پر {mesure} MHz ناپے گئے: ڈرائیور حد لاگو نہیں کرتا",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% ریڈنگز بجلی یا درجہ حرارت سے محدود رہیں",

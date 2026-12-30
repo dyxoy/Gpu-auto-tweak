@@ -186,10 +186,16 @@ Objectif : **mêmes performances, moins de chaleur**. **Fréquence d'origine gar
 
 Jusqu'à la démo 9, une perte de 2 % était permise et la fréquence baissait d'abord : sur la RTX 5070 de l'utilisateur, −3 % de fréquence, −1,8 % de score, −17 % de watts. Ce comportement reste possible sur demande (`--perte-max 2`, 0 par défaut). « Mêmes performances » se juge à T/2 près (0,5 % sur une carte régulière), sur des moyennes d'au moins 5 passages, à l'origine comme à la mesure finale. Limite connue : une carte déjà bridée par sa limite de puissance garde les mêmes watts et va un peu plus vite. La revalidation d'un réglage trouvé avant ce changement accepte encore 2 % de moins.
 
+**Comparaison juste (30/12/2026)** : sur la RTX 5070 de l'utilisateur, le décalage est retombé de +105 à +30 MHz pour 0,4 à 1 % de score, sans plantage. Deux causes possibles, corrigées :
+- **Le score change tout seul** : 1777 puis 1803 aux réglages d'origine, d'un jour à l'autre, soit 1,5 % ; c'est trois fois la perte cherchée. La carte est donc remesurée à l'origine (chauffe de 2 min, 5 passages) avant la mesure finale, si la dernière mesure date de plus de 15 min (`FRAICHEUR_ORIGINE_S`). Le score est comparé à celle-là, et la colonne « Avant » du rapport la montre (score, puissance, fréquence et tension en charge de score).
+- **La carte tourne un peu sous le plafond demandé** : 2872 MHz pour un plafond de 2880, égal à la fréquence d'origine. Si la fréquence mesurée est plus basse qu'à l'origine de plus de 5 MHz, au premier essai ou à la mesure finale, le plafond monte d'un pas (15 MHz), une seule fois. Autant de décalage ne fait alors qu'atteindre ce plafond : il n'est pas compté comme un undervolting.
+
+Le rapport dit pourquoi un réglage stable a été écarté. En simulation, 60 cartes loin de leur limite de puissance, avec un score qui baisse tout seul de 1 % par heure : 38 recherches réussies avant, 60 après ; avec en plus 8 MHz sous le plafond : 8 avant, 60 après. À tester sur le PC.
+
 | | NVIDIA | AMD |
 |---|---|---|
-| Réglé | Plafond F = fréquence la plus haute atteinte à l'origine (arrondie au pas du dessus), puis décalage Δ le plus grand qui tient : même fréquence, moins de tension | Fréquence max d'origine, puis tension la plus basse qui tient |
-| Retenu | Δ stable le plus grand, marge déduite, avec score ≥ référence − T/2 ; sinon Δ un pas plus bas (la carte, trop sous-alimentée, ralentit). Rien n'est retenu si même un pas ne tient pas | Tension la plus basse stable, marge déduite, même contrôle du score (+ 5 mV sinon) |
+| Réglé | Plafond F = fréquence la plus haute atteinte à l'origine (arrondie au pas du dessus ; un pas de plus si la carte tourne en dessous), puis décalage Δ le plus grand qui tient : même fréquence, moins de tension | Fréquence max d'origine, puis tension la plus basse qui tient |
+| Retenu | Δ stable le plus grand, marge déduite, avec score ≥ origine mesurée juste avant − T/2 ; sinon Δ un pas plus bas (la carte, trop sous-alimentée, ralentit). Rien n'est retenu si même un pas ne tient pas | Tension la plus basse stable, marge déduite, même contrôle du score (+ 5 mV sinon) |
 | Avec une perte permise (`--perte-max`) | Fréquence plafond F* (la plus basse qui garde le score ≥ référence × (1 − perte), jamais sous les trois quarts de la fréquence d'origine : garde-fou du 23/12/2026 si le score ne dépendait pas de la carte), puis tension la plus basse qui tient F* | Fréquence max plafonnée près de la fréquence effective d'origine (sinon la carte transforme l'undervolting en hausse de fréquence et de consommation), puis tension abaissée |
 
 ## 8. Algorithmes de recherche par marque

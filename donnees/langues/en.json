@@ -460,6 +460,8 @@
  "aucun score n'a pu être lu": "no score could be read",
  "score anormalement bas ({score} < {minimum})": "abnormally low score ({score} < {minimum})",
  "le score baisse ({score} < {minimum}) : performances perdues sans plantage (VRAM qui corrige des erreurs, ou carte trop sous-alimentée qui ralentit)": "the score drops ({score} < {minimum}): performance lost without a crash (VRAM correcting errors, or voltage too low and the card slowing down)",
+ "score un peu trop bas ({score} au lieu de {attendu}) : réglage écarté": "score slightly too low ({score} instead of {attendu}): setting ruled out",
+ "fréquence un peu plus basse qu'à l'origine ({freq} MHz au lieu de {origine} MHz) : la limite de fréquence monte d'un cran": "clock slightly lower than the original ({freq} MHz instead of {origine} MHz): the clock cap goes up one step",
  "température instable pendant la série de mesures ({mini}–{maxi} °C)": "unstable temperature during the series of measurements ({mini}–{maxi} °C)",
  "{mesure} MHz mesurés pour un plafond de {plafond} MHz : le plafond n'est pas appliqué par le pilote": "{mesure} MHz measured for a cap of {plafond} MHz: the driver does not apply the cap",
  "{part} % des mesures bridées par la puissance ou la température": "{part}% of the readings limited by power or temperature",
