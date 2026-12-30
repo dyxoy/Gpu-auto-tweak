@@ -66,10 +66,10 @@ REGLES_AMD = a_traduire("À froid, les ventilateurs sont coupés, si la carte sa
 SANS_COURBE = a_traduire("Choisissez « Ma courbe » pour dessiner la vôtre, ou lancez les tests pour avoir les trois "
                          "préréglages de votre carte.")
 AVANT_TESTS = a_traduire(
-    "Gpu-auto-tweak va essayer plusieurs vitesses de ventilateurs pendant que la carte travaille à fond, pour trouver "
-    "les plus silencieuses qui ne font rien perdre en performances.\n\n• Durée : environ 1 heure.\n• Fermez vos jeux et "
-    "n'utilisez pas le PC pendant les tests.\n• Le réglage de la carte ne change pas : appliquez d'abord celui que vous "
-    "utilisez.\n• Vous pouvez arrêter à tout moment.\n\nCommencer ?")
+    "Gpu-auto-tweak va essayer plusieurs vitesses de ventilateurs pendant que la carte travaille à 80 % de sa limite de "
+    "puissance, comme dans un jeu lourd, pour trouver les plus silencieuses qui ne font rien perdre en performances."
+    "\n\n• Durée : environ 1 heure.\n• Fermez vos jeux et n'utilisez pas le PC pendant les tests.\n• Le réglage de la "
+    "carte est remis à la fin : appliquez d'abord celui que vous utilisez.\n• Vous pouvez arrêter à tout moment.\n\nCommencer ?")
 TITRE_TESTS = a_traduire("Préréglages des ventilateurs")
 RELEVE_MS = 2_000
 DEMARRAGE_S = 12.0  # le programme qui suit la courbe met quelques secondes à démarrer
@@ -428,6 +428,9 @@ class PageVentilateurs(QWidget):
             return str(res)
         texte = tr("Préréglages trouvés, sans perte de performances mesurable (moins de 1 %). Choisissez votre niveau de "
                    "silence, puis « Appliquer ».")
+        if res.puissance:
+            texte = suite(texte, tr("Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.",
+                                    part=pourcent(str(res.puissance))))
         if res.temperature_usine is None or not res.vitesse_usine:
             return texte
         return suite(texte, tr("Pour comparer, la carte toute seule : {temp} °C, ventilateurs à {vitesse}.",

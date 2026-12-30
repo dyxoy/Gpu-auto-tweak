@@ -1,7 +1,7 @@
 """Vérifie que TOUTE écriture de réglage passe par le module de sécurité (SPEC.md §12).
 
 Règles contrôlées par analyse du code (AST) :
-1. `ecrire_reglage(...)`, `restaurer_origine(...)`, `ecrire_ventilateurs(...)`, `ecrire_courbe(...)` et
+1. `ecrire_reglage(...)`, `restaurer_origine(...)`, `ecrire_ventilateurs(...)`, `ecrire_courbe(...)`, `ecrire_puissance(...)` et
    `ventilateurs_automatiques(...)` d'un pilote ne sont appelées que depuis
    `gpu_tuner/securite/garde.py` (et, pour l'enchaînement interne, depuis l'adaptateur lui-même).
 2. Les fonctions d'écriture des bibliothèques (NVML `nvmlDeviceSet*`/`nvmlDeviceReset*`, ADLX `Set*`,
@@ -34,7 +34,7 @@ OUTILS_PC = RACINE / "outils_pc"
 RUST = RACINE / "ventilateurs" / "src"
 RUST_ECRITURES = {"nvmlDeviceSetFanSpeed_v2", "nvmlDeviceSetDefaultFanSpeed_v2"}
 METHODES_PILOTE = {"ecrire_reglage", "restaurer_origine", "ecrire_ventilateurs", "ventilateurs_automatiques",
-                   "ecrire_courbe"}
+                   "ecrire_courbe", "ecrire_puissance"}
 ADLX_ECRITURE = {"SetGPUMaxFrequency", "SetGPUVoltage", "SetMaxVRAMFrequency", "SetPowerLimit", "ResetToFactory",
                  "SetGPUMinFrequency", "SetMemoryTimingDescription", "SetTDCLimit", "SetFanTuningStates",
                  "SetFanSpeed", "SetTemperature", "SetZeroRPMState", "SetMinFanSpeed", "SetTargetFanSpeed", "SetMinAcousticLimit"}

@@ -1,12 +1,15 @@
 """Tests qui trouvent les préréglages de ventilation de CETTE carte (SPEC.md §12 bis).
 
-Le réglage de la carte (origine ou overclocking appliqué) ne change pas. Trois étapes :
+La carte est limitée à 80 % de sa limite de puissance, à peu près ce que consomme un jeu lourd (demande de
+l'utilisateur, 30/12/2026) ; à 100 %, les vitesses trouvées étaient celles d'un cas presque jamais atteint. Le reste du
+réglage (origine ou overclocking appliqué) ne change pas, et la limite est remise à la fin. Trois étapes :
 1. référence : ventilateurs laissés à la carte ; score, fréquence et température en charge lourde ;
 2. paliers : des vitesses fixes, de la plus lente à la plus rapide, chacune jusqu'à température stable. Un palier est
    bon si la carte ne dépasse pas la limite, reste stable, et ne perd rien : ni score, ni fréquence (moins de 1 %,
    la précision de la mesure). Trop chaud : le palier s'arrête aussitôt ;
 3. vérification : la courbe la plus silencieuse, suivie pour de vrai pendant toutes les charges. Si elle ne tient
-   pas ses promesses, elle recule d'un palier et recommence.
+   pas ses promesses, elle recule d'un palier et recommence. Puis la même courbe avec la vraie limite de puissance :
+   la carte ne doit pas surchauffer. La perte de performances n'est mesurée qu'à 80 %.
 
 AMD : le pilote suit une courbe. Un palier est donc une courbe plate (qui remonte à 100 % au plus chaud), et la
 vérification lui confie la vraie courbe. S'il fait tourner les ventilateurs plus vite que prévu parce qu'il regarde le
@@ -28,7 +31,7 @@ from .analyse.criteres import ResultatCharge, juger, passages_compares
 from .langue import a_traduire, phrases, suite, tr
 from .modeles import Echantillon, TypeCharge, Ventilateurs, Verdict
 from .moteur import CONSEIL_ENVIRONNEMENT, DEBRANCHE, ArretRecherche, CapteursPerdus, Session
-from .securite.garde import VITESSE_MIN, GardeVentilateurs
+from .securite.garde import VITESSE_MIN, GardePuissance, GardeVentilateurs
 from .ventilation import (
     CIBLES_C,
     DECALAGE_MAX_C,
@@ -42,6 +45,7 @@ from .ventilation import (
     prereglages,
 )
 
+PUISSANCE_PCT = 80  # % de la limite de puissance de la carte pendant les tests
 LOURDE_S = 300.0  # assez pour que la carte ne chauffe plus
 PASSAGES = 3  # de score, à chaque palier
 PAS, PAS_FIN = 10, 5  # % entre deux paliers
@@ -53,6 +57,8 @@ ECART_VITESSE = 4  # % : AMD, ventilateurs plus rapides que demandé
 FIN_CHARGE = 0.25  # la température retenue est celle du dernier quart de la charge
 
 ARRETES = a_traduire("Tests des ventilateurs arrêtés : la carte s'en occupe de nouveau elle-même.")
+PUISSANCE_PAS_REMISE = a_traduire("La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis "
+                                  "rouvrez Gpu-auto-tweak.")
 RENDUS = a_traduire("La carte s'occupe de nouveau elle-même de ses ventilateurs.")
 
 
@@ -70,6 +76,8 @@ class TestsVentilateurs(Session):
         self._battement_externe = self.battement
         self.battement = self._battre
         self.garde_ventilateurs = GardeVentilateurs(self.pilote)
+        self.garde_puissance = GardePuissance(self.pilote, self.dossier)
+        self.puissance: int | None = None  # % obtenu ; None : la carte ne laisse pas baisser sa limite
         self.regulateur: Regulateur | None = None  # vérification : la courbe suivie pendant les charges
         self._imposee: int | None = None
         self.decalage = 0  # AMD : ce que lit le pilote en plus de la température de la carte
@@ -93,7 +101,10 @@ class TestsVentilateurs(Session):
             raise
         finally:
             self._rendre()
+            remise = self._remettre_puissance()
             self.systeme.empecher_veille(False)
+            if not remise:
+                raise ArretRecherche(tr(PUISSANCE_PAS_REMISE))
 
     def _optimiser(self) -> Mesures:
         d = self.verifier()
@@ -109,6 +120,7 @@ class TestsVentilateurs(Session):
 
         self.observateur("etape", tr("Mesure de référence : ventilateurs gérés par la carte"))
         self._rendre()
+        self.puissance = self.garde_puissance.baisser(PUISSANCE_PCT)
         reference = self._mesurer(config.Temperatures().gpu)
         if reference is None:
             raise ArretRecherche(tr("La carte dépasse {temp} °C avec ses propres ventilateurs : vérifiez son "
@@ -121,12 +133,17 @@ class TestsVentilateurs(Session):
 
         paliers = self._paliers(mini, maxi)
         trouves = self._verifier_courbe(paliers, mini)
+        if not self._remettre_puissance():
+            raise ArretRecherche(tr(PUISSANCE_PAS_REMISE))
         if self._reglage() != reglage:
             raise ArretRecherche(suite(tr("Le réglage de la carte a changé pendant les tests des ventilateurs."),
                                        tr(RENDUS)))
+        if not trouves:
+            raise ArretRecherche(suite(tr("Aucune vitesse plus silencieuse n'évite une perte de performances sur cette "
+                                          "carte."), tr(RENDUS)))
         return Mesures(self.info.carte(), reglage, datetime.now().isoformat(timespec="minutes"), trouves,
                        temperature, usine.demandee or usine.vitesse if usine else None, usine.tours if usine else None,
-                       self.decalage)
+                       self.decalage, self.puissance)
 
     def _reglage(self) -> dict[str, int]:
         """Le réglage de la carte, sans ce qu'elle ne sait pas relire (plafond de fréquence de NVIDIA)."""
@@ -162,25 +179,25 @@ class TestsVentilateurs(Session):
         return p
 
     def _verifier_courbe(self, paliers: list[Palier], mini: int) -> dict[str, Prereglage]:
+        """Vide : aucune courbe ne convient."""
         for _ in range(VERIFICATIONS_MAX):
             trouves = prereglages(paliers, mini)
             if not trouves:
                 break
             self.observateur("etape", tr("Vérification de la courbe la plus silencieuse avec toutes les charges"))
-            charges = self._suivre_et_mesurer(trouves[SILENCIEUX].courbe, mini)
-            if charges is not None and self._sans_perte(charges):
-                return trouves
+            try:
+                charges = self._suivre_et_mesurer(trouves[SILENCIEUX].courbe, mini)
+                if charges is not None and self._sans_perte(charges) and self._tient_a_pleine_puissance():
+                    return trouves
+            finally:
+                self.regulateur = None
             min((p for p in paliers if p.bon), key=lambda p: p.vitesse).bon = False
-        raise ArretRecherche(suite(tr("Aucune vitesse plus silencieuse n'évite une perte de performances sur cette "
-                                      "carte."), tr(RENDUS)))
+        return {}
 
     def _suivre_et_mesurer(self, courbe: Courbe, mini: int) -> list[ResultatCharge] | None:
         if not self.pilote.suit_une_courbe:
             self.regulateur = Regulateur(courbe, mini)
-            try:
-                return self._mesurer(config.Temperatures().gpu, complete=True)
-            finally:
-                self.regulateur = None
+            return self._mesurer(config.Temperatures().gpu, complete=True)
         self._confier(courbe)
         charges = self._mesurer(config.Temperatures().gpu, complete=True)
         if charges is None or self.decalage or not self._trop_vite(courbe.vitesse(_temperature(charges))):
@@ -192,16 +209,29 @@ class TestsVentilateurs(Session):
         self._confier(courbe)
         return self._mesurer(config.Temperatures().gpu, complete=True)
 
+    def _tient_a_pleine_puissance(self) -> bool:
+        """La courbe encore suivie, avec la vraie limite de puissance : pas de surchauffe. La limite est baissée de
+        nouveau si elle ne tient pas (une autre courbe va être essayée)."""
+        if self.puissance is None:
+            return True  # tout a déjà été mesuré à pleine puissance
+        self.observateur("etape", tr("Vérification de la même courbe à pleine puissance"))
+        if not self._remettre_puissance():
+            raise ArretRecherche(tr(PUISSANCE_PAS_REMISE))
+        if self._mesurer(config.Temperatures().gpu, scores=False) is not None:
+            return True
+        self.garde_puissance.baisser(PUISSANCE_PCT)
+        return False
+
     def _trop_vite(self, prevue: int) -> bool:
         """AMD : le pilote fait tourner les ventilateurs plus vite que prévu."""
         return (self.pilote.suit_une_courbe and self.vus is not None and self.vus.vitesse is not None
                 and self.vus.vitesse > prevue + ECART_VITESSE)
 
     # ------------------------------------------------------------------ mesures
-    def _mesurer(self, limite: float, complete: bool = False) -> list[ResultatCharge] | None:
+    def _mesurer(self, limite: float, complete: bool = False, scores: bool = True) -> list[ResultatCharge] | None:
         """Charge lourde puis scores (``complete`` : aussi les charges légère, en créneaux et de jeu). None : trop chaud."""
         self.options.temperatures.gpu = limite
-        plan = [(TypeCharge.LOURDE, LOURDE_S)] + [(TypeCharge.SCORE, 0.0)] * PASSAGES
+        plan = [(TypeCharge.LOURDE, LOURDE_S)] + [(TypeCharge.SCORE, 0.0)] * (PASSAGES if scores else 0)
         if complete:
             plan += [(TypeCharge.LEGERE, 120.0), (TypeCharge.CRENEAUX, 120.0), (TypeCharge.JEU, 0.0)]
         jugement = None
@@ -261,6 +291,14 @@ class TestsVentilateurs(Session):
                 self.horloge.avancer(config.RESTAURATION_PAUSE_S)
             if self.garde_ventilateurs.automatique():
                 return
+
+    def _remettre_puissance(self) -> bool:
+        for n in range(config.RESTAURATION_ESSAIS):
+            if n:
+                self.horloge.avancer(config.RESTAURATION_PAUSE_S)
+            if self.garde_puissance.remettre():
+                return True
+        return False
 
     def _battre(self) -> None:
         try:

@@ -34,6 +34,7 @@ from .langue import a_traduire, date, joindre, liste, nombre, phrases, suite, tr
 from .materiel.base import PiloteGPU
 from .modeles import Duree, InfoGPU, Mode, Plage, Reglage, Verdict
 from .securite.bornes import PERSONNALISE
+from .securite.garde import FICHIER_PUISSANCE
 from .securite.origine import noter_origine, origine_relue, origine_sure
 
 DOSSIER = "resultats"
@@ -343,6 +344,8 @@ def toujours_en_place(pilote: PiloteGPU, dossier: Path) -> bool:
     ignores = set() if pilote.capacites().plafond_relisible else {"plafond_gpu_mhz"}
     if p["reglage"].get("limite_puissance_w") == (p.get("origine") or {}).get("limite_puissance_w"):
         ignores.add("limite_puissance_w")
+    if (dossier / FICHIER_PUISSANCE).exists():  # baissée un moment par les tests des ventilateurs
+        ignores |= {"limite_puissance_w", "limite_puissance_pct"}
     return all(relu[k] == v for k, v in p["reglage"].items() if k in relu and k not in ignores)
 
 

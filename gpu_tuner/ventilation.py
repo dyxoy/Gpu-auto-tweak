@@ -255,6 +255,7 @@ class Mesures:
     vitesse_usine: int | None = None
     tours_usine: int | None = None
     decalage: int = 0  # AMD, voir `points_pour`
+    puissance: int | None = None  # % de la limite de puissance pendant les tests ; None : pleine puissance
 
 
 def noter_mesures(dossier: Path, m: Mesures) -> None:
@@ -263,7 +264,8 @@ def noter_mesures(dossier: Path, m: Mesures) -> None:
         "usine": {"temperature": m.temperature_usine, "vitesse": m.vitesse_usine, "tours": m.tours_usine},
         "prereglages": {n: {"vitesse": p.vitesse, "temperature": p.temperature, "tours": p.tours,
                             "courbe": p.courbe.en_liste()} for n, p in m.prereglages.items()},
-        **({"decalage": m.decalage} if m.decalage else {})})
+        **({"decalage": m.decalage} if m.decalage else {}),
+        **({"puissance": m.puissance} if m.puissance else {})})
 
 
 def _nombre(x: object) -> float | None:
@@ -297,4 +299,5 @@ def lire_mesures(dossier: Path, carte: str) -> Mesures | None:
     usine = d.get("usine") if isinstance(d.get("usine"), dict) else {}
     reglage = d.get("reglage") if isinstance(d.get("reglage"), dict) else {}
     return Mesures(carte, reglage, str(d.get("date") or ""), trouves, _nombre(usine.get("temperature")),
-                   _entier(usine.get("vitesse")), _entier(usine.get("tours")), _decalage(d.get("decalage")))
+                   _entier(usine.get("vitesse")), _entier(usine.get("tours")), _decalage(d.get("decalage")),
+                   _entier(d.get("puissance")) or None)

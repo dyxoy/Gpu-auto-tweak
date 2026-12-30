@@ -20,9 +20,11 @@ from gpu_tuner.interface.accueil import FenetreAccueil  # noqa: E402
 from gpu_tuner.interface.cartes import CarteDemo, CarteReelle  # noqa: E402
 from gpu_tuner.interface.materiel import ARRETE_AVANT  # noqa: E402
 from gpu_tuner.langue import tr  # noqa: E402
+from gpu_tuner.materiel.simulation import pilote_pour  # noqa: E402
 from gpu_tuner.optimiser_ventilateurs import ARRETES  # noqa: E402
 from gpu_tuner.securite import surveillant as sv  # noqa: E402
 from gpu_tuner.securite import ventilateurs as sven  # noqa: E402
+from gpu_tuner.securite.garde import FICHIER_PUISSANCE, GardePuissance  # noqa: E402
 from gpu_tuner.systeme import tache_demarrage, verrou  # noqa: E402
 from gpu_tuner.systeme.base import EtatPoste  # noqa: E402
 from tests.test_recherche_reelle import preparer  # noqa: E402
@@ -62,6 +64,25 @@ def attendre(condition, secondes=60.0):
 def faire_les_tests(f):
     f.page_ventilateurs.b_tests.click()
     attendre(lambda: f.resultat is not None)
+
+
+# ---------------------------------------------------------------- tests coupés net (PC planté)
+def test_limite_de_puissance_remise_a_l_ouverture(tmp_path, ouvrir):
+    simulee, _, m = preparer(tmp_path)
+    dossier = tmp_path / "materiel"
+    dossier.mkdir()
+    origine = dict(simulee.reglage)
+    p = pilote_pour(simulee)
+    assert GardePuissance(p, dossier).baisser(80) == 80
+    p.fermer()
+    f = ouvrir(dossier, CarteReelle(dossier, m, sans_surveillant=True))
+    cle = verrou.Verrou(dossier)
+    assert cle.prendre()  # les tests tournent encore, dans une autre fenêtre
+    f.ouverture(lambda: (False, None))
+    assert simulee.reglage != origine
+    cle.rendre()
+    f.ouverture(lambda: (False, None))
+    assert simulee.reglage == origine and not (dossier / FICHIER_PUISSANCE).exists()
 
 
 # ---------------------------------------------------------------- choisir

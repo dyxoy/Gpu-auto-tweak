@@ -295,7 +295,7 @@ Résultat obtenu : ____________________
 
 ### 21. Trouver les meilleurs préréglages (environ 1 heure)
 Applique d'abord ton réglage habituel, ferme tes jeux, puis « Trouver les meilleurs préréglages ».
-Résultat attendu : trois niveaux avec leur température et leur vitesse ; la carte plus silencieuse avec « Silencieux ». Envoie-moi une photo de l'onglet, ou le message affiché si les tests s'arrêtent.
+Résultat attendu : pendant les tests, environ 200 W sur une RTX 5070 (80 % de sa limite), sauf la dernière vérification (250 W) ; à la fin, la limite de puissance est revenue à 250 W ; trois niveaux avec leur température et leur vitesse ; la carte plus silencieuse avec « Silencieux ». Envoie-moi une photo de l'onglet, ou le message affiché si les tests s'arrêtent.
 Résultat obtenu : ____________________
 
 ---

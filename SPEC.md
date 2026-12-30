@@ -613,11 +613,14 @@ S'y ajoute, avant comme après, ce que prend la bibliothèque du pilote NVIDIA :
 
 La courbe est calculée en Rust par ce programme et en Python par les tests des préréglages : `tests/fixtures/regulateur.csv` est vérifié des deux côtés. La bibliothèque NVIDIA est prise seulement dans le dossier de Windows ; le raccourci des essais, qui en charge une imitation (`ventilateurs/faux_nvml`), n'est pas dans la version livrée (`scripts/compiler_ventilateurs.py` le vérifie).
 
-**Tests des préréglages** (`optimiser_ventilateurs.py`, environ 1 h), avec le réglage de la carte appliqué à ce moment-là :
+**Tests des préréglages** (`optimiser_ventilateurs.py`, environ 1 h), avec le réglage de la carte appliqué à ce moment-là, et **la limite de puissance baissée à 80 %** (demande de l'utilisateur, 30/12/2026 : « plus réaliste d'un jeu lourd, qui va consommer à peu près 80 % du power limit ») :
 
 1. référence, ventilateurs laissés à la carte : score, fréquence, température en charge lourde ;
 2. paliers : des vitesses fixes, chacune 5 minutes en charge lourde puis 3 scores. Un palier est gardé seulement si la carte reste stable, ne dépasse pas 81 °C, et perd moins de 1 % de score **et** de fréquence ;
-3. vérification de la courbe la plus silencieuse, suivie pour de vrai pendant toutes les charges. Si elle ne tient pas, elle recule d'un palier et recommence.
+3. vérification de la courbe la plus silencieuse, suivie pour de vrai pendant toutes les charges. Si elle ne tient pas, elle recule d'un palier et recommence ;
+4. la même courbe avec la vraie limite de puissance, 5 minutes en charge lourde : la carte ne doit pas surchauffer. Sinon, un palier de moins aussi. La perte de performances n'est pas mesurée à cette étape : au-delà de 80 %, la carte est plus chaude que la température visée, et ses ventilateurs accélèrent (100 % à 90 °C).
+
+La limite de puissance est baissée par `GardePuissance` (`securite/garde.py`), seule (`ecrire_puissance` : le plafond de fréquence d'un undervolting n'est pas relisible, il ne faut pas y toucher), jamais au-dessus de la valeur trouvée. Carte qui ne descend pas jusque-là : son minimum (souvent −10 % sur AMD). Carte qui refuse : tests à pleine puissance. La valeur d'avant est notée dans `puissance_essais.json` avant l'écriture et remise à la fin ; après un arrêt brutal, elle l'est à l'ouverture de la fenêtre, avant toute écriture, avant une recherche (elle deviendrait l'origine) et au démarrage de Windows. RTX 5070 : 200 W sur 250 W. À tester sur le PC.
 
 Chaque niveau prend la vitesse la plus lente qui garde la carte sous sa température visée : 80 °C (Silencieux), 73 °C (Équilibré), 66 °C (Frais). « Sans perte » veut dire : **sans perte mesurable (moins de 1 %)**, la précision de la mesure. Si le réglage de la carte change ensuite, l'onglet demande de refaire les tests.
 

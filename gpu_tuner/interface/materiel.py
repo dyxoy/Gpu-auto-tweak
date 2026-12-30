@@ -44,6 +44,7 @@ from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console, statut_court
+from ..securite.garde import GardePuissance
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
 from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
@@ -344,6 +345,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
         ventilateurs.attendre_automatique(pilote)
+        GardePuissance(pilote, dossier).remettre()  # tests des ventilateurs coupés net : elle deviendrait l'origine
 
         _depart_communaute(dossier, options, reprise, info.nom, m)
 
@@ -464,6 +466,7 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
         marque, index = m.choisir()
         pilote = m.pilote(marque, index)
         effacement.attendre_automatique(pilote)
+        GardePuissance(pilote, dossier).remettre()  # tests précédents coupés net
         banc = _banc(_chemins(a), dossier, pilote, pilote.identifier().nom, m)
         if banc is None:
             raise ArretRecherche(tr(ARRETE_AVANT))
@@ -692,6 +695,7 @@ def _demarrage_seul(dossier: Path, chemin: Path, pilote: Any, arret_anormal: boo
         from ..systeme.windows import SystemeWindows
 
         arret_anormal = SystemeWindows().arret_anormal_avant_demarrage(_age(profil.get("applique_le")))
+    GardePuissance(pilote, dossier).remettre()  # tests des ventilateurs coupés net
     try:
         d = executer_tache(pilote, dossier, arret_anormal, accord=True)
     except Exception as e:  # noqa: BLE001 - la carte s'est tue avant toute écriture (ensuite, la garde s'en occupe)
