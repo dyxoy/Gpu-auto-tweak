@@ -106,11 +106,14 @@ class Jugement:
 
 def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float | None, t: float,
           frequence_visee: float | dict[TypeCharge, float] | None, score_minimum: float | None = None,
-          plafond: float | None = None, serie_courte: bool = True) -> Jugement:
+          plafond: float | None = None, serie_courte: bool = True,
+          puissance_respectee: bool = False) -> Jugement:
     """Applique les critères de §10.2 (instable) puis §10.3 (non concluant).
 
     `frequence_visee` : par type de charge (chaque charge a sa fréquence de référence), ou un seul nombre
     pour la charge légère.
+    `puissance_respectee` (mode 1) : une carte que sa limite de puissance empêche d'atteindre la fréquence visée, dans toutes
+    les charges, n'a rien raté. Elle va aussi vite que cette limite le permet, et c'est ce qui est jugé.
     `plafond` : plafond de fréquence demandé (NVIDIA). NVML ne sait pas le relire : il est vérifié ici
     par la fréquence mesurée (SPEC.md §2.2).
     `serie_courte` : scores pris à la suite pour être comparés. Faux pour la validation longue, où la carte chauffe et
@@ -219,11 +222,14 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
     if candidates:
         raisons: list[str] = []
         prouve = False
+        autre_cause = False  # autre chose que la limite de puissance
         for c in candidates:
             visee = visees[c.charge]
             if c.fraction_bridee() > config.FRACTION_BRIDEE_MAX:
                 raisons.append(_motif(c, tr("{part} % des mesures bridées par la puissance ou la température",
                                             part=f"{100 * c.fraction_bridee():.0f}")))
+                chaude = sum(1 for e in c.echantillons if e.bride_thermique) / len(c.echantillons)
+                autre_cause = autre_cause or chaude > config.FRACTION_BRIDEE_MAX
                 continue
             freqs = [e.freq_gpu for e in c.echantillons
                      if e.freq_gpu is not None and not (e.bride_puissance or e.bride_thermique)]
@@ -237,9 +243,10 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
             if ok:
                 prouve = True
             else:
+                autre_cause = True
                 raisons.append(_motif(c, tr("{mesure} MHz mesurés pour {visee} MHz visés",
                                             mesure=f"{statistics.median(freqs):.0f}", visee=f"{visee:.0f}")))
-        if not prouve and raisons:
+        if not prouve and raisons and (autre_cause or not puissance_respectee):
             point_ko = True
             non_concluant.append(tr("fréquence visée non atteinte par une charge non bridée ({raisons}) : le test "
                                     "ne prouve rien pour ce point", raisons=phrases(raisons)))

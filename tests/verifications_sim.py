@@ -83,6 +83,8 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
     cle_p = "limite_puissance_w" if carte.marque == "nvidia" else "limite_puissance_pct"
     if mode == Mode.OC:
         p_max = p["puissance_max_w"] if carte.marque == "nvidia" else p["plage_puissance"][1]
+        if carte.marque == "nvidia" and p["puissance_bios_w"] is not None:  # le BIOS a le dernier mot
+            p_max = min(p_max, p["puissance_bios_w"])
         # Relevée au maximum du fabricant, éventuellement redescendue si la validation longue a trop chauffé.
         if final[cle_p] > p_max or (p_max > o[cle_p] and final[cle_p] <= o[cle_p]):
             pb.append(f"mode 1 : limite de puissance {final[cle_p]} (origine {o[cle_p]}, maximum {p_max})")

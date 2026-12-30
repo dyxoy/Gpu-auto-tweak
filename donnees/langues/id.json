@@ -432,6 +432,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Tes dilakukan pada {part} dari power limit kartu, seperti dalam game berat.",
  "Vérification de la même courbe à pleine puissance": "Memeriksa kurva yang sama dengan daya penuh",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Power limit kartu tidak bisa dikembalikan: restart PC, lalu buka lagi Gpu-auto-tweak.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Power limit kartu ini tidak bisa dinaikkan: Gpu-auto-tweak mematuhinya, dan mencari clock yang lebih tinggi dengan konsumsi daya yang sama.",
  "Préréglages des ventilateurs": "Profil kipas",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Kipas: seberapa senyap yang Anda mau?",
  "Remettre cette courbe à chaque démarrage de Windows": "Pulihkan kurva ini setiap kali Windows dinyalakan",

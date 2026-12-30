@@ -343,6 +343,8 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         # répond « Not Supported » : vu sur une RTX 5070, pilote 621.47) ou « les_deux ».
         "api_decalages": "ancienne",
         "puissance_verrouillee": False,  # portable : la limite de puissance répond « Not Supported »
+        "puissance_bios_w": None,  # le BIOS ne va pas plus haut, même si le pilote annonce plus
+        "puissance_bios_refuse": False,  # au-delà : refus (sinon, valeur baissée sans rien dire)
         "tension_nvapi": False,  # tension lisible par NVAPI (lecture seule), comme sur la RTX 5070
         # « Clock stretching » (voir facteur_etirement) : absent par défaut.
         "etirement_mv": None,

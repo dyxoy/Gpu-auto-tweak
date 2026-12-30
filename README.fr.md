@@ -35,7 +35,7 @@ Ces traductions ont été écrites par une IA et **n'ont pas encore été relues
 
 ## Trois modes
 
-1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine.
+1. **Overclocking (« Plus de performances »)** : plus de performances, plus de chaleur. Fréquences relevées, limite de puissance au maximum permis par le fabricant, tension jamais au-dessus de l'origine. Si la carte ne permet pas de relever cette limite, elle est respectée : le logiciel cherche des fréquences plus hautes avec la même consommation.
 2. **Overclocking + undervolting (« Un peu plus de performances, sans chauffer plus »)** : même chaleur, plus de performances. Tension abaissée, fréquence relevée tant que la consommation en charge reste celle d'origine (+ 3 % au plus).
 3. **Undervolting (« Un peu moins de chaleur et de bruit »)** : mêmes performances, moins de chaleur : la fréquence d'origine est gardée, seule la tension baisse, au plus bas que votre carte supporte.
 

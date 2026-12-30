@@ -442,6 +442,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "Testerna gjordes på {part} av kortets effektgräns, som i ett tungt spel.",
  "Vérification de la même courbe à pleine puissance": "Kontroll av samma kurva vid full effekt",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "Kortets effektgräns kunde inte återställas: starta om datorn och öppna sedan Gpu-auto-tweak igen.",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "Det här kortets effektgräns kan inte höjas: Gpu-auto-tweak respekterar den och söker högre klockfrekvenser vid samma förbrukning.",
  "Préréglages des ventilateurs": "Fläktprofiler",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "Fläktar: hur tyst vill du ha det?",
  "Remettre cette courbe à chaque démarrage de Windows": "Återställ kurvan varje gång Windows startar",

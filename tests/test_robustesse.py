@@ -159,15 +159,23 @@ def test_vram_qui_perd_en_performance_sans_planter_est_instable(tmp_path):
     assert any("VRAM qui corrige des erreurs" in m for m in e.motifs)
 
 
-def test_frequence_visee_non_atteinte_non_concluant(tmp_path, monkeypatch):
+@pytest.mark.parametrize("mode", [Mode.OC, Mode.OC_UV])
+def test_frequence_visee_non_atteinte(tmp_path, monkeypatch, mode):
     from gpu_tuner.materiel.simulation import carte as module_carte
 
     carte = creer_carte("nvidia", 12)
-    s = session_prete(tmp_path, carte)
+    s = session_prete(tmp_path, carte, mode)
     # Seule la charge légère devient aussi gourmande qu'une charge lourde : bridée par la puissance,
     # elle n'atteint plus la fréquence visée (le score, lui, n'est pas touché).
     monkeypatch.setitem(module_carte.CHARGES, "legere", 1.3)
-    e = s.essai(s.origine.avec(decalage_gpu_mhz=60))
+    faites, executer = [], s.executer_charge
+    monkeypatch.setattr(s, "executer_charge", lambda c, *a, **k: faites.append(c) or executer(c, *a, **k))
+    plafond = 0 if mode == Mode.OC else s.bornes.plages["plafond_gpu_mhz"].max
+    e = s.essai(s.origine.avec(decalage_gpu_mhz=60, plafond_gpu_mhz=plafond))
+    assert faites.count(TypeCharge.VRAM) == (mode == Mode.OC)
+    if mode == Mode.OC:  # la limite de puissance est respectée : le haut de la courbe est vérifié avec la mémoire
+        assert e.verdict == Verdict.STABLE
+        return
     assert e.verdict == Verdict.NON_CONCLUANT and e.point_non_atteint
     assert any("non atteinte" in m for m in e.motifs)
 

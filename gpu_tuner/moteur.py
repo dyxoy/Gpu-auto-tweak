@@ -18,7 +18,7 @@ import json
 import statistics
 import threading
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -60,7 +60,7 @@ from .materiel.base import CapteursMuets, PiloteGPU
 from .modeles import Capacites, InfoGPU, Marque, Mode, Reglage, TypeCharge, Verdict
 from .outils.base import Banc, Contexte, Fin, OutilInutilisable, Tic
 from .securite.bornes import Bornes, calculer_bornes
-from .securite.garde import Garde
+from .securite.garde import PUISSANCES, Garde
 from .securite.origine import noter_origine, origine_notee, origine_relue
 from .systeme.base import Systeme, motif_evenement
 
@@ -94,6 +94,11 @@ class CapteursPerdus(ArretSecurite):
 
     def __init__(self, motif: str) -> None:
         super().__init__(motif, reprenable=True)
+
+
+class PuissanceLimitee(Exception):
+    """La carte n'accepte pas la limite de puissance demandée, que son BIOS refuse : la recherche continue avec celle qu'elle
+    permet (`Session._respecter_puissance`)."""
 
 
 class OutilEnPanne(ArretRecherche):
@@ -163,6 +168,7 @@ class ResultatEssai:
     memoire: bool = False  # instable : erreurs vues par le test de mémoire
     # Mode 3, mesure finale et validation : la carte aux réglages d'origine, mesurée juste avant (clés d'`ORIGINE_MESUREE`).
     origine_mesuree: dict[str, float | None] | None = None
+    puissance_max: int | None = None  # réglage refusé par la carte pour sa seule limite de puissance : celle qu'elle permet
 
     @property
     def stable(self) -> bool:
@@ -311,6 +317,7 @@ class Session:
         self.facteur_vram: float | None = None
         self._origine: dict[str, float | None] | None = None  # voir `_origine_fraiche`
         self._origine_t = 0.0
+        self._puissances_refusees: set[str] = set()  # voir `_respecter_puissance`
         self.avertissements: list[str] = []
 
     # ------------------------------------------------------------------ vérifications (§9 étape 1)
@@ -908,6 +915,7 @@ class Session:
             return self.instables_reprise[reglage.cle()]
         cle = self._cle(reglage, phase)
         if cle in self.cache:
+            self._respecter_puissance(reglage, self.cache[cle].puissance_max)  # refus relu dans le journal
             return self.cache[cle]
         assert self.garde is not None and self.reference is not None
         tentatives: list[ResultatEssai] = []
@@ -932,6 +940,8 @@ class Session:
             if r.verdict != Verdict.NON_CONCLUANT or r.point_non_atteint:
                 break
         assert r is not None
+        if all(t.puissance_max is not None for t in tentatives):  # refusée à chaque fois : pas un à-coup du pilote
+            self._respecter_puissance(reglage, r.puissance_max)
         if r.verdict == Verdict.NON_CONCLUANT and r.environnement:
             # §10.3 : au-delà de 2 nouveaux essais, la recherche se met en pause avec une explication.
             # (Point non atteint, relecture refusée, température qui dérive : refaire ne changerait rien ; le
@@ -939,6 +949,31 @@ class Session:
             raise self._pause_environnement(jug.causes if jug is not None else r.motifs)
         self.cache[cle] = r
         return r
+
+    def _respecter_puissance(self, reglage: Reglage, permise: int | None) -> None:
+        """La limite de puissance de ce réglage dépasse celle que la carte permet : elle n'est plus jamais demandée, et la
+        recherche reprend avec celle-là. Elle ne s'arrête pas : à la même consommation, la carte peut encore monter plus
+        haut en fréquence (demande de l'utilisateur, 30/12/2026)."""
+        assert self.bornes is not None
+        cle = next((c for c in PUISSANCES if c in reglage), None)
+        if permise is None or cle is None or reglage[cle] <= permise:
+            return
+        plage = self.bornes.plages[cle]
+        self.bornes.plages[cle] = replace(plage, max=min(plage.max, permise))
+        self._puissances_refusees.add(cle)
+        self._dire_puissance_fixe()
+        raise PuissanceLimitee
+
+    def _dire_puissance_fixe(self) -> None:
+        """Mode 1, limite de puissance que la carte ne laisse pas monter : le rapport le dit."""
+        assert self.bornes is not None and self.origine is not None and self.capacites is not None
+        if self.options.mode != Mode.OC or self.options.autoriser_puissance_pct is not None:
+            return
+        cle = next((c for c in PUISSANCES if self.capacites.disponible(c)), None)
+        texte = tr("La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche "
+                   "des fréquences plus hautes avec la même consommation.")
+        if cle and self.bornes.plages[cle].max <= self.origine[cle] and texte not in self.avertissements:
+            self.avertissements.append(texte)
 
     @staticmethod
     def _pause_environnement(causes: list[str]) -> PauseDemandee:
@@ -961,7 +996,8 @@ class Session:
         if not ecr.conforme:
             if not self.garde.derniere_restauration_ok:
                 self._restaurer_ou_arreter("refus du pilote")
-            return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase, relecture=True), None
+            return ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [ecr.motif], phase=phase, relecture=True,
+                                 puissance_max=ecr.puissance_max), None
         t0 = self._maintenant()
         try:
             charges = self._executer_plan(self.plan(phase), ecr.applique)
@@ -1066,6 +1102,15 @@ class Session:
                     and not (a_faire and a_faire[0][1] == TypeCharge.SCORE) and manque_un_passage(charges)):
                 en_plus -= 1
                 a_faire.insert(0, (i, type_, 0.0, 0.0))
+            if not a_faire and applique is not None and self.options.mode == Mode.OC:
+                # Limite de puissance si basse que même la charge légère est freinée : seul le contrôle de la mémoire, qui
+                # consomme le moins, laisse encore la carte monter tout en haut de sa courbe.
+                legeres = [c for c in charges if c.charge == TypeCharge.LEGERE]
+                if (legeres and all(c.fraction_bridee() > config.FRACTION_BRIDEE_MAX for c in legeres)
+                        and not any(c.charge == TypeCharge.VRAM for c in charges)):
+                    d = legeres[0].duree_prevue
+                    a_faire.append((len(plan), TypeCharge.VRAM, d, d))
+                    plan = [*plan, (TypeCharge.VRAM, d)]
         return charges
 
     def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None,
@@ -1077,7 +1122,7 @@ class Session:
             plafond = float(reglage["plafond_gpu_mhz"])
         return juger(self.marque, charges, score_attendu=ref.score, t=ref.t,
                      frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond,
-                     serie_courte=serie_courte)
+                     serie_courte=serie_courte, puissance_respectee=self.options.mode == Mode.OC)
 
     def frequence_visee(self, r: Reglage) -> dict[TypeCharge, float] | None:
         """Fréquence que chaque charge haute fréquence doit atteindre avec ce réglage : sa fréquence non
@@ -1244,6 +1289,22 @@ class Session:
         return None if suivant == r else suivant
 
     # ------------------------------------------------------------------ déroulé complet
+    def _chercher_et_valider(self, strat: Any) -> tuple[Reglage | None, ResultatEssai | None]:
+        assert self.bornes is not None
+        if self.options.revalider is not None:
+            self.observateur("etape", ETAPE_REVALIDATION)
+            r = Reglage(self.options.revalider)
+            for cle in self._puissances_refusees:
+                r = r.avec(**{cle: min(r[cle], self.bornes.plages[cle].max)})
+            return self.valider_final(strat, r, marges=False)
+        self.observateur("etape", "Recherche à gros pas puis à pas fins")
+        dernier = strat.rechercher()
+        if dernier is None or dernier == self.origine:
+            return None, None
+        self.observateur("duree_validation", sum(d for _, d in self.plan("validation")))
+        self.observateur("etape", ETAPE_FIN)
+        return self.valider_final(strat, dernier)
+
     def rechercher(self) -> ResultatRecherche:
         from .strategies import strategie_pour
 
@@ -1255,18 +1316,14 @@ class Session:
             res.info, res.origine = self.info, self.origine
             res.reference = self.mesurer_reference()
             self.preparer_seuils()
-            strat = strategie_pour(self)
-            final, mesure = None, None
-            if self.options.revalider is not None:
-                self.observateur("etape", ETAPE_REVALIDATION)
-                final, mesure = self.valider_final(strat, Reglage(self.options.revalider), marges=False)
-            else:
-                self.observateur("etape", "Recherche à gros pas puis à pas fins")
-                dernier = strat.rechercher()
-                if dernier is not None and dernier != self.origine:
-                    self.observateur("duree_validation", sum(d for _, d in self.plan("validation")))
-                    self.observateur("etape", ETAPE_FIN)
-                    final, mesure = self.valider_final(strat, dernier)
+            self._dire_puissance_fixe()
+            while True:
+                strat = strategie_pour(self)
+                try:
+                    final, mesure = self._chercher_et_valider(strat)
+                    break
+                except PuissanceLimitee:  # la limite permise baisse à chaque fois : 2 ou 3 tours au plus
+                    continue
             if final is None:
                 res.statut = "aucun"
                 res.motif = strat.explication or (

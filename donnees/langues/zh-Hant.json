@@ -432,6 +432,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "測試在顯示卡功耗限制的 {part} 下進行，與大型遊戲相當。",
  "Vérification de la même courbe à pleine puissance": "正在以全功率驗證同一條曲線",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "無法還原顯示卡的功耗限制：請將電腦重新開機，然後重新開啟 Gpu-auto-tweak。",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "這張顯示卡的功耗限制無法提高：Gpu-auto-tweak 會遵守該限制，並在相同功耗下尋找更高的時脈。",
  "Préréglages des ventilateurs": "風扇預設",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "風扇：您希望多安靜？",
  "Remettre cette courbe à chaque démarrage de Windows": "每次啟動 Windows 時還原這條曲線",

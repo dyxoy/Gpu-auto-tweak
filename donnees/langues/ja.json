@@ -432,6 +432,7 @@
  "Tests faits à {part} de la limite de puissance de la carte, comme dans un jeu lourd.": "重いゲームと同じように、カードの電力制限の{part}でテストしました。",
  "Vérification de la même courbe à pleine puissance": "同じカーブを最大電力で確認中",
  "La limite de puissance de la carte n'a pas pu être remise : redémarrez le PC, puis rouvrez Gpu-auto-tweak.": "カードの電力制限を元に戻せませんでした。PCを再起動してから、Gpu-auto-tweakを開き直してください。",
+ "La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche des fréquences plus hautes avec la même consommation.": "このカードの電力制限は引き上げられません。Gpu-auto-tweakはこの制限を守り、同じ消費電力でより高いクロックを探します。",
  "Préréglages des ventilateurs": "ファンのプリセット",
  "Ventilateurs : quel niveau de silence voulez-vous ?": "ファン：どのくらい静かにしますか？",
  "Remettre cette courbe à chaque démarrage de Windows": "Windowsの起動時に毎回このカーブに戻す",

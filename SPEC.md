@@ -171,6 +171,15 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 | Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence | Toute tension supérieure à l'origine ; la tension reste à l'origine |
 | Retenu | Réglage stable au meilleur score moyen ; une hausse de fréquence qui n'apporte pas au moins T de score en 2 pas (gain compté sur les deux ensemble, 23/12/2026) n'est pas poursuivie | Idem. Sur AMD, la fréquence max ne sert que si la carte l'atteint (§10.3) |
 
+**Limite de puissance fixée par le BIOS de la carte** (demande de l'utilisateur, 30/12/2026) : elle est respectée, et n'annule jamais la recherche.
+
+- Maximum du fabricant déjà atteint à l'origine (RTX 5070 de l'utilisateur : 250 W) ou limite non réglable : la recherche se fait avec la limite d'origine.
+- Limite relevée refusée, ou baissée sans rien dire (le pilote annonce plus que ce que le BIOS permet) : après 3 essais identiques, la limite permise devient le maximum (`Session._respecter_puissance`) et la recherche reprend avec elle. Le refus est dans le journal (`puissance_max`) : il n'est pas redemandé à la reprise.
+- À la même consommation, le décalage relève toute la courbe : la carte tourne plus vite pour autant de watts. Une carte que cette limite empêche d'atteindre la fréquence visée est jugée sur sa stabilité et son score (§10.3).
+- Limite si basse que même la charge légère est freinée : l'essai se termine par le contrôle de la mémoire, la charge qui consomme le moins, pour vérifier aussi le haut de la courbe.
+
+En simulation, 24 cartes par cas : BIOS qui refuse ou qui baisse la limite, 0 recherche réussie avant, 24 après, +4,7 % de score en moyenne à consommation égale ; carte très bridée au maximum du fabricant, 0 avant, 24 après, +5,4 %. À tester sur le PC.
+
 ### Mode 2 — Overclocking + undervolting
 
 Objectif : **même chaleur, plus de performances**. Tension plus basse pour chaque fréquence, puis fréquence relevée tant que la **consommation moyenne en charge de score** reste au plus celle d'origine + 3 % (mesurée en watts : ne dépend pas de la pièce). Limite de puissance d'origine. VRAM : option (désactivée par défaut).
@@ -451,7 +460,7 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 |---|---|
 | Point visé non atteint (NVIDIA) | Aucune charge haute fréquence (charge légère, score) non bridée n'atteint sa fréquence visée : fréquence médiane des mesures non bridées < fréquence visée − 15 MHz. Fréquence visée **par charge** = sa fréquence non bridée à l'origine + Δ, au plus le plafond F. Il suffit qu'une charge l'atteigne |
 | Point visé non atteint (AMD) | Même règle par charge : fréquence effective ≥ 95 % de la fréquence visée pendant moins de 20 % du temps, pour toutes les charges haute fréquence non bridées |
-| Limite de puissance ou de température | Plus de 25 % des mesures bridées : la charge ne prouve rien pour le point (ni pour, ni contre). Si **toutes** les charges haute fréquence sont dans ce cas → non concluant. La charge lourde n'entre jamais dans cette preuve : elle sert à la chaleur, à la puissance et aux artefacts. |
+| Limite de puissance ou de température | Plus de 25 % des mesures bridées : la charge ne prouve rien pour le point (ni pour, ni contre). Si **toutes** les charges haute fréquence sont dans ce cas → non concluant. La charge lourde n'entre jamais dans cette preuve : elle sert à la chaleur, à la puissance et aux artefacts. Exception, mode 1 : si la limite de puissance seule en est la cause, le réglage est jugé normalement (stabilité, erreurs, score) |
 | Température instable | Plus de 3 °C d'écart entre les passages du score gardés (§9.1) |
 | Capteurs | Plus de 10 % de mesures manquantes ; aucune mesure pendant 5 s = arrêt de sécurité |
 | Activité ou autre application | §9.3 |

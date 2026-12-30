@@ -48,6 +48,9 @@ def _nouveau_jeton() -> _Jeton:
     return j
 
 
+PUISSANCES = ("limite_puissance_w", "limite_puissance_pct")
+
+
 @dataclass
 class ResultatEcriture:
     demande: Reglage
@@ -56,6 +59,8 @@ class ResultatEcriture:
     conforme: bool
     motif: str = ""
     non_relisibles: list[str] = field(default_factory=list)
+    # La limite de puissance demandée est la seule chose que la carte n'a pas acceptée : celle qu'elle permet (son BIOS).
+    puissance_max: int | None = None
 
 
 class Garde:
@@ -97,7 +102,10 @@ class Garde:
             self.pilote.ecrire_reglage(self._jeton, r)
         except Exception as e:  # noqa: BLE001 - refus (ErreurPilote), ou erreur propre à la bibliothèque du fabricant
             self.restaurer(f"refus du pilote ({e})")  # une partie du réglage est peut-être déjà posée
-            res = ResultatEcriture(r, None, self.origine, False, trt("le pilote a refusé : {erreur}", erreur=e))
+            cle = getattr(e, "parametre", None)
+            res = ResultatEcriture(r, None, self.origine, False, trt("le pilote a refusé : {erreur}", erreur=e),
+                                   puissance_max=self.origine[cle] if cle in PUISSANCES and r[cle] > self.origine[cle]
+                                   else None)
             self._noter(res, essai)
             return res
         try:
@@ -115,6 +123,8 @@ class Garde:
                 "relecture différente : {ecarts}", ecarts=liste(
                     trt("{cle} demandé {demande}, relu {relu}", cle=k, demande=r[k], relu=relu[k]) for k in ecarts)),
                                    list(self.non_relisibles))
+            if len(ecarts) == 1 and (k := ecarts[0]) in PUISSANCES and self.origine[k] <= relu[k] < r[k]:
+                res.puissance_max = relu[k]
         else:
             applique = Reglage({k: (r[k] if k in self.non_relisibles else relu[k]) for k in r})
             res = ResultatEcriture(r, applique, self.origine, True, "", list(self.non_relisibles))

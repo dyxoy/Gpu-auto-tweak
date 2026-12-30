@@ -233,6 +233,11 @@ class NvmlSimule:
         c = self._c(h)
         mn, mx = self.nvmlDeviceGetPowerManagementLimitConstraints(h)
         self._ecrire(c, "nvmlDeviceSetPowerManagementLimit", limite_mw, mn, mx)
+        bios = c.params["puissance_bios_w"]
+        if bios is not None and limite_mw > bios * 1000:
+            if c.params["puissance_bios_refuse"]:
+                raise NVMLError(NVML_ERROR_NOT_SUPPORTED)
+            limite_mw = int(bios * 1000)
         c.reglage["limite_puissance_w"] = int(self._valeur_appliquee(c, "nvmlDeviceSetPowerManagementLimit",
                                                                        limite_mw) // 1000)
         self._apres_ecriture(c)
