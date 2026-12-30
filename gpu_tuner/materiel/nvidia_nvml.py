@@ -430,6 +430,14 @@ class PiloteNvml(PiloteGPU):
             except AttributeError as e:
                 raise ErreurPilote(cle, trt("fonction absente ({erreur})", erreur=e)) from e
 
+    def ecrire_puissance(self, jeton: object, valeur: int) -> None:
+        verifier_jeton(jeton)
+        try:
+            self._ecrire_puissance(valeur)
+        except (self.n.NVMLError, AttributeError) as e:
+            raise ErreurPilote("limite_puissance_w", trt("NVML a refusé la valeur {valeur} (code {code})", valeur=valeur,
+                                                         code=getattr(e, "value", "?"))) from e
+
     def _enlever_plafond(self) -> None:
         """Une carte qui ne sait pas plafonner sa fréquence n'a pas de plafond à enlever : pas une erreur."""
         try:

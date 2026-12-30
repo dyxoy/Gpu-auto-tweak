@@ -62,6 +62,11 @@ class PiloteGPU(ABC):
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         """Remet les valeurs d'origine. Réservé à la garde."""
 
+    def ecrire_puissance(self, jeton: object, valeur: int) -> None:
+        """La limite de puissance seule, sans toucher au reste du réglage : un plafond de fréquence posé par un autre
+        programme n'est pas relisible (NVIDIA). Lève ErreurPilote si le pilote refuse. Réservé à la garde."""
+        raise ErreurPilote("limite de puissance", "non réglable sur cette carte")
+
     # Ventilateurs : facultatif (SPEC.md §12 bis). Une carte qui ne les laisse pas régler les garde pour elle.
     suit_une_courbe = False  # vrai : son pilote suit lui-même une courbe (AMD), aucun programme à laisser tourner
 

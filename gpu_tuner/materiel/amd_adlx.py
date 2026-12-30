@@ -375,6 +375,13 @@ class PiloteAdlx(PiloteGPU):
             if not _ok(res):
                 raise ErreurPilote(cle, f"ADLX a refusé la valeur {v} ({_nom(res)})")
 
+    def ecrire_puissance(self, jeton: object, valeur: int) -> None:
+        """Refusée si un réglage automatique d'AMD est actif : la remise d'usine demandée effacerait tout le réglage."""
+        verifier_jeton(jeton)
+        res = self._puissance().SetPowerLimit(valeur)
+        if not _ok(res):
+            raise ErreurPilote("limite_puissance_pct", f"ADLX a refusé la valeur {valeur} ({_nom(res)})")
+
     def restaurer_origine(self, jeton: object, origine: Reglage) -> None:
         verifier_jeton(jeton)
         # Usine d'abord (couvre tout), puis les valeurs d'origine si elles différaient de l'usine.

@@ -53,6 +53,7 @@ from ..config import Options
 from ..langue import a_traduire, accoler, active, joindre, liste, pourcent, suite, tr, tr_capitales, trn
 from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
+from ..securite.garde import FICHIER_PUISSANCE, GardePuissance
 from ..systeme import communaute, extinction, mise_a_jour, puces_integrees, tache_demarrage, verrou
 from ..systeme.navigateurs import Navigateurs
 from ..systeme.reprise_auto import Executer
@@ -636,7 +637,7 @@ class FenetreAccueil(QMainWindow):
         if not cle.prendre():
             return False, tr(verrou.OCCUPE)
         try:
-            return self._avec_pilote(action)
+            return self._avec_pilote(lambda p: (GardePuissance(p, self.dossier).remettre(), action(p))[1])
         finally:
             cle.rendre()
 
@@ -653,6 +654,8 @@ class FenetreAccueil(QMainWindow):
             self.ventilateurs_lances = time.monotonic()
         with contextlib.suppress(OSError):
             self.carte.relancer_ventilateurs()
+        if (self.dossier / FICHIER_PUISSANCE).exists():  # tests des ventilateurs coupés net (PC planté)
+            self._ecrire(lambda p: (True, ""))
         texte = extinction.reprendre_fin(self.dossier)
         if texte:
             self.informer(tr("Recherche finie, puis PC éteint"), texte)

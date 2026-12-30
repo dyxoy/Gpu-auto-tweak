@@ -13,8 +13,10 @@ from __future__ import annotations
 import contextlib
 import weakref
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .. import config
+from ..fichiers import ecrire_json, lire_json
 from ..journal import ECRITURE, REFUS, RESTAURATION, Journal
 from ..langue import liste, trt
 from ..materiel.base import ErreurPilote, PiloteGPU
@@ -141,6 +143,63 @@ class Garde:
                                 applique=res.applique.en_dict() if res.applique else None,
                                 origine=res.origine.en_dict(), conforme=res.conforme, motif=res.motif,
                                 non_relisibles=res.non_relisibles)
+
+
+FICHIER_PUISSANCE = "puissance_essais.json"  # limite de puissance baissée le temps des tests des ventilateurs
+
+
+class GardePuissance:
+    """Baisse la limite de puissance le temps des tests des ventilateurs, et rien d'autre (SPEC.md §12 bis). Jamais
+    au-dessus de la valeur trouvée. Celle-ci est notée AVANT l'écriture : si le programme disparaît, `remettre` la remet
+    à l'ouverture suivante. En attendant, la carte est seulement un peu moins rapide."""
+
+    def __init__(self, pilote: PiloteGPU, dossier: Path) -> None:
+        self.pilote = pilote
+        self.fichier = dossier / FICHIER_PUISSANCE
+        self._jeton = _nouveau_jeton()
+
+    def baisser(self, pourcentage: int) -> int | None:
+        """À ce pourcentage de la limite actuelle, ou au plus bas que la carte permet. Renvoie le pourcentage obtenu ;
+        None : cette carte ne le permet pas, sa limite n'a pas changé."""
+        cap = self.pilote.capacites()
+        cle = next((c for c in ("limite_puissance_w", "limite_puissance_pct") if cap.disponible(c)), None)
+        if cle is None:
+            return None
+        avant, mini = self.pilote.lire_reglage()[cle], self.pilote.plages()[cle].min
+        zero = 100 if cle == "limite_puissance_pct" else 0  # AMD compte en écart : 0 veut dire 100 %
+        baissee = max(mini, -(-(avant + zero) * pourcentage // 100) - zero)
+        if avant + zero <= 0 or baissee >= avant:
+            return None
+        ecrire_json(self.fichier, {"carte": self.pilote.identifier().carte(), "cle": cle, "avant": avant,
+                                   "baissee": baissee})
+        try:
+            self.pilote.ecrire_puissance(self._jeton, baissee)
+            if self.pilote.lire_reglage()[cle] == baissee:
+                return round((baissee + zero) * 100 / (avant + zero))
+        except ErreurPilote:
+            pass
+        self.remettre()
+        return None
+
+    def remettre(self) -> bool:
+        """Remet la limite notée. Vrai : elle est en place, ou il n'y avait rien à remettre. Ne lève rien. Une limite
+        changée depuis (redémarrage du PC, autre logiciel) est laissée telle quelle."""
+        if not self.fichier.exists():
+            return True
+        d = lire_json(self.fichier) or {}
+        cle, avant, baissee = d.get("cle"), d.get("avant"), d.get("baissee")
+        try:
+            if d.get("carte") == self.pilote.identifier().carte() and type(avant) is int and type(baissee) is int:
+                plages = self.pilote.plages()
+                if (cle in ("limite_puissance_w", "limite_puissance_pct") and cle in plages and baissee < avant
+                        and plages[cle].contient(avant) and self.pilote.lire_reglage()[cle] == baissee):
+                    self.pilote.ecrire_puissance(self._jeton, avant)
+                    if self.pilote.lire_reglage()[cle] != avant:
+                        return False
+            self.fichier.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001 - carte muette (pilote qui redémarre), refus : à retenter par l'appelant
+            return False
+        return True
 
 
 VITESSE_MIN = 20  # % : jamais moins, sauf l'arrêt complet d'une carte froide qui l'accepte
