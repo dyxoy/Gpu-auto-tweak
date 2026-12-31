@@ -168,7 +168,7 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 | | NVIDIA | AMD |
 |---|---|---|
 | Réglé | Décalage de fréquence GPU (toute la courbe), décalage VRAM | Fréquence max GPU (absolue sur RDNA2/3, décalage sur RDNA4), fréquence max VRAM, option « timings rapides » si le pilote l'expose |
-| Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence (sauf case « Ajouter de l'undervolting », ci-dessous) | Toute tension supérieure à l'origine ; la tension reste à l'origine (sauf même case) |
+| Interdit | Tout décalage de tension (`CoreVoltageBoost` = origine), verrouillage de fréquence (sauf case « Undervolting », ci-dessous) | Toute tension supérieure à l'origine ; la tension reste à l'origine (sauf même case) |
 | Retenu | Réglage stable au meilleur score moyen ; une hausse de fréquence qui n'apporte pas au moins T de score en 2 pas (gain compté sur les deux ensemble, 23/12/2026) n'est pas poursuivie | Idem. Sur AMD, la fréquence max ne sert que si la carte l'atteint (§10.3) |
 
 **Limite de puissance fixée par le BIOS de la carte** (demande de l'utilisateur, 30/12/2026) : elle est respectée, et n'annule jamais la recherche.
@@ -180,7 +180,17 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 
 En simulation, 24 cartes par cas : BIOS qui refuse ou qui baisse la limite, 0 recherche réussie avant, 24 après, +4,7 % de score en moyenne à consommation égale ; carte très bridée au maximum du fabricant, 0 avant, 24 après, +5,4 %. À tester sur le PC.
 
-**Case « Ajouter de l'undervolting »** (demande de l'utilisateur, 30/12/2026 ; décochée par défaut, `--undervolting`) : sous le mode 1, avec un petit « i » qui l'explique dans une bulle, quand la souris reste dessus (31/12/2026 ; plus de fenêtre à fermer). Sans elle, rien ne change.
+**Menu « Options » du mode 1** (demande de l'utilisateur, 31/12/2026) : au-dessus de « LANCER », il se déplie sur place, sans nouvelle fenêtre. Une case par partie de la recherche, chacune avec un petit « i » dont la bulle s'affiche au survol. Au départ : cœur et mémoire cochés, undervolting décoché. Aucune case cochée : « LANCER » est grisé.
+
+- **Cœur (GPU)** décoché (`--coeur non`) : le cœur ne dépasse pas sa fréquence d'origine, et la limite de puissance reste celle d'origine. Les bornes l'interdisent aussi (`calculer_bornes(coeur=False)`).
+- **Mémoire (VRAM)** décochée (`--vram non`) : elle reste à l'origine et n'est pas cherchée.
+- **Undervolting sans le cœur** (`Options.undervolting_seul`) : tension la plus basse à la fréquence d'origine, comme dans le mode 3, avec les mêmes mesures plus précises (`Options.sans_perte`). Gardé dès qu'il ne perd pas de performances ; s'il n'y a rien à baisser, la recherche continue avec la mémoire.
+- **Reprise** : les trois choix viennent du journal (`coeur`, `vram_active`, `undervolting`), pas des cases. Une nouvelle recherche avec d'autres cases ne reprend pas celle en pause.
+- **Durée** : une recherche sans le cœur ou sans la mémoire ne sert pas à estimer la suivante. **Communauté** : sans le cœur, pas de départ depuis les partages, et un partage à 0 MHz ne sert pas de départ.
+
+En simulation, 24 cartes pour chacune des 7 combinaisons, NVIDIA et AMD, peu ou très freinées (672 recherches) : aucun réglage final instable, et rien de ce qui est décoché n'est modifié. À tester sur le PC.
+
+**Case « Undervolting »** (demande de l'utilisateur, 30/12/2026 ; décochée par défaut, `--undervolting`), avec le cœur coché :
 
 - **Quand** : après la recherche normale du cœur, avant la mémoire. Seul ce mode lève alors ses deux interdits : le plafond de fréquence (NVIDIA) et la tension plus basse que l'origine (AMD ; jamais plus haute).
 - **NVIDIA** : la courbe est coupée 60 MHz au-dessus de la fréquence de la carte en charge lourde (`MARGE_PLAFOND_OC`) et le décalage monte plus loin : c'est le haut de la courbe qui plantait le premier. **AMD** : tension la plus basse, puis fréquence max la plus haute (comme le mode 2, sans sa limite de watts) ; la mémoire est vérifiée à chaque essai à tension baissée, car AMD ne dit pas que la carte est freinée.

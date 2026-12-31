@@ -83,7 +83,17 @@ NUMEROS = {Mode.OC: "1", Mode.OC_UV: "2", Mode.UV: "3"}
 COULEURS = {Mode.OC: ("#ff2e4d", "#ff6a3d"), Mode.OC_UV: ("#ff8a1f", "#ffb347"), Mode.UV: ("#8f45ff", "#c07bff")}
 SOUS_TITRES = {Mode.OC: a_traduire("MODE 1 · OVERCLOCKING"), Mode.OC_UV: a_traduire("MODE 2 · OC + UNDERVOLTING"),
                Mode.UV: a_traduire("MODE 3 · UNDERVOLTING")}
-UNDERVOLT_EN_PLUS = a_traduire("Ajouter de l'undervolting")
+# Menu « Options » du mode 1 (demande de l'utilisateur, 31/12/2026) : ce que la recherche règle, une case par partie
+COEUR, MEMOIRE, UNDERVOLT = a_traduire("Cœur (GPU)"), a_traduire("Mémoire (VRAM)"), a_traduire("Undervolting")
+AIDE_COEUR = (
+    a_traduire("Augmente la fréquence du cœur de la carte, et sa limite de puissance si la carte le permet."),
+    a_traduire("Décoché : le cœur ne dépasse pas sa fréquence d'origine, et la limite de puissance ne change pas."),
+)
+AIDE_MEMOIRE = (
+    a_traduire("Augmente la fréquence de la mémoire de la carte."),
+    a_traduire("Décoché : la mémoire reste à sa fréquence d'origine, et la recherche est plus courte."),
+)
+AUCUNE_CASE = a_traduire("Cochez au moins une case.")
 AIDE_UNDERVOLT = (  # le petit « i » à côté de la case, sous le mode 1 (demande de l'utilisateur, 30/12/2026)
     a_traduire("Utile surtout si votre carte est freinée par sa limite de puissance. Baisser la tension libère alors des "
                "watts, et la carte s'en sert pour monter en fréquence."),
@@ -660,7 +670,8 @@ class FenetreAccueil(QMainWindow):
         self.revalidation = False
         self.verdicts_vus = False
         self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
-        self.undervolting = False  # case « Ajouter de l'undervolting » du mode 1, gardée si la langue change
+        # Menu « Options » du mode 1, gardé si la langue change
+        self.coeur, self.memoire, self.undervolting, self.options_ouvertes = True, True, False, False
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
         self.en_place = True  # le réglage appliqué est encore sur la carte (relu par `_maj_barre`)
         self.courbe_manuelle: Courbe | None = None  # en cours de dessin, gardée si la langue change
@@ -1003,7 +1014,7 @@ class FenetreAccueil(QMainWindow):
             c.addLayout(grille)
             c.addStretch(1)
             if m == Mode.OC:
-                c.addLayout(self._option_undervolt())
+                self._menu_options(c)
             duree = _label("", "discret")
             b = _bouton(tr("LANCER"), "lancer", m)
             b.clicked.connect(lambda _=False, mode=m: self.lancer(mode))
@@ -1012,23 +1023,67 @@ class FenetreAccueil(QMainWindow):
             self.boutons_mode[m] = b
             self.durees[m] = duree
             rangee.addWidget(cadre, 1)
+        self._maj_options()
         v.addLayout(rangee, 1)
         v.addWidget(_label(tr(RAPPEL), "discret"))
         return page
 
-    def _option_undervolt(self) -> QHBoxLayout:
-        """Sous le mode 1 : la case, et un petit « i » qui explique à quoi elle sert."""
+    def _menu_options(self, c: QVBoxLayout) -> None:
+        """Sous le mode 1, au-dessus de « LANCER » : un menu qui se déplie sur place, avec une case par partie de la recherche.
+        Fermé, il dit ce qui est coché, si ce n'est pas le choix de départ (cœur et mémoire)."""
+        self.b_options = _bouton("", "options_mode")
+        self.b_options.setCheckable(True)
+        self.b_options.setChecked(self.options_ouvertes)
+        self.b_options.toggled.connect(self._ouvrir_options)
+        self.resume_options = _label("", "discret")
+        c.addWidget(self.b_options)
+        c.addWidget(self.resume_options)
+        self.zone_options = QFrame()
+        self.zone_options.setObjectName("panneau")
+        v = QVBoxLayout(self.zone_options)
+        v.setContentsMargins(12, 10, 12, 10)
+        v.setSpacing(8)
+        self.case_coeur, self.b_aide_coeur = self._option(v, "coeur", self.coeur, COEUR, AIDE_COEUR)
+        self.case_memoire, self.b_aide_memoire = self._option(v, "memoire", self.memoire, MEMOIRE, AIDE_MEMOIRE)
+        self.case_undervolt, self.b_aide_undervolt = self._option(
+            v, "undervolting", self.undervolting, UNDERVOLT, AIDE_UNDERVOLT)
+        c.addWidget(self.zone_options)
+
+    def _option(self, v: QVBoxLayout, attribut: str, coche: bool, nom: str,
+                aide: tuple[str, ...]) -> tuple[QCheckBox, PetitI]:
+        def choisir(oui: bool) -> None:
+            setattr(self, attribut, oui)
+            self._maj_options()
+
+        case, i = QCheckBox(tr(nom)), PetitI(tr(nom), "\n\n".join(tr(t) for t in aide))
+        case.setObjectName("case_demarrage")
+        case.setChecked(coche)
+        case.toggled.connect(choisir)
         rangee = QHBoxLayout()
         rangee.setSpacing(8)
-        self.case_undervolt = QCheckBox(tr(UNDERVOLT_EN_PLUS))
-        self.case_undervolt.setObjectName("case_demarrage")
-        self.case_undervolt.setChecked(self.undervolting)
-        self.case_undervolt.toggled.connect(lambda oui: setattr(self, "undervolting", oui))
-        self.b_aide_undervolt = PetitI(tr(UNDERVOLT_EN_PLUS), "\n\n".join(tr(t) for t in AIDE_UNDERVOLT))
-        rangee.addWidget(self.case_undervolt)
-        rangee.addWidget(self.b_aide_undervolt)
+        rangee.addWidget(case)
+        rangee.addWidget(i)
         rangee.addStretch(1)
-        return rangee
+        v.addLayout(rangee)
+        return case, i
+
+    def _ouvrir_options(self, ouvert: bool) -> None:
+        self.options_ouvertes = ouvert
+        self._maj_options()
+        if ouvert:  # petite fenêtre : « LANCER » reste visible sous les cases
+            zone, bouton = self._defil[self.page_accueil], self.boutons_mode[Mode.OC]
+            QTimer.singleShot(0, bouton, lambda: zone.ensureWidgetVisible(bouton, 0, 20))
+
+    def _maj_options(self) -> None:
+        """Le menu ouvert ou fermé, son résumé, et « LANCER » seulement s'il y a quelque chose à chercher."""
+        fleche = "▾" if self.options_ouvertes else "◂" if active().droite_a_gauche else "▸"
+        self.b_options.setText(f"{tr('Options')}  {fleche}")
+        self.zone_options.setVisible(self.options_ouvertes)
+        coches = [tr(nom) for nom, oui in ((COEUR, self.coeur), (MEMOIRE, self.memoire), (UNDERVOLT, self.undervolting)) if oui]
+        self.resume_options.setText(liste(coches) if coches else tr(AUCUNE_CASE))
+        change = (self.coeur, self.memoire, self.undervolting) != (True, True, False)
+        self.resume_options.setVisible(change and not self.options_ouvertes or not coches)
+        self.boutons_mode[Mode.OC].setEnabled(bool(coches))
 
     def _page_recherche(self) -> QWidget:
         page = QWidget()
@@ -1522,8 +1577,9 @@ class FenetreAccueil(QMainWindow):
                               if deja is not None and deja.interrompue
                               else tr("RÉGLAGES STABLES DÉJÀ TROUVÉS AVANT LA PAUSE"))
         options = (Options(mode=mode, duree=revalider.duree, revalider=revalider.reglage.en_dict())
-                   if revalider is not None else Options(mode=mode, duree=duree or self._duree(),
-                                                         undervolting=self.undervolting and mode == Mode.OC))
+                   if revalider is not None else Options(mode=mode, duree=duree or self._duree()))
+        if mode == Mode.OC and revalider is None:
+            options.coeur, options.vram, options.undervolting = self.coeur, self.memoire, self.undervolting
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)

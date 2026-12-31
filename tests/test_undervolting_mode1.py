@@ -1,4 +1,4 @@
-"""Mode 1, case « Ajouter de l'undervolting » (demande de l'utilisateur, 30/12/2026) : essayé en plus, gardé seulement si la
+"""Mode 1, case « Undervolting » (demande de l'utilisateur, 30/12/2026) : essayé en plus, gardé seulement si la
 carte va plus vite. Jamais sans la case."""
 
 from __future__ import annotations
@@ -202,6 +202,7 @@ def test_bulle_du_petit_i_au_survol(app, tmp_path):  # noqa: F811
     f.resize(1100, 700)
     f.move(100, 100)
     f.show()
+    f.b_options.click()
     app.processEvents()
     i, bulle = f.b_aide_undervolt, f.b_aide_undervolt.bulle
     envoyer = lambda t: app.sendEvent(i, QEvent(t))  # noqa: E731
@@ -227,7 +228,7 @@ def test_bulle_du_petit_i_au_survol(app, tmp_path):  # noqa: F811
 
 def test_case_et_petit_i(app, tmp_path):  # noqa: F811
     f, messages = fenetre(tmp_path)
-    assert f.case_undervolt.text() == "Ajouter de l'undervolting" and not f.case_undervolt.isChecked()
+    assert f.case_undervolt.text() == "Undervolting" and not f.case_undervolt.isChecked()
     assert f.b_aide_undervolt.text() == "i"
     texte = f.b_aide_undervolt.explication.text()
     assert texte.count("\n\n") == len(accueil.AIDE_UNDERVOLT) - 1
@@ -237,7 +238,7 @@ def test_case_et_petit_i(app, tmp_path):  # noqa: F811
     assert f.undervolting
     f.changer_langue("en")
     try:
-        assert f.case_undervolt.isChecked() and f.case_undervolt.text() == "Add undervolting"
+        assert f.case_undervolt.isChecked() and f.case_undervolt.text() == "Undervolting"
     finally:
         f.changer_langue("fr")
     f.close()

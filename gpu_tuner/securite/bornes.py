@@ -24,6 +24,7 @@ class Bornes:
     origine: Reglage
     libre: bool = False  # réglage personnalisé : les règles de sécurité seules, pas celles d'un mode
     undervolting: bool = False  # mode 1 : plafond de fréquence (NVIDIA) ou tension plus basse (AMD) permis
+    coeur: bool = True  # mode 1 : False = le cœur ne dépasse pas sa fréquence d'origine
 
     def verifier(self, reglage: Reglage) -> str | None:
         """Renvoie le motif du refus, ou None si le réglage est acceptable."""
@@ -47,7 +48,7 @@ class Bornes:
                 return trt("mode overclocking seul : pas de plafond de fréquence")
             if self.mode == Mode.UV and r["decalage_vram_mhz"] != o["decalage_vram_mhz"]:
                 return trt("mode undervolting seul : VRAM d'origine")
-            if (self.mode in (Mode.OC_UV, Mode.UV) and r["plafond_gpu_mhz"] == 0
+            if ((self.mode in (Mode.OC_UV, Mode.UV) or not self.coeur) and r["plafond_gpu_mhz"] == 0
                     and r["decalage_gpu_mhz"] > o["decalage_gpu_mhz"]):
                 # Sans plafond, un décalage n'est qu'un overclocking : jamais dans les modes d'undervolting.
                 return trt("modes d'undervolting : un décalage de fréquence exige un plafond")
@@ -67,8 +68,11 @@ class Bornes:
 BORNES_PROPRES_MAX = {"decalage_gpu_mhz": 500, "decalage_vram_mhz": 3000}
 
 
-def _figes_par_le_mode(marque: Marque, mode: Mode, undervolting: bool = False) -> set[str]:
+def _figes_par_le_mode(marque: Marque, mode: Mode, undervolting: bool = False, coeur: bool = True) -> set[str]:
     """Paramètres que le mode interdit de changer (les mêmes règles sont revérifiées par `_regles_mode`)."""
+    if not coeur:  # sur NVIDIA, l'undervolting passe par un décalage : permis, mais avec un plafond
+        return _figes_par_le_mode(marque, mode, undervolting) | (
+            {"freq_max_gpu"} if marque == Marque.AMD else set() if undervolting else {"decalage_gpu_mhz"})
     if mode == Mode.OC and undervolting:
         return set()
     if marque == Marque.NVIDIA:
@@ -79,10 +83,11 @@ def _figes_par_le_mode(marque: Marque, mode: Mode, undervolting: bool = False) -
 def calculer_bornes(marque: Marque, mode: Mode, plages_pilote: dict[str, Plage], origine: Reglage,
                     autoriser_puissance_pct: int = 0,
                     utilisateur: dict[str, tuple[int, int]] | None = None,
-                    desactives: set[str] | None = None, undervolting: bool = False) -> Bornes:
+                    desactives: set[str] | None = None, undervolting: bool = False,
+                    coeur: bool = True) -> Bornes:
     utilisateur = utilisateur or {}
     desactives = desactives or set()
-    figes = _figes_par_le_mode(marque, mode, undervolting)
+    figes = _figes_par_le_mode(marque, mode, undervolting, coeur)
     eff: dict[str, Plage] = {}
     for cle, p in plages_pilote.items():
         o = origine[cle]
@@ -112,7 +117,7 @@ def calculer_bornes(marque: Marque, mode: Mode, plages_pilote: dict[str, Plage],
         if mn > mx:  # bornes contradictoires : on fige à l'origine si elle est dedans, sinon rien n'est permis
             mn = mx = o
         eff[cle] = Plage(mn, mx, p.pas, o)
-    return Bornes(marque, mode, eff, origine, undervolting=undervolting)
+    return Bornes(marque, mode, eff, origine, undervolting=undervolting, coeur=coeur)
 
 
 def bornes_personnalisees(marque: Marque, plages_pilote: dict[str, Plage], origine: Reglage) -> Bornes:
@@ -142,7 +147,7 @@ def bornes_application(marque: Marque, mode: str, plages_pilote: dict[str, Plage
     """Bornes pour appliquer un réglage déjà choisi : le résultat d'un mode (« Mes résultats », tâche de
     démarrage) ou un réglage personnalisé. Mode 1 : limite de puissance jusqu'au maximum du fabricant, comme
     pendant sa recherche (sans cela, un résultat du mode 1 à puissance relevée était refusé), et undervolting permis (la
-    case « Ajouter de l'undervolting »)."""
+    case « Undervolting »)."""
     from ..config import PUISSANCE_MAX_FABRICANT
 
     if mode == PERSONNALISE:

@@ -126,10 +126,13 @@ def lire_ticket(ticket: Any) -> Partage | None:
             return None
         if mode == Mode.OC and lu.get("plafond_gpu_mhz", "") not in ("", "0", "_No response_"):
             lu["decalage_gpu_mhz"] = ""  # trouvé avec l'undervolting en plus : trop haut pour partir sans lui
+        gpu = _nombre("decalage_gpu_mhz", lu.get("decalage_gpu_mhz", ""))
+        if mode == Mode.OC and gpu == 0:  # sans doute la case « Cœur » décochée : ne dit rien du cœur
+            gpu = None
         return Partage(str(ticket["user"]["login"]), nom_carte(lu["carte"]), mode, perf,
                        _nombre("temperature", lu.get("temperature", "")),
                        _nombre("consommation", lu.get("consommation", "")),
-                       None if (d := _nombre("decalage_gpu_mhz", lu.get("decalage_gpu_mhz", ""))) is None else round(d))
+                       None if gpu is None else round(gpu))
     except (KeyError, TypeError, ValueError):
         return None
 

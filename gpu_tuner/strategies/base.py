@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 SANS_UNDERVOLT = a_traduire("Cette carte ne tient pas avec une tension plus basse à sa fréquence d'origine : aucun undervolting "
                             "n'est possible sans perdre de performances.")
+SANS_PLAFOND = a_traduire("Cette carte ne permet pas de limiter sa fréquence : l'undervolting n'est pas possible.")
 ETAPE_MEMOIRE = a_traduire("Recherche du meilleur réglage de la mémoire vidéo…")
 ETAPE_UNDERVOLT = a_traduire("Essai d'un undervolting en plus…")
 UNDERVOLT_GARDE = a_traduire("Undervolting ajouté : la carte va plus vite avec lui, il est gardé.")
@@ -21,7 +22,7 @@ UNDERVOLT_ECARTE = a_traduire("Undervolting essayé : la carte n'allait pas plus
 
 
 class Strategie:
-    # Mode 1, « Ajouter de l'undervolting » : écarté pendant la validation, et échecs qui ne comptent plus depuis.
+    # Mode 1, « Undervolting » : écarté pendant la validation, et échecs qui ne comptent plus depuis.
     undervolt_abandonne: bool = False
     reculs_oublies: int = 0
 
@@ -52,7 +53,21 @@ class Strategie:
         revient à l'origine (ne pas perdre toute la recherche à cause d'elle)."""
         raise NotImplementedError
 
-    # ------------------------------------------------------------------ mode 1 : « Ajouter de l'undervolting »
+    # ------------------------------------------------------------------ mode 1 sans le cœur
+    def _uv(self) -> Reglage | None:
+        """La tension la plus basse, à la fréquence d'origine."""
+        raise NotImplementedError
+
+    def sans_coeur(self) -> Reglage:
+        """Case « Cœur » décochée : le réglage du cœur sur lequel ajouter la mémoire. L'origine, ou la tension la plus basse
+        à la fréquence d'origine (undervolting coché) : il est gardé dès qu'il ne perd pas de performances."""
+        r = self._uv() if self.s.options.undervolting else None
+        if r is None and self.s.options.vram_active() and self.explication:  # la recherche continue avec la mémoire
+            self.s.avertissements.append(self.explication)
+            self.explication = ""
+        return r or self.o
+
+    # ------------------------------------------------------------------ mode 1 : « Undervolting »
     def plus_rapide(self, sans: Reglage, avec: Reglage) -> bool:
         """Le réglage avec undervolting n'est gardé que si son gain dépasse le bruit de mesure (moyennes d'au moins 3
         passages). Les deux sont mesurés marges prises, comme ils seraient appliqués : un pas de moins peut faire tomber

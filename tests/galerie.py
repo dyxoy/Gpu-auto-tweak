@@ -171,6 +171,12 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.resize(*TAILLE)
     f.show()
     yield "accueil", f
+    f.b_options.click()
+    yield "options_mode1", f
+    f.b_options.click()
+    f.case_undervolt.click()
+    yield "options_mode1_choisies", f
+    f.case_undervolt.click()
     f.appliquer(r)
     f.partages = partages
     f.afficher_resultats()
@@ -215,9 +221,10 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "fin", f
 
     ok, plages = f._avec_pilote(lambda p: resultats.plages_personnalisees(p, dossier))
-    f.b_aide_undervolt.montrer()
-    yield "aide_undervolting", f.b_aide_undervolt.bulle
-    f.b_aide_undervolt.bulle.hide()
+    for nom, i in (("coeur", f.b_aide_coeur), ("memoire", f.b_aide_memoire), ("undervolting", f.b_aide_undervolt)):
+        i.montrer()
+        yield f"aide_{nom}", i.bulle
+        i.bulle.hide()
     boites = {
         "avant_de_commencer": lambda: f._confirmer_dialogue(
             tr(gui.AVANT_DE_COMMENCER, duree=resultats.duree_estimee(Mode.UV, dossier))),

@@ -35,7 +35,7 @@ These translations were written by an AI and **have not been proofread by native
 
 ## Three modes
 
-1. **Overclocking (“More performance”)**: more performance, more heat. Higher clocks, power limit at the maximum allowed by the manufacturer, voltage never above the original. If the card does not allow this limit to be raised, it is respected: the software looks for higher clocks at the same power draw. Optional “Add undervolting” box: if the card is held back by its power limit, a lower voltage can let it go a little further; it is only kept if the card is faster, and light games may then run slower.
+1. **Overclocking (“More performance”)**: more performance, more heat. Higher clocks, power limit at the maximum allowed by the manufacturer, voltage never above the original. If the card does not allow this limit to be raised, it is respected: the software looks for higher clocks at the same power draw. An “Options” menu lets you choose what is tuned: core, memory (both on by default) and undervolting. With undervolting: if the card is held back by its power limit, a lower voltage can let it go a little further; it is only kept if the card is faster, and light games may then run slower.
 2. **Overclocking + undervolting (“A little more performance, without extra heat”)**: same heat, more performance. Lower voltage, and higher clocks as long as the power drawn under load stays at its original level (+3% at most).
 3. **Undervolting (“A little less heat and noise”)**: same performance, less heat: the original clock is kept, and only the voltage goes down, to the lowest your own card can handle.
 
