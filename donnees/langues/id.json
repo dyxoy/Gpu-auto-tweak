@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Kartu sudah mencapai {temp} °C dengan pengaturan asli (ambang {seuil} °C): pendinginan tidak cukup. Hanya mode 3 (undervolt) yang diizinkan.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "hal yang sama 3 kali berturut-turut: pengaturan ini dianggap tidak stabil",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Driver tidak menerapkan batas atas clock yang diminta ({raisons}): undervolt tidak mungkin pada kartu ini dengan driver ini. Pengaturan asli dipulihkan.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Tiga tes berturut-turut tidak bisa membuktikan apa pun ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Tes terganggu terlalu banyak kali berturut-turut ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "kartu berhenti merespons: {raisons}",
  "la carte n'a plus répondu pendant le test": "kartu berhenti merespons selama tes",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Jeda diminta: pengaturan asli dipulihkan. Anda bisa melanjutkan nanti.",

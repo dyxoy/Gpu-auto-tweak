@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "元の設定ですでに {temp} °C に達しています（基準 {seuil} °C）。冷却が足りません。モード 3（低電圧化）だけ使えます。",
  "la même chose 3 fois de suite : ce réglage est compté instable": "3回続けて同じ結果のため、この設定は不安定とみなします",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "ドライバーが指定したクロック上限を適用しません（{raisons}）。このグラボとドライバーでは低電圧化はできません。元の設定に戻しました。",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "テストが三回続けて何も証明できませんでした（{raisons}）。",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "テストが続けて何度も妨げられました（{raisons}）。",
  "la carte n'a plus répondu : {raisons}": "グラボが応答しなくなりました：{raisons}",
  "la carte n'a plus répondu pendant le test": "テスト中にグラボが応答しなくなりました",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "一時停止が要求されました。元の設定に戻しました。後で再開できます。",

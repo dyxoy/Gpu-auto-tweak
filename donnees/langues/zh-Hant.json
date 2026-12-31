@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "顯示卡在原始設定下已達到 {temp} °C（門檻 {seuil} °C）：散熱不足。只允許使用模式 3（降壓）。",
  "la même chose 3 fois de suite : ce réglage est compté instable": "連續 3 次出現同樣的情況：這些設定視為不穩定",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "驅動程式沒有執行所要求的時脈上限（{raisons}）：這張顯示卡在此驅動程式下無法降壓。原始設定已還原。",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "連續三次測試未能得出結論（{raisons}）。",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "測試連續多次受到干擾（{raisons}）。",
  "la carte n'a plus répondu : {raisons}": "顯示卡停止回應：{raisons}",
  "la carte n'a plus répondu pendant le test": "測試期間顯示卡停止回應",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "已要求暫停：原始設定已還原。您可以稍後繼續。",

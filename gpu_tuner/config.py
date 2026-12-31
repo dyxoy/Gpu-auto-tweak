@@ -12,6 +12,9 @@ T_MIN = 0.01
 BAISSE_ANORMALE_MIN = 0.05
 # §10.3 non concluant : au plus 2 nouveaux essais
 ESSAIS_NON_CONCLUANTS_MAX = 2
+# Un test dérangé (autre application ouverte…) est refait tout de suite, seul : les autres tests de l'essai restent acquis.
+# Au-delà de ce nombre de fois de suite, la recherche se met en pause.
+REFAIRE_CHARGE_MAX = 8
 # §10.3 point non atteint NVIDIA : médiane < visée − 15 MHz
 TOLERANCE_POINT_MHZ = 15
 # AMD : ≥ 95 % de la fréquence visée pendant au moins 20 % du temps léger
@@ -80,6 +83,9 @@ MARGES = {
     Marque.NVIDIA: {"gpu_mhz": 15, "vram_mhz_mesures": 50},
     Marque.AMD: {"gpu_mhz": 20, "vram_mhz": 20, "tension_mv": 10},
 }
+
+# Montée de la mémoire : essai court, comme la montée du cœur. La limite trouvée passe toujours l'essai long (« vram »).
+PHASE_VRAM_COURTE = "vram_courte"
 
 # §8.4 durées (secondes de charge). « repetitions » : essais de la montée ; « repetitions_fin » : tous les autres.
 # Rapide : seules la montée et la validation sont plus courtes. Autour de la limite, essais aussi longs qu'en normale

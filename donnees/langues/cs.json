@@ -399,7 +399,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Karta dosahuje {temp} °C už s původním nastavením (hranice {seuil} °C): nedostatečné chlazení. Povolený je jen režim 3 (undervolting).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "totéž 3× po sobě: nastavení se považuje za nestabilní",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Ovladač nepoužívá požadovaný strop taktu ({raisons}): undervolting na této kartě s tímto ovladačem není možný. Původní nastavení je obnovené.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Tři testy po sobě nic neprokázaly ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Testy byly příliš mnohokrát po sobě narušeny ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "karta přestala odpovídat: {raisons}",
  "la carte n'a plus répondu pendant le test": "karta přestala během testu odpovídat",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Vyžádáno pozastavení: původní nastavení je obnovené. Pokračovat můžete později.",

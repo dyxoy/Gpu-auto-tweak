@@ -430,7 +430,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "The card already reaches {temp} °C at the original settings (threshold {seuil} °C): insufficient cooling. Only mode 3 (undervolting) is allowed.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "the same thing 3 times in a row: these settings are counted as unstable",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "The driver does not apply the requested clock cap ({raisons}): undervolting is impossible on this card with this driver. Original settings restored.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Three tests in a row proved nothing ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "The tests were disturbed too many times in a row ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "the card stopped responding: {raisons}",
  "la carte n'a plus répondu pendant le test": "the card stopped responding during the test",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pause requested: original settings restored. You can resume later.",

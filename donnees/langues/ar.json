@@ -420,7 +420,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "يصل الكرت إلى {temp} °C بالإعدادات الأصلية (الحد {seuil} °C): التبريد غير كافٍ. الوضع 3 (undervolt) وحده مسموح.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "تكرر الأمر 3 مرات متتالية: تُعدّ الإعدادات غير مستقرة",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "لا يطبق التعريف سقف التردد المطلوب ({raisons}): لا يمكن عمل undervolt على هذا الكرت مع هذا التعريف. عادت الإعدادات الأصلية.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "ثلاثة اختبارات متتالية لم تثبت شيئًا ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "أُزعجت الاختبارات مرات كثيرة متتالية ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "توقف الكرت عن الاستجابة: {raisons}",
  "la carte n'a plus répondu pendant le test": "توقف الكرت عن الاستجابة أثناء الاختبار",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "طُلب إيقاف مؤقت: عادت الإعدادات الأصلية. يمكنك المتابعة لاحقًا.",

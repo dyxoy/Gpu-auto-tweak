@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "그래픽카드가 원래 설정에서 이미 {temp} °C에 도달합니다(기준 {seuil} °C). 냉각이 부족하여 모드 3(언더볼팅)만 사용할 수 있습니다.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "3번 연속 같은 결과: 이 설정은 불안정한 것으로 봅니다",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "드라이버가 요청한 클럭 상한을 적용하지 않습니다({raisons}). 이 드라이버로는 이 그래픽카드에서 언더볼팅을 할 수 없습니다. 원래 설정으로 되돌렸습니다.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "테스트가 세 번 연속으로 아무것도 증명하지 못했습니다({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "테스트가 연속으로 너무 여러 번 방해받았습니다({raisons}).",
  "la carte n'a plus répondu : {raisons}": "그래픽카드가 응답을 멈춤: {raisons}",
  "la carte n'a plus répondu pendant le test": "테스트 중 그래픽카드가 응답을 멈춤",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "일시 정지 요청됨: 원래 설정으로 되돌렸습니다. 나중에 계속할 수 있습니다.",

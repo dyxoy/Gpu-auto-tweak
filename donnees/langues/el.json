@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Η κάρτα φτάνει ήδη τους {temp} °C με τις αρχικές ρυθμίσεις (όριο {seuil} °C): ανεπαρκής ψύξη. Επιτρέπεται μόνο η λειτουργία 3 (undervolt).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "το ίδιο 3 φορές στη σειρά: αυτές οι ρυθμίσεις θεωρούνται ασταθείς",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Ο driver δεν εφαρμόζει το ανώτατο όριο συχνότητας που ζητήθηκε ({raisons}): το undervolt είναι αδύνατο σε αυτή την κάρτα με αυτόν τον driver. Επανήλθαν οι αρχικές ρυθμίσεις.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Τρεις δοκιμές στη σειρά δεν μπόρεσαν να αποδείξουν τίποτα ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Οι δοκιμές διακόπηκαν πάρα πολλές φορές στη σειρά ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "η κάρτα σταμάτησε να απαντά: {raisons}",
  "la carte n'a plus répondu pendant le test": "η κάρτα σταμάτησε να απαντά κατά τη δοκιμή",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Ζητήθηκε παύση: επανήλθαν οι αρχικές ρυθμίσεις. Μπορείτε να συνεχίσετε αργότερα.",

@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "De kaart wordt al {temp} °C met de originele instellingen (grens {seuil} °C): onvoldoende koeling. Alleen modus 3 (undervolten) is toegestaan.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "3 keer op rij hetzelfde: deze instellingen gelden als instabiel",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "De driver past de gevraagde bovengrens van de kloksnelheid niet toe ({raisons}): undervolten is onmogelijk op deze kaart met deze driver. Originele instellingen teruggezet.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Drie tests op rij konden niets bewijzen ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "De tests zijn te vaak achter elkaar verstoord ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "de kaart reageerde niet meer: {raisons}",
  "la carte n'a plus répondu pendant le test": "de kaart reageerde niet meer tijdens de test",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pauze gevraagd: originele instellingen teruggezet. Je kunt later verdergaan.",

@@ -32,6 +32,7 @@ def test_ancienne_connexion_perdue_meme_resultat(tmp_path, mode, graine, muet):
     o, resultats = Options(mode=mode, duree=Duree.RAPIDE), []
     for i, pannes in enumerate(({}, dict(connexion_perdue_apres_plantage=True, muet_apres_plantage=muet))):
         c = carte(graine, **pannes)
+        c.params["bruit"] = 0.0  # le bruit de mesure dépend de l'heure, qui change avec la panne
         res, _ = rechercher_en_simulation(c, tmp_path / str(i), o)
         assert res.origine_remise and c.reglage == c.origine, res.motif
         resultats.append((res.statut, res.final))

@@ -93,7 +93,31 @@ class Strategie:
 
     def score_memoire_seule(self, seule: Reglage) -> float:
         """Score de départ de la mémoire : cœur d'origine, avec la limite de puissance du mode."""
-        return self.ref.score if seule == self.o else self.s.essai(seule, "vram").score or self.ref.score
+        return self.ref.score if seule == self.o else self.s.essai(seule, config.PHASE_VRAM_COURTE).score or self.ref.score
+
+    def chercher_memoire(self, seule: Reglage, cle: str, pas_gros: int, pas_fin: int) -> int:
+        """La plus haute fréquence de mémoire qui tient, cœur à l'origine (`seule`). La montée se fait en essais courts et à
+        pas qui doublent une fois : la mémoire d'une RTX 50 peut monter de 3000 MHz, soit 15 essais longs et 2 h de recherche
+        « rapide » (31/12/2026). Autour de la limite, essais longs, et la valeur retenue en a toujours passé un."""
+        debut = self.o[cle]
+        scores: dict[int, float] = {debut: self.score_memoire_seule(seule)}
+
+        def test(m: int, phase: str) -> bool:
+            # Comparaison au meilleur score stable déjà mesuré plus bas (robuste au bruit de mesure).
+            minimum = max(v for k, v in scores.items() if k < m) * (1 - self.ref.t)
+            e = self.s.essai(seule.avec(**{cle: m}), config.PHASE_VRAM_COURTE if phase == "gros" else "vram",
+                             score_minimum=minimum)
+            if e.stable and e.score is not None:
+                scores[m] = e.score
+            return e.stable
+
+        m = self.chercher_max(lambda x: seule.avec(**{cle: x}), debut, pas_gros, pas_fin, self.pl[cle].max, test=test,
+                              pas_max=2 * pas_gros) or debut
+        pas = pas_fin
+        while m > debut and not test(m, "fin"):  # tenait l'essai court, pas le long
+            scores.pop(m, None)
+            m, pas = max(debut, m - pas), min(2 * pas, pas_gros)
+        return m
 
     def memes_performances(self, mesure: ResultatEssai) -> bool:
         """Mode 3 : score mesuré à la hauteur de celui d'origine, au bruit de mesure près (ou à la perte demandée)."""
@@ -146,13 +170,15 @@ class Strategie:
 
     def chercher_max(self, construire: Callable[[int], Reglage], debut: int, pas_gros: int, pas_fin: int,
                      borne: int, debut_stable: bool = True,
-                     test: Callable[[int, str], bool] | None = None, depart: int | None = None) -> int | None:
+                     test: Callable[[int, str], bool] | None = None, depart: int | None = None,
+                     pas_max: int | None = None) -> int | None:
         """Plus grande valeur stable de la grille debut + k·pas_fin dans [debut, borne].
 
         Montée par pas_gros jusqu'au premier échec, puis dichotomie à pas_fin.
         Renvoie None si `debut` lui-même n'est pas stable.
         `depart` : valeur stable chez d'autres joueurs (même carte), essayée en premier ; la limite est ensuite
         cherchée autour d'elle, à petits pas qui doublent. Rien n'est cru sans essai.
+        `pas_max` : la montée double son pas jusqu'à cette valeur (sinon, `pas_gros`).
         """
         if test is None:
             def test(v: int, phase: str) -> bool:
@@ -177,7 +203,7 @@ class Strategie:
         while haut is None and bas < borne:
             v = min(bas + pas, borne)
             if test(v, "gros"):
-                bas, pas = v, min(2 * pas, pas_gros)
+                bas, pas = v, min(2 * pas, pas_max or pas_gros)
             else:
                 haut = v
         if haut is None:
@@ -185,7 +211,7 @@ class Strategie:
         while haut - bas > pas_fin:
             milieu = bas + max(1, (haut - bas) // (2 * pas_fin)) * pas_fin
             milieu = self.conseil(construire, bas, haut, pas_fin, milieu)
-            if test(milieu, "fin"):
+            if test(milieu, "gros" if haut - bas > pas_gros else "fin"):
                 bas = milieu
             else:
                 haut = milieu

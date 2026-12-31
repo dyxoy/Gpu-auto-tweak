@@ -206,21 +206,9 @@ class StrategieNvidia(Strategie):
             return r
         self.s.observateur("etape", ETAPE_MEMOIRE)
         seule = self._r()
-        scores: dict[int, float] = {0: self.score_memoire_seule(seule)}
-
-        def test(m: int, phase: str) -> bool:
-            # Comparaison au meilleur score stable déjà mesuré plus bas (robuste au bruit de mesure).
-            minimum = max(v for k, v in scores.items() if k < m) * (1 - self.ref.t)
-            e = self.s.essai(seule.avec(decalage_vram_mhz=m), "vram", score_minimum=minimum)
-            if e.stable and e.score is not None:
-                scores[m] = e.score
-            return e.stable
-
         # Pas exprimés en MHz effectifs (50 et 250 MHz), convertis dans l'unité du pilote mesurée.
         pas_fin = self._pas_vram()
-        m = self.chercher_max(lambda x: seule.avec(decalage_vram_mhz=x), 0, GROS_PAS_VRAM * pas_fin, pas_fin,
-                              self.pl["decalage_vram_mhz"].max, test=test)
-        return r.avec(decalage_vram_mhz=m) if m else r
+        return r.avec(decalage_vram_mhz=self.chercher_memoire(seule, "decalage_vram_mhz", GROS_PAS_VRAM * pas_fin, pas_fin))
 
     # ------------------------------------------------------------------ marges et recul (§8.3)
     def marges(self, r: Reglage) -> Reglage | None:

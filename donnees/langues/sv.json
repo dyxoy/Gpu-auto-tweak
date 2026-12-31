@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Kortet når redan {temp} °C med originalinställningarna (gräns {seuil} °C): otillräcklig kylning. Bara läge 3 (undervoltning) är tillåtet.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "samma sak 3 gånger i rad: inställningarna räknas som instabila",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Drivrutinen använder inte det begärda taket för klockfrekvensen ({raisons}): undervoltning är omöjlig på det här kortet med den här drivrutinen. Originalinställningarna är återställda.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Tre tester i rad kunde inte bevisa något ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Testerna stördes för många gånger i rad ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "kortet slutade svara: {raisons}",
  "la carte n'a plus répondu pendant le test": "kortet slutade svara under testet",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Paus begärd: originalinställningarna är återställda. Du kan fortsätta senare.",
