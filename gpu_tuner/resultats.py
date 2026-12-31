@@ -219,15 +219,16 @@ def _chemin(dossier: Path, mode: Mode) -> Path:
     return dossier / DOSSIER / f"{mode.value}.json"
 
 
-def enregistrer(dossier: Path, res: Any, duree: Duree) -> Path:
-    """Appelé par le moteur à la fin d'une recherche validée (origine remise et relue)."""
+def enregistrer(dossier: Path, res: Any, duree: Duree, complete: bool = True) -> Path:
+    """Appelé par le moteur à la fin d'une recherche validée (origine remise et relue). ``complete`` : False si une partie
+    était décochée (cœur, mémoire) : plus courte, elle ne dit pas combien dure une recherche entière."""
     from .rapport.rapport import construire, en_html
 
     assert res.info is not None and res.final is not None and res.mode is not None
     d = construire(res)
     r = ResultatMode(Mode(res.mode), datetime.now().isoformat(timespec="minutes"), res.info.nom,
                      res.info.pilote_version, res.info.empreinte(), carte_id(res.info),
-                     res.origine or Reglage(), res.final, duree, res.duree_s, d["mesures"])
+                     res.origine or Reglage(), res.final, duree, res.duree_s if complete else None, d["mesures"])
     chemin = _chemin(dossier, r.mode)
     ecrire_json(chemin, r.en_dict())
     with contextlib.suppress(OSError):  # le rapport n'est qu'un plus : le résultat, lui, est enregistré
@@ -795,7 +796,7 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
                 facteur = e.get("valeur")
     if coupee:
         verdicts += [{**e, "type": RECUPERATION} for e in j.essais_ouverts(chaine)]
-    etapes = (etapes_trouvees(mode, marque, ref, origine, verdicts, facteur)
+    etapes = (etapes_trouvees(mode, marque, ref, origine, verdicts, facteur, debut.get("coeur", True))
               if ref is not None and origine is not None else [])
     juges = {e.get("essai") for e in verdicts if e.get("type") == VERDICT}
     return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len(juges), etapes,
@@ -803,7 +804,7 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
 
 
 def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],
-                    facteur_vram: float | None = None) -> list[EtapeTrouvee]:
+                    facteur_vram: float | None = None, coeur: bool = True) -> list[EtapeTrouvee]:
     """Les réglages stables de la recherche, dans l'ordre où ils ont été trouvés. La recherche monte pas à pas :
     le dernier est donc le plus poussé qui a tenu. Sont écartés :
 
@@ -856,9 +857,11 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         return any(e["reglage"].get(k, origine.get(k)) != origine.get(k) for k in ("plafond_gpu_mhz", "tension_gpu"))
 
     retenus = [e for e in verdicts if retenu(e)]
-    if mode == Mode.OC:  # « Ajouter de l'undervolting » : seulement s'il va plus vite que sans
+    if mode == Mode.OC:  # « Undervolting » : seulement s'il va plus vite que sans
         sans = max((e["score"] for e in retenus if not undervolte(e)
                     and all(e["reglage"].get(k, origine.get(k)) == origine.get(k) for k in MEMOIRE)), default=score_ref)
+        if not coeur:  # case « Cœur » décochée : il suffit qu'il ne perde pas de performances
+            sans = score_ref * (1 - t)
         retenus = [e for e in retenus if not undervolte(e) or e["score"] > sans]
     if not all(memoire_seule(e) for e in retenus):
         retenus = [e for e in retenus if not memoire_seule(e)]

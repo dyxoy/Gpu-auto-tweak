@@ -384,7 +384,7 @@ class Session:
                             and chaine[-1][0].get("mode") == self.options.mode.value
                             and chaine[-1][0].get("duree") == self.options.duree.value
                             and bool(chaine[-1][0].get("revalidation")) == (self.options.revalider is not None)
-                            and bool(chaine[-1][0].get("undervolting")) == self.options.undervolting)
+                            and self._avec_les_cases(chaine[-1][0]) == self.options)
         reprendre = origine_journal is not None and (etat == "interrompue" or self.reprise or pause_reprenable)
         if etat == "interrompue" and chaine and origine_journal is None:
             self.avertissements.append(trt("Une recherche interrompue concernait une autre carte ou un autre pilote : "
@@ -414,14 +414,15 @@ class Session:
             self.origine = actuel
         if reprendre:
             self.depart_gpu = chaine[-1][0].get("depart_gpu")
-            # La recherche commencée continue, quelle que soit la case au moment de la reprise.
-            self.options = replace(self.options, undervolting=bool(chaine[-1][0].get("undervolting")))
+            # La recherche commencée continue, quelles que soient les cases au moment de la reprise.
+            self.options = self._avec_les_cases(chaine[-1][0])
         self._preparer_garde()
         self.journal.ecrire(DEBUT_SESSION, marque=self.marque.value, mode=self.options.mode.value,
                             duree=self.options.duree.value, empreinte=self.info.empreinte(),
                             carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord),
                             revalidation=self.options.revalider is not None, depart_gpu=self.depart_gpu,
-                            undervolting=self.options.undervolting)
+                            undervolting=self.options.undervolting, coeur=self.options.coeur,
+                            vram_active=self.options.vram_active())
         self._session_ouverte = True
         if actuel is not None and usine is not None:
             self._verifier_depart_usine(actuel, usine)
@@ -443,6 +444,13 @@ class Session:
         self.systeme.empecher_veille(True)
         return d
 
+    def _avec_les_cases(self, debut: dict[str, Any]) -> Options:
+        """Les options, avec les cases de cette recherche du journal (cœur, mémoire, undervolting). Une version d'avant
+        ces cases n'a rien noté : le cœur est réglé, la mémoire suit le mode."""
+        vram = debut.get("vram_active", self.options.vram_active())
+        return replace(self.options, undervolting=bool(debut.get("undervolting")), coeur=debut.get("coeur", True),
+                       vram=self.options.vram if vram == self.options.vram_active() else vram)
+
     def _preparer_garde(self) -> None:
         assert self.origine is not None and self.capacites is not None
         desactives = {p for p, c in self.capacites.parametres.items() if not c.disponible}
@@ -450,7 +458,8 @@ class Session:
             desactives |= {"decalage_vram_mhz", "freq_max_vram"}
         self.bornes = calculer_bornes(self.marque, self.options.mode, self.pilote.plages(), self.origine,
                                       self.options.puissance_pct(), self.options.bornes_utilisateur,
-                                      desactives & set(PARAM(self.marque)), self.options.undervolting_permis())
+                                      desactives & set(PARAM(self.marque)), self.options.undervolting_permis(),
+                                      self.options.coeur_actif())
         nr = () if self.capacites.plafond_relisible else ("plafond_gpu_mhz",)
         self.garde = Garde(self.pilote, self.bornes, self.journal, non_relisibles=nr)
         # Le surveillant (autre processus) et la commande « restaurer » remettent cette origine-là.
@@ -773,7 +782,7 @@ class Session:
         """
         d = config.DUREES[self.options.duree]
         n = d["repetitions" if phase == "gros" else "repetitions_fin"]
-        uv = self.options.mode != Mode.OC
+        uv = self.options.mode != Mode.OC or self.options.undervolting_seul()
         if phase in ("gros", "fin"):
             u = d[phase] / 3
             if not uv:
@@ -787,7 +796,7 @@ class Session:
             u = d["fin"] / 2
             return [(TypeCharge.VRAM, u), (TypeCharge.LOURDE, u / 2)] + [(TypeCharge.SCORE, 0)] * n
         if phase == "mesure":
-            if self.options.mode == Mode.UV:  # une petite perte ne se voit que sur une moyenne de plusieurs passages
+            if self.options.sans_perte():  # une petite perte ne se voit que sur une moyenne de plusieurs passages
                 n = max(n, config.PASSAGES_UV)
             return [(TypeCharge.LOURDE, 120)] + [(TypeCharge.SCORE, 0)] * n + [(TypeCharge.LEGERE, 60)]
         if phase == "validation":
@@ -858,7 +867,7 @@ class Session:
         """Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
         remesurée). Le score d'une carte change tout seul d'une heure à l'autre (1777 puis 1803 sur la RTX 5070, sans aucun
         réglage) : comparée à une mesure trop ancienne, la perte cherchée, trois fois plus petite, ne se voit pas."""
-        if self.options.mode != Mode.UV:
+        if not self.options.sans_perte():
             return None
         age = self._maintenant() - self._origine_t
         if mesurer and (self._origine is None or not 0 <= age < config.FRAICHEUR_ORIGINE_S):
@@ -877,7 +886,7 @@ class Session:
     def mesurer_reference(self) -> Reference:
         if self.reference is not None:
             return self.reference
-        n = max(config.PASSAGES_UV if self.options.mode == Mode.UV else 3, config.DUREES[self.options.duree]["repetitions"])
+        n = max(config.PASSAGES_UV if self.options.sans_perte() else 3, config.DUREES[self.options.duree]["repetitions"])
         charges = self._charges_origine(180, n)
         sc = passages_compares(charges)
         scores = [c.score for c in sc if c.score is not None]
@@ -984,7 +993,8 @@ class Session:
     def _dire_puissance_fixe(self) -> None:
         """Mode 1, limite de puissance que la carte ne laisse pas monter : le rapport le dit."""
         assert self.bornes is not None and self.origine is not None and self.capacites is not None
-        if self.options.mode != Mode.OC or self.options.autoriser_puissance_pct is not None:
+        if (self.options.mode != Mode.OC or self.options.autoriser_puissance_pct is not None
+                or not self.options.coeur_actif()):  # laissée à l'origine exprès
             return
         cle = next((c for c in PUISSANCES if self.capacites.disponible(c)), None)
         texte = tr("La limite de puissance de cette carte ne peut pas être relevée : Gpu-auto-tweak la respecte, et cherche "
@@ -1269,7 +1279,7 @@ class Session:
             if final is None:
                 strat.explication = suite(
                     tr("Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du "
-                       "réglage.") if self.options.mode == Mode.UV and strat.tension_d_origine(essaye)
+                       "réglage.") if self.options.sans_perte() and strat.tension_d_origine(essaye)
                     else strat.explication or tr("Le test long a échoué même avec le réglage le plus doux : aucun "
                                                  "réglage n'est assez sûr sur cette carte."),
                     dernier_echec(echec.motifs))
@@ -1399,7 +1409,8 @@ class Session:
             from . import resultats  # un résultat par mode, pour « Mes résultats » (SPEC.md §15 bis)
             try:
                 self._enregistrer_profil(res.final)
-                resultats.enregistrer(self.dossier, res, self.options.duree)
+                resultats.enregistrer(self.dossier, res, self.options.duree, complete=self.options.mode != Mode.OC
+                                      or self.options.coeur_actif() and self.options.vram_active())
             except OSError as e:  # disque plein
                 res.final, res.statut = None, "arret"
                 res.motif = tr("La recherche a réussi, mais son résultat n'a pas pu être enregistré ({erreur}) : libérez "

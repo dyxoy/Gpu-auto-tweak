@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from .. import config
 from ..langue import tr
 from ..modeles import Marque, Mode, Reglage, Verdict
-from .base import ETAPE_MEMOIRE, ETAPE_UNDERVOLT, SANS_UNDERVOLT, Strategie, arrondir_bas
+from .base import ETAPE_MEMOIRE, ETAPE_UNDERVOLT, SANS_PLAFOND, SANS_UNDERVOLT, Strategie, arrondir_bas
 
 if TYPE_CHECKING:
     from ..moteur import ResultatEssai
@@ -34,6 +34,8 @@ class StrategieNvidia(Strategie):
 
     def rechercher(self) -> Reglage | None:
         mode = self.s.options.mode
+        if mode == Mode.OC and not self.s.options.coeur_actif():
+            return self._vram(self.sans_coeur())
         if mode == Mode.OC:
             d = self.chercher_max(lambda x: self._r(x), 0, 75, PAS, self.pl["decalage_gpu_mhz"].max,
                                   depart=self.s.depart_gpu)
@@ -46,7 +48,7 @@ class StrategieNvidia(Strategie):
             return self._vram(r) if r is not None else None
         return self._uv()
 
-    # ------------------------------------------------------------------ mode 1 : « Ajouter de l'undervolting »
+    # ------------------------------------------------------------------ mode 1 : « Undervolting »
     def _ajouter_undervolt(self, r: Reglage) -> Reglage:
         """C'est le haut de la courbe qui plante le premier. Freinée par sa limite de puissance, la carte n'y monte presque
         jamais en charge lourde : ce haut est coupé (plafond un peu au-dessus de sa fréquence en charge lourde), et le
@@ -113,9 +115,12 @@ class StrategieNvidia(Strategie):
     def _uv(self) -> Reglage | None:
         """Même fréquence, moins de tension : plafond à la fréquence la plus haute atteinte à l'origine, puis le plus grand
         décalage que CETTE carte supporte. Aucune charge ne tourne donc moins vite qu'à l'origine."""
-        if self.s.options.perte_max:
+        if self.s.options.perte_max and self.s.options.mode == Mode.UV:
             return self._uv_avec_perte()
         f = self._plafond_origine()
+        if self.s.options.mode == Mode.OC and f < self.ref.f_haute - PAS:  # mode 1 sans le cœur : plafond de fréquence non réglable sur cette carte
+            self.explication = tr(SANS_PLAFOND)
+            return None
         premier = min(self.s.depart_gpu or GROS_PAS_UV, self.pl["decalage_gpu_mhz"].max) // PAS * PAS
         if premier >= 2 * PAS:  # le premier essai de la montée (gardé en mémoire : il n'est pas refait)
             e = self.s.essai(self._r(premier, f))  # sans score minimum : une perte peut venir du plafond lui-même
@@ -253,6 +258,9 @@ class StrategieNvidia(Strategie):
                 self.dire_undervolt(False)
                 return r.avec(plafond_gpu_mhz=0, decalage_gpu_mhz=max(0, min(d - PAS, normal)),
                               decalage_vram_mhz=max(min(m, 0), m - self._pas_vram() * (GROS_PAS_VRAM if memoire else 1)))
+        if (self.s.options.undervolting_seul() and r["plafond_gpu_mhz"]
+                and d < 2 * PAS + self._releve(r["plafond_gpu_mhz"])):  # la tension ne baisse plus : reste la mémoire
+            return r.avec(decalage_gpu_mhz=0, plafond_gpu_mhz=0, decalage_vram_mhz=max(min(m, 0), m - moins))
         # Baisser Δ à plafond égal : la consommation ne peut que baisser (mode 2 : chaleur toujours ≤ origine).
         return r.avec(decalage_gpu_mhz=d - PAS if d >= PAS else d,
                       decalage_vram_mhz=max(min(m, 0), m - moins))
@@ -293,11 +301,13 @@ class StrategieNvidia(Strategie):
             if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
                 return None
             return r.avec(plafond_gpu_mhz=f)
-        if self._uv_strict() and (corrige := self._plafond_corrige(r, mesure)) != r:
+        seul = self.s.options.undervolting_seul() and r["plafond_gpu_mhz"] > 0
+        strict = self._uv_strict() or seul
+        if strict and (corrige := self._plafond_corrige(r, mesure)) != r:
             return corrige
-        if self.s.options.mode != Mode.UV or self.memes_performances(mesure):
+        if not (self.s.options.mode == Mode.UV or seul) or self.memes_performances(mesure):
             return r
-        if self._uv_strict():  # trop sous-alimentée, la carte ralentit sans planter : un peu plus de tension
+        if strict:  # trop sous-alimentée, la carte ralentit sans planter : un peu plus de tension
             moins = self.reculer(r)
             self.explication = "" if moins is not None else tr(SANS_UNDERVOLT)
             return moins

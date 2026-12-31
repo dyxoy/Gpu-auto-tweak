@@ -306,6 +306,7 @@ def desarmer_reprise(dossier: Path, m: Materiel) -> None:
 def _depart_communaute(dossier: Path, options: Options, reprise: bool, carte: str, m: Materiel) -> None:
     """Une nouvelle recherche part du décalage stable des autres joueurs. Hors ligne ou trop peu de partages : de zéro."""
     if (m.communaute is None or reprise or options.revalider is not None
+            or not options.coeur_actif()  # leur décalage a été trouvé sans garder la fréquence d'origine
             or lire_journal(dossier / "essais.jsonl").etat_derniere_session() in ("interrompue", "pause")):
         return  # une reprise suit le chemin déjà commencé (journal)
     trouve = communaute.depart(m.communaute()[1], carte, options.mode)

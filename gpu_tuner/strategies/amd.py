@@ -32,6 +32,8 @@ class StrategieAmd(Strategie):
 
     def rechercher(self) -> Reglage | None:
         mode = self.s.options.mode
+        if mode == Mode.OC and not self.s.options.coeur_actif():
+            return self._vram(self.sans_coeur())
         if mode == Mode.OC:
             r = self._r(f=self._monter_frequence(None))
             if self.s.options.undervolting:
@@ -116,7 +118,7 @@ class StrategieAmd(Strategie):
     # ------------------------------------------------------------------ mode 3
     def _uv(self) -> Reglage | None:
         """Même fréquence max, tension la plus basse que CETTE carte supporte (voir strategies/nvidia.py)."""
-        if self.s.options.perte_max:
+        if self.s.options.perte_max and self.s.options.mode == Mode.UV:
             return self._uv_avec_perte()
         o = self.o
         v = self.chercher_min(lambda x: self._r(v=x), o[V], self._p(V, 25), self._p(V, 5), self.pl[V].min)
@@ -200,9 +202,10 @@ class StrategieAmd(Strategie):
             if r[F] - self._p(F, 10) < self.o[F]:
                 return None
             return r.avec(**{F: r[F] - self._p(F, 10)})  # fréquence max un pas plus bas : moins de watts
-        if self.s.options.mode != Mode.UV or self.memes_performances(mesure):
+        seul = self.s.options.undervolting_seul() and r[V] < self.o[V]
+        if not (self.s.options.mode == Mode.UV or seul) or self.memes_performances(mesure):
             return r
-        if r[F] == self.o[F] and not self.s.options.perte_max and self.s.options.revalider is None:
+        if seul or r[F] == self.o[F] and not self.s.options.perte_max and self.s.options.revalider is None:
             moins = self.reculer(r)  # fréquence déjà à l'origine : un peu plus de tension
             self.explication = "" if moins is not None else tr(SANS_UNDERVOLT)
             return moins

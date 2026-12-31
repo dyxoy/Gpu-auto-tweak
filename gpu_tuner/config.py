@@ -122,9 +122,12 @@ class Options:
     # Mode 1 seulement : None = maximum du fabricant ; N = au plus +N % ; 0 = limite d'origine.
     # Modes 2 et 3 : toujours la limite d'origine (même chaleur / moins de chaleur).
     autoriser_puissance_pct: int | None = None
-    # Mode 1 seulement, case « Ajouter de l'undervolting » : essayé en plus, gardé seulement si la carte va plus vite.
+    # Mode 1 seulement, case « Undervolting » : essayé en plus, gardé seulement si la carte va plus vite.
     undervolting: bool = False
     vram: bool | None = None  # None = valeur par défaut du mode
+    # Mode 1 seulement, case « Cœur (GPU) ». False : le cœur ne dépasse pas sa fréquence d'origine, et la limite de
+    # puissance n'est pas relevée ; restent la mémoire et l'undervolting, selon les autres cases.
+    coeur: bool = True
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
     ia: bool = False
@@ -137,7 +140,7 @@ class Options:
 
     def puissance_pct(self) -> int:
         """Hausse permise de la limite de puissance pour ce mode (en %, bornée ensuite par le pilote)."""
-        if self.mode != Mode.OC:
+        if self.mode != Mode.OC or not self.coeur_actif():
             return 0
         if self.autoriser_puissance_pct is None:
             return PUISSANCE_MAX_FABRICANT
@@ -146,6 +149,17 @@ class Options:
     def undervolting_permis(self) -> bool:
         """Mode 1 : un réglage à tension plus basse est permis. (Revalidation : il a pu être trouvé avec la case.)"""
         return self.mode == Mode.OC and (self.undervolting or self.revalider is not None)
+
+    def coeur_actif(self) -> bool:
+        return self.coeur or self.mode != Mode.OC or self.revalider is not None
+
+    def undervolting_seul(self) -> bool:
+        """Mode 1 sans le cœur, avec l'undervolting : la tension baisse à fréquence égale, comme dans le mode 3."""
+        return self.undervolting and not self.coeur_actif()
+
+    def sans_perte(self) -> bool:
+        """Le but est de garder les performances d'origine : une petite perte se cherche avec des mesures plus précises."""
+        return self.mode == Mode.UV or self.undervolting_seul()
 
     def vram_active(self) -> bool:
         if self.vram is not None:
