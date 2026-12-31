@@ -180,7 +180,7 @@ Objectif : **plus de performances, plus de chaleur**. Performances maximales, li
 
 En simulation, 24 cartes par cas : BIOS qui refuse ou qui baisse la limite, 0 recherche réussie avant, 24 après, +4,7 % de score en moyenne à consommation égale ; carte très bridée au maximum du fabricant, 0 avant, 24 après, +5,4 %. À tester sur le PC.
 
-**Case « Ajouter de l'undervolting »** (demande de l'utilisateur, 30/12/2026 ; décochée par défaut, `--undervolting`) : sous le mode 1, avec un petit « i » qui l'explique. Sans elle, rien ne change.
+**Case « Ajouter de l'undervolting »** (demande de l'utilisateur, 30/12/2026 ; décochée par défaut, `--undervolting`) : sous le mode 1, avec un petit « i » qui l'explique dans une bulle, quand la souris reste dessus (31/12/2026 ; plus de fenêtre à fermer). Sans elle, rien ne change.
 
 - **Quand** : après la recherche normale du cœur, avant la mémoire. Seul ce mode lève alors ses deux interdits : le plafond de fréquence (NVIDIA) et la tension plus basse que l'origine (AMD ; jamais plus haute).
 - **NVIDIA** : la courbe est coupée 60 MHz au-dessus de la fréquence de la carte en charge lourde (`MARGE_PLAFOND_OC`) et le décalage monte plus loin : c'est le haut de la courbe qui plantait le premier. **AMD** : tension la plus basse, puis fréquence max la plus haute (comme le mode 2, sans sa limite de watts) ; la mémoire est vérifiée à chaque essai à tension baissée, car AMD ne dit pas que la carte est freinée.

@@ -22,8 +22,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFontDatabase, QResizeEvent, QWheelEvent
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QFocusEvent, QFontDatabase, QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -369,6 +369,8 @@ def theme(polices: tuple[str, str]) -> str:
     QProgressBar {{ background: #1f1630; border: none; border-radius: 6px; max-height: 12px; }}
     QProgressBar::chunk {{ border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
+    QLabel#bulle {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; border-radius: 10px;
+        padding: 12px 14px; font-weight: 400; }}
     QToolTip {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }}
     QLabel#nom_reglage {{ color: #c9bfe6; font-size: 13px; font-weight: 700; letter-spacing: {espace}px; }}
     QSlider::groove:horizontal {{ height: 6px; background: #2a2238; border-radius: 3px; }}
@@ -452,6 +454,51 @@ def _bouton(texte: str, nom: str = "", mode: Mode | None = None) -> QPushButton:
         b.setProperty("mode", mode.value)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
     return b
+
+
+class PetitI(QPushButton):
+    """Petit « i » : l'explication s'affiche dans une bulle au-dessus, tant que la souris reste dessus (demande de
+    l'utilisateur, 31/12/2026). Avec le clavier ou un écran tactile : en y arrivant avec Tab, ou en appuyant dessus."""
+
+    LARGEUR, ECART = 360, 8
+
+    def __init__(self, nom: str, texte: str) -> None:
+        super().__init__("i")
+        self.setObjectName("info")
+        self.setAccessibleName(nom)
+        self.setAccessibleDescription(texte)
+        # La fenêtre est transparente (coins arrondis) : Qt n'y dessine aucun fond, c'est le texte dedans qui a le sien.
+        self.bulle = QWidget(self, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint)
+        self.bulle.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.bulle.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.explication = _label(texte, "bulle")
+        v = QVBoxLayout(self.bulle)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(self.explication)
+        self.clicked.connect(self.montrer)
+
+    def montrer(self) -> None:
+        self.explication.ensurePolished()
+        self.bulle.setFixedSize(self.LARGEUR, self.explication.heightForWidth(self.LARGEUR))
+        ecran, coin = self.screen().availableGeometry(), self.mapToGlobal(QPoint(0, 0))
+        x = coin.x() + (self.width() - self.bulle.width()) // 2
+        y = coin.y() - self.bulle.height() - self.ECART
+        if y < ecran.top():  # pas la place au-dessus
+            y = coin.y() + self.height() + self.ECART
+        self.bulle.move(max(ecran.left(), min(x, ecran.right() + 1 - self.bulle.width())), y)
+        self.bulle.show()
+
+    def event(self, e: QEvent) -> bool:
+        if e.type() == QEvent.Type.Enter:
+            self.montrer()
+        elif e.type() in (QEvent.Type.Leave, QEvent.Type.Hide, QEvent.Type.FocusOut, QEvent.Type.WindowDeactivate):
+            self.bulle.hide()
+        return super().event(e)
+
+    def focusInEvent(self, e: QFocusEvent) -> None:
+        super().focusInEvent(e)
+        if e.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            self.montrer()
 
 
 class BarreBas(QFrame):
@@ -977,16 +1024,11 @@ class FenetreAccueil(QMainWindow):
         self.case_undervolt.setObjectName("case_demarrage")
         self.case_undervolt.setChecked(self.undervolting)
         self.case_undervolt.toggled.connect(lambda oui: setattr(self, "undervolting", oui))
-        self.b_aide_undervolt = _bouton("i", "info")
-        self.b_aide_undervolt.setAccessibleName(tr(UNDERVOLT_EN_PLUS))
-        self.b_aide_undervolt.clicked.connect(self.expliquer_undervolt)
+        self.b_aide_undervolt = PetitI(tr(UNDERVOLT_EN_PLUS), "\n\n".join(tr(t) for t in AIDE_UNDERVOLT))
         rangee.addWidget(self.case_undervolt)
         rangee.addWidget(self.b_aide_undervolt)
         rangee.addStretch(1)
         return rangee
-
-    def expliquer_undervolt(self) -> None:
-        self.informer(tr(UNDERVOLT_EN_PLUS), "\n\n".join(tr(t) for t in AIDE_UNDERVOLT))
 
     def _page_recherche(self) -> QWidget:
         page = QWidget()

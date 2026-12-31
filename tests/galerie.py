@@ -81,6 +81,8 @@ def coupes(fenetre: Any) -> list[str]:
     """Les textes que cette fenêtre ne montre pas en entier : coupés, écrasés, ou au-delà du bord."""
     trouves = []
     for w in fenetre.findChildren(QtWidgets.QWidget):
+        if w.window() is not fenetre.window():  # la bulle d'un petit « i » : vue à part
+            continue
         if not isinstance(w, QtWidgets.QLabel | QtWidgets.QAbstractButton) or not w.text() or not w.isVisible():
             continue
         plusieurs_lignes = isinstance(w, QtWidgets.QLabel) and w.wordWrap()
@@ -213,6 +215,9 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "fin", f
 
     ok, plages = f._avec_pilote(lambda p: resultats.plages_personnalisees(p, dossier))
+    f.b_aide_undervolt.montrer()
+    yield "aide_undervolting", f.b_aide_undervolt.bulle
+    f.b_aide_undervolt.bulle.hide()
     boites = {
         "avant_de_commencer": lambda: f._confirmer_dialogue(
             tr(gui.AVANT_DE_COMMENCER, duree=resultats.duree_estimee(Mode.UV, dossier))),
@@ -225,8 +230,6 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
             [tr("Oui, à chaque démarrage"), tr("Non, seulement maintenant")]),
         "pilote": lambda: f._choisir_dialogue(tr("Même après une mise à jour du pilote"), tr(accueil.ATTENTION_PILOTE),
                                               [tr("Le garder aussi après une mise à jour")]),
-        "aide_undervolting": lambda: f._informer_dialogue(tr(accueil.UNDERVOLT_EN_PLUS), "\n\n".join(
-            tr(t) for t in accueil.AIDE_UNDERVOLT)),
         "tests_ventilateurs": lambda: f._confirmer_dialogue(tr(page_ventilateurs.AVANT_TESTS)),
         "a_rouvrir": lambda: f._informer_dialogue(tr("Mise à jour"), tr(versions.A_ROUVRIR)),
         "installation": lambda: _mise_a_jour(f, beta, installation=True),
