@@ -47,6 +47,8 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Recherche rapide** : cochez la case en haut de l'écran pour une montée et une vérification finale plus courtes (1 h 30 à 3 h 30 au lieu de 3 à 5 h environ). Près de la limite, les tests restent aussi longs que d'habitude. Le réglage final est vérifié moins longtemps : un plantage tardif en jeu est un peu plus probable.
 
+**Écran des tests** : avec plusieurs écrans, choisissez dans l'onglet **Options** celui où s'ouvrent les fenêtres des tests. De préférence un écran branché sur la carte à régler.
+
 **Lancer le soir** : pendant la recherche, cochez « Éteindre le PC quand c'est fini ». À la fin, vous avez 60 secondes pour annuler, puis le PC s'éteint. Le résultat est montré à la prochaine ouverture ; il reste à l'appliquer. « Pause » et « Arrêter » n'éteignent jamais le PC.
 
 **Réglage personnalisé** : dans « Mes résultats », « Entrer mes valeurs… » permet d'appliquer des valeurs connues sans nouvelle recherche : un curseur par réglage (Core Clock, Memory Clock, Power Limit), comme dans les logiciels d'overclocking connus, et une partie « Undervolting » à ouvrir. Un avertissement est affiché avant l'écriture : ce réglage n'est pas testé par Gpu-auto-tweak. Les sécurités restent les mêmes (tension jamais au-dessus de l'origine, limites du fabricant, relecture), et il peut être remis à chaque démarrage.

@@ -11,6 +11,7 @@ from __future__ import annotations
 import ctypes
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -43,6 +44,7 @@ class LIMITES(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
 
 INFORMATION_LIMITES = 9
 TOUT_FERMER = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE : aussi quand Gpu-auto-tweak disparaît
+LIRE_PROGRAMME = 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
 SORTIE_PERMISE = 0x800  # JOB_OBJECT_LIMIT_BREAKAWAY_OK : un outil qui demande à en sortir n'est pas bloqué
 
 
@@ -56,6 +58,7 @@ class Groupe:
     def __init__(self, p: Any, kernel32: Any = None) -> None:
         self.k: Any = None
         self.job: ctypes.c_void_p | None = None
+        self.verrou = threading.Lock()  # `contient` est appelé par un autre fil (`fenetres.py`)
         try:
             k = kernel32 if kernel32 is not None else ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
             k.CreateJobObjectW.restype = ctypes.c_void_p
@@ -71,11 +74,26 @@ class Groupe:
         except (AttributeError, OSError):  # pas Windows : seul l'outil lui-même sera fermé
             pass
 
+    def contient(self, pid: int) -> bool:
+        """Ce programme a-t-il été ouvert par l'outil ?"""
+        with self.verrou:
+            if self.job is None or not pid:
+                return False
+            self.k.OpenProcess.restype = ctypes.c_void_p
+            programme = ctypes.c_void_p(self.k.OpenProcess(LIRE_PROGRAMME, False, pid))
+            if not programme:
+                return False
+            oui = ctypes.c_int32()
+            self.k.IsProcessInJob(programme, self.job, ctypes.byref(oui))
+            self.k.CloseHandle(programme)
+            return bool(oui.value)
+
     def fermer(self) -> None:
-        if self.job is not None:
-            job, self.job = self.job, None
-            self.k.TerminateJobObject(job, 1)
-            self.k.CloseHandle(job)
+        with self.verrou:
+            if self.job is not None:
+                job, self.job = self.job, None
+                self.k.TerminateJobObject(job, 1)
+                self.k.CloseHandle(job)
 
 
 # lanceur(arguments, dossier de travail, fichier de sortie standard, fichier d'erreurs, nouvelle console)

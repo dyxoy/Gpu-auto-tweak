@@ -441,7 +441,7 @@ MENAGE_MS = 30_000
 
 def _vraie_carte(app: QApplication) -> int:
     """Édition publiée : l'écran pour débutants sur la vraie carte. AMD : à tester sur le PC."""
-    from ..systeme import communaute, extinction, mise_a_jour
+    from ..systeme import communaute, ecrans, extinction, mise_a_jour
     from ..systeme.navigateurs import Navigateurs
     from ..systeme.reprise_auto import executer_reel
     from .accueil import FenetreAccueil
@@ -461,7 +461,8 @@ def _vraie_carte(app: QApplication) -> int:
         return 3
     maj = installateur(dossier)
     f = FenetreAccueil(dossier, carte=carte, taches=executer_reel, lire_communaute=communaute.lire,
-                       eteindre=extinction.eteindre, installateur=maj, navigateurs=Navigateurs(dossier))
+                       eteindre=extinction.eteindre, installateur=maj, navigateurs=Navigateurs(dossier),
+                       ecrans=ecrans.lire)
     f.show()
     f.ouvrir_navigateurs()  # avant le signal : l'ancienne version, qui se ferme alors, ne les rend pas
     mise_a_jour.signaler_fenetre(dossier)

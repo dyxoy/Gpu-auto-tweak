@@ -30,9 +30,14 @@ from gpu_tuner.moteur import PILOTE_A_CHANGE  # noqa: E402
 from gpu_tuner.securite import ventilateurs  # noqa: E402
 from gpu_tuner.simulation import rechercher_en_simulation  # noqa: E402
 from gpu_tuner.systeme import communaute, mise_a_jour, verrou  # noqa: E402
+from gpu_tuner.systeme import ecrans as systeme_ecrans  # noqa: E402
+from gpu_tuner.systeme.ecrans import Ecran
 from gpu_tuner.systeme.navigateurs import Navigateurs
 
 TAILLE = (1280, 820)
+# Le second est celui de Qt sans écran (coin 0, 0) : le repère s'y affiche.
+ECRANS = [Ecran("a", (-2560, 0, 0, 1440), (-2560, 0, 0, 1400), True, "NVIDIA GeForce RTX 5070"),
+          Ecran("b", (0, 0, 1920, 1080), (0, 0, 1920, 1080), False, "AMD Radeon(TM) Graphics")]
 # Fichiers des polices nommées dans gpu_tuner/langue.py.
 POLICES_WINDOWS = ("segoeui*.ttf", "seguisb.ttf", "nirmala*", "leelawui*", "leelauib*", "malgun*", "msyh*", "msjh*",
                    "yugoth*", "meiryo*")
@@ -167,7 +172,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f = accueil.FenetreAccueil(dossier, carte=_CarteVide(dossier), confirmer=lambda t: True,
                                choisir=lambda t, x, o: 1, informer=lambda t, x: messages.append((t, x)),
                                lire_communaute=lambda: (True, partages), eteindre=lambda: "",
-                               navigateurs=Navigateurs(dossier, regles=["Google Chrome", "Microsoft Edge", "Firefox"]))
+                               navigateurs=Navigateurs(dossier, regles=["Google Chrome", "Microsoft Edge", "Firefox"]),
+                               ecrans=lambda: ECRANS)
     f.resize(*TAILLE)
     f.show()
     yield "accueil", f
@@ -203,6 +209,16 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "ventilateurs_testes", f
     f.onglets.setCurrentWidget(f._defil[f.page_options])
     yield "options", f
+    f.panneau_ecrans.b_ouvrir.click()
+    f.panneau_ecrans.cases[2].click()  # branché sur la carte mère
+    yield "options_ecrans", f
+    yield "repere_ecran", f.panneau_ecrans.repere
+    f.panneau_ecrans.repere.hide()
+    systeme_ecrans.garder(dossier, "débranché")
+    f.panneau_ecrans.afficher()
+    yield "options_ecran_debranche", f
+    f.panneau_ecrans.cases[0].click()
+    f.panneau_ecrans.b_ouvrir.click()
     f.choisir_betas(True)
     f._versions_lues(False, [])
     yield "betas_hors_ligne", f

@@ -55,11 +55,13 @@ from ..modeles import Duree, Mode, Reglage
 from ..moteur import DISQUE_PLEIN
 from ..securite.garde import FICHIER_PUISSANCE, GardePuissance
 from ..systeme import communaute, extinction, mise_a_jour, puces_integrees, tache_demarrage, verrou
+from ..systeme.ecrans import Ecran
 from ..systeme.navigateurs import Navigateurs
 from ..systeme.reprise_auto import Executer
 from ..ventilation import AUTOMATIQUE, Courbe, Mesures, lire_choix
 from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
+from .ecrans import PanneauEcrans
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
 from .versions import A_ROUVRIR, MISE_A_JOUR_RATEE, Fin, PanneauBetas, mettre_a_jour
@@ -381,6 +383,8 @@ def theme(polices: tuple[str, str]) -> str:
         stop:0 #8f45ff, stop:0.5 #ff2e4d, stop:1 #ff8a1f); }}
     QLabel#bulle {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; border-radius: 10px;
         padding: 12px 14px; font-weight: 400; }}
+    QLabel#repere {{ background: #1f1630; color: #ffffff; border: 3px solid #ff8a1f; border-radius: 16px;
+        padding: 12px; font-size: 22px; font-weight: 700; }}
     QToolTip {{ background: #1f1630; color: #ece6ff; border: 1px solid #8f45ff; }}
     QLabel#nom_reglage {{ color: #c9bfe6; font-size: 13px; font-weight: 700; letter-spacing: {espace}px; }}
     QSlider::groove:horizontal {{ height: 6px; background: #2a2238; border-radius: 3px; }}
@@ -621,7 +625,8 @@ class FenetreAccueil(QMainWindow):
                  lire_communaute: Callable[[], tuple[bool, Any]] | None = None,
                  eteindre: extinction.Eteindre | None = None,
                  quitter: Callable[[], None] = lambda: os._exit(1), installateur: Any = None,
-                 navigateurs: Navigateurs | None = None) -> None:
+                 navigateurs: Navigateurs | None = None,
+                 ecrans: Callable[[], list[Ecran]] | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Gpu-auto-tweak")
         self.dossier = dossier or dossier_defaut() / "demonstration"
@@ -648,6 +653,9 @@ class FenetreAccueil(QMainWindow):
         self.quitter = quitter
         # Navigateurs sur la puce du processeur : seulement sur la vraie carte (None : pas de case).
         self.navigateurs = navigateurs
+        # Écrans branchés, pour choisir celui des tests : seulement sur la vraie carte (None : pas de menu).
+        self.ecrans = ecrans
+        self.ecrans_ouverts = False  # menu déplié, gardé si la langue change
         self.figee = False
         self.dernier_signe: int | None = None
         self.tours_sans_signe = 0
@@ -1155,6 +1163,8 @@ class FenetreAccueil(QMainWindow):
         c.addWidget(_label(tr("Le changement est immédiat. Votre choix est gardé, même après une mise à jour du "
                               "logiciel."), "discret"))
         v.addWidget(panneau)
+        self.panneau_ecrans = PanneauEcrans(self)
+        v.addWidget(self.panneau_ecrans)
         v.addWidget(self._panneau_puce())
         self.panneau_betas = PanneauBetas(self)
         v.addWidget(self.panneau_betas)
