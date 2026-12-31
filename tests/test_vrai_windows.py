@@ -20,11 +20,13 @@ import pytest
 from gpu_tuner import ventilation
 from gpu_tuner.installation.reseau import SignaturesWindows
 from gpu_tuner.journal import lire_journal
+from gpu_tuner.outils import fenetres
 from gpu_tuner.outils.processus import fermer, lancer_reel
 from gpu_tuner.securite import ventilateurs
 from gpu_tuner.systeme import (
     commandes,
     compteurs_gpu,
+    ecrans,
     navigateurs,
     puces_integrees,
     reprise_auto,
@@ -223,6 +225,38 @@ def test_outils_fermes_si_le_logiciel_est_tue(tmp_path):
     assert vivant(outil) and vivant(enfant)
     logiciel.kill()
     assert attendre(lambda: not vivant(outil) and not vivant(enfant), 10)
+
+
+# ---------------------------------------------------------------- écran des tests
+MESSAGE = "import ctypes; ctypes.windll.user32.MessageBoxW(None, 'essai', 'essai', 0)"
+
+
+def test_ecrans_lus():
+    lus = ecrans.lire()
+    assert lus and [e.principal for e in lus].count(True) == 1 and lus[0].principal
+    gauche, haut, droite, bas = lus[0].zone
+    assert (gauche, haut) == (0, 0) and droite >= 640 and bas >= 480 and lus[0].id
+
+
+@pytest.mark.parametrize("cas", ["fenêtre", "fenêtre ouverte par l'outil", "console"])
+def test_fenetre_deplacee_sur_l_ecran_choisi(tmp_path, cas):
+    """Ces machines n'ont qu'un écran : l'« écran choisi » est un petit coin du vrai."""
+    coin = ecrans.Ecran("coin", (0, 0, 60, 60), (0, 0, 60, 60))
+    code = {"fenêtre": MESSAGE, "console": "import time; time.sleep(60)",
+            "fenêtre ouverte par l'outil":
+                f"import subprocess, sys; subprocess.run([sys.executable, '-c', {MESSAGE!r}])"}[cas]
+    bureau = fenetres.Fenetres()
+    avant = set(bureau.ouvertes())
+    p = fenetres.sur_ecran(lancer_reel, lambda: coin)([sys.executable, "-c", code], tmp_path, None, None, cas == "console")
+
+    def nouvelles():
+        return [bureau.zone(f) for f in bureau.ouvertes() if f not in avant
+                and (bureau.programme(f) == p.pid or p.groupe.contient(bureau.programme(f)))]
+
+    try:
+        assert attendre(lambda: any(z is not None and z[:2] == (0, 0) for z in nouvelles())), nouvelles()
+    finally:
+        fermer(p)
 
 
 # ---------------------------------------------------------------- fonctions appelées par ctypes

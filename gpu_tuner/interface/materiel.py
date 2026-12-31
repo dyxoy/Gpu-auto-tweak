@@ -40,6 +40,7 @@ from ..materiel.choix import ChoixImpossible
 from ..modeles import Duree, Marque, Mode, Reglage
 from ..moteur import ArretRecherche, Session
 from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
+from ..outils.fenetres import sur_ecran
 from ..outils.processus import Lanceur, Temps, lancer_reel
 from ..outils.reels import CheminsOutils, banc_reel
 from ..rapport.rapport import ecrire as ecrire_rapport
@@ -50,6 +51,9 @@ from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
 from ..systeme import communaute, extinction, navigateurs, puces_integrees, reprise_auto, verrou
 from ..systeme.base import Systeme
+from ..systeme.ecrans import Ecran
+from ..systeme.ecrans import choisi as ecran_choisi
+from ..systeme.ecrans import lire as lire_ecrans
 from ..systeme.windows import priorite_normale
 
 SOUS_DOSSIER = "materiel"
@@ -64,6 +68,7 @@ class Materiel:
     adlx: Any = None  # module ADLX (cartes AMD), de même
     systeme: Systeme | None = None
     lanceur: Lanceur = lancer_reel
+    ecrans: Callable[[], list[Ecran]] = lire_ecrans  # où montrer les fenêtres des tests (onglet « Options »)
     temps: Temps = field(default_factory=Temps)
     commande: Commande = commande_reelle
     horloge: Horloge = field(default_factory=HorlogeReelle)
@@ -448,7 +453,8 @@ def _banc(chemins: CheminsOutils, dossier: Path, pilote: Any, nom: str, m: Mater
             chemins.blender_version, chemins.blender_appareil = prepare
     temps = m.temps
     chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
-    return banc_reel(chemins, dossier / "outils", nom, lanceur=m.lanceur, temps=temps)
+    lanceur = sur_ecran(m.lanceur, lambda: ecran_choisi(dossier, m.ecrans))
+    return banc_reel(chemins, dossier / "outils", nom, lanceur=lanceur, temps=temps)
 
 
 def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> Any:
