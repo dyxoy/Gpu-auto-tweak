@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Kart orijinal ayarlarla bile {temp} °C'ye ulaşıyor (eşik {seuil} °C): soğutma yetersiz. Yalnızca mod 3'e (undervolt) izin var.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "art arda 3 kez aynı şey: bu ayarlar kararsız sayılır",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Sürücü istenen frekans tavanını uygulamıyor ({raisons}): bu kartta bu sürücüyle undervolt mümkün değil. Orijinal ayarlar geri yüklendi.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Art arda üç test hiçbir şey kanıtlayamadı ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Testler art arda çok fazla kez kesintiye uğradı ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "kart yanıt vermeyi kesti: {raisons}",
  "la carte n'a plus répondu pendant le test": "kart test sırasında yanıt vermeyi kesti",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Duraklatma istendi: orijinal ayarlar geri yüklendi. Daha sonra devam edebilirsiniz.",

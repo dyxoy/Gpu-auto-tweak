@@ -46,6 +46,11 @@ class ResultatCharge:
     sans_fin: bool = False  # l'outil s'est arrêté sans donner de résultat (ni fin normale, ni erreur)
     fenetre_fermee: bool = False  # par quelqu'un qui était devant le PC
 
+    @property
+    def derangee(self) -> bool:
+        """Par quelqu'un ou par une autre application : ce test est refait seul (`Session._executer_plan`)."""
+        return self.activite or self.autre_processus or self.fenetre_fermee
+
     def fraction_bridee(self) -> float:
         """Part des mesures bridées par la puissance ou la température (SPEC.md §10.3)."""
         if not self.echantillons:
@@ -100,6 +105,7 @@ class Jugement:
     environnement: bool = False  # activité, autre application, capteurs : pause si ça dure
     revenu: bool = False  # réglages revenus à l'origine sans événement : instable si ça se répète
     plafond_depasse: bool = False  # fréquence au-dessus du plafond demandé : le plafond n'est pas appliqué
+    derange: bool = False  # par quelqu'un ou par une autre application
     causes: list[str] = field(default_factory=list)  # celles d'`environnement`, dites une seule fois chacune
     memoire: bool = False  # le test de mémoire a vu des erreurs : c'est elle qui doit reculer le plus
 
@@ -252,7 +258,8 @@ def juger(marque: Marque, charges: list[ResultatCharge], *, score_attendu: float
                                     "ne prouve rien pour ce point", raisons=phrases(raisons)))
     if non_concluant:
         return Jugement(Verdict.NON_CONCLUANT, non_concluant, point_non_atteint=point_ko,
-                        environnement=bool(causes), revenu=revenu, plafond_depasse=plafond_ko, causes=causes)
+                        environnement=bool(causes), revenu=revenu, plafond_depasse=plafond_ko, causes=causes,
+                        derange=any(c.derangee for c in charges))
     return Jugement(Verdict.STABLE)
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import langue
+from ..config import PHASE_VRAM_COURTE
 from ..langue import a_traduire, active, phrases, tr, trt
 from ..modeles import LIBELLES, Mode, Verdict
 from ..moteur import ResultatRecherche
@@ -36,6 +37,7 @@ def statut_court(statut: str) -> str:
 
 PHASES = {  # étapes d'une recherche (moteur.py)
     "gros": a_traduire("recherche à gros pas"), "fin": a_traduire("recherche à pas fins"), "vram": "VRAM",
+    PHASE_VRAM_COURTE: "VRAM",
     "validation": a_traduire("validation longue"), "mesure": a_traduire("mesure finale"),
     "calibration_vram": a_traduire("mesure de l'unité de la VRAM"), "reprise": a_traduire("reprise"),
 }

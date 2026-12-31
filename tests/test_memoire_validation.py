@@ -37,7 +37,7 @@ def test_memoire_cherchee_avec_le_coeur_a_l_origine(tmp_path, marque, mode):
     vus = {"vram": 0, "coeur": 0}
     for e in res.historique:
         origine = [e.reglage[c] == s.origine[c] for c in COEUR[marque]]
-        if e.phase == "vram":
+        if e.phase in ("vram", "vram_courte"):
             assert all(origine), e.reglage
             vus["vram"] += e.reglage[MEMOIRE[marque]] != s.origine[MEMOIRE[marque]]
         elif e.phase in ("gros", "fin"):
@@ -86,7 +86,7 @@ def test_pause_pendant_la_recherche_de_la_memoire(tmp_path, graine):
     sessions, vus = [], []
 
     def observateur(evt, d):
-        if evt == "essai" and d["phase"] == "vram":
+        if evt == "essai" and d["phase"] in ("vram", "vram_courte"):
             vus.append(d["reglage"])
             if len(vus) == 3:
                 sessions[-1].pause_demandee = True
@@ -102,6 +102,32 @@ def test_pause_pendant_la_recherche_de_la_memoire(tmp_path, graine):
 
     res, _ = rechercher_en_simulation(carte, dossier, Options(mode=Mode.OC, duree=Duree.RAPIDE), reprise=True)
     assert res.statut == "valide" and res.final == attendu.final
+
+
+@pytest.mark.parametrize("duree", [Duree.RAPIDE, Duree.NORMALE])
+def test_memoire_qui_monte_tres_haut_en_peu_d_essais(tmp_path, duree):
+    """RTX 50 : jusqu'à +3000 MHz. 15 essais longs, soit la moitié d'une recherche « rapide » qui en durait 6 h (31/12/2026)."""
+    for graine in range(1, 11):
+        carte = creer_carte("nvidia", graine, puissance_deja_max=True, facteur_unite_vram=1, vram_ecc=2900.0, vram_crash=3100.0)
+        res, _ = rechercher_en_simulation(carte, tmp_path / str(graine), Options(mode=Mode.OC, duree=duree))
+        phases = [e.phase for e in res.historique]
+        assert res.statut == "valide" and 2700 <= res.final["decalage_vram_mhz"] <= 2900
+        assert phases.count("vram") <= 4 and phases.count("vram_courte") <= 9
+        if duree == Duree.RAPIDE:
+            assert carte.t < 3 * 3600
+
+
+@pytest.mark.parametrize("tardive", [100.0, 400.0])
+def test_memoire_retenue_apres_un_essai_long(tmp_path, tardive):
+    """Tenue pendant l'essai court, erreurs après quelques minutes : l'essai long le voit avant la validation."""
+    for graine in range(1, 11):
+        _, res, s = chercher(tmp_path, "nvidia", graine, params={"penalite_ecc": 0.0, "vram_tardive": tardive})
+        essais = [e for e in res.historique if e.phase == "vram"]
+        stables = [e.reglage["decalage_vram_mhz"] for e in essais if e.stable]
+        pas = round(50 / s.facteur_vram)
+        assert res.statut == "valide" and stables
+        mesure = next(e for e in res.historique if e.phase == "mesure")
+        assert mesure.reglage["decalage_vram_mhz"] == max(stables) - pas  # la marge
 
 
 # ---------------------------------------------------------------- une seule validation longue

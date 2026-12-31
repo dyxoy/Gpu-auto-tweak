@@ -648,22 +648,41 @@ def test_reglages_revenus_tout_seuls_trois_fois(scene, reponses, verdict, phrase
     assert [e["verdict"] for e in lignes(x.dossier, "verdict")] == ["non concluant"] * 2 + [verdict.value]
 
 
-@pytest.mark.parametrize("genes", [1, 2, 3])
-def test_essai_gene_refait_deux_fois_puis_pause(scene, genes):
+@pytest.mark.parametrize("genes", [1, 2, config.REFAIRE_CHARGE_MAX, config.REFAIRE_CHARGE_MAX + 1])
+@pytest.mark.parametrize("rang", [0, 3])
+def test_test_derange_refait_seul_puis_pause(scene, genes, rang):
+    """Une application ouverte pendant un test : ce test est refait, pas tout l'essai (31/12/2026). Trop de fois : pause."""
     x = scene()
-    x.systeme.tests_avec_activite = 10**6
+    faits, vrai = [], x.s.executer_charge
 
-    def activite(t):
-        return len([1 for e in lignes(x.dossier, "essai_prevu")]) <= genes
+    def executer(charge, duree, index_outil=0):
+        faits.append(charge)
+        return vrai(charge, duree, index_outil=index_outil)
 
-    x.systeme.activite_utilisateur_depuis = activite
+    x.s.executer_charge = executer
+    x.systeme.activite_utilisateur_depuis = lambda t: rang < len(faits) <= rang + genes
     r = x.s.origine.avec(decalage_gpu_mhz=75)
-    if genes == 3:
-        with pytest.raises(PauseDemandee, match="Trois essais de suite.*clavier"):
+    prevus = [c for c, _ in x.s.plan("gros")]
+    if genes > config.REFAIRE_CHARGE_MAX:
+        with pytest.raises(PauseDemandee, match="dérangés trop de fois.*clavier"):
             x.s.essai(r)
+        assert faits == prevus[:rang] + [prevus[rang]] * genes and x.carte.reglage == x.carte.origine
+        assert [e["verdict"] for e in lignes(x.dossier, "verdict")] == ["non concluant"]
     else:
         assert x.s.essai(r).verdict == STABLE
-    assert len(lignes(x.dossier, "verdict")) == min(3, genes + 1)
+        assert faits == prevus[:rang] + [prevus[rang]] * genes + prevus[rang:]
+        assert [e["verdict"] for e in lignes(x.dossier, "verdict")] == ["stable"]
+    refaits = [e["valeur"] for e in lignes(x.dossier, "info") if e["cle"] == "test_refait"]
+    assert refaits == [prevus[rang].value] * min(genes, config.REFAIRE_CHARGE_MAX)
+
+
+def test_test_derange_puis_plantage_reste_instable(scene):
+    """Une autre application n'excuse jamais un plantage : le test n'est pas refait."""
+    x = scene()
+    x.systeme.activite_utilisateur_depuis = lambda t: True
+    x.outil.suite = [(5, Fin(plantage=True))]
+    assert x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75)).verdict == INSTABLE
+    assert not [e for e in lignes(x.dossier, "info") if e["cle"] == "test_refait"]
 
 
 @pytest.mark.parametrize("fin,present,fermee", [
@@ -671,15 +690,14 @@ def test_essai_gene_refait_deux_fois_puis_pause(scene, genes):
     (Fin(code_sortie=FENETRE_NOIRE + 1), True, False), (None, True, True), (None, False, False),
     (Fin(plantage=True), True, False)])
 def test_fenetre_de_test_fermee(scene, fin, present, fermee):
-    """La fenêtre d'un test est là, sous les yeux de l'utilisateur : la fermer n'accuse pas le réglage, l'essai est refait.
+    """La fenêtre d'un test est là, sous les yeux de l'utilisateur : la fermer n'accuse pas le réglage, le test est refait.
     `None` : arrêt sans un mot. Personne devant le PC (`present`) : c'est un plantage silencieux."""
     x = scene()
     x.systeme.entree_clavier_souris_depuis = lambda t: present
     x.outil.suite = [(5, fin)]
     assert x.s.essai(x.s.origine.avec(decalage_gpu_mhz=75)).verdict == (STABLE if fermee else INSTABLE)
-    verdicts = lignes(x.dossier, "verdict")
-    assert len(verdicts) == (2 if fermee else 1) and verdicts[0]["environnement"] == fermee
-    assert ("fenêtre du test a été fermée" in verdicts[0]["motifs"][0]) == fermee
+    assert len(lignes(x.dossier, "verdict")) == 1
+    assert ("test_refait" in [e["cle"] for e in lignes(x.dossier, "info")]) == fermee
 
 
 def test_quelqu_un_devant_le_pc_n_annule_rien(scene):
@@ -693,7 +711,10 @@ def test_essai_connu_pas_refait(scene):
     x = scene()
     r = x.s.origine.avec(decalage_gpu_mhz=75)
     a = x.s.essai(r, "gros")
-    assert x.s.essai(r, "fin") is a and x.s.essai(r, "vram") is a
+    assert x.s.essai(r, "fin") is a and x.s.essai(r, "vram") is a and x.s.essai(r, "vram_courte") is a
+    m = x.s.origine.avec(decalage_vram_mhz=100)  # un essai court de la mémoire ne remplace jamais le long
+    court = x.s.essai(m, "vram_courte")
+    assert x.s.essai(m, "vram") is not court and x.s.essai(m, "vram_courte") is court
     assert x.s.essai(r, "mesure") is not a and x.s.essai(r, "validation") is not x.s.essai(r, "mesure")
     x.s.instables_reprise[r.cle()] = b = ResultatEssai(9, r, INSTABLE)  # le PC a planté avec lui : instable partout
     assert all(x.s.essai(r, p) is b for p in ("gros", "vram", "mesure", "validation"))
@@ -846,7 +867,7 @@ def test_unite_de_la_memoire_genee_par_une_application(scene, genees):
     x.s.pilote.capteurs = lambda t: mesure(t, freq_vram=1200.0)
     x.systeme.tests_avec_autre_processus = genees
     if genees == 3:
-        with pytest.raises(PauseDemandee, match="Trois essais de suite.*autre application"):
+        with pytest.raises(PauseDemandee, match="dérangés trop de fois.*autre application"):
             x.s.calibrer_vram("decalage_vram_mhz")
         assert not [e for e in lignes(x.dossier, "info") if e["cle"] == "facteur_vram"]  # mesurée à la reprise
     else:
@@ -1051,9 +1072,9 @@ def test_deux_essais_du_meme_reglage_repris(tmp_path):
 
 # ---------------------------------------------------------------- durées des essais
 @pytest.mark.parametrize("duree,secondes", [
-    (Duree.RAPIDE, {"gros": 120, "fin": 360, "vram": 270, "mesure": 180}),
-    (Duree.NORMALE, {"gros": 240, "fin": 360, "vram": 270, "mesure": 180}),
-    (Duree.APPROFONDIE, {"gros": 480, "fin": 720, "vram": 540, "mesure": 180})])
+    (Duree.RAPIDE, {"gros": 120, "fin": 360, "vram": 270, "vram_courte": 90, "mesure": 180}),
+    (Duree.NORMALE, {"gros": 240, "fin": 360, "vram": 270, "vram_courte": 180, "mesure": 180}),
+    (Duree.APPROFONDIE, {"gros": 480, "fin": 720, "vram": 540, "vram_courte": 360, "mesure": 180})])
 @pytest.mark.parametrize("mode", list(Mode))
 def test_duree_de_chaque_essai(scene, duree, secondes, mode):
     x = scene(mode, demarrer=False)

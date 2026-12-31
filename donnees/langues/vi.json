@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Card đã lên tới {temp} °C với thiết lập gốc (ngưỡng {seuil} °C): tản nhiệt không đủ. Chỉ được dùng chế độ 3 (undervolt).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "lặp lại 3 lần liên tiếp: thiết lập này bị coi là không ổn định",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Driver không áp dụng mức trần xung nhịp được yêu cầu ({raisons}): không thể undervolt trên card này với driver này. Đã khôi phục thiết lập gốc.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Ba lần kiểm tra liên tiếp không chứng minh được gì ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Các bài kiểm tra bị làm phiền quá nhiều lần liên tiếp ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "card ngừng phản hồi: {raisons}",
  "la carte n'a plus répondu pendant le test": "card ngừng phản hồi trong lúc kiểm tra",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Có yêu cầu tạm dừng: đã khôi phục thiết lập gốc. Bạn có thể tiếp tục sau.",

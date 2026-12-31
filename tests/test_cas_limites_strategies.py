@@ -24,6 +24,9 @@ NVIDIA = {D: Plage(-1000, 1000, 1), P: Plage(210, 3000, 15), M: Plage(-1000, 300
 AMD = {F: Plage(500, 3000, 1), V: Plage(700, 1200, 1), MA: Plage(2400, 2700, 1), "limite_puissance_pct": Plage(-10, 0, 1)}
 
 
+COURTE = "vram_courte"
+
+
 class Essais:
     """Remplace la session du moteur. `carte(reglage)` renvoie ce qui change d'une carte sans histoire : {"stable": …,
     "score": …, "watts": …}."""
@@ -44,7 +47,9 @@ class Essais:
         return self.facteur_vram
 
     def essai(self, r, phase="gros", score_minimum=None):
-        final = phase in ("mesure", "validation")
+        final = phase in ("mesure", "validation", COURTE)
+        if phase == COURTE and (r.cle(), False) in self.faits:
+            final = False
         cle = (r.cle(), final and phase)
         if cle in self.faits:
             return self.faits[cle]
@@ -351,7 +356,7 @@ def test_memoire_cherchee_ou_non(vram, maxi, facteur, cherchee):
     s = Essais(lambda r: {"stable": r[D] <= 100}, vram=vram, plages={**NVIDIA, M: Plage(-1000, maxi, 1)})
     s.facteur_vram = facteur
     r = StrategieNvidia(s).rechercher()
-    assert r[D] == 90 and bool(s.valeurs(M, "vram")) == (cherchee and maxi >= 50)
+    assert r[D] == 90 and bool(s.valeurs(M, "vram", COURTE)) == (cherchee and maxi >= 50)
     assert bool(s.calibrations) == (vram is not False and maxi > 0)
 
 
@@ -363,7 +368,7 @@ def test_memoire_qui_corrige_ses_erreurs(facteur, pas, trouve):
     x = StrategieNvidia(s)
     assert x._pas_vram() == pas
     r = x.rechercher()
-    assert (r[D], r[M]) == (90, trouve + (0 if pas > 1 else 1)) and s.valeurs(M, "vram")[0] == 5 * pas
+    assert (r[D], r[M]) == (90, trouve + (0 if pas > 1 else 1)) and s.valeurs(M, COURTE)[0] == 5 * pas
     assert x.marges(r)[M] == r[M] - max(1, round(50 / facteur)) and x.marges(r)[D] == 75
     s.facteur_vram = None
     assert x.marges(r)[M] == r[M] - 50
@@ -377,7 +382,7 @@ def test_memoire_comparee_au_coeur_d_origine_avec_la_puissance_du_mode():
     s = Essais(carte, plages={**NVIDIA, "limite_puissance_w": Plage(100, 220, 1)})
     r = StrategieNvidia(s).rechercher()
     assert (r[D], r[M], r["limite_puissance_w"]) == (0, 0, 220)
-    assert ("vram", s.origine.avec(limite_puissance_w=220)) in s.vus  # le score de départ est mesuré, pas supposé
+    assert (COURTE, s.origine.avec(limite_puissance_w=220)) in s.vus  # le score de départ est mesuré, pas supposé
 
 
 # ---------------------------------------------------------------- NVIDIA, but du mode avant la validation

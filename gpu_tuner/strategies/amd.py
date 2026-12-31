@@ -156,19 +156,7 @@ class StrategieAmd(Strategie):
             return r
         self.s.observateur("etape", ETAPE_MEMOIRE)
         seule = self._r()  # cœur à l'origine : ce qui plante, c'est la mémoire (voir strategies/nvidia.py)
-        scores: dict[int, float] = {o[M]: self.score_memoire_seule(seule)}
-
-        def test(m: int, phase: str) -> bool:
-            # Comparaison au meilleur score stable déjà mesuré plus bas (robuste au bruit de mesure).
-            minimum = max(v for k, v in scores.items() if k < m) * (1 - self.ref.t)
-            e = self.s.essai(seule.avec(**{M: m}), "vram", score_minimum=minimum)
-            if e.stable and e.score is not None:
-                scores[m] = e.score
-            return e.stable
-
-        m = self.chercher_max(lambda x: seule.avec(**{M: x}), o[M], self._p(M, 40), self._p(M, 10), self.pl[M].max,
-                              test=test)
-        return r if m is None else r.avec(**{M: m})
+        return r.avec(**{M: self.chercher_memoire(seule, M, self._p(M, 40), self._p(M, 10))})
 
     # ------------------------------------------------------------------ marges et recul (§8.3)
     def marges(self, r: Reglage) -> Reglage | None:

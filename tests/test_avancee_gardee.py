@@ -401,9 +401,9 @@ def test_pc_eteint_apres_une_pause_automatique(app, ouvrir, tmp_path, quelqu_un)
     m.systeme = WindowsAvecQuelquun() if quelqu_un else Windows()
     f = ouvrir(tmp_path / "d", carte=CarteReelle(tmp_path / "d", materiel=m), eteindre=lambda: "")
     f.case_eteindre.setChecked(True)
-    f._termine(ResultatRecherche(statut="pause", mode=Mode.OC, motif="Trois essais de suite n'ont rien pu prouver."))
+    f._termine(ResultatRecherche(statut="pause", mode=Mode.OC, motif="Les tests ont été dérangés trop de fois de suite."))
     assert (f.boite_extinction is not None) != quelqu_un
-    assert f.fin.text().startswith("Trois essais")
+    assert f.fin.text().startswith("Les tests ont été dérangés")
     if f.boite_extinction is not None:
         f.boite_extinction.reject()
 

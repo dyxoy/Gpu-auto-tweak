@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "A kártya már az eredeti beállításokkal eléri a {temp} °C-ot (küszöb: {seuil} °C): elégtelen a hűtés. Csak a 3. mód (alulfeszelés) engedélyezett.",
  "la même chose 3 fois de suite : ce réglage est compté instable": "egymás után 3 alkalommal ugyanaz: ezek a beállítások instabilnak számítanak",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "A driver nem alkalmazza a kért órajelhatárt ({raisons}): az alulfeszelés ezen a kártyán ezzel a driverrel lehetetlen. Az eredeti beállítások visszaálltak.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Három egymást követő teszt semmit nem tudott bizonyítani ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "A teszteket egymás után túl sokszor zavarta meg valami ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "a kártya nem válaszolt többé: {raisons}",
  "la carte n'a plus répondu pendant le test": "a kártya nem válaszolt többé a teszt alatt",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Szünet kérve: az eredeti beállítások visszaálltak. Később folytathatja.",

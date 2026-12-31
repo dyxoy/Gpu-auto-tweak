@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "کارڈ اصل سیٹنگ پر ہی {temp} °C تک پہنچ جاتا ہے (حد {seuil} °C): کولنگ کافی نہیں۔ صرف موڈ 3 (انڈر وولٹنگ) کی اجازت ہے۔",
  "la même chose 3 fois de suite : ce réglage est compté instable": "لگاتار 3 بار وہی بات: یہ سیٹنگ غیر مستحکم مانی جاتی ہے",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "ڈرائیور مانگی گئی کلاک حد لاگو نہیں کرتا ({raisons}): اس ڈرائیور کے ساتھ اس کارڈ پر انڈر وولٹنگ ممکن نہیں۔ اصل سیٹنگ واپس لگ گئی۔",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "لگاتار تین ٹیسٹ کچھ ثابت نہ کر سکے ({raisons})۔",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "ٹیسٹ میں لگاتار بہت زیادہ بار خلل پڑا ({raisons})۔",
  "la carte n'a plus répondu : {raisons}": "کارڈ نے جواب دینا بند کر دیا: {raisons}",
  "la carte n'a plus répondu pendant le test": "ٹیسٹ کے دوران کارڈ نے جواب دینا بند کر دیا",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "وقفہ مانگا گیا: اصل سیٹنگ واپس لگ گئی۔ آپ بعد میں جاری رکھ سکتے ہیں۔",

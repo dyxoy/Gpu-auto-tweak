@@ -399,7 +399,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Карта уже достигает {temp} °C на исходных настройках (порог {seuil} °C): охлаждения недостаточно. Разрешён только режим 3 (андервольт).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "то же самое 3 раза подряд: эти настройки считаются нестабильными",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Драйвер не применяет заданный потолок частоты ({raisons}): андервольт на этой карте с этим драйвером невозможен. Исходные настройки возвращены.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Три теста подряд ничего не доказали ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Тестам помешали слишком много раз подряд ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "карта перестала отвечать: {raisons}",
  "la carte n'a plus répondu pendant le test": "карта перестала отвечать во время теста",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Запрошена пауза: исходные настройки возвращены. Продолжить можно позже.",

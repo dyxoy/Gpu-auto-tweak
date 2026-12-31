@@ -399,7 +399,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "Placa ajunge deja la {temp} °C cu setările originale (prag {seuil} °C): răcire insuficientă. Este permis doar modul 3 (undervolting).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "același lucru de 3 ori la rând: aceste setări sunt considerate instabile",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "Driverul nu aplică plafonul de frecvență cerut ({raisons}): undervoltingul este imposibil pe această placă cu acest driver. Setările originale sunt puse la loc.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Trei teste la rând nu au putut dovedi nimic ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Testele au fost perturbate de prea multe ori la rând ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "placa a încetat să răspundă: {raisons}",
  "la carte n'a plus répondu pendant le test": "placa a încetat să răspundă în timpul testului",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pauză cerută: setările originale sunt puse la loc. Puteți relua mai târziu.",

@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .config import Options
+from .config import PHASE_VRAM_COURTE, Options
 from .fichiers import ecrire_json, lire_json
 from .journal import (
     FIN_SESSION,
@@ -850,7 +850,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         return True
 
     def memoire_seule(e: dict[str, Any]) -> bool:
-        return e.get("phase") == "vram" and all(
+        return e.get("phase") in ("vram", PHASE_VRAM_COURTE) and all(
             v == origine[k] for k, v in e["reglage"].items() if k not in MEMOIRE and not k.startswith("limite"))
 
     def undervolte(e: dict[str, Any]) -> bool:

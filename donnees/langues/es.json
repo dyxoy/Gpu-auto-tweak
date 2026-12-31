@@ -392,7 +392,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "La tarjeta ya alcanza {temp} °C con los ajustes originales (umbral {seuil} °C): refrigeración insuficiente. Solo se permite el modo 3 (undervolt).",
  "la même chose 3 fois de suite : ce réglage est compté instable": "lo mismo 3 veces seguidas: estos ajustes se consideran inestables",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "El controlador no aplica el tope de frecuencia pedido ({raisons}): el undervolt es imposible en esta tarjeta con este controlador. Ajustes originales restaurados.",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "Tres pruebas seguidas no han podido demostrar nada ({raisons}).",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "Algo ha interferido en las pruebas demasiadas veces seguidas ({raisons}).",
  "la carte n'a plus répondu : {raisons}": "la tarjeta ha dejado de responder: {raisons}",
  "la carte n'a plus répondu pendant le test": "la tarjeta ha dejado de responder durante la prueba",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "Pausa solicitada: ajustes originales restaurados. Puedes seguir más tarde.",

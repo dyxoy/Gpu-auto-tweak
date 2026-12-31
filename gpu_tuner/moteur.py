@@ -792,8 +792,8 @@ class Session:
             reste = (u - lourde) / 2  # le temps gagné sur la charge lourde va aux charges haute fréquence
             return ([(TypeCharge.LOURDE, lourde)] + [(TypeCharge.SCORE, 0)] * n
                     + [(TypeCharge.LEGERE, u + reste), (TypeCharge.CRENEAUX, u + reste)])
-        if phase == "vram":
-            u = d["fin"] / 2
+        if phase in ("vram", config.PHASE_VRAM_COURTE):
+            u = d["fin" if phase == "vram" else "gros"] / 2
             return [(TypeCharge.VRAM, u), (TypeCharge.LOURDE, u / 2)] + [(TypeCharge.SCORE, 0)] * n
         if phase == "mesure":
             if self.options.sans_perte():  # une petite perte ne se voit que sur une moyenne de plusieurs passages
@@ -933,13 +933,15 @@ class Session:
     # ------------------------------------------------------------------ un essai (§8 boucle)
     @staticmethod
     def _cle(reglage: Reglage, phase: str) -> str:
-        return reglage.cle() + (f"|{phase}" if phase in PHASES_SEPAREES else "")
+        return reglage.cle() + (f"|{phase}" if phase in (*PHASES_SEPAREES, config.PHASE_VRAM_COURTE) else "")
 
     def essai(self, reglage: Reglage, phase: str = "gros", score_minimum: float | None = None) -> ResultatEssai:
         # Un réglage interrompu par un arrêt brutal est instable pour toutes les phases.
         if reglage.cle() in self.instables_reprise:
             return self.instables_reprise[reglage.cle()]
         cle = self._cle(reglage, phase)
+        if phase == config.PHASE_VRAM_COURTE and cle not in self.cache and reglage.cle() in self.cache:
+            cle = reglage.cle()  # déjà passé par un essai long (jamais l'inverse)
         if cle in self.cache:
             self._respecter_puissance(reglage, self.cache[cle].puissance_max)  # refus relu dans le journal
             return self.cache[cle]
@@ -963,13 +965,14 @@ class Session:
                     "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est "
                     "impossible sur cette carte avec ce pilote. Réglages d'origine remis.",
                     raisons=phrases(jug.motifs)))
-            if r.verdict != Verdict.NON_CONCLUANT or r.point_non_atteint:
+            # (Dérangé : ce test-là a déjà été refait plusieurs fois de suite par `_executer_plan`.)
+            if r.verdict != Verdict.NON_CONCLUANT or r.point_non_atteint or jug is not None and jug.derange:
                 break
         assert r is not None
         if all(t.puissance_max is not None for t in tentatives):  # refusée à chaque fois : pas un à-coup du pilote
             self._respecter_puissance(reglage, r.puissance_max)
         if r.verdict == Verdict.NON_CONCLUANT and r.environnement:
-            # §10.3 : au-delà de 2 nouveaux essais, la recherche se met en pause avec une explication.
+            # §10.3 : la recherche se met en pause avec une explication.
             # (Point non atteint, relecture refusée, température qui dérive : refaire ne changerait rien ; le
             # réglage reste « non concluant » et n'est jamais retenu.)
             raise self._pause_environnement(jug.causes if jug is not None else r.motifs)
@@ -1004,7 +1007,7 @@ class Session:
 
     @staticmethod
     def _pause_environnement(causes: list[str]) -> PauseDemandee:
-        return PauseDemandee(suite(tr("Trois essais de suite n'ont rien pu prouver ({raisons}).", raisons=phrases(causes)),
+        return PauseDemandee(suite(tr("Les tests ont été dérangés trop de fois de suite ({raisons}).", raisons=phrases(causes)),
                                    tr(CONSEIL_ENVIRONNEMENT)))
 
     def _tentative(self, reglage: Reglage, phase: str,
@@ -1104,6 +1107,7 @@ class Session:
         nr = self.garde.non_relisibles if self.garde else ()
         a_faire = [(i, type_, duree, duree) for i, (type_, duree) in enumerate(plan)]
         en_plus = config.PASSAGES_EN_PLUS
+        refaits = 0
         while a_faire:
             i, type_, duree, reste = a_faire.pop(0)
             t0 = self._maintenant()
@@ -1111,15 +1115,27 @@ class Session:
             if res is None:
                 continue
             passage = self._maintenant() - t0
+            if applique is not None:
+                relu = self._insister(self.pilote.lire_reglage, trt("réglages"))
+                res.reglage_revenu = any(relu[k] != applique[k] for k in applique if k not in nr)
+            if res.derangee and not res.reglage_revenu and not self._accuse(res):
+                # Seul ce test est refait, pas tout l'essai : une application ouverte au milieu de la validation faisait
+                # recommencer une demi-heure de tests.
+                if refaits < config.REFAIRE_CHARGE_MAX:
+                    refaits += 1
+                    self.journal.ecrire(INFO, cle="test_refait", valeur=type_.value)
+                    self._controles_avant_essai()
+                    a_faire.insert(0, (i, type_, duree, reste))
+                    continue
+                charges.append(res)
+                break
+            refaits = 0
             # Un benchmark s'arrête tout seul (Blender : 34 s de rendu sur la RTX 5070) : il tourne en boucle jusqu'à la
             # durée prévue. Un passage de plus seulement s'il y tient à peu près. `duree` reste entière : elle sert
             # aussi de délai avant de déclarer l'outil bloqué.
             if (type_ in BENCHMARKS and passage >= config.PASSAGE_MIN_S and reste - passage >= passage / 2
                     and (type_ != TypeCharge.SCORE or res.score is not None)):
                 a_faire.insert(0, (i, type_, duree, reste - passage))
-            if applique is not None:
-                relu = self._insister(self.pilote.lire_reglage, trt("réglages"))
-                res.reglage_revenu = any(relu[k] != applique[k] for k in applique if k not in nr)
             charges.append(res)
             if res.plantage or res.bloque or res.surchauffe or res.erreurs_memoire or res.evenements \
                     or res.reglage_revenu or res.sans_fin or res.code_sortie:
@@ -1142,6 +1158,10 @@ class Session:
                     a_faire.append((len(plan), TypeCharge.VRAM, d, d))
                     plan = [*plan, (TypeCharge.VRAM, d)]
         return charges
+
+    def _accuse(self, c: ResultatCharge) -> bool:
+        """Ce test à lui seul montre que le réglage est instable (plantage, erreurs de mémoire…)."""
+        return juger(self.marque, [c], score_attendu=None, t=config.T_MIN, frequence_visee=None).verdict == Verdict.INSTABLE
 
     def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None,
                serie_courte: bool = True) -> Jugement:

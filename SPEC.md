@@ -243,7 +243,7 @@ Notations : **Δ** = décalage de fréquence GPU (toute la courbe monte de Δ) ;
 
 **Mode 1 (overclocking seul)** : pas de plafond, tension d'origine.
 1. Δ de 0 (ou du départ de la communauté, §15 bis) vers la borne max : pas de **+75 MHz**, puis dichotomie à **15 MHz**.
-2. VRAM (après mesure de l'unité, §2.2), **cœur à l'origine** : pas de **+250 MHz**, puis dichotomie à **50 MHz**, avec contrôle de régression du score (§10.2).
+2. VRAM (après mesure de l'unité, §2.2), **cœur à l'origine** : pas de **+250 MHz**, puis dichotomie à **50 MHz**, avec contrôle de régression du score (§10.2). **Depuis le 31/12/2026** (recherche « rapide » de 6 h en mode 1 sur la RTX 5070, reprise comprise) : la montée se fait en essais courts (`vram_courte` : 90 s de charge en rapide au lieu de 270, plus 3 passages du score) et son pas double une fois (250 puis 500 MHz) ; autour de la limite, essais longs, et la valeur retenue en a toujours passé un (`Strategie.chercher_memoire`, même chose sur AMD). Cartes simulées dont la mémoire monte de 2900 MHz : 7 essais courts et 3 longs au lieu de 15 longs, 2 h 25 au lieu de 3 h 25 avec l'undervolting, même réglage trouvé. Durée réelle : à mesurer sur le PC.
 3. Marges, mesure des deux ensemble, validation longue.
 
 **Pourquoi le cœur à l'origine (23/12/2026)** : jusqu'à la démo 20, la mémoire était essayée avec le cœur à sa limite. Au bout de quelques minutes, c'était souvent le cœur qui plantait, et la mémoire était accusée : sur les cartes simulées, une sur deux perdait presque tout son gain de mémoire (98 sur 200 à plus de 150 MHz de leur vraie limite ; 1 sur 200 maintenant ; gain moyen du mode 1 : de +6,9 % à +8,2 %). Sur la RTX 5070 du PC de test, la mémoire trouvée (+700 stable, +800 instable) l'a été ainsi : une nouvelle recherche en mode 1 peut trouver plus, à tester sur le PC.
@@ -483,6 +483,8 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 | Température | Dépassement du seuil pendant 3 s → arrêt et retour à l'origine ; essai instable « thermique » (pas de nouvel essai plus haut) |
 
 ### 10.3 Non concluant (essai refait, au plus 2 fois)
+
+**Test dérangé (31/12/2026)** : autre application ouverte, fenêtre d'un test fermée. Seul ce test est refait, tout de suite, et les autres tests de l'essai restent acquis ; après 9 fois de suite (`REFAIRE_CHARGE_MAX`), la recherche se met en pause. Avant, tout l'essai recommençait, jusqu'à 3 fois, validation longue comprise. Un plantage pendant un test dérangé reste un plantage. Chaque test refait est noté dans le journal (`test_refait`). Les autres cas ci-dessous gardent la règle des 2 essais de plus.
 
 | Cas | Seuil |
 |---|---|

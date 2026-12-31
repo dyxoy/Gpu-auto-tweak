@@ -385,7 +385,7 @@
  "La carte atteint déjà {temp} °C aux réglages d'origine (seuil {seuil} °C) : refroidissement insuffisant. Seul le mode 3 (undervolting) est permis.": "การ์ดจอ​ร้อน​ถึง {temp} °C แล้ว​แม้​ใช้​การตั้งค่า​เดิม (เกณฑ์ {seuil} °C): ระบาย​ความร้อน​ไม่​พอ ใช้ได้​เฉพาะ​โหมด 3 (undervolt)",
  "la même chose 3 fois de suite : ce réglage est compté instable": "เป็น​แบบ​เดิม 3 ครั้ง​ติดกัน: ถือว่า​การตั้งค่า​นี้​ไม่​เสถียร",
  "Le pilote n'applique pas le plafond de fréquence demandé ({raisons}) : l'undervolting est impossible sur cette carte avec ce pilote. Réglages d'origine remis.": "ไดรเวอร์​ไม่​ได้​ใช้​เพดาน​ความเร็ว​ที่​ขอ ({raisons}): ทำ undervolt บน​การ์ดจอ​นี้​กับ​ไดรเวอร์​นี้​ไม่​ได้ คืน​การตั้งค่า​เดิม​แล้ว",
- "Trois essais de suite n'ont rien pu prouver ({raisons}).": "ทดสอบ​สาม​ครั้ง​ติดกัน​แล้ว​พิสูจน์​อะไร​ไม่​ได้ ({raisons})",
+ "Les tests ont été dérangés trop de fois de suite ({raisons}).": "การ​ทดสอบ​ถูก​รบกวน​ติดต่อ​กัน​หลาย​ครั้ง​เกินไป ({raisons})",
  "la carte n'a plus répondu : {raisons}": "การ์ดจอ​หยุด​ตอบสนอง: {raisons}",
  "la carte n'a plus répondu pendant le test": "การ์ดจอ​หยุด​ตอบสนอง​ระหว่าง​ทดสอบ",
  "Pause demandée : réglages d'origine remis. Reprise possible plus tard.": "มี​การ​ขอ​พัก: คืน​การตั้งค่า​เดิม​แล้ว ทำต่อ​ทีหลัง​ได้",
