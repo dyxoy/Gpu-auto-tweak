@@ -156,7 +156,9 @@ def attendre(app, f, delai=60):
 
 
 def textes(widget):
-    return " ".join(w.text() for t in (QtWidgets.QLabel, QtWidgets.QPushButton) for w in widget.findChildren(t))
+    """Ce qui est écrit dans la fenêtre elle-même (la bulle d'un petit « i » est une fenêtre à part)."""
+    return " ".join(w.text() for t in (QtWidgets.QLabel, QtWidgets.QPushButton) for w in widget.findChildren(t)
+                    if w.window() is widget.window())
 
 
 def test_accueil_trois_boutons_duree_et_sans_jargon(app, tmp_path):

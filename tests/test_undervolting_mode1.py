@@ -7,6 +7,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtCore import QEvent, QPoint
 
 from gpu_tuner import resultats
 from gpu_tuner.config import Options
@@ -195,13 +196,41 @@ def test_partage_avec_undervolting_ne_sert_pas_de_depart_au_mode_1(mode, plafond
 
 
 # ---------------------------------------------------------------- fenêtre
+def test_bulle_du_petit_i_au_survol(app, tmp_path):  # noqa: F811
+    """La souris dessus suffit : aucune fenêtre à fermer (demande de l'utilisateur, 31/12/2026)."""
+    f, messages = fenetre(tmp_path)
+    f.resize(1100, 700)
+    f.move(100, 100)
+    f.show()
+    app.processEvents()
+    i, bulle = f.b_aide_undervolt, f.b_aide_undervolt.bulle
+    envoyer = lambda t: app.sendEvent(i, QEvent(t))  # noqa: E731
+    envoyer(QEvent.Type.Leave)
+    assert not bulle.isVisible()
+    for fin in (QEvent.Type.Leave, QEvent.Type.WindowDeactivate):
+        envoyer(QEvent.Type.Enter)
+        haut = i.mapToGlobal(QPoint(0, 0))
+        ecran = i.screen().availableGeometry()
+        assert bulle.isVisible() and ecran.contains(bulle.geometry())
+        assert bulle.geometry().bottom() < haut.y() or bulle.y() > haut.y() + i.height()  # jamais sur le « i »
+        envoyer(fin)
+        assert not bulle.isVisible()
+    i.montrer()
+    app.processEvents()
+    assert bulle.grab().toImage().pixelColor(bulle.width() // 2, 5).alpha() == 255  # fond plein, texte lisible
+    i.click()  # écran tactile : pas de souris
+    assert bulle.isVisible() and not messages
+    f.hide()
+    assert not bulle.isVisible()
+    f.close()
+
+
 def test_case_et_petit_i(app, tmp_path):  # noqa: F811
     f, messages = fenetre(tmp_path)
     assert f.case_undervolt.text() == "Ajouter de l'undervolting" and not f.case_undervolt.isChecked()
     assert f.b_aide_undervolt.text() == "i"
-    f.b_aide_undervolt.click()
-    titre, texte = messages[-1]
-    assert titre == f.case_undervolt.text() and texte.count("\n\n") == len(accueil.AIDE_UNDERVOLT) - 1
+    texte = f.b_aide_undervolt.explication.text()
+    assert texte.count("\n\n") == len(accueil.AIDE_UNDERVOLT) - 1
     for mot in ("limite de puissance", "jeu léger", "un quart de fréquence"):
         assert mot in texte
     f.case_undervolt.click()
