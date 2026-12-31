@@ -356,6 +356,8 @@ contrat. Tout vient de son code source (tag 1.5), pas encore d'un essai :
 - `supertuxkart.exe --benchmark` rejoue la course de référence (`benchmark_black_forest.replay`, 1 tour, ≈ 73 s),
   sans limite d'images par seconde, écrit son rapport et quitte seul ; options d'effets les plus lourds, fenêtre
   1920×1080 (`STK_OPTIONS`, toutes présentes dans l'aide de la 1.5) ;
+- **jeu muet** (demande de l'utilisateur, 31/12/2026) : `--no-sound` (`STK_MUET`), option absente de l'aide mais lue par
+  `src/main.cpp` ; le jeu n'ouvre alors aucune sortie audio, le son des autres logiciels n'est pas touché. À tester sur le PC ;
 - `SUPERTUXKART_SAVEDIR` pointe vers le dossier de gpu-tuner : configuration et rapport à part de ceux d'un joueur ;
   le jeu y ajoute son propre sous-dossier (`config-0.10` en 1.5). **Défaut corrigé le 29/12/2026** : le rapport était cherché
   un dossier trop haut, donc jamais trouvé ; chaque test long échouait (« arrêté sans résultat »), dans tous les modes, dès que

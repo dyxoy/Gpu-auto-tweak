@@ -524,6 +524,10 @@ STK_PASSE_MAX_S = 3 * STK_PASSE_ATTENDUE_S  # au-delà, l'avancement ne bouge pl
 # Options de la vraie aide (src/main.cpp, cmdLineHelp) : effets les plus lourds, en fenêtre de 1920×1080.
 STK_OPTIONS = ["--benchmark", "--screensize=1920x1080", "--enable-dynamic-lights", "--enable-ssao",
                "--enable-mlaa", "--enable-glow", "--enable-light-shaft", "--enable-ibl", "--anisotropic=16"]
+# Jeu muet (demande de l'utilisateur, 31/12/2026). Option absente de l'aide, mais lue par src/main.cpp (1.5) :
+# « m_enable_sound = false », donc aucune sortie audio ouverte (src/audio/music_manager.cpp, sfx_manager.cpp).
+# Le volume de Windows et le son des autres logiciels ne sont pas touchés.
+STK_MUET = "--no-sound"
 
 
 def images_par_seconde_stk(texte: str) -> float | None:
@@ -562,7 +566,7 @@ class JeuSuperTuxKart(OutilDeTest):
         return False, _introuvable("SuperTuxKart", self.exe)
 
     def arguments(self) -> list[str]:
-        return [str(self.exe), *STK_OPTIONS]
+        return [str(self.exe), *STK_OPTIONS, STK_MUET]
 
     def executer(self, charge: TypeCharge, duree_s: float, contexte: Contexte) -> Iterator[Tic | Fin]:
         if charge != T.JEU:

@@ -14,6 +14,7 @@ import pytest
 from gpu_tuner.modeles import TypeCharge
 from gpu_tuner.outils.base import OutilInutilisable
 from gpu_tuner.outils.reels import (
+    STK_MUET,
     STK_OPTIONS,
     STK_PASSE_MAX_S,
     STK_RAPPORT,
@@ -93,7 +94,9 @@ def test_course_rejouee_jusqu_a_la_duree(tmp_path, monkeypatch):
     assert len(lanceur.lancements) == 3  # 3 × 90 s pour 300 s demandées (un 4e dépasserait trop)
     assert fin is not None and fin.code_sortie == 0 and fin.images_par_seconde == pytest.approx(300.0)
     assert fin.score is None  # la phase de jeu juge la stabilité, pas un score
-    assert lanceur.lancements[0]["arguments"] == [str(outil.exe), *STK_OPTIONS]
+    # Chaque passage est muet, sans que l'utilisateur ait à couper le son.
+    assert STK_MUET == "--no-sound"
+    assert all(x["arguments"] == [str(outil.exe), *STK_OPTIONS, STK_MUET] for x in lanceur.lancements)
     assert lanceur.lancements[0]["dossier"] == outil.exe.parent
     # Configuration à part de celle du joueur, puis variable remise comme avant.
     assert set(fabrique.vus) == {str(tmp_path / "travail" / "configuration")}
