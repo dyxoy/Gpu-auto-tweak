@@ -1,9 +1,9 @@
 # Graph Report - Gpu-auto-tweak  (2027-01-01)
 
 ## Corpus Check
-- 262 files · ~567,574 words
+- 262 files · ~567,694 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 37 file(s) not represented in the graph (top: .isl 10, .toml 5, .ttf 5)
+- Unclassified: 36 file(s) not represented in the graph (top: .isl 10, .toml 5, .ttf 5)
 
 ## Summary
 - 6147 nodes · 19632 edges · 191 communities (154 shown, 37 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1cb98066`
+- Built from commit: `7078f293`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -220,14 +220,14 @@
 
 ## Import Cycles
 - 1-file cycle: `ventilateurs/src/sha256.rs -> ventilateurs/src/sha256.rs`
-- 2-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs.py -> gpu_tuner/securite/surveillant.py`
-- 2-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs_amd.py -> gpu_tuner/securite/surveillant.py`
 - 2-file cycle: `ventilateurs/src/carte.rs -> ventilateurs/src/garde.rs -> ventilateurs/src/carte.rs`
 - 2-file cycle: `ventilateurs/src/garde.rs -> ventilateurs/src/simulee.rs -> ventilateurs/src/garde.rs`
 - 2-file cycle: `ventilateurs/src/systeme/mod.rs -> ventilateurs/src/systeme/windows.rs -> ventilateurs/src/systeme/mod.rs`
 - 2-file cycle: `ventilateurs/src/systeme/mod.rs -> ventilateurs/src/systeme/unix.rs -> ventilateurs/src/systeme/mod.rs`
-- 3-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs_amd.py -> gpu_tuner/securite/ventilateurs.py -> gpu_tuner/securite/surveillant.py`
+- 2-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs.py -> gpu_tuner/securite/surveillant.py`
+- 2-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs_amd.py -> gpu_tuner/securite/surveillant.py`
 - 3-file cycle: `ventilateurs/src/carte.rs -> ventilateurs/src/garde.rs -> ventilateurs/src/simulee.rs -> ventilateurs/src/carte.rs`
+- 3-file cycle: `gpu_tuner/securite/surveillant.py -> gpu_tuner/securite/ventilateurs_amd.py -> gpu_tuner/securite/ventilateurs.py -> gpu_tuner/securite/surveillant.py`
 
 ## Hyperedges (group relationships)
 - **Filets de sécurité** — spec_garde_unique, spec_bornes, spec_relecture, spec_surveillant, spec_journal_avant, spec_origine_remise, spec_verrou [EXTRACTED 1.00]
@@ -861,15 +861,15 @@ Nodes (3): betas_voulues(), test_betas_dans_l_onglet_options(), test_betas_par_d
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Mode` connect `Modes et bornes` to `Cœur commun et langues`, `Tests limites du moteur`, `Outils de test réels`, `Ligne de commande`, `Options et scénarios simulés`, `Windows et reprise automatique`, `Verdicts et critères`, `Session de recherche`, `Carte réelle et chemins rares`, `Recherche en simulation`, `Journal et pilotes simulés`, `Avancée gardée et arrêts`, `Recherche sur vraie carte`, `Fenêtre principale`, `Application et notification au démarrage`, `Navigateurs`, `Interface matérielle et garde`, `Réglages déjà trouvés`, `Traductions et affichage`, `Essai de réglages et fichiers abîmés`, `Pilote NVIDIA (NVML)`, `Options du mode 1`, `Tests limites des stratégies`, `Interface technique`, `Cartes de la fenêtre`, `Recherche, rapport et surveillant`, `Recherche en pause`, `Tests limites généraux`, `Accueil et communauté`, `Éléments de la fenêtre`, `Réglages et stratégie NVIDIA`, `Tests des outils réels`, `Onglet Ventilateurs et rapport HTML`, `Verrou unique`, `Pannes rares NVML`, `Stratégie NVIDIA`, `Réglage personnalisé`, `Appliquer depuis Mes résultats`, `Tests des préréglages`, `lire_ticket()`, `test_mise_a_jour.py`, `StrategieAmd`, `test_robustesse.py`, `test_limite_puissance_fixe.py`, `ResultatMode`, `test_surveillant_demarrage.py`, `rechercher()`, `tester_ventilateurs()`, `_figes_par_le_mode()`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Are the 255 inferred relationships involving `Mode` (e.g. with `Options` and `_bouton()`) actually correct?**
   _`Mode` has 255 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Bibliotheque`, `faux-nvml`, `gpu-tuner` to the rest of the system?**
   _24 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Cœur commun et langues` be split into smaller, more focused modules?**
   _Cohesion score 0.037112777399075966 - nodes in this community are weakly interconnected._
-- **Why does `tr()` connect `Onglet Ventilateurs et rapport HTML` to `Cœur commun et langues`, `Tests limites du moteur`, `Outils de test réels`, `Ligne de commande`, `Verdicts et critères`, `Session de recherche`, `Carte réelle et chemins rares`, `Journal et pilotes simulés`, `Fenêtre principale`, `Pilote AMD (ADLX)`, `Application et notification au démarrage`, `Navigateurs`, `Interface matérielle et garde`, `Réglages déjà trouvés`, `Traductions et affichage`, `Installation automatique des outils`, `Pilote NVIDIA (NVML)`, `Tests limites des stratégies`, `Interface technique`, `Recherche, rapport et surveillant`, `Accueil et communauté`, `Éléments de la fenêtre`, `Réglages et stratégie NVIDIA`, `Verrou unique`, `Stratégie commune`, `Programme des ventilateurs côté Python`, `Stratégie NVIDIA`, `Réglage personnalisé`, `Appliquer depuis Mes résultats`, `Recherche des préréglages`, `Garde des ventilateurs`, `Mises à jour`, `ventilateurs_amd.py`, `StrategieAmd`, `test_onglet_ventilateurs.py`, `GardePuissance`, `Ecran`, `nvidia_nvml.py`, `ResultatMode`, `TravailleurReel`, `EtatPoste`, `LienSurveillant`, `surveiller()`, `tester_ventilateurs()`, `Palier`, `._lignes_reglage()`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+- **Why does `Reglage` connect `Réglages et stratégie NVIDIA` to `Cœur commun et langues`, `Tests limites du moteur`, `Outils de test réels`, `Ligne de commande`, `Options et scénarios simulés`, `Verdicts et critères`, `Session de recherche`, `Carte réelle et chemins rares`, `Journal et pilotes simulés`, `Avancée gardée et arrêts`, `Pilote AMD (ADLX)`, `Application et notification au démarrage`, `Interface matérielle et garde`, `Réglages déjà trouvés`, `Modes et bornes`, `Essai de réglages et fichiers abîmés`, `Pilote NVIDIA (NVML)`, `Options du mode 1`, `Spécification et documents`, `Tests limites des stratégies`, `Recherche, rapport et surveillant`, `Recherche en pause`, `Tests limites généraux`, `Stratégie commune`, `Pannes rares NVML`, `Stratégie NVIDIA`, `Réglage personnalisé`, `Appliquer depuis Mes résultats`, `test_cas_limites_nvidia.py`, `StrategieAmd`, `nvidia_nvml.py`, `ResultatMode`, `test_surveillant_demarrage.py`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `tr()` (e.g. with `langue.py` and `.valeurs()`) actually correct?**
   _`tr()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Tests limites du moteur` be split into smaller, more focused modules?**

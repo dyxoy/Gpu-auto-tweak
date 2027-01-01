@@ -19,7 +19,7 @@
 - Ne jamais prétendre avoir testé ce qui demande Windows ou une vraie carte : écrire « à tester sur le PC ».
 
 ## Publication (accord de l'utilisateur, 24/12/2026)
-- **Démos** : après chaque fusion dans `main` qui change le logiciel, si toutes les vérifications GitHub sont vertes, Claude publie la démo suivante sans redemander : `gh api -X POST repos/dyxoy/Gpu-auto-tweak/actions/workflows/publication.yml/dispatches -f ref=main -f 'inputs[version]=v0.1.1-demoN'` (N : la dernière de `releases`, plus un ; ~10 min). Vérifier ensuite que la version est en ligne avec son installateur, et donner le lien.
+- **Démos : toutes les autorisations** (accord de l'utilisateur, 01/01/2027). Claude enregistre, pousse, ouvre la demande de fusion, fusionne dans `main` puis publie la démo suivante, sans rien redemander. Seule condition : toutes les vérifications GitHub vertes, avant la fusion et sur `main` avant la publication. Une fusion qui ne change pas le logiciel ne donne pas de démo. Commande : `gh api -X POST repos/dyxoy/Gpu-auto-tweak/actions/workflows/publication.yml/dispatches -f ref=main -f 'inputs[version]=v0.1.1-demoN'` (N : la dernière de `releases`, plus un ; ~10 min). Vérifier ensuite que la version est en ligne avec son installateur, et donner le lien.
 - **Vraie version** (`vX.Y.Z`) : seulement si l'utilisateur la demande clairement, à ce moment-là. Elle ne se refait pas.
 - Jamais d'étiquette ni de version créée à la main, ni de version publiée supprimée ou remplacée.
 
