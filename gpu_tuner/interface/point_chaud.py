@@ -5,18 +5,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout
 
 from .. import pate_thermique
 from ..langue import a_traduire, tr
 from ..materiel.point_chaud import ILLISIBLE, PAWNIO_ABSENT
 
-SITE_PAWNIO = "https://pawnio.eu/"
 SANS_PAWNIO = a_traduire(
-    "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit "
-    "pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains "
-    "anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.")
+    "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak la mesure quand même pendant chaque recherche : il "
+    "installe pour cela PawnIO, un petit pilote gratuit qui lit la température, puis le retire tout seul à la fin ou à la "
+    "pause. Vous n'avez rien à faire.")
 PAS_LUE = a_traduire("La carte n'a pas donné cette température. Le reste du logiciel marche normalement.")
 
 
@@ -24,7 +22,7 @@ class PanneauPointChaud(QFrame):
     """``f`` : la fenêtre d'accueil. Caché si la carte n'est pas concernée ou ne répond pas."""
 
     def __init__(self, f: Any) -> None:
-        from .accueil import _bouton, _label
+        from .accueil import _label
 
         super().__init__()
         self.f = f
@@ -35,9 +33,6 @@ class PanneauPointChaud(QFrame):
         c.addWidget(_label(tr("Point le plus chaud de la carte"), "effet"))
         self.etat = _label("", "discret")
         c.addWidget(self.etat)
-        self.b_site = _bouton(tr("Ouvrir le site de PawnIO"))
-        self.b_site.clicked.connect(lambda: f._ouvrir_adresse(SITE_PAWNIO))
-        c.addWidget(self.b_site, 0, Qt.AlignmentFlag.AlignLeft)
         self.hide()
 
     def afficher(self) -> None:
@@ -50,9 +45,8 @@ class PanneauPointChaud(QFrame):
             self.montrer(cap.point_chaud_empeche or (ILLISIBLE if cap.temp_point_chaud_lisible else ""), e.temp_point_chaud)
 
     def montrer(self, empeche: str, temp: float | None) -> None:
-        absent = temp is None and empeche == PAWNIO_ABSENT
         texte = ""
-        if absent:
+        if temp is None and empeche == PAWNIO_ABSENT:
             texte = tr(SANS_PAWNIO)
         elif temp is not None:
             texte = tr("En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la "
@@ -60,7 +54,6 @@ class PanneauPointChaud(QFrame):
         elif empeche == ILLISIBLE:
             texte = tr(PAS_LUE)
         self.etat.setText(texte)
-        self.b_site.setVisible(absent)
         self.setVisible(bool(texte))
 
 

@@ -37,6 +37,7 @@ from ..journal import Journal, lire_journal
 from ..langue import OUI, a_traduire, suite, tr, trt
 from ..materiel import ouverture
 from ..materiel.choix import ChoixImpossible
+from ..materiel.point_chaud import PAWNIO_ABSENT
 from ..modeles import Duree, Marque, Mode, Reglage
 from ..moteur import ArretRecherche, Session
 from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
@@ -56,6 +57,7 @@ from ..systeme.ecrans import Ecran
 from ..systeme.ecrans import choisi as ecran_choisi
 from ..systeme.ecrans import lire as lire_ecrans
 from ..systeme.ecrans import voulu as ecran_voulu
+from ..systeme.pawnio import pawnio_du_pc
 from ..systeme.windows import priorite_normale
 
 SOUS_DOSSIER = "materiel"
@@ -76,6 +78,7 @@ class Materiel:
     horloge: Horloge = field(default_factory=HorlogeReelle)
     tension: Callable[[int], Callable[[], float] | None] | None = None  # nb de cartes → lecture NVAPI
     points_chauds: Any = None  # point le plus chaud des cartes NVIDIA (`materiel/point_chaud.py`)
+    pawnio: Any = None  # classe `systeme/pawnio.py:Pawnio` : pilote posé le temps d'une recherche (RTX 50)
     taches: reprise_auto.Executer = reprise_auto.executer_reel  # schtasks (reprise après un plantage)
     ouvrir_fichier: Callable[[Path], None] | None = None  # Bloc-notes à la fin d'une reprise automatique
     eteindre: extinction.Eteindre = extinction.eteindre  # reprise automatique, si la case était cochée
@@ -106,7 +109,15 @@ class Materiel:
             if self.points_chauds is None:
                 from ..materiel.point_chaud import lecteur_du_pc
 
-                self.points_chauds = lecteur_du_pc()
+                self.points_chauds, self.pawnio = lecteur_du_pc(), pawnio_du_pc()
+
+    def pose_pawnio(self, dossier: Path) -> Any:
+        """Qui pose et retire PawnIO pour ce dossier ; None : pas de lecture du point chaud ici."""
+        if self.pawnio is None or self.points_chauds is None:
+            return None
+        pose = self.pawnio(dossier)
+        self.points_chauds.reserve = pose.reserve
+        return pose
 
     def choisir(self, voulu: int | None = None) -> tuple[Marque, int]:
         return ouverture.choisir(self.nvml, self.adlx, voulu)
@@ -347,6 +358,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                      erreur=f"{type(e).__name__}: {e}"))
         return 3
     pilote = None
+    mort = False  # vrai pendant la recherche : le processus peut mourir avec le PC
+    pawnio = m.pose_pawnio(dossier)
+    if pawnio is not None:
+        pawnio.commencer()
     try:
         try:
             marque, index = m.choisir(getattr(a, "carte", None))
@@ -357,6 +372,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         info = pilote.identifier()
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
+        if pawnio is not None and _point_chaud_empeche(pilote) and pawnio.poser():
+            pilote.fermer()
+            pilote = None
+            pilote = m.pilote(marque, index)  # une nouvelle connexion, qui lit aussi le point chaud
         ventilateurs.attendre_automatique(pilote)
         retirer_essais(pilote, dossier)  # AMD : refroidissement coupé net par un plantage du PC
         GardePuissance(pilote, dossier).remettre()  # tests des ventilateurs coupés net : elle deviendrait l'origine
@@ -432,6 +451,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         if pilote is not None:
             remettre_courbe(pilote, dossier)
             pilote.fermer()
+        if pawnio is not None and not mort:
+            m.points_chauds.fermer()
+            # Windows s'éteint : pas le temps de retirer un pilote. La recherche reprendra avec lui, et le retirera.
+            pawnio.finir(retirer=not reprise_auto.redemarrage_note(dossier))
     j, h = ecrire_rapport(res, dossier)
     print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
           + (f" — {res.motif}" if res.motif else ""))
@@ -446,6 +469,14 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
+
+
+def _point_chaud_empeche(pilote: Any) -> bool:
+    """Il ne manque que PawnIO pour lire le point chaud (RTX 50)."""
+    try:
+        return pilote.capacites().point_chaud_empeche == PAWNIO_ABSENT
+    except Exception:  # noqa: BLE001 - la carte ne répond pas : le moteur le dira mieux
+        return False
 
 
 def _veilleur(a: argparse.Namespace, dossier: Path, pilote: Any, index: int) -> Callable[[], Any] | None:
@@ -625,6 +656,9 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         if not mort:
             desarmer_reprise(dossier, m)
             navigateurs.remettre(dossier)  # réglés par la fenêtre, morte avec le PC
+            pose = m.pawnio or (pawnio_du_pc() if materiel is None else None)
+            if pose is not None:  # recherche pas reprise : ce que le plantage a laissé
+                pose(dossier).nettoyer()
 
 
 def _eteindre_apres_delai(dossier: Path, texte: str, m: Materiel) -> bool:
