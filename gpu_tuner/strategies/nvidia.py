@@ -22,6 +22,7 @@ GROS_PAS_UV = 60
 GROS_PAS_VRAM = 5  # 5 pas fins de 50 MHz mesurés
 # Mode 1 avec undervolting : la courbe est coupée à cette distance de la fréquence de la carte en charge lourde
 MARGE_PLAFOND_OC = 60
+TOURS_MODE_2 = 4  # le décalage puis le plafond montent l'un après l'autre, au plus tant de fois
 
 
 class StrategieNvidia(Strategie):
@@ -77,6 +78,8 @@ class StrategieNvidia(Strategie):
         moins de tension ; en charge lourde (bridée par la limite de puissance, restée à l'origine), la carte
         monte plus haut pour les mêmes watts. Si la consommation mesurée dépasse quand même celle d'origine,
         le plafond redescend jusqu'à la retrouver : on garde le plus haut qui tient.
+
+        Carte loin de sa limite de puissance : elle tourne déjà à son plafond, qui doit donc monter, voir `_monter_plafond`.
         """
         dmax = self.pl["decalage_gpu_mhz"].max
         pl_f = self.pl["plafond_gpu_mhz"]
@@ -106,10 +109,59 @@ class StrategieNvidia(Strategie):
             f = self.chercher_max(lambda x: self._r(d, x), depart, 60, PAS, f_haut, test=tient)
             r = self._r(d, f if f is not None else depart)
             e = self.s.essai(r)
+        elif e.stable:
+            r = self._monter_plafond(r)
+            e = self.s.essai(r)
         if not e.stable or (e.score is not None and e.score < self.ref.score * (1 - self.ref.t)):
             self.explication = tr("Aucun réglage plus performant à chaleur égale n'a tenu les essais.")
             return None
         return r
+
+    def _monter_plafond(self, r: Reglage) -> Reglage:
+        """Une carte que sa limite de puissance ne freine pas tourne à son plafond : laissé à la fréquence d'origine, il lui
+        interdisait tout gain (RTX 5070, 01/01/2027 : 117 W au lieu de 133, et 0,9 % de moins). Les watts économisés par la
+        tension plus basse sont rendus en fréquence : le plafond monte tant que la carte est stable, sans consommer plus
+        qu'à l'origine."""
+        d, f = r["decalage_gpu_mhz"], r["plafond_gpu_mhz"]
+        e = self.s.essai(r)
+        if (e.freq_score or 0.0) < f - 2 * PAS:  # freinée par ses watts : un plafond plus haut ne change rien
+            return r
+        haut = self._plafond_le_plus_haut(d, f, e.score or 0.0)
+        if haut == f and d - 2 * PAS >= config.MARGES[Marque.NVIDIA]["gpu_mhz"] + 2 * PAS:
+            # Décalage à sa limite : avec un peu plus de tension, elle va parfois plus haut, encore sous les watts d'origine.
+            d -= 2 * PAS
+            haut = self._plafond_le_plus_haut(d, f, e.score or 0.0)
+        if haut == f:
+            return r
+        for _ in range(TOURS_MODE_2):
+            # Plus haut sur sa courbe, elle supporte parfois un plus grand décalage, qui libère encore des watts.
+            plus, f = self._decalage_le_plus_grand(d, haut), haut
+            if plus == d:
+                break
+            d = plus
+            haut = self._plafond_le_plus_haut(d, f, self.s.essai(self._r(d, f)).score or 0.0)
+            if haut == f:
+                break
+        return self._r(d, haut)
+
+    def _decalage_le_plus_grand(self, d: int, f: int) -> int:
+        return self.chercher_max(lambda x: self._r(x, f), d, 2 * PAS, PAS, self.pl["decalage_gpu_mhz"].max) or d
+
+    def _plafond_le_plus_haut(self, d: int, f: int, score: float) -> int:
+        """À ce décalage, le plafond le plus haut (f compris) qui tient sans consommer plus qu'à l'origine ni ralentir."""
+        scores = {f: score}
+
+        def tient(x: int, phase: str) -> bool:
+            minimum = max(v for k, v in scores.items() if k < x) * (1 - self.ref.t)
+            e = self.s.essai(self._r(d, x), phase, score_minimum=minimum)
+            if not e.stable or not self.meme_chaleur(e.puissance_w):
+                return False
+            scores[x] = e.score or 0.0
+            return True
+
+        # Au-dessus, même après la marge, la tension ne serait plus sous celle d'origine.
+        borne = min(arrondir_bas(self.ref.f_haute, PAS) + d - 2 * PAS, self.pl["plafond_gpu_mhz"].max)
+        return self.chercher_max(lambda x: self._r(d, x), f, 60, PAS, borne, test=tient) or f
 
     # ------------------------------------------------------------------ mode 3
     def _uv(self) -> Reglage | None:

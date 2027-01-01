@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "gpu_tuner/strategies/nvidia.py": {
-    "mtime": 1798833615.1664448,
-    "seen": 1798833620.918182,
-    "ast_hash": "0c50513bfb01e680193e96c548b2ac70",
+    "mtime": 1798844547.8216894,
+    "seen": 1798844710.905472,
+    "ast_hash": "88bfeb0a9ad5f38a0aabafbff7ef625f",
     "semantic_hash": ""
   },
   "gpu_tuner/systeme/__init__.py": {
@@ -1512,9 +1512,9 @@
     "semantic_hash": "7789b41ed6145593f13fe0346a50457f"
   },
   "CLAUDE.md": {
-    "mtime": 1798838592.2060943,
-    "seen": 1798838640.3439112,
-    "ast_hash": "2108a4fe7cddd287fbbccbc8c82ae6d3",
+    "mtime": 1798844547.8237696,
+    "seen": 1798844710.9056704,
+    "ast_hash": "5438aaf47bde170256e31a72c8dd74f3",
     "semantic_hash": ""
   },
   "CONTRIBUTING.md": {
@@ -1542,9 +1542,9 @@
     "semantic_hash": ""
   },
   "SPEC.md": {
-    "mtime": 1798838592.2053142,
-    "seen": 1798838640.3439229,
-    "ast_hash": "0c54fc2d88a990ef741dc487a91ceec9",
+    "mtime": 1798844706.3822894,
+    "seen": 1798844710.9056768,
+    "ast_hash": "d603679487937e00253b58162b9a9e38",
     "semantic_hash": ""
   },
   "TESTS_PC.md": {
@@ -1737,6 +1737,12 @@
     "mtime": 1798837565.2954617,
     "seen": 1798837610.3402252,
     "ast_hash": "b2863bf1f043816ec5bf6b6bd79dec98",
+    "semantic_hash": ""
+  },
+  "tests/test_mode2_loin_de_la_limite.py": {
+    "mtime": 1798844558.8372476,
+    "seen": 1798844710.905596,
+    "ast_hash": "695db0d0a7189b9da62bd9d03dca64cb",
     "semantic_hash": ""
   }
 }
