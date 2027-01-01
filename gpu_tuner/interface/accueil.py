@@ -681,7 +681,7 @@ class FenetreAccueil(QMainWindow):
         self.nouvelle: mise_a_jour.Version | None = None  # vraie version, à installer en haut à droite
         self.revalidation = False
         self.verdicts_vus = False
-        self.rapide = False  # case « Recherche rapide » de l'accueil, gardée si la langue change
+        self.rapide = self.refroidir = False  # cases en haut de l'accueil, gardées si la langue change
         # Menu « Options » du mode 1, gardé si la langue change
         self.coeur, self.memoire, self.undervolting, self.options_ouvertes = True, True, False, False
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
@@ -1006,7 +1006,15 @@ class FenetreAccueil(QMainWindow):
         self.case_rapide.setObjectName("case_demarrage")
         self.case_rapide.setChecked(self.rapide)
         self.case_rapide.toggled.connect(self._choisir_rapide)
-        haut.addWidget(self.case_rapide)
+        self.case_refroidir = QCheckBox(tr("Refroidir la carte avant chaque test : plus long et plus bruyant"))
+        self.case_refroidir.setObjectName("case_demarrage")
+        self.case_refroidir.setChecked(self.refroidir)
+        self.case_refroidir.toggled.connect(self._choisir_refroidir)
+        cases = QVBoxLayout()
+        cases.setSpacing(8)
+        cases.addWidget(self.case_rapide)
+        cases.addWidget(self.case_refroidir)
+        haut.addLayout(cases)
         v.addLayout(haut)
         self.remarque_pate = RemarquePate(self)
         v.addWidget(self.remarque_pate)
@@ -1345,6 +1353,9 @@ class FenetreAccueil(QMainWindow):
         self.rapide = oui
         self._maj_durees()
 
+    def _choisir_refroidir(self, oui: bool) -> None:
+        self.refroidir = oui
+
     def _duree(self) -> Duree:
         return Duree.RAPIDE if self.rapide else resultats.DUREE_ACCUEIL
 
@@ -1603,6 +1614,7 @@ class FenetreAccueil(QMainWindow):
                    if revalider is not None else Options(mode=mode, duree=duree or self._duree()))
         if mode == Mode.OC and revalider is None:
             options.coeur, options.vram, options.undervolting = self.coeur, self.memoire, self.undervolting
+        options.refroidir = self.refroidir  # à la reprise : comme au début de la recherche (journal)
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)

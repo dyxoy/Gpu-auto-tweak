@@ -65,13 +65,12 @@ def test_mesure_recente_gardee(tmp_path, monkeypatch):
     vus = []
     res = chercher(carte_libre(3), tmp_path, observateur=lambda t, d: vus.append(d) if t == "etape" else None)
     assert vus.count("Mesure de référence aux réglages d'origine") == 1
-    assert res.mesure_finale.origine_mesuree == res.reference.froide
+    assert res.mesure_finale.origine_mesuree["score"] == res.reference.score
 
 
 @pytest.mark.parametrize("mode", [Mode.OC, Mode.OC_UV])
-def test_autres_modes_comparaison_aux_tout_premiers_scores(tmp_path, mode):
+def test_autres_modes_inchanges(tmp_path, mode):
     vus = []
     res = chercher(carte_libre(3), tmp_path, mode, lambda t, d: vus.append(d) if t == "etape" else None)
     assert vus.count("Mesure de référence aux réglages d'origine") == 1
-    assert res.reference.froide and {e.phase for e in res.historique if e.origine_mesuree} == {"mesure"}
-    assert all(e.origine_mesuree in (None, res.reference.froide) for e in res.historique)
+    assert all(e.origine_mesuree is None for e in res.historique)

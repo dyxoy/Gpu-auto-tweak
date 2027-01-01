@@ -158,7 +158,7 @@ def preparer(dossier: Path) -> Any:
     res = rechercher(dossier, Mode.OC)
     assert res.statut == "valide", res.motif
     rechercher(dossier, Mode.UV)
-    assert rechercher(dossier, Mode.OC_UV, pause_a=3).statut == "pause"
+    assert rechercher(dossier, Mode.OC_UV, pause_a=5).statut == "pause"
     return res
 
 

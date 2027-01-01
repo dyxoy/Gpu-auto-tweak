@@ -101,7 +101,7 @@ def test_tache_impossible_la_recherche_continue(tmp_path, capsys):
 
 def test_plantage_puis_reprise_automatique_sans_phrase(tmp_path, capsys):
     carte, outils, m = preparer(tmp_path)
-    m.systeme = WindowsQuiPlante(apres=18)
+    m.systeme = WindowsQuiPlante(apres=12)
     m.taches = s = Schtasks()
     copie = tmp_path / "resultats" / "resultats_partie6.txt"
     with pytest.raises(RedemarrageSimule):

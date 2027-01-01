@@ -573,5 +573,6 @@
  "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "現在：{temp} °C。カードの温度より30 °C以上高くなると、お知らせが表示されます。",
  "J'ai compris": "わかりました",
  "Point le plus chaud de la puce : {temp} °C": "チップの最も熱い部分（ホットスポット）：{temp} °C",
- "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "グラフィックチップの最も熱い部分（ホットスポット）が{chaud} °Cに達し、カードの温度より{ecart} °C高くなっています。30 °Cを超える差は大きく、サーマルペーストが劣化しているか、うまく塗られていない可能性があります。保証が切れている場合は、塗り直してもらう価値があります。保証期間中の場合は、先に販売店に連絡してください。カードを開けると保証が無効になることがあります。"
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "グラフィックチップの最も熱い部分（ホットスポット）が{chaud} °Cに達し、カードの温度より{ecart} °C高くなっています。30 °Cを超える差は大きく、サーマルペーストが劣化しているか、うまく塗られていない可能性があります。保証が切れている場合は、塗り直してもらう価値があります。保証期間中の場合は、先に販売店に連絡してください。カードを開けると保証が無効になることがあります。",
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "テストのたびにカードを冷やす：時間がかかり、音も大きくなります"
 }

@@ -47,8 +47,7 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
     info = res.info
     ref = res.reference
     fin = res.mesure_finale
-    # « Avant » vient des scores d'origine auxquels le réglage a été comparé : carte refroidie avant chaque passage, comme
-    # pour la mesure finale (et mode 3 : pris juste avant elle).
+    # « Avant » vient des scores d'origine auxquels le réglage a été comparé : en mode 3, pris juste avant la mesure finale.
     avant = {k: v for k, v in ((fin.origine_mesuree if fin else None) or {}).items() if v is not None}
     tension_dispo = bool(ref and ref.tension_mv is not None)
 
