@@ -69,7 +69,7 @@ def test_pilote_qui_change_de_version(tmp_path, marque):
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
 def test_capteurs_muets(tmp_path, marque):
     carte = creer_carte(marque, 7, capteurs_muets_apres_lectures=60)
-    res, s = lancer(tmp_path, carte)
+    res, s = lancer(tmp_path, carte, soufflerie=None)  # silence pendant une charge (pendant le refroidissement : test_refroidissement.py)
     assert res.statut == "arret" and "capteurs" in res.motif
     assert carte.reglage == carte.origine
 

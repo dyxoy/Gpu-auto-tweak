@@ -45,6 +45,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 
+**Card cooled before every measurement**: before each performance test, the fans run at full speed until the card is cool (2 minutes at most), then the card takes them back. Every measurement therefore starts from the same temperature. It is loud at times, and that is normal.
+
 **Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 3 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
 
 **Screen for the tests**: with several screens, choose in the **Options** tab where the test windows open. Preferably a screen connected to the card being tuned. You can change it during a search, on the search screen: the test window moves there right away.
@@ -55,7 +57,7 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Keep the settings after a restart**: the card's settings are cleared when the PC restarts. Tick “Keep my settings after a PC restart” at the bottom of the window: the applied settings are then restored by themselves each time Windows starts (except after a crash or a driver update). Nothing is kept without this click. Untick it to stop. After a driver update, the settings are removed for safety and a notification at the bottom right of the screen says so (one click opens Gpu-auto-tweak to restore them). To keep them anyway, also tick “Even after a driver update”.
 
-**Fans** (new, “Fans” tab, desktop cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 hour), at 80% of its power limit, as in a heavy game: the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. On an AMD card, the AMD driver follows the curve itself: nothing runs in the background, and the driver decides when a cold card stops its fans. Not tried on a real card yet.
+**Fans** (new, “Fans” tab, desktop cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 h 30), at 80% of its power limit, as in a heavy game: the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. On an AMD card, the AMD driver follows the curve itself: nothing runs in the background, and the driver decides when a cold card stops its fans. Not tried on a real card yet.
 
 ## Safety
 

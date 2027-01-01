@@ -217,7 +217,7 @@ _FORMES: dict[str, Callable[[Any], bool]] = {
     "applique": lambda x: x is None or _reglage(x), "verdict": lambda x: x in tuple(Verdict),
     "motifs": lambda x: isinstance(x, list) and all(_texte(y) for y in x),
     "origine_mesuree": lambda x: x is None or isinstance(x, dict) and all(_nombre(v) for v in x.values()),
-    **dict.fromkeys(("raison_visible", "undervolting", "coeur", "vram_active"), lambda x: type(x) is bool),
+    **dict.fromkeys(("raison_visible", "undervolting", "coeur", "vram_active", "refroidir"), lambda x: type(x) is bool),
     **dict.fromkeys(("motif", "phase", "mode", "duree", "empreinte", "marque"), _texte),
     **dict.fromkeys(("score", "puissance_w", "temp_max", "freq_score", "freq_legere", "tension_mv",
                      "puissance_max"), _nombre)}

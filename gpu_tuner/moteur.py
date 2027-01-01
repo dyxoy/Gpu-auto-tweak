@@ -280,8 +280,11 @@ class Session:
                  confirmer_reprise: Callable[[], bool] = lambda: True,
                  dossier: Path | None = None, observateur: Callable[[str, Any], None] | None = None,
                  reprise: bool = False,
-                 proposer_usine: Callable[[Reglage, Reglage], bool] | None = None) -> None:
+                 proposer_usine: Callable[[Reglage, Reglage], bool] | None = None,
+                 soufflerie: Any = None) -> None:
         self.pilote = pilote
+        self.soufflerie = soufflerie  # ventilateurs à fond avant les tests de performance (`securite/ventilateurs.py`)
+        self.refroidir = soufflerie is not None  # à la reprise : comme au début de la recherche, voir `demarrer`
         self.banc = banc
         self.systeme = systeme
         self.journal = journal
@@ -417,6 +420,9 @@ class Session:
             self.origine = actuel
         if reprendre:
             self.depart_gpu = chaine[-1][0].get("depart_gpu")
+            # Recherche commencée par une version qui ne refroidissait pas la carte : sa référence a été mesurée à chaud, et
+            # une carte froide va plus vite. Les scores ne se compareraient plus.
+            self.refroidir = self.refroidir and bool(chaine[-1][0].get("refroidir"))
             # La recherche commencée continue, quelles que soient les cases au moment de la reprise.
             self.options = self._avec_les_cases(chaine[-1][0])
         self._preparer_garde()
@@ -425,7 +431,7 @@ class Session:
                             carte=self.info.nom, pilote=self.info.pilote_version, reprise=bool(reprendre and accord),
                             revalidation=self.options.revalider is not None, depart_gpu=self.depart_gpu,
                             undervolting=self.options.undervolting, coeur=self.options.coeur,
-                            vram_active=self.options.vram_active())
+                            vram_active=self.options.vram_active(), refroidir=self.refroidir)
         self._session_ouverte = True
         if actuel is not None and usine is not None:
             self._verifier_depart_usine(actuel, usine)
@@ -656,6 +662,53 @@ class Session:
             return False
         return True
 
+    # ------------------------------------------------------------------ carte froide avant les tests de performance
+    def _refroidir(self) -> None:
+        """Ventilateurs à fond jusqu'à ce que la carte soit froide, puis rendus : le test se fait avec ceux de la carte."""
+        if not self.refroidir or self._assez_froide():
+            return
+        self.observateur("refroidissement", True)
+        try:
+            self.soufflerie.commencer(self._pendant)
+            self._attendre_froide(self.soufflerie.battement)
+        finally:
+            self.soufflerie.finir()
+            self.observateur("refroidissement", False)
+
+    def _passage_score(self) -> ResultatCharge | None:
+        self._refroidir()
+        return self.executer_charge(TypeCharge.SCORE, 0)
+
+    def _temperature(self) -> float | None:
+        t: float | None = self._insister(lambda: self.pilote.capteurs(0.0).temp_gpu, trt("température"))
+        return t if t is not None and t >= config.TEMP_PLAUSIBLE_MIN else None
+
+    def _assez_froide(self) -> bool:
+        t = self._temperature()
+        return t is None or t <= config.REFROIDIE_C
+
+    def _attendre_froide(self, signe: Callable[[], None] = lambda: None) -> None:
+        ecoule = depuis = 0.0
+        mini = float("inf")
+        while ecoule < config.REFROIDIR_MAX_S:
+            t = self._temperature()
+            if t is None or t <= config.REFROIDIE_C:
+                return
+            if t <= mini - 1.0:
+                mini, depuis = t, ecoule
+            elif ecoule - depuis >= config.REFROIDIR_PALIER_S:
+                return  # elle ne descendra pas plus bas (pièce chaude)
+            self.horloge.avancer(1.0)
+            self.systeme.au_repos(1.0)
+            ecoule += 1.0
+            self.battement()
+            signe()
+            if self.arret_urgence:
+                raise ArretSecurite(tr(ARRET_DEMANDE))
+            if self.pause_demandee:
+                raise PauseDemandee(tr(PAUSE_IMMEDIATE))
+            self._verifier_secteur()
+
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
         t = self.options.temperatures
@@ -841,13 +894,13 @@ class Session:
             self._controles_avant_essai()
             try:
                 brutes = [self.executer_charge(TypeCharge.LOURDE, chauffe_s)]
-                brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(n)]
+                brutes += [self._passage_score() for _ in range(n)]
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-                    brutes += [self.executer_charge(TypeCharge.SCORE, 0) for _ in range(max(5, n + 2) - n)]
+                    brutes += [self._passage_score() for _ in range(max(5, n + 2) - n)]
                 for _ in range(config.PASSAGES_EN_PLUS):
                     if manque_un_passage([c for c in brutes if c]):
-                        brutes.append(self.executer_charge(TypeCharge.SCORE, 0))
+                        brutes.append(self._passage_score())
                 if legere:
                     brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
@@ -1142,6 +1195,8 @@ class Session:
         while a_faire:
             i, type_, duree, reste = a_faire.pop(0)
             self._avancee = (min(i, len(plan)), charges)
+            if type_ == TypeCharge.SCORE and not duree:  # pas dans la validation : elle cherche des plantages, carte chaude
+                self._refroidir()
             t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
             if res is None:

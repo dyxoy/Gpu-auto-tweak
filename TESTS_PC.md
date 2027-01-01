@@ -293,7 +293,7 @@ Ferme la fenêtre pendant un jeu : la courbe est toujours suivie. Coche « Remet
 Résultat attendu : l'onglet montre « Ma courbe », et les ventilateurs la suivent. Dans le Gestionnaire des tâches (onglet « Détails »), note la mémoire de `gpu-tuner-ventilateurs.exe` (une ou deux lignes) : quelques Mo au plus, 0 % de processeur.
 Résultat obtenu : ____________________
 
-### 21. Trouver les meilleurs préréglages (environ 1 heure)
+### 21. Trouver les meilleurs préréglages (environ 1 h 30)
 Applique d'abord ton réglage habituel, ferme tes jeux, puis « Trouver les meilleurs préréglages ».
 Résultat attendu : pendant les tests, environ 200 W sur une RTX 5070 (80 % de sa limite), sauf la dernière vérification (250 W) ; à la fin, la limite de puissance est revenue à 250 W ; trois niveaux avec leur température et leur vitesse ; la carte plus silencieuse avec « Silencieux ». Envoie-moi une photo de l'onglet, ou le message affiché si les tests s'arrêtent.
 Résultat obtenu : ____________________
@@ -349,7 +349,7 @@ A2. Recherche et ventilateurs sur une vraie Radeon (jamais essayé par personne 
 2. Ouvrir Gpu-auto-tweak : la barre du haut montre le nom de la Radeon. Lancer le mode 1, puis **Arrêter** après 5 minutes. Vérifier dans le logiciel d'AMD que les réglages sont revenus par défaut.
 3. Relancer le mode 1 jusqu'au bout, puis « Appliquer ». Redémarrer le PC : le réglage est toujours là (« Mes résultats »). « Revenir aux réglages d'origine » : il a disparu.
 4. Onglet « Ventilateurs » : « Ma courbe », « Appliquer ». La même courbe apparaît dans le logiciel d'AMD. Noter le nombre de points, et si les ventilateurs suivent la température affichée ou le point le plus chaud (« hotspot »).
-5. « Trouver les meilleurs préréglages » (environ 1 h), puis « Appliquer » un niveau, puis « Automatique » : le logiciel d'AMD montre de nouveau la courbe d'usine.
+5. « Trouver les meilleurs préréglages » (environ 1 h 30), puis « Appliquer » un niveau, puis « Automatique » : le logiciel d'AMD montre de nouveau la courbe d'usine.
 
 En cas de problème : « Revenir aux réglages d'origine », ou « Réinitialiser » dans le logiciel d'AMD. À envoyer : `essais.jsonl` et `rapport.html` (dossier `%LOCALAPPDATA%\gpu-tuner\materiel`).
 Résultat obtenu : ____________________

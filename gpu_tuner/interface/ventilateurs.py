@@ -68,7 +68,7 @@ SANS_COURBE = a_traduire("Choisissez « Ma courbe » pour dessiner la vôtre, ou
 AVANT_TESTS = a_traduire(
     "Gpu-auto-tweak va essayer plusieurs vitesses de ventilateurs pendant que la carte travaille à 80 % de sa limite de "
     "puissance, comme dans un jeu lourd, pour trouver les plus silencieuses qui ne font rien perdre en performances."
-    "\n\n• Durée : environ 1 heure.\n• Fermez vos jeux et n'utilisez pas le PC pendant les tests.\n• Le réglage de la "
+    "\n\n• Durée : environ 1 h 30.\n• Fermez vos jeux et n'utilisez pas le PC pendant les tests.\n• Le réglage de la "
     "carte est remis à la fin : appliquez d'abord celui que vous utilisez.\n• Vous pouvez arrêter à tout moment.\n\nCommencer ?")
 TITRE_TESTS = a_traduire("Préréglages des ventilateurs")
 RELEVE_MS = 2_000

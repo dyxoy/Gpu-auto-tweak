@@ -74,5 +74,8 @@ class Systeme(ABC):
         """Portable débranché (ou onduleur pendant une coupure). Appelée chaque seconde : doit répondre tout de suite."""
         return False
 
+    def au_repos(self, secondes: float) -> None:  # noqa: B027 - facultatif
+        """La carte vient de passer ce temps sans rien faire. Seule la simulation en a besoin, pour la faire refroidir."""
+
     @abstractmethod
     def empecher_veille(self, actif: bool) -> None: ...

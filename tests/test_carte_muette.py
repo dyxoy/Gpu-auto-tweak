@@ -117,7 +117,8 @@ def test_carte_muette_pendant_un_essai(tmp_path, evenement):
 
 def test_carte_vraiment_perdue_arrete_la_recherche(tmp_path):
     carte = creer_carte("nvidia", 7, capteurs_muets_apres_lectures=60)
-    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=RAPIDE))
+    # Silence pendant une charge (pendant le refroidissement : test_refroidissement.py).
+    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=RAPIDE), soufflerie=None)
     assert res.statut == "arret" and "capteurs" in res.motif
 
 

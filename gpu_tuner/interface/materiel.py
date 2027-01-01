@@ -47,8 +47,8 @@ from ..rapport.rapport import ecrire as ecrire_rapport
 from ..rapport.rapport import resume_console, statut_court
 from ..securite.garde import GardePuissance
 from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_materiel, restaurer
-from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
-from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
+from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien, Soufflerie
+from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe, retirer_essais
 from ..systeme import communaute, extinction, navigateurs, puces_integrees, reprise_auto, verrou
 from ..systeme import options as options_gardees
 from ..systeme.base import Systeme
@@ -353,6 +353,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         print(trt("Carte : {carte} (pilote {pilote}) — VRAIE carte, réglages par la garde.", carte=info.nom,
                   pilote=info.pilote_version))
         ventilateurs.attendre_automatique(pilote)
+        retirer_essais(pilote, dossier)  # AMD : refroidissement coupé net par un plantage du PC
         GardePuissance(pilote, dossier).remettre()  # tests des ventilateurs coupés net : elle deviendrait l'origine
 
         _depart_communaute(dossier, options, reprise, info.nom, m)
@@ -388,6 +389,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             if lien is not None:
                 lien.battement()
 
+        soufflerie = Soufflerie(pilote, _veilleur(a, dossier, pilote, index))
         res = None
         mort = True  # une BaseException maison imite la mort du processus (tests) : la tâche reste alors
         try:
@@ -403,7 +405,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                               horloge=m.horloge, battement=battement, observateur=observer,
                               confirmer_reprise=_confirmer_reprise(a), dossier=dossier,
                               pas_echantillon_s=config.PAS_ECHANTILLON_S, reprise=reprise,
-                              proposer_usine=_proposer_usine(a))
+                              proposer_usine=_proposer_usine(a), soufflerie=soufflerie)
             if m.sur_session is not None:
                 m.sur_session(session)
             res = session.rechercher()
@@ -414,6 +416,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             raise
         finally:
             m.signe = None
+            soufflerie.finir()  # rien à faire, sauf si la carte n'a pas voulu reprendre ses ventilateurs
             # Fin du processus (résultat, pause, Ctrl+C, erreur) : plus de relance. Seuls la mort du processus
             # avec le PC (plantage) et l'arrêt de Windows pendant la recherche laissent la tâche en place.
             if not mort and not reprise_auto.redemarrage_note(dossier):
@@ -438,6 +441,20 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
+
+
+def _veilleur(a: argparse.Namespace, dossier: Path, pilote: Any, index: int) -> Callable[[], Any] | None:
+    """Qui rend les ventilateurs si ce programme disparaît pendant qu'ils refroidissent la carte à fond."""
+    if pilote.suit_une_courbe:
+        return lambda: EssaisEnCours(dossier)
+    if getattr(a, "sans_surveillant", False):
+        return None
+
+    def gardien() -> LienGardien:
+        lien = LienGardien(index, arret_s=3.0)  # court : le surveillant attend un signe de vie pendant ce temps
+        lien.demarrer()
+        return lien
+    return gardien
 
 
 def _chemins(a: argparse.Namespace) -> CheminsOutils:

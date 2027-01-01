@@ -104,6 +104,7 @@ AIDE_UNDERVOLT = (  # le petit « i » à côté de la case, sous le mode 1 (dem
 )
 ORIGINE_INSISTE = a_traduire("La carte ne répond pas : son pilote redémarre sans doute. Gpu-auto-tweak réessaie de remettre "
                              "les réglages d'origine, pendant deux minutes au plus.")
+REFROIDIT = a_traduire("La carte refroidit avant le prochain test : ses ventilateurs peuvent faire du bruit…")
 LIGNES_EFFETS = (a_traduire("Performances"), a_traduire("Chaleur"), a_traduire("Bruit"), a_traduire("Consommation"))
 POLICES = Path(__file__).resolve().parents[2] / "donnees" / "polices"
 ICONES = POLICES.parent / "icones"  # flèches des cases à chiffres (le thème sombre remplace celles du système)
@@ -664,6 +665,7 @@ class FenetreAccueil(QMainWindow):
         self.minuteur_signe = QTimer(self)
         self.minuteur_signe.timeout.connect(self._surveiller_signe)
         self.avant_muette = ""  # l'étape affichée avant « La carte ne répond pas… »
+        self.avant_froid = ""  # et avant « La carte refroidit… »
         self.arret_voulu = False  # « Pause », « Arrêter » ou fenêtre fermée pendant cette recherche
         self.windows_ferme = False  # Windows s'éteint ou redémarre : la recherche reprendra à la prochaine session
         # Mise à jour directe : seulement dans le logiciel installé (None : le navigateur télécharge l'installateur).
@@ -1688,6 +1690,12 @@ class FenetreAccueil(QMainWindow):
         if type_ == "etape":
             simple = ETAPES_SIMPLES.get(str(donnee))
             self.etape.setText(tr(simple, n=self.minutes_validation) if simple else tr(str(donnee)))
+        elif type_ == "refroidissement":
+            if donnee:
+                self.avant_froid = self.etape.text()
+                self.etape.setText(tr(REFROIDIT))
+            elif self.etape.text() == tr(REFROIDIT):
+                self.etape.setText(self.avant_froid)
         elif type_ == "carte_muette":  # pendant les nouvelles tentatives : sans ce texte, la recherche paraîtrait figée
             if donnee:
                 self.avant_muette = self.avant_muette or self.etape.text()

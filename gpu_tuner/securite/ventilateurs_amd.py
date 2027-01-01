@@ -39,7 +39,7 @@ def concerne(dossier: Path) -> bool:
 
 
 class EssaisEnCours:
-    """Tenu pendant les tests des ventilateurs, à la place du gardien de NVIDIA (même usage que `LienGardien`)."""
+    """Tenu pendant les tests des ventilateurs, et pendant qu'une recherche refroidit la carte, à la place du gardien de NVIDIA (même usage que `LienGardien`)."""
 
     def __init__(self, dossier: Path) -> None:
         self.fichier = dossier / FICHIER_ESSAIS
@@ -107,24 +107,31 @@ def arretes(pilote: PiloteGPU, dossier: Path) -> str:
     return vent.texte_motif(vent.AUTRE_LOGICIEL if v is not None and v.manuel else None)
 
 
+def retirer_essais(pilote: PiloteGPU, dossier: Path) -> bool:
+    """Retire la courbe d'un test (ou d'un refroidissement) coupé net. Faux : la carte n'a pas voulu."""
+    essais = dossier / FICHIER_ESSAIS
+    if pilote.suit_une_courbe and essais.exists():
+        if not GardeVentilateurs(pilote).automatique():
+            return False
+        essais.unlink(missing_ok=True)
+    return True
+
+
 def remettre_courbe(pilote: PiloteGPU, dossier: Path) -> bool:
     """Remet la courbe choisie si la carte est revenue à la sienne, et retire celle d'un test coupé net. NVIDIA : rien à
     faire. Faux : la carte n'a pas voulu, ou ne répond pas. Ne lève rien."""
     if not pilote.suit_une_courbe:
         return True
     try:
-        garde, essais = GardeVentilateurs(pilote), dossier / FICHIER_ESSAIS
-        if essais.exists():
-            if not garde.automatique():
-                return False
-            essais.unlink(missing_ok=True)
+        if not retirer_essais(pilote, dossier):
+            return False
         choix = lire_choix(dossier)
         if not choix.actif or not _bonne_carte(pilote, choix):
             return True
         v = pilote.ventilateurs()
         if v is not None and not v.manuel:
             assert choix.courbe is not None
-            garde.suivre(choix.courbe, choix.decalage)
+            GardeVentilateurs(pilote).suivre(choix.courbe, choix.decalage)
         return True
     except Exception:  # noqa: BLE001 - refus, ou pilote qui redémarre : la carte s'en occupe, l'onglet le dira
         return False

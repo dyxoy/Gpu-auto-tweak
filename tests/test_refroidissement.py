@@ -1,0 +1,275 @@
+"""Carte refroidie, ventilateurs à fond, avant chaque test de performance et chaque étape des tests des ventilateurs
+(demande de l'utilisateur, 01/01/2027). Sur la vraie carte : à tester sur le PC."""
+
+from __future__ import annotations
+
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from gpu_tuner import config
+from gpu_tuner.config import Options
+from gpu_tuner.interface import materiel as reel
+from gpu_tuner.journal import lire_journal
+from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
+from gpu_tuner.modeles import Duree, Mode, TypeCharge
+from gpu_tuner.moteur import Session
+from gpu_tuner.optimiser_ventilateurs import TestsVentilateurs
+from gpu_tuner.securite import ventilateurs as sven
+from gpu_tuner.securite import ventilateurs_amd as amd
+from gpu_tuner.simulation import rechercher_en_simulation
+from tests.test_accueil import app  # noqa: F401
+from tests.test_optimiser_ventilateurs import IMPOSER, essais_pour
+from tests.test_recherche_reelle import arguments, lancer, preparer
+from tests.test_ventilateurs import programme  # noqa: F401
+
+RENDRE = "nvmlDeviceSetDefaultFanSpeed_v2"
+FROIDE_C = config.REFROIDIE_C + 1  # la carte donne une température arrondie
+RAPIDE = Options(mode=Mode.OC, duree=Duree.RAPIDE)
+
+
+def a_fond(carte):
+    return carte.ventilateur == 100 or bool(carte.courbe) and min(v for _, v in carte.courbe) == 100
+
+
+def espionner(monkeypatch, classe, carte):
+    """Au départ de chaque charge : laquelle, sa durée demandée, la température, la vitesse imposée, et si c'est à fond."""
+    vus, avant = [], classe.executer_charge
+
+    def executer(self, charge, duree, index_outil=0):
+        vus.append(SimpleNamespace(charge=charge, duree=duree, t=carte.temperature, vitesse=carte.ventilateur,
+                                   a_fond=a_fond(carte)))
+        return avant(self, charge, duree, index_outil)
+    monkeypatch.setattr(classe, "executer_charge", executer)
+    return vus
+
+
+# ---------------------------------------------------------------- recherche
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+@pytest.mark.parametrize("mode", list(Mode))
+def test_chaque_score_part_d_une_carte_froide(tmp_path, monkeypatch, marque, mode):
+    carte, signes, etats = creer_carte(marque, 2, proba_redemarrage=0.0), [], []
+    vus = espionner(monkeypatch, Session, carte)
+    res, _ = rechercher_en_simulation(
+        carte, tmp_path, Options(mode=mode, duree=Duree.RAPIDE), battement=lambda: signes.append(a_fond(carte)),
+        observateur=lambda evt, d: etats.append(d) if evt == "refroidissement" else None)
+    assert res.statut == "valide" and not a_fond(carte) and carte.reglage == carte.origine
+    scores = [x.t for x in vus if x.charge == TypeCharge.SCORE and not x.duree]
+    assert len(scores) > 10 and max(scores) < FROIDE_C
+    assert not any(x.a_fond for x in vus)  # aucun test, d'aucune sorte, ne se fait ventilateurs à fond
+    assert any(x.t > FROIDE_C for x in vus if x.charge == TypeCharge.SCORE and x.duree)  # validation : à chaud
+    assert any(signes)  # le signal de vie continue pendant le refroidissement
+    assert etats and etats == [True, False] * (len(etats) // 2)
+
+
+def test_piece_chaude(tmp_path):
+    """La carte ne peut pas descendre à 40 °C : on n'attend pas pour rien."""
+    carte, durees, debut = creer_carte("nvidia", 2, t_amb=40.0), [], [0.0]
+
+    def observer(evt, donnee):
+        if evt == "refroidissement" and donnee:
+            debut[0] = carte.t
+        elif evt == "refroidissement":
+            durees.append(carte.t - debut[0])
+
+    res, _ = rechercher_en_simulation(carte, tmp_path, RAPIDE, observateur=observer)
+    assert res.statut == "valide" and durees and max(durees) < config.REFROIDIR_MAX_S
+
+
+def test_pause_pendant_le_refroidissement(tmp_path):
+    carte, sessions = creer_carte("nvidia", 2, proba_redemarrage=0.0), []
+
+    def battement():
+        if a_fond(carte) and carte.reglage != carte.origine:
+            sessions[-1].pause_demandee = True
+
+    res, s = rechercher_en_simulation(carte, tmp_path, RAPIDE, sur_session=sessions.append, battement=battement)
+    assert res.statut == "pause" and res.origine_remise and carte.reglage == carte.origine and carte.ventilateur == -1
+    assert s.historique[-1].environnement  # l'essai sera refait, le réglage n'est pas accusé
+    assert rechercher_en_simulation(carte, tmp_path, RAPIDE, reprise=True)[0].statut == "valide"
+
+
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+def test_carte_muette_pendant_le_refroidissement(tmp_path, marque):
+    carte = creer_carte(marque, 2)
+
+    def battement():
+        if a_fond(carte):
+            carte.pannes.capteurs_muets_apres_lectures = 1
+
+    res, _ = rechercher_en_simulation(carte, tmp_path, RAPIDE, battement=battement)
+    assert res.origine_remise and "ne répond plus" in res.motif and not a_fond(carte)
+
+
+@pytest.mark.parametrize("cas", ["fixes", "refus", "autre logiciel"])
+def test_ventilateurs_non_reglables_la_recherche_continue(tmp_path, cas):
+    carte = creer_carte("nvidia", 2, proba_redemarrage=0.0, proba_plantage_outil_seul=1.0)
+    if cas == "fixes":
+        carte.params["ventilateurs_fixes"] = True
+    elif cas == "refus":
+        carte.pannes.refus = {IMPOSER: 0}
+    else:
+        carte.ventilateur = 55
+    res, _ = rechercher_en_simulation(carte, tmp_path, RAPIDE)
+    assert res.statut == "valide"
+    assert carte.ventilateur == (55 if cas == "autre logiciel" else -1)  # celui d'un autre logiciel : jamais touché
+
+
+def test_reprise_d_une_recherche_d_avant(tmp_path):
+    """Sa référence a été mesurée à chaud : les scores d'une carte refroidie ne s'y compareraient pas."""
+    carte, sessions, froids = creer_carte("nvidia", 2, proba_redemarrage=0.0), [], []
+
+    def pause(evt, _):
+        if evt == "verdict":
+            sessions[-1].pause_demandee = True
+
+    res, _ = rechercher_en_simulation(carte, tmp_path, RAPIDE, sur_session=sessions.append, observateur=pause,
+                                      soufflerie=None)
+    assert res.statut == "pause"
+    fichier = tmp_path / "essais.jsonl"
+    avant = fichier.read_text(encoding="utf-8")
+    fichier.write_text(avant.replace(', "refroidir": false', ""), encoding="utf-8")
+    assert fichier.read_text(encoding="utf-8") != avant
+    res, s = rechercher_en_simulation(carte, tmp_path, RAPIDE, reprise=True,
+                                      observateur=lambda evt, d: froids.append(d) if evt == "refroidissement" else None)
+    assert res.statut == "valide" and not s.refroidir and not froids
+    assert lire_journal(fichier).du_type("debut_session")[-1]["refroidir"] is False
+
+
+# ---------------------------------------------------------------- soufflerie et gardien
+class Lien:
+    def __init__(self, perdu_apres=10**9):
+        self.reste, self.fins = perdu_apres, []
+
+    def battement(self):
+        self.reste -= 1
+        if self.reste < 0:
+            raise sven.GardienPerdu("gardien disparu")
+
+    def terminer(self, rendus):
+        self.fins.append(rendus)
+
+
+def test_gardien_pret_avant_l_ecriture_et_arrete_apres():
+    carte, lien, vus = creer_carte("nvidia", 2), Lien(), []
+
+    def veilleur():
+        vus.append(carte.ventilateur)
+        return lien
+
+    s = sven.Soufflerie(pilote_pour(carte), veilleur)
+    assert s.commencer() and vus == [-1] and carte.ventilateur == 100
+    s.battement()
+    s.finir()
+    s.finir()  # sans effet
+    assert carte.ventilateur == -1 and lien.fins == [True]
+
+
+def test_gardien_absent_ou_disparu():
+    carte = creer_carte("nvidia", 2)
+
+    def absent():
+        raise sven.GardienPerdu("gardien absent")
+
+    assert not sven.Soufflerie(pilote_pour(carte), absent).commencer() and not carte.appels_ecriture
+    lien = Lien(perdu_apres=1)
+    s = sven.Soufflerie(pilote_pour(carte), lambda: lien)
+    assert s.commencer()
+    s.battement()
+    assert carte.ventilateur == 100
+    s.battement()  # disparu : rendus aussitôt, sans attendre la fin du refroidissement
+    assert carte.ventilateur == -1 and lien.fins == [True]
+
+
+def test_ventilateurs_pas_rendus_le_gardien_insiste():
+    carte, lien = creer_carte("nvidia", 2), Lien()
+    s = sven.Soufflerie(pilote_pour(carte), lambda: lien)
+    assert s.commencer()
+    carte.pannes.refus = {RENDRE: 0}
+    s.finir()
+    assert s.a_rendre and lien.fins == [False]
+    assert not s.commencer()  # toujours pas rendus : on n'impose rien de plus
+    carte.pannes.refus = {}
+    assert s.commencer()
+    s.finir()
+    assert carte.ventilateur == -1 and not s.a_rendre
+
+
+def test_vrai_gardien(programme):  # noqa: F811
+    _, c, _, _ = programme
+    pilote = pilote_pour(c.vue_par_le_logiciel())
+
+    def veilleur():
+        lien = sven.LienGardien(0, arret_s=3.0)
+        lien.demarrer()
+        return lien
+
+    s = sven.Soufflerie(pilote, veilleur)
+    assert s.commencer() and c.ventilateur == 100
+    processus, debut = s.lien.processus, time.monotonic()
+    s.finir()
+    assert c.ventilateur == -1 and processus.returncode == 0 and time.monotonic() - debut < 2
+    assert s.commencer() and c.ventilateur == 100
+    processus = s.lien.processus
+    processus.stdin.close()  # comme si notre programme disparaissait : Windows ferme le tuyau
+    assert c.suit(-1) and processus.wait(15) == 0
+    pilote.fermer()
+
+
+def test_amd_coupe_net_pendant_un_refroidissement(tmp_path):
+    """Le PC plante ventilateurs à fond : AMD garde la courbe. Elle est retirée avant la suite de la recherche."""
+    carte = creer_carte("amd", 2)
+    pilote = pilote_pour(carte)
+    assert sven.Soufflerie(pilote, lambda: amd.EssaisEnCours(tmp_path)).commencer()
+    assert a_fond(carte) and (tmp_path / amd.FICHIER_ESSAIS).exists()
+    assert amd.retirer_essais(pilote, tmp_path)
+    assert pilote.ventilateurs().manuel is False and not (tmp_path / amd.FICHIER_ESSAIS).exists()
+
+
+def test_recherche_sur_la_carte_imitee(tmp_path):
+    carte, outils, m = preparer(tmp_path)
+    carte.temperature = 60.0
+    assert lancer(tmp_path, m, arguments(outils)) == 0
+    imposees = [v for f, v in carte.appels_ecriture if f == IMPOSER]
+    assert imposees and set(imposees) == {100} and carte.ventilateur == -1
+
+
+def test_gardien_de_la_vraie_recherche(tmp_path, monkeypatch):
+    lances = []
+    monkeypatch.setattr(sven.LienGardien, "demarrer", lambda self: lances.append((self.index, self.arret_s)))
+    nvidia, radeon = pilote_pour(creer_carte("nvidia", 2)), pilote_pour(creer_carte("amd", 2))
+    a = SimpleNamespace(sans_surveillant=False)
+    assert isinstance(reel._veilleur(a, tmp_path, nvidia, 1)(), sven.LienGardien) and lances == [(1, 3.0)]
+    assert isinstance(reel._veilleur(a, tmp_path, radeon, 0)(), amd.EssaisEnCours)
+    assert reel._veilleur(SimpleNamespace(sans_surveillant=True), tmp_path, nvidia, 0) is None
+
+
+# ---------------------------------------------------------------- tests des ventilateurs
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+def test_chaque_etape_des_ventilateurs_part_de_froid(tmp_path, monkeypatch, marque):
+    carte = creer_carte(marque, 2)
+    t, paliers = essais_pour(tmp_path, carte)
+    vus = espionner(monkeypatch, TestsVentilateurs, carte)
+    t.optimiser()
+    lourdes = [x for x in vus if x.charge == TypeCharge.LOURDE]
+    assert len(lourdes) >= len(paliers) + 3 and max(x.t for x in lourdes) < FROIDE_C
+    assert not any(x.a_fond for x in vus)  # jamais à fond pendant une mesure
+    # Entre la charge lourde et les scores, rien ne refroidit : c'est la perte d'une carte chaude qui est cherchée.
+    assert max(x.t for x in vus if x.charge == TypeCharge.SCORE) > config.REFROIDIE_C + 10
+    if marque == "nvidia":  # la vitesse de chaque palier est bien remise après le refroidissement
+        assert {p.vitesse for p in paliers} <= {x.vitesse for x in lourdes}
+
+
+# ---------------------------------------------------------------- fenêtre
+def test_la_fenetre_dit_pourquoi_ca_souffle(app, tmp_path):  # noqa: F811
+    from gpu_tuner.interface.accueil import FenetreAccueil
+
+    f = FenetreAccueil(tmp_path, confirmer=lambda t: True, informer=lambda t, x: None)
+    f._evenement("etape", "Montée par paliers")
+    avant = f.etape.text()
+    f._evenement("refroidissement", True)
+    assert "refroidit" in f.etape.text() and "bruit" in f.etape.text()
+    f._evenement("refroidissement", False)
+    assert f.etape.text() == avant
+    f.close()
