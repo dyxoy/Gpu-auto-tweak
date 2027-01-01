@@ -86,6 +86,7 @@ MARGES = {
 
 # Montée de la mémoire : essai court, comme la montée du cœur. La limite trouvée passe toujours l'essai long (« vram »).
 PHASE_VRAM_COURTE = "vram_courte"
+CHAUFFE_REPRISE_S, LEGERE_REPRISE_S = 120.0, 60.0  # autour des tests qui restent d'un test long interrompu par une pause
 
 # §8.4 durées (secondes de charge). « repetitions » : essais de la montée ; « repetitions_fin » : tous les autres.
 # Rapide : seules la montée et la validation sont plus courtes. Autour de la limite, essais aussi longs qu'en normale

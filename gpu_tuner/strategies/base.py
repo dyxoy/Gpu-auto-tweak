@@ -40,6 +40,10 @@ class Strategie:
                 self.base = self.base.avec(**{cle: self.pl[cle].max})
         self.explication = ""  # pourquoi aucun réglage n'a été trouvé, en clair
 
+    @property
+    def cle_memoire(self) -> str:
+        return "decalage_vram_mhz" if "decalage_vram_mhz" in self.o else "freq_max_vram"
+
     # ------------------------------------------------------------------ à spécialiser
     def rechercher(self) -> Reglage | None:
         raise NotImplementedError

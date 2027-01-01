@@ -10,12 +10,14 @@ from pathlib import Path
 import pytest
 
 from gpu_tuner.systeme import commandes, environnement
+from gpu_tuner.systeme.compteurs_gpu import Releve, SuiviGpu
 from gpu_tuner.systeme.windows import (
     ACCES_DISTANCE,
     ES_CONTINUOUS,
     ES_DISPLAY_REQUIRED,
     ES_SYSTEM_REQUIRED,
     LOGICIELS_REGLAGE,
+    PROCESSUS_ATTENDUS,
     SM_REMOTESESSION,
     SystemeWindows,
     analyser_evenements,
@@ -201,6 +203,24 @@ def test_application_ouverte_pendant_le_test():
     assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("chrome",)  # un seul : texte
     assert not s.autre_processus_gpu_depuis(900.0)  # rien
     assert not s.autre_processus_gpu_depuis(900.0)  # sortie illisible : rien
+
+
+def test_overlay_nvidia_et_navigateur_permis():
+    """RTX 5070 (31/12/2026) : l'overlay NVIDIA, ouvert par le test lui-même, et Brave faisaient refaire les tests."""
+    usages = {}
+    suivi = SuiviGpu(lambda: dict(usages), {1: "brave.exe", 2: "NVIDIA Overlay.exe"}.get, lambda: 1000.0,
+                    exclus=PROCESSUS_ATTENDUS)
+    s, _ = systeme(maintenant=1000.0, sorties={"powershell": '["NVIDIA Overlay", "brave"]'})
+    assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("brave",)
+    s.navigateurs_permis = True  # case cochée, mais les compteurs de la carte ne disent rien : prudence
+    assert s.autre_processus_gpu_depuis(900.0)
+    s.suivi_gpu = suivi
+    assert s.autre_processus_gpu_depuis(900.0)
+    suivi.relever()
+    assert not s.autre_processus_gpu_depuis(900.0)  # ouvert, sans toucher à la carte
+    usages.update({1: 40.0, 2: 40.0})
+    suivi.releves = [Releve(990.0 + i, dict(usages)) for i in range(8)]
+    assert s.autre_processus_gpu_depuis(900.0) and s.applications_ouvertes == ("brave",)  # il s'en sert : compté
 
 
 def test_programmes_de_windows_par_leur_chemin_complet(monkeypatch):

@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from gpu_tuner.horloge import Horloge
 from gpu_tuner.interface import cli
 from gpu_tuner.interface import materiel as reel
@@ -17,6 +19,7 @@ from gpu_tuner.journal import lire_journal
 from gpu_tuner.materiel.simulation import creer_scenario
 from gpu_tuner.materiel.simulation.nvml_simule import NvmlSimule
 from gpu_tuner.securite import surveillant as sv
+from gpu_tuner.systeme import navigateurs, options
 from gpu_tuner.systeme.base import EtatPoste, Systeme
 from tests.test_essai_outils import Outils
 
@@ -103,6 +106,15 @@ def test_recherche_complete_sur_la_carte_imitee(tmp_path, capsys):
     assert "Avant / après" in copie and "Score (moyenne)" in copie  # les gains, dans le texte à renvoyer
     executables = {Path(x["arguments"][0]).name for x in outils.lanceur.lancements}
     assert executables == {"furmark.exe", "benchmark-launcher-cli.exe", "memtest_vulkan-v0.5.0.exe"}
+
+
+@pytest.mark.parametrize("coche", [True, False])
+def test_navigateur_permis_relu_avant_la_recherche(tmp_path, coche):
+    _, outils, m = preparer(tmp_path)
+    options.garder(tmp_path / "donnees" / "materiel", **{navigateurs.CLE: coche})
+    m.systeme.navigateurs_permis = not coche
+    lancer(tmp_path, m, arguments(outils))
+    assert m.systeme.navigateurs_permis is coche
 
 
 def test_sans_la_phrase_rien_n_est_fait(tmp_path, capsys):

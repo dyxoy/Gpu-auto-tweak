@@ -47,6 +47,7 @@ class EtatPoste:
 
 
 class Systeme(ABC):
+    navigateurs_permis = False  # case « navigateur pendant une recherche » : en ouvrir un ne dérange pas un test
     compter_puce_integree = False  # case de l'onglet « Options » : ce qui tourne sur la puce du processeur gêne aussi
 
     @abstractmethod

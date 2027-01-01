@@ -881,7 +881,7 @@ def test_unite_de_la_memoire_genee_par_une_application(scene, genees):
 class Strategie:
     """Stratégie à un seul nombre : elle note ce que le moteur lui demande."""
 
-    undervolt_abandonne, reculs_oublies = False, 0
+    undervolt_abandonne, reculs_oublies, cle_memoire = False, 0, "decalage_vram_mhz"
 
     def __init__(self, puissance=0):
         self.explication, self.reculs, self.puissance = "", [], puissance
@@ -893,7 +893,7 @@ class Strategie:
     def marges(self, r):
         return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - 15)
 
-    def reculer(self, r, memoire, dernier):
+    def reculer(self, r, memoire, dernier=False):
         self.reculs.append((r["decalage_gpu_mhz"], memoire, dernier))
         return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - 15)
 
@@ -936,6 +936,42 @@ def test_trois_petits_reculs_puis_des_reculs_qui_doublent(scene, phase, echecs, 
     assert strat.reculs == [(d, len(echecs) > 1, bool(dernier)) for d, dernier in pas[:n]]
     assert bool(strat.explication) == (reussit is None)
     assert {d for p, d in vus if p == phase} == {*echecs, *([reussit] if reussit else [])}
+
+
+class AvecMemoire(Strategie):
+    """Chaque recul : cœur − 15, mémoire − 100 ; mémoire à l'origine au dernier."""
+
+    def reculer(self, r, memoire, dernier=False):
+        return r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - 15,
+                      decalage_vram_mhz=0 if dernier else r["decalage_vram_mhz"] - 100)
+
+
+def fin_avec_memoire(x, limite_coeur, limite_memoire, gain_memoire=5.0):
+    """Le test long ne tient que sous les deux limites ; la mesure, toujours."""
+    vus = []
+
+    def essai(r, phase="gros", score_minimum=None):
+        d, m = r["decalage_gpu_mhz"], r["decalage_vram_mhz"]
+        vus.append((phase, d, m))
+        tient = phase == "mesure" or d <= limite_coeur and m <= limite_memoire
+        return ResultatEssai(len(vus), r, STABLE if tient else INSTABLE, phase=phase, score=100.0 + gain_memoire * bool(m))
+
+    x.s.essai = essai
+    final, _ = x.s.valider_final(AvecMemoire(), x.s.origine.avec(decalage_gpu_mhz=150, decalage_vram_mhz=1000))
+    return (final["decalage_gpu_mhz"], final["decalage_vram_mhz"]), [v[1:] for v in vus if v[0] == "validation"]
+
+
+def test_memoire_innocente_rendue(scene):
+    """RTX 5070 (31/12/2026) : mémoire stable jusqu'au bout, perdue au 3e échec alors que le cœur était seul en cause."""
+    debut = [(135, 1000), (120, 900), (105, 800)]
+    # Le cœur échoue aussi sans elle : elle revient avec lui (4e échec : deux pas).
+    assert fin_avec_memoire(scene(), 75, 5000) == ((60, 700), [*debut, (90, 0), (60, 700)])
+    # Il réussit sans elle : elle est essayée une fois avec lui.
+    assert fin_avec_memoire(scene(), 90, 5000) == ((90, 700), [*debut, (90, 0), (90, 700)])
+    # C'était bien elle : le réglage déjà validé sans elle reste.
+    assert fin_avec_memoire(scene(), 200, 500) == ((90, 0), [*debut, (90, 0), (90, 700)])
+    # Elle ne fait rien gagner : pas une demi-heure de test pour rien.
+    assert fin_avec_memoire(scene(), 200, 500, gain_memoire=0.0) == ((90, 0), [*debut, (90, 0)])
 
 
 def test_trop_chaud_baisse_trois_fois_la_puissance_puis_recule(scene):

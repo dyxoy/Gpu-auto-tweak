@@ -32,6 +32,7 @@ RESULTAT = "resultat"
 FIN_SESSION = "fin_session"
 PILOTE_CHANGE = "pilote_change"
 INFO = "info"
+VALIDATION_ENTAMEE = "validation_entamee"  # clé d'une ligne « info » : tests déjà passés d'un test long mis en pause
 REFUS = "refus"  # réglage refusé par la garde (SPEC.md §12.2)
 SAUVEGARDE = "sauvegarde"  # état de la carte au départ, avant toute écriture (SPEC.md §9 étape 2)
 
@@ -228,7 +229,8 @@ def _utilisable(e: Any) -> bool:
     return (isinstance(e, dict) and type(e.get("n")) is int and _texte(e.get("type"))
             and all(e.get(k) is not None for k in _EXIGES.get(e["type"], ()))
             and all(forme(e[k]) for k, forme in _FORMES.items() if k in e)
-            and (e.get("cle") != "facteur_vram" or _nombre(e.get("valeur"))))
+            and (e.get("cle") != "facteur_vram" or _nombre(e.get("valeur")))
+            and (e.get("cle") != VALIDATION_ENTAMEE or _reglage(e.get("reglage")) and isinstance(e.get("valeur"), list)))
 
 
 def lire_journal(chemin: Path | str) -> ContenuJournal:

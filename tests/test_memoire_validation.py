@@ -130,6 +130,18 @@ def test_memoire_retenue_apres_un_essai_long(tmp_path, tardive):
         assert mesure.reglage["decalage_vram_mhz"] == max(stables) - pas  # la marge
 
 
+@pytest.mark.parametrize("graine", range(1, 9))
+def test_coeur_qui_ne_plante_qu_a_la_longue(tmp_path, graine):
+    """Comme la RTX 5070 du 31/12/2026 : le cœur tient les essais courts puis plante dans les longs, et la mémoire tient
+    jusqu'au bout. Elle était perdue 5 fois sur 6."""
+    carte = creer_carte("nvidia", graine, proba_redemarrage=0.0)
+    carte.params.update(zone_tardive=75.0, h_haut=300.0, h_bas=320.0, vram_ecc=5000.0, vram_crash=5500.0)
+    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
+    assert res.statut == "valide" and res.final["decalage_vram_mhz"] > 0 and res.final["decalage_gpu_mhz"] > 0
+    fin = [e for e in res.historique if e.reglage == res.final]
+    assert [e.phase for e in fin] == ["mesure", "validation"] and all(e.stable for e in fin)
+
+
 # ---------------------------------------------------------------- une seule validation longue
 @pytest.mark.parametrize("mode,graines", [(Mode.OC_UV, (352, 3, 170, 309, 36)), (Mode.UV, (20, 390, 194, 72, 271))])
 def test_validation_longue_jamais_refaite_pour_rien(tmp_path, mode, graines):

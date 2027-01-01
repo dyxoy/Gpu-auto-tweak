@@ -41,6 +41,7 @@ from . import puces_integrees
 from .base import EtatPoste, Systeme
 from .commandes import complete, powershell
 from .compteurs_gpu import FilSuivi, LecteurPdh, SuiviGpu, nom_processus_windows
+from .navigateurs import NOMS as NAVIGATEURS
 
 # Logiciels qui modifient eux aussi les réglages de la carte (motifs de nom d'image, sans la casse).
 LOGICIELS_REGLAGE = ("msiafterburner.exe", "precisionx*.exe", "gputweak*.exe")
@@ -67,6 +68,7 @@ MARGE_EVENEMENTS_S = 2.0  # l'horodatage du journal et notre horloge ne sont pas
 PROCESSUS_ATTENDUS = (
     "furmark*", "benchmark-launcher-cli", "blender*", "memtest_vulkan*", "presentmon*", "supertuxkart",
     "gpu-tuner*",
+    "nvidia overlay",  # s'ouvre tout seul avec un test, comme avec un jeu (RTX 5070, 31/12/2026)
     "powershell", "pwsh", "conhost", "openconsole", "windowsterminal", "lockapp", "logonui",
     "applicationframehost", "textinputhost", "shellexperiencehost", "startmenuexperiencehost",
     "searchhost", "searchapp", "searchui", "systemsettings", "securityhealthsystray",
@@ -310,6 +312,9 @@ class SystemeWindows(Systeme):
         noms = analyser_applications(self.executer(powershell(script_applications(age))))
         ouvertes = [n for n in dict.fromkeys(noms)
                     if not any(fnmatch.fnmatch(n.lower(), m) for m in PROCESSUS_ATTENDUS)]
+        if self.navigateurs_permis and self.suivi_gpu is not None and any(r.t >= t for r in self.suivi_gpu.releves):
+            # Réglés sur la puce du processeur : en ouvrir un ne gêne pas. Ce qu'ils font sur la carte est compté juste après.
+            ouvertes = [n for n in ouvertes if n.lower() not in NAVIGATEURS]
         # Applications déjà ouvertes qui utilisent la carte (compteurs « GPU Engine », relevés en fond).
         sur_la_carte = self.suivi_gpu.consommateurs_depuis(t) if self.suivi_gpu is not None else []
         self.applications_ouvertes = tuple(dict.fromkeys(
