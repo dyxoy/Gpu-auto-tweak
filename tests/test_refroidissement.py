@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gpu_tuner import config
+from gpu_tuner import config, resultats
 from gpu_tuner.config import Options
 from gpu_tuner.interface import materiel as reel
 from gpu_tuner.journal import lire_journal
@@ -26,6 +26,7 @@ from tests.test_accueil import app  # noqa: F401
 from tests.test_optimiser_ventilateurs import IMPOSER, essais_pour
 from tests.test_recherche_reelle import arguments, lancer, preparer
 from tests.test_ventilateurs import programme  # noqa: F401
+from tests.verifications_sim import avec_reglage, problemes
 
 RENDRE = "nvmlDeviceSetDefaultFanSpeed_v2"
 FROIDE_C = config.REFROIDIE_C + 1  # la carte donne une température arrondie
@@ -237,23 +238,92 @@ def reprendre(tmp_path, avant, apres, changer=lambda ligne: None):
     return partout
 
 
-@pytest.mark.parametrize("case", [True, False])
-def test_reprise_comme_au_debut_quelle_que_soit_la_case(tmp_path, case):
-    assert reprendre(tmp_path, case, not case) is case
+@pytest.mark.parametrize("avant", [True, False])
+@pytest.mark.parametrize("apres", [True, False, None])
+def test_reprise_c_est_la_case_d_aujourd_hui_qui_decide(tmp_path, avant, apres):
+    """Cochée, pause, décochée, « LANCER » : la carte soufflait encore à chaque test (démo 29, vu par l'utilisateur). None :
+    personne n'a choisi (reprise automatique après un plantage), la recherche continue comme elle était."""
+    assert reprendre(tmp_path, avant, apres) is (avant if apres is None else apres)
 
 
-def test_reprise_d_une_recherche_d_une_ancienne_version(tmp_path):
-    assert not reprendre(tmp_path, False, True, lambda x: x.pop("refroidir", None))  # démo 25 et avant
+@pytest.mark.parametrize("apres", [True, False, None])
+def test_reprise_d_une_recherche_d_une_ancienne_version(tmp_path, apres):
+    assert reprendre(tmp_path, False, apres, lambda x: x.pop("refroidir", None)) is bool(apres)  # démo 25 et avant
 
 
-def test_reprise_d_une_recherche_des_demos_26_a_28(tmp_path):
-    """« refroidir » y veut dire « au début et à la fin » : la montée continue à chaud, comme sa référence."""
+@pytest.mark.parametrize("mode", list(Mode))
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+def test_case_changee_les_essais_faits_sont_gardes(tmp_path, marque, mode):
+    """Une carte froide va plus vite : chaque essai d'avant garde son écart avec sa propre référence. Deux changements de
+    suite, et « Appliquer ce qui est déjà trouvé » juste à chaque pause."""
+    carte, sessions, essais = creer_carte(marque, 3, proba_redemarrage=0.0), [], []
+
+    def pause(evt, d):
+        if evt == "essai":
+            essais.append((d["reglage"].cle(), d["phase"]))
+        elif evt == "verdict" and sum(e.verdict.value != "non concluant" for e in sessions[-1].historique) >= 2 * len(sessions):
+            sessions[-1].pause_demandee = len(sessions) < 3
+
+    for case in (True, False, True):
+        res, s = rechercher_en_simulation(carte, tmp_path, Options(mode=mode, duree=Duree.RAPIDE, refroidir=case),
+                                          reprise=bool(sessions), sur_session=sessions.append, observateur=pause)
+        assert res.statut == ("pause" if len(sessions) < 3 else "valide"), res.motif
+        if len(sessions) < 3:
+            p = resultats.recherche_en_pause(tmp_path)
+            assert p.refroidir is case and p.essais == len(s.historique)
+            for e in p.etapes:  # un gain calculé contre l'autre référence serait faux de 1 à 2 %
+                vrai = avec_reglage(carte, e.mesure.en_dict(), carte.score_vrai) / avec_reglage(carte, carte.origine, carte.score_vrai)
+                assert abs(e.perf_pct - 100 * (vrai - 1)) < 1.2
+    courts = [x for x in essais if x[1] in ("gros", "fin", "vram_courte")]
+    assert len(courts) == len(set(courts))  # aucun essai fait deux fois
+    refs = [e["reference"]["score"] for e in lire_journal(tmp_path / "essais.jsonl").du_type("reference")]
+    assert len(refs) == 2  # à froid, puis à chaud ; la troisième fois, la première ressert
+    assert problemes(carte, mode, res.final.en_dict()) == []
+
+
+def test_report_exact_sur_la_nouvelle_reference(tmp_path):
+    carte, sessions = creer_carte("nvidia", 3, proba_redemarrage=0.0), []
+
+    def pause(evt, _):
+        if evt == "verdict":
+            sessions[-1].pause_demandee = True
+    _, s = rechercher_en_simulation(carte, tmp_path, RAPIDE, sur_session=sessions.append, observateur=pause)
+    avant, ref = s.historique[0], s.reference
+    _, s = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE, refroidir=False), reprise=True)
+    e = s.cache[s._cle(avant.reglage, avant.phase)]
+    assert e.score == pytest.approx(avant.score * s.reference.score / ref.score) and e.score != avant.score
+    assert e.puissance_w == pytest.approx(avant.puissance_w * s.reference.puissance_w / ref.puissance_w)
+    assert s.historique[0].score == avant.score  # le rapport montre ce qui a été mesuré
+
+
+def test_case_de_l_accueil_apres_une_pause(app, tmp_path):  # noqa: F811
+    """La fenêtre rouverte montre la case comme la recherche en pause l'avait."""
+    from gpu_tuner.interface.accueil import FenetreAccueil
+
+    for case in (True, False):
+        sessions = []
+
+        def pause(evt, _, sessions=sessions):
+            if evt == "verdict":
+                sessions[-1].pause_demandee = True
+        dossier = tmp_path / str(case)
+        rechercher_en_simulation(creer_carte("nvidia", 2, proba_redemarrage=0.0), dossier,
+                                 Options(mode=Mode.OC, duree=Duree.RAPIDE, refroidir=case), sur_session=sessions.append,
+                                 observateur=pause)
+        f = FenetreAccueil(dossier, confirmer=lambda t: True, informer=lambda t, x: None)
+        assert f.case_refroidir.isChecked() is case
+        f.close()
+
+
+@pytest.mark.parametrize("apres", [True, False, None])
+def test_reprise_d_une_recherche_des_demos_26_a_28(tmp_path, apres):
+    """« refroidir » y veut dire « au début et à la fin » : la montée était à chaud, comme sa référence."""
     def changer(ligne):
         if ligne["type"] == "debut_session":
             ligne["refroidir"] = True
         elif ligne["type"] == "reference":
             ligne["reference"]["froide"] = {"score": 9e9, "puissance_w": 250.0, "freq_score": 2800.0, "tension_mv": None}
-    assert not reprendre(tmp_path, False, True, changer)
+    assert reprendre(tmp_path, False, apres, changer) is bool(apres)
 
 
 # ---------------------------------------------------------------- soufflerie et gardien

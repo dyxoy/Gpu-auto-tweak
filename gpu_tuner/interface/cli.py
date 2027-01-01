@@ -339,7 +339,7 @@ def options_depuis(a: argparse.Namespace) -> Options:
     vram = None if a.vram == "defaut" else a.vram == "oui"
     return Options(mode=Mode(a.mode), duree=Duree(a.duree), temperatures=t, perte_max=a.perte_max / 100,
                    autoriser_puissance_pct=a.autoriser_puissance, vram=vram, ia=a.ia,
-                   undervolting=a.undervolting, coeur=a.coeur == "oui", refroidir=a.refroidir)
+                   undervolting=a.undervolting, coeur=a.coeur == "oui", refroidir=a.refroidir or None)
 
 
 def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None = None,

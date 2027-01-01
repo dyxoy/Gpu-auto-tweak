@@ -680,6 +680,7 @@ class RechercheEnPause:
     reprenable: bool = True  # faux : finie sans réglage validé, ou pilote changé ; il reste ce qui a été trouvé
     raison: str = ""  # pourquoi elle s'est arrêtée toute seule
     pilote: str = ""
+    refroidir: bool = False  # case « Refroidir la carte avant chaque test », comme à sa dernière exécution
 
     @property
     def trouve(self) -> EtapeTrouvee | None:
@@ -766,7 +767,7 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
     """L'avancée de la dernière recherche du journal, quel que soit son état (en cours, en pause, finie) : les
     réglages stables retenus et leurs mesures, pour l'écran de recherche (en direct et à la fin). `coupee` : la
     recherche ne tourne plus, un essai resté ouvert (PC planté, carte muette…) compte donc comme instable."""
-    from .journal import INFO, ORIGINE, REFERENCE
+    from .journal import INFO, ORIGINE, references
     from .modeles import Marque
 
     j = j if j is not None else lire_journal(dossier / "essais.jsonl")
@@ -784,18 +785,19 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
     origine: Reglage | None = None
     facteur: float | None = None
     verdicts: list[dict[str, Any]] = []
-    for session in chaine:  # les sessions reprises par la même recherche (même carte, mode et durée)
-        d = session[0]
-        if (d.get("empreinte"), d.get("mode"), d.get("duree")) != (debut.get("empreinte"), debut["mode"],
-                                                                    debut["duree"]):
-            continue
+    # Les sessions reprises par la même recherche (même carte, mode et durée).
+    siennes = [s for s in chaine if (s[0].get("empreinte"), s[0].get("mode"), s[0].get("duree")) == (
+        debut.get("empreinte"), debut["mode"], debut["duree"])]
+    refs = references(siennes)
+    for session, (_, sienne) in zip(siennes, refs, strict=True):
+        ref = ref or sienne
         for e in session[1:]:
             t = e.get("type")
-            if t == REFERENCE and ref is None:
-                ref = e.get("reference")
-            elif t == ORIGINE and origine is None:
+            if t == ORIGINE and origine is None:
                 origine = Reglage(e["reglage"])
             elif t in (VERDICT, RECUPERATION):
+                if sienne is not ref and sienne and not e.get("origine_mesuree"):  # case « Refroidir » changée depuis
+                    e = {**e, "origine_mesuree": {k: sienne.get(k) for k in ("score", "puissance_w")}}
                 verdicts.append(e)
             elif t == INFO and e.get("cle") == "facteur_vram":
                 facteur = e.get("valeur")
@@ -805,7 +807,7 @@ def avancee_recherche(dossier: Path, j: Any = None, coupee: bool = False) -> Rec
               if ref is not None and origine is not None else [])
     juges = {e.get("essai") for e in verdicts if e.get("type") == VERDICT}
     return RechercheEnPause(mode, duree, str(debut.get("empreinte", "")), len(juges), etapes,
-                            pilote=str(debut.get("pilote", "")))
+                            pilote=str(debut.get("pilote", "")), refroidir=refs[-1][0])
 
 
 def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Reglage, verdicts: list[dict[str, Any]],

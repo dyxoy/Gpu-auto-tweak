@@ -184,6 +184,24 @@ class ContenuJournal:
         return chaine
 
 
+def references(chaine: list[list[dict[str, Any]]], lire: Callable[[dict[str, Any]], Any] = lambda r: r) -> list[tuple[bool, Any]]:
+    """Pour chaque session d'une recherche : ses essais étaient-ils mesurés carte refroidie (case de l'accueil), et la
+    référence mesurée comme eux (None : pas encore). La case peut changer d'une reprise à l'autre, et une carte froide va
+    plus vite. Démos 26 à 28 (`froide`) : « refroidir » y voulait dire « au début et à la fin », la montée était à chaud."""
+    vues: dict[bool, Any] = {}
+    derniere: dict[str, Any] = {"froide": True}  # aucune référence encore : rien n'a été mesuré
+    trouvees = []
+    for session in chaine:
+        siennes = [e["reference"] for e in session if e.get("type") == REFERENCE]
+        derniere = siennes[-1] if siennes else derniere
+        froid = bool(session[0].get("refroidir")) and not derniere.get("froide")
+        for r in siennes:
+            if vues.get(froid) is None:
+                vues[froid] = lire(r)
+        trouvees.append((froid, vues.get(froid)))
+    return trouvees
+
+
 # ---------------------------------------------------------------- lignes abîmées
 def _reglage(x: Any) -> bool:
     return isinstance(x, dict) and bool(x) and all(type(v) is int for v in x.values())
