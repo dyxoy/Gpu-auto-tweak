@@ -19,8 +19,9 @@ from gpu_tuner.systeme.ecrans import Ecran
 from tests.test_accueil import app  # noqa: F401
 from tests.test_recherche_reelle import arguments, preparer
 
-GAUCHE = Ecran("gauche", (0, 0, 2560, 1440), (0, 0, 2560, 1400), True, "NVIDIA GeForce RTX 5070")
-DROITE = Ecran("droite", (2560, 0, 4480, 1080), (2560, 0, 4480, 1040), False, "AMD Radeon(TM) Graphics")
+GAUCHE = Ecran("gauche", (0, 0, 2560, 1440), (0, 0, 2560, 1400), True, "NVIDIA GeForce RTX 5070", "LG ULTRAGEAR")
+DROITE = Ecran("droite", (2560, 0, 4480, 1080), (2560, 0, 4480, 1040), False, "AMD Radeon(TM) Graphics",
+               "Écran Plug-and-Play générique")
 
 CARACTERE = ctypes.sizeof(ctypes.c_wchar)  # 2 octets sous Windows, 4 ailleurs
 
@@ -31,6 +32,8 @@ class User32:
 
     def __init__(self, sans_identifiant: bool = False) -> None:
         self.sans_identifiant, self.contextes = sans_identifiant, []
+        self.noms = {"GAUCHE": " LG ULTRAGEAR ", "droite": "", "ailleurs": None}  # par identifiant ; None : refusé
+        self.codes = [122, 0]  # un écran vient d'être branché : il faut redemander
         self.sorties = [(r"\\.\DISPLAY1", "NVIDIA GeForce RTX 5070"), (r"\\.\DISPLAY2", "NVIDIA GeForce RTX 5070"),
                         (r"\\.\DISPLAY5", "AMD Radeon(TM) Graphics")]
         self.moniteurs = {11: (DROITE, r"\\.\DISPLAY5"), 12: (GAUCHE, r"\\.\DISPLAY1")}
@@ -60,7 +63,28 @@ class User32:
             if self.sans_identifiant:
                 return 0
             d.DeviceID = next(e.id for e, sortie in self.moniteurs.values() if sortie == nom)
+            d.DeviceString = "Écran Plug-and-Play générique"
             return 1
+
+        def tailles(drapeaux, chemins, modes):
+            assert drapeaux == 2
+            for adresse, n in ((chemins, 5), (modes, 7)):  # Windows annonce plus que ce qu'il donnera
+                ctypes.cast(adresse, ctypes.POINTER(ctypes.c_uint32)).contents.value = n
+            return 0
+
+        def chemins_actifs(drapeaux, n_chemins, chemins, n_modes, modes, _topologie):
+            assert (drapeaux, ctypes.sizeof(chemins), ctypes.sizeof(modes)) == (2, 5 * 72, 7 * 64)
+            ctypes.cast(n_chemins, ctypes.POINTER(ctypes.c_uint32)).contents.value = len(self.noms)
+            for rang in range(len(self.noms)):
+                chemins[rang].carte, chemins[rang].ecran = ecrans.LUID(8, 9), 40 + rang
+            return self.codes.pop(0)
+
+        def nom_de_l_ecran(adresse):
+            n = ctypes.cast(adresse, ctypes.POINTER(ecrans.DISPLAYCONFIG_TARGET_DEVICE_NAME)).contents
+            assert (n.type, n.size, n.carte.bas, n.carte.haut) == (2, 36 + 192 * CARACTERE, 8, 9)
+            n.chemin, nom = list(self.noms.items())[n.ecran - 40]
+            n.nom = nom or ""
+            return 0 if nom is not None else 31
 
         def contexte(valeur):
             self.contextes.append(valeur)
@@ -69,6 +93,8 @@ class User32:
         # De vraies fonctions, pas des méthodes : comme avec ctypes, on y pose `argtypes`.
         self.EnumDisplayMonitors, self.GetMonitorInfoW = enumerer, information
         self.EnumDisplayDevicesW, self.SetThreadDpiAwarenessContext = peripheriques, contexte
+        self.GetDisplayConfigBufferSizes, self.QueryDisplayConfig = tailles, chemins_actifs
+        self.DisplayConfigGetDeviceInfo = nom_de_l_ecran
 
 
 def test_lire_les_ecrans():
@@ -76,6 +102,18 @@ def test_lire_les_ecrans():
     assert ecrans.lire(u) == [GAUCHE, DROITE]  # le principal d'abord
     assert u.contextes == [ecrans.VRAIS_PIXELS, 7]  # puis comme avant
     assert [e.id for e in ecrans.lire(User32(sans_identifiant=True))] == [r"\\.\DISPLAY1", r"\\.\DISPLAY5"]
+
+
+@pytest.mark.parametrize("panne", ["refus", "toujours trop petit", "tailles refusées", "fonction absente"])
+def test_nom_illisible_les_ecrans_sont_lus_quand_meme(panne):
+    u = User32()
+    u.codes = {"refus": [5], "toujours trop petit": [122] * 3}.get(panne, [])
+    if panne == "tailles refusées":
+        u.GetDisplayConfigBufferSizes = lambda *a: 50
+    if panne == "fonction absente":
+        del u.GetDisplayConfigBufferSizes
+    lus = ecrans.lire(u)
+    assert lus == [replace(GAUCHE, nom="Écran Plug-and-Play générique"), DROITE] and u.codes == []
 
 
 def test_vieux_windows_ou_pas_windows():
@@ -317,17 +355,17 @@ def test_menu_des_ecrans(app, tmp_path):  # noqa: F811
     p.b_ouvrir.click()
     textes = [c.text().replace("\u2066", "").replace("\u2069", "") for c in p.cases]
     assert p.zone.isVisible() and len(textes) == 3 and p.cases[0].isChecked()
-    assert "Écran 1" in textes[1] and "2560 × 1440" in textes[1] and "écran principal" in textes[1]
-    assert "Écran 2" in textes[2] and "1920 × 1080" in textes[2] and "principal" not in textes[2]
+    assert textes[1:] == ["LG ULTRAGEAR", "Écran Plug-and-Play générique"]  # le nom de Windows, et rien d'autre
 
     p.cases[2].click()
     assert [c.isChecked() for c in p.cases] == [False, False, True] and ecrans.voulu(tmp_path) == "droite"
-    assert "Écran 2" in p.b_ouvrir.text() and "AMD Radeon(TM) Graphics" in p.etat.text()  # pas la carte réglée
+    assert "Plug-and-Play" in p.b_ouvrir.text() and "AMD Radeon(TM) Graphics" in p.etat.text()  # pas la carte réglée
     p.cases[2].click()  # encore : toujours une case cochée, et une seule
     assert [c.isChecked() for c in p.cases] == [False, False, True]
     p.cases[1].click()
     assert ecrans.voulu(tmp_path) == "gauche" and p.etat.isHidden()
     assert p.repere.isVisible() and "Les tests s'afficheront ici" in p.texte_repere.text()
+    assert "LG ULTRAGEAR" in p.texte_repere.text()
 
     branches.remove(principal)
     p.afficher()  # débranché : dit, et le choix est gardé pour quand il reviendra
@@ -337,11 +375,33 @@ def test_menu_des_ecrans(app, tmp_path):  # noqa: F811
     try:
         p = f.panneau_ecrans
         app.processEvents()
-        assert p.zone.isVisible() and p.cases[1].isChecked() and "main screen" in p.cases[1].text()
+        assert p.zone.isVisible() and p.cases[1].isChecked() and p.cases[0].text().startswith("Automatic")
     finally:
         f.changer_langue("fr")
     f.panneau_ecrans.cases[0].click()
     assert ecrans.voulu(tmp_path) == "" and not f.panneau_ecrans.repere.isVisible()
+    f.close()
+
+
+def test_noms_des_ecrans(app, tmp_path):  # noqa: F811
+    from gpu_tuner.interface.ecrans import noms_ecrans
+
+    a, b, sans, autre = GAUCHE, replace(GAUCHE, id="b"), replace(DROITE, nom=""), replace(DROITE, nom="A & B")
+    assert noms_ecrans([a, sans, b, autre]) == ["LG ULTRAGEAR (1)", "Écran 2", "LG ULTRAGEAR (2)", "A & B"]
+    f = ouvrir(tmp_path, lambda: [a, autre])
+    assert "A && B" in f.panneau_ecrans.cases[2].text()  # un seul « & » disparaîtrait dans une case
+    f.panneau_ecrans.choisir(2)
+    f.panneau_ecrans.montrer("A & B", a)
+    assert "A & B" in f.panneau_ecrans.texte_repere.text()
+    f.close()
+
+
+def test_debranche_au_moment_du_clic(app, tmp_path):  # noqa: F811
+    branches = [GAUCHE, DROITE]
+    f = ouvrir(tmp_path, lambda: list(branches))
+    branches.remove(DROITE)
+    f.panneau_ecrans.choisir(2)
+    assert f.panneau_ecrans.cases[0].isChecked() and not f.panneau_ecrans.repere.isVisible()
     f.close()
 
 

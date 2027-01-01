@@ -553,7 +553,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "Окна тестов открываются на выбранном экране.",
  "Automatique (Windows choisit)": "Автоматически (выбирает Windows)",
  "Écran {numero}": "Экран {numero}",
- "écran principal": "основной экран",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "Выбранный экран больше не подключён: пока выбирает Windows.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "Этот экран подключён к «{puce}», а не к настраиваемой карте: во время тестов карта может работать слабее. Лучше выберите экран, подключённый к ней.",
  "Les tests s'afficheront ici.": "Тесты появятся здесь.",

@@ -21,24 +21,20 @@ REPERE_MS = 2500
 
 
 def ecran_qt(e: Ecran) -> QScreen | None:
-    """Le même écran, vu par Qt : il en connaît le nom (« LG ULTRAGEAR »). Même coin en haut à gauche."""
+    """Le même écran, vu par Qt : même coin en haut à gauche."""
     return next((q for q in QGuiApplication.screens()
                  if (q.geometry().x(), q.geometry().y()) == (e.zone[0], e.zone[1])), None)
 
 
-def nom_ecran(e: Ecran) -> str:
-    q = ecran_qt(e)
-    noms = (q.name(), q.model()) if q is not None else ()
-    return next((n for n in noms if n and not n.startswith("\\\\")), "")  # « \\.\DISPLAY1 » ne dit rien à personne
+def noms_ecrans(liste: list[Ecran]) -> list[str]:
+    """Le nom de chaque écran dans Windows (demande de l'utilisateur, 01/01/2027). Le même deux fois : « (1) », « (2) ».
+    Sans nom : « Écran 1 »."""
+    noms = [e.nom or tr("Écran {numero}", numero=i) for i, e in enumerate(liste, 1)]
+    return [f"{nom} ({noms[:i].count(nom) + 1})" if noms.count(nom) > 1 else nom for i, nom in enumerate(noms)]
 
 
-def libelle(numero: int, e: Ecran) -> str:
-    gauche, haut, droite, bas = e.zone
-    # Isolé : en arabe, « 2560 × 1440 » serait écrit à l'envers.
-    details = f"{ISOLE_LATIN}{droite - gauche} × {bas - haut}{FIN_ISOLE}"
-    nom = nom_ecran(e)
-    return "  ·  ".join([tr("Écran {numero}", numero=numero), *([f"{ISOLE_LATIN}{nom}{FIN_ISOLE}"] if nom else []), details,
-                         *([tr("écran principal")] if e.principal else [])])
+def _isole(nom: str) -> str:
+    return f"{ISOLE_LATIN}{nom}{FIN_ISOLE}"  # en arabe, « LG (2) » serait écrit à l'envers
 
 
 class PanneauEcrans(QFrame):
@@ -76,6 +72,7 @@ class PanneauEcrans(QFrame):
         self.repere.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.repere.setFixedSize(460, 150)
         self.texte_repere = _label("", "repere")
+        self.texte_repere.setTextFormat(Qt.TextFormat.PlainText)
         self.texte_repere.setAlignment(Qt.AlignmentFlag.AlignCenter)
         r = QVBoxLayout(self.repere)
         r.setContentsMargins(0, 0, 0, 0)
@@ -101,7 +98,8 @@ class PanneauEcrans(QFrame):
             return
         voulu = ecrans.voulu(self.f.dossier)
         rang = next((i for i, e in enumerate(self.liste) if e.id == voulu), None)
-        noms = [tr("Automatique (Windows choisit)"), *(libelle(i, e) for i, e in enumerate(self.liste, 1))]
+        # « & » souligne la lettre suivante dans un bouton : doublé, il s'affiche.
+        noms = [tr("Automatique (Windows choisit)"), *(_isole(n).replace("&", "&&") for n in noms_ecrans(self.liste))]
         choisi = 0 if rang is None else rang + 1
         fleche = "▾" if self.f.ecrans_ouverts else "◂" if active().droite_a_gauche else "▸"
         self.b_ouvrir.setText(f"{noms[choisi]}  {fleche}")
@@ -137,15 +135,18 @@ class PanneauEcrans(QFrame):
             e = None
         self.afficher()
         self.cases[min(i, len(self.cases) - 1)].setFocus()  # au clavier : on reste sur la case choisie
-        self.montrer(i, e)
+        if e in self.liste:  # pas débranché entre-temps
+            self.montrer(noms_ecrans(self.liste)[self.liste.index(e)], e)
+        else:
+            self.repere.hide()
 
-    def montrer(self, numero: int, e: Ecran | None) -> None:
+    def montrer(self, nom: str, e: Ecran) -> None:
         """Le repère, pendant deux secondes."""
-        q = ecran_qt(e) if e is not None else None
+        q = ecran_qt(e)
         if q is None:
             self.repere.hide()
             return
-        self.texte_repere.setText(tr("Écran {numero}", numero=numero) + "\n" + tr("Les tests s'afficheront ici."))
+        self.texte_repere.setText(_isole(nom) + "\n" + tr("Les tests s'afficheront ici."))
         self.repere.move(q.geometry().center() - self.repere.rect().center())
         self.repere.show()
         self.minuteur.start(REPERE_MS)

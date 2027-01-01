@@ -533,7 +533,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "테스트 창은 선택한 화면에 열립니다.",
  "Automatique (Windows choisit)": "자동 (Windows가 선택)",
  "Écran {numero}": "화면 {numero}",
- "écran principal": "주 화면",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "선택한 화면이 연결되어 있지 않습니다. 지금은 Windows가 선택합니다.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "이 화면은 조정할 그래픽카드가 아니라 “{puce}”에 연결되어 있습니다. 테스트 중에 그래픽카드가 덜 일할 수 있습니다. 되도록 그래픽카드에 연결된 화면을 선택하세요.",
  "Les tests s'afficheront ici.": "테스트가 여기에 표시됩니다.",

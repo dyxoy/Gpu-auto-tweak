@@ -543,7 +543,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "Die Testfenster öffnen sich auf dem gewählten Bildschirm.",
  "Automatique (Windows choisit)": "Automatisch (Windows wählt)",
  "Écran {numero}": "Bildschirm {numero}",
- "écran principal": "Hauptbildschirm",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "Der gewählte Bildschirm ist nicht mehr angeschlossen: Im Moment wählt Windows.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "Dieser Bildschirm ist an „{puce}“ angeschlossen, nicht an die einzustellende Karte: Sie wird bei den Tests vielleicht weniger ausgelastet. Wählen Sie am besten einen Bildschirm, der an ihr angeschlossen ist.",
  "Les tests s'afficheront ici.": "Die Tests erscheinen hier.",

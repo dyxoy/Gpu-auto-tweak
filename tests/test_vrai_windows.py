@@ -236,6 +236,9 @@ def test_ecrans_lus():
     assert lus and [e.principal for e in lus].count(True) == 1 and lus[0].principal
     gauche, haut, droite, bas = lus[0].zone
     assert (gauche, haut) == (0, 0) and droite >= 640 and bas >= 480 and lus[0].id
+    assert lus[0].nom and not lus[0].nom.startswith("\\\\")  # un nom lisible, pas celui de la prise
+    noms = ecrans._noms(ctypes.WinDLL("user32"))
+    assert all(chemin.startswith("\\\\?\\display") for chemin in noms)  # les structures sont bien celles de Windows
 
 
 @pytest.mark.parametrize("cas", ["fenêtre", "fenêtre ouverte par l'outil", "console"])

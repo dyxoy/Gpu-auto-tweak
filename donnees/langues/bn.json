@@ -543,7 +543,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "টেস্টের উইন্ডোগুলো বাছাই করা স্ক্রিনে খোলে।",
  "Automatique (Windows choisit)": "স্বয়ংক্রিয় (Windows বেছে নেয়)",
  "Écran {numero}": "স্ক্রিন {numero}",
- "écran principal": "প্রধান স্ক্রিন",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "বাছাই করা স্ক্রিনটি আর সংযুক্ত নেই: আপাতত Windows বেছে নিচ্ছে।",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "এই স্ক্রিনটি «{puce}»-এ লাগানো, টিউন করার কার্ডে নয়: টেস্টের সময় কার্ডটি কম কাজ করতে পারে। সম্ভব হলে সেই কার্ডে লাগানো একটি স্ক্রিন বেছে নিন।",
  "Les tests s'afficheront ici.": "টেস্টগুলো এখানে দেখা যাবে।",
