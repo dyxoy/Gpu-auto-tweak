@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import json
+import math
 import statistics
 import threading
 from collections.abc import Callable
@@ -68,6 +69,7 @@ from .systeme.base import Systeme, motif_evenement
 # Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
 # mesure finale doivent être faites pour de vrai, même si le réglage a déjà passé un essai court.
 PHASES_SEPAREES = ("validation", "mesure")
+ETAPE_REFERENCE = a_traduire("Mesure de référence aux réglages d'origine")
 ETAPE_FIN = "Marges de sécurité, validation longue et mesure finale"
 ETAPE_REVALIDATION = a_traduire("Revalidation du réglage enregistré")
 ORIGINE_MESUREE = ("score", "puissance_w", "freq_score", "tension_mv")
@@ -215,6 +217,9 @@ class Reference:
     # Fréquence médiane NON BRIDÉE par type de charge haute fréquence (clé : valeur de TypeCharge), seulement
     # pour les charges bridées moins de 25 % du temps. Absente des anciens journaux.
     f_hautes: dict[str, float] = field(default_factory=dict)
+    # Les mêmes scores, chacun sur une carte refroidie (`ORIGINE_MESUREE`) : ceux auxquels la mesure finale est comparée.
+    # Le reste de la référence est mesuré à chaud, comme les essais de la montée.
+    froide: dict[str, float | None] | None = None
 
     @staticmethod
     def depuis_journal(d: dict[str, Any]) -> Reference | None:
@@ -322,7 +327,7 @@ class Session:
         self.seuil_memoire = config.Temperatures().memoire_min
         self.facteur_vram: float | None = None
         self._origine: dict[str, float | None] | None = None  # voir `_origine_fraiche`
-        self._origine_t = 0.0
+        self._origine_t = -math.inf  # relue du journal : trop ancienne pour le mode 3
         self._puissances_refusees: set[str] = set()  # voir `_respecter_puissance`
         self.avertissements: list[str] = []
         self._origine_perdue = False  # l'origine n'a pas pu être remise, malgré toutes les tentatives
@@ -548,6 +553,7 @@ class Session:
                 t = e.get("type")
                 if t == REFERENCE and self.reference is None:
                     self.reference = Reference.depuis_journal(e["reference"])
+                    self._origine = self.reference.froide if self.reference else None
                 elif t == VERDICT:
                     ancien = ResultatEssai.depuis_journal(e)
                     self.historique.append(ancien)  # le rapport montre tout l'historique, reprises comprises
@@ -662,7 +668,7 @@ class Session:
             return False
         return True
 
-    # ------------------------------------------------------------------ carte froide avant les tests de performance
+    # ------------------------------------------------------------------ carte froide : scores d'origine et mesure finale
     def _refroidir(self) -> None:
         """Ventilateurs à fond jusqu'à ce que la carte soit froide, puis rendus : le test se fait avec ceux de la carte."""
         if not self.refroidir or self._assez_froide():
@@ -675,8 +681,9 @@ class Session:
             self.soufflerie.finir()
             self.observateur("refroidissement", False)
 
-    def _passage_score(self) -> ResultatCharge | None:
-        self._refroidir()
+    def _passage_score(self, froid: bool) -> ResultatCharge | None:
+        if froid:
+            self._refroidir()
         return self.executer_charge(TypeCharge.SCORE, 0)
 
     def _temperature(self) -> float | None:
@@ -886,22 +893,22 @@ class Session:
         raise ValueError(phase)
 
     # ------------------------------------------------------------------ référence (§9 étape 4)
-    def _charges_origine(self, chauffe_s: float, n: int, legere: bool = True) -> list[ResultatCharge]:
-        """Chauffe, puis `n` passages du score (et la charge légère), aux réglages d'origine déjà en place."""
-        self.observateur("etape", a_traduire("Mesure de référence aux réglages d'origine"))
+    def _charges_origine(self, chauffe_s: float, n: int, froid: bool = False) -> list[ResultatCharge]:
+        """Chauffe, puis `n` passages du score et la charge légère, aux réglages d'origine déjà en place. `froid` : carte
+        refroidie avant chaque passage, et pas de charge légère."""
         charges: list[ResultatCharge] = []
         for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
             try:
                 brutes = [self.executer_charge(TypeCharge.LOURDE, chauffe_s)]
-                brutes += [self._passage_score() for _ in range(n)]
+                brutes += [self._passage_score(froid) for _ in range(n)]
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-                    brutes += [self._passage_score() for _ in range(max(5, n + 2) - n)]
+                    brutes += [self._passage_score(froid) for _ in range(max(5, n + 2) - n)]
                 for _ in range(config.PASSAGES_EN_PLUS):
                     if manque_un_passage([c for c in brutes if c]):
-                        brutes.append(self._passage_score())
-                if legere:
+                        brutes.append(self._passage_score(froid))
+                if not froid:
                     brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
                 if tentative == config.ESSAIS_NON_CONCLUANTS_MAX or not self._carte_repond():
@@ -921,15 +928,23 @@ class Session:
             break
         return charges
 
+    def _passages_reference(self) -> int:
+        return max(config.PASSAGES_UV if self.options.sans_perte() else 3, config.DUREES[self.options.duree]["repetitions"])
+
     def _origine_fraiche(self, mesurer: bool) -> dict[str, float | None] | None:
-        """Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
+        """Les scores d'origine auxquels comparer la mesure finale : carte refroidie avant chaque passage, comme elle. Pas pour
+        la validation (`mesurer` faux), faite à chaud : la référence lui suffit. Carte jamais refroidie : mode 3 seulement.
+
+        Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
         remesurée). Le score d'une carte change tout seul d'une heure à l'autre (1777 puis 1803 sur la RTX 5070, sans aucun
         réglage) : comparée à une mesure trop ancienne, la perte cherchée, trois fois plus petite, ne se voit pas."""
-        if not self.options.sans_perte():
+        sans_perte = self.options.sans_perte()
+        if not (mesurer if self.refroidir else sans_perte):
             return None
         age = self._maintenant() - self._origine_t
-        if mesurer and (self._origine is None or not 0 <= age < config.FRAICHEUR_ORIGINE_S):
-            sc = passages_compares(self._charges_origine(120, config.PASSAGES_UV, legere=False))
+        if mesurer and (self._origine is None or sans_perte and not 0 <= age < config.FRAICHEUR_ORIGINE_S):
+            self.observateur("etape", ETAPE_REFERENCE)
+            sc = passages_compares(self._charges_origine(120, self._passages_reference(), froid=True))
             self._noter_origine_mesuree(sc)
             self.observateur("etape", ETAPE_REVALIDATION if self.options.revalider is not None else ETAPE_FIN)
         return self._origine
@@ -944,7 +959,10 @@ class Session:
     def mesurer_reference(self) -> Reference:
         if self.reference is not None:
             return self.reference
-        n = max(config.PASSAGES_UV if self.options.sans_perte() else 3, config.DUREES[self.options.duree]["repetitions"])
+        self.observateur("etape", ETAPE_REFERENCE)
+        n = self._passages_reference()
+        if self.refroidir:  # le tout premier test : celui auquel la mesure finale sera comparée
+            self._noter_origine_mesuree(passages_compares(self._charges_origine(120, n, froid=True)))
         charges = self._charges_origine(180, n)
         sc = passages_compares(charges)
         scores = [c.score for c in sc if c.score is not None]
@@ -969,10 +987,11 @@ class Session:
             temp_max_memoire=_max([c.maximum("temp_memoire") for c in tout]),
             temp_max_point_chaud=_max([c.maximum("temp_point_chaud") for c in tout]),
             tension_mv=_moy([c.median("tension_mv") for c in sc]),
-            f_hautes=f_hautes,
+            f_hautes=f_hautes, froide=self._origine if self.refroidir else None,
         )
         self.reference = ref
-        self._noter_origine_mesuree(sc)
+        if not self.refroidir:
+            self._noter_origine_mesuree(sc)
         self.journal.ecrire(REFERENCE, reference=asdict(ref))
         return ref
 
@@ -1089,7 +1108,8 @@ class Session:
         t0 = self._maintenant()
         try:
             plan = self.plan(phase)
-            charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0)
+            charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0,
+                                          froid=phase == "mesure")
         except (PauseDemandee, OutilEnPanne):
             self._abandonner(n, reglage, phase, ecr.applique)
             if phase == "validation":
@@ -1100,7 +1120,8 @@ class Session:
         # L'origine est remise et relue AVANT le verdict, même pour un essai stable.
         self._restaurer_ou_arreter(f"fin de l'essai {n}")
         courte = phase != "validation"
-        jug = self._juger(reglage, charges, score_minimum, serie_courte=courte)
+        jug = self._juger(reglage, charges, score_minimum, serie_courte=courte,
+                          attendu=(origine_mesuree or {}).get("score"))
         sc = passages_compares(charges) if courte else [c for c in charges if c.charge == TypeCharge.SCORE]
         lg = [c for c in charges if c.charge == TypeCharge.LEGERE]
         scores = [c.score for c in sc if c.score is not None]
@@ -1179,8 +1200,8 @@ class Session:
             raise PauseDemandee(suite(tr(DEBRANCHE), tr(PAUSE_IMMEDIATE)))
 
     def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None,
-                       deja: int = 0) -> list[ResultatCharge]:
-        """`deja` : combien de tests du plan étaient finis avant une pause."""
+                       deja: int = 0, froid: bool = False) -> list[ResultatCharge]:
+        """`deja` : combien de tests du plan étaient finis avant une pause. `froid` : carte refroidie avant chaque score."""
         charges: list[ResultatCharge] = []
         self._avancee = (deja, charges)
         nr = self.garde.non_relisibles if self.garde else ()
@@ -1195,7 +1216,7 @@ class Session:
         while a_faire:
             i, type_, duree, reste = a_faire.pop(0)
             self._avancee = (min(i, len(plan)), charges)
-            if type_ == TypeCharge.SCORE and not duree:  # pas dans la validation : elle cherche des plantages, carte chaude
+            if froid and type_ == TypeCharge.SCORE:
                 self._refroidir()
             t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
@@ -1251,13 +1272,13 @@ class Session:
         return juger(self.marque, [c], score_attendu=None, t=config.T_MIN, frequence_visee=None).verdict == Verdict.INSTABLE
 
     def _juger(self, reglage: Reglage, charges: list[ResultatCharge], score_minimum: float | None,
-               serie_courte: bool = True) -> Jugement:
+               serie_courte: bool = True, attendu: float | None = None) -> Jugement:
         ref = self.reference
         assert ref is not None
         plafond = None
         if self.marque == Marque.NVIDIA and reglage.get("plafond_gpu_mhz"):
             plafond = float(reglage["plafond_gpu_mhz"])
-        return juger(self.marque, charges, score_attendu=ref.score, t=ref.t,
+        return juger(self.marque, charges, score_attendu=attendu or ref.score, t=ref.t,
                      frequence_visee=self.frequence_visee(reglage), score_minimum=score_minimum, plafond=plafond,
                      serie_courte=serie_courte, puissance_respectee=self.options.mode == Mode.OC)
 

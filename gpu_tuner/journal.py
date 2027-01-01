@@ -203,10 +203,10 @@ def _entier(x: Any) -> bool:
 def _reference(x: Any) -> bool:
     if not isinstance(x, dict):
         return False
-    scores, hautes = x.get("scores", []), x.get("f_hautes", {})
-    return (isinstance(scores, list) and isinstance(hautes, dict)
-            and all(_nombre(v) for v in (*scores, *hautes.values(), *(
-                v for k, v in x.items() if k not in ("scores", "f_hautes")))))
+    scores, hautes, froide = x.get("scores", []), x.get("f_hautes", {}), x.get("froide") or {}
+    return (isinstance(scores, list) and isinstance(hautes, dict) and isinstance(froide, dict)
+            and all(_nombre(v) for v in (*scores, *hautes.values(), *froide.values(), *(
+                v for k, v in x.items() if k not in ("scores", "f_hautes", "froide")))))
 
 
 # Ce que le logiciel relit, et la forme attendue. Une ligne qui n'a pas cette forme est ignorée, comme une ligne

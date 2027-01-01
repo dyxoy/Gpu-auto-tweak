@@ -108,11 +108,11 @@ def erreur_a(n):
     def sur_session(s):
         executer, vus = s._executer_plan, []
 
-        def piege(plan, applique, deja):
+        def piege(plan, applique, deja, **k):
             vus.append(1)
             if len(vus) == n:
                 raise ZeroDivisionError("bogue")
-            return executer(plan, applique, deja)
+            return executer(plan, applique, deja, **k)
         s._executer_plan = piege
     return sur_session
 
@@ -141,10 +141,10 @@ def pause_au_test(n, charges):
                     s.pause_demandee = True
             return executer(type_, duree, index_outil=index_outil)
 
-        def noter(plan, applique, deja):
+        def noter(plan, applique, deja, **k):
             s.test_long = TypeCharge.JEU in dict(plan)
             try:
-                return executer_plan(plan, applique, deja)
+                return executer_plan(plan, applique, deja, **k)
             finally:
                 s.test_long = False
         s.test_long, s.executer_charge, s._executer_plan = False, piege, noter

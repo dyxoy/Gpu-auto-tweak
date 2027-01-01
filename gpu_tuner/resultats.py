@@ -829,11 +829,17 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
                                                               or e.get("verdict") == Verdict.INSTABLE.value)]
     valides = {Reglage(e["reglage"]).cle() for e in verdicts
                if e.get("phase") == "validation" and e.get("verdict") == Verdict.STABLE.value and e.get("reglage")}
-    cap = p_ref * (1 + config.TOLERANCE_PUISSANCE_MODE2) if p_ref else None
 
     def origine_de(e: dict[str, Any]) -> float:
-        """Score d'origine auquel comparer cet essai : celui mesuré juste avant lui (mode 3, fin de recherche), s'il existe."""
+        """Score d'origine auquel comparer cet essai : celui mesuré dans les mêmes conditions (mesure finale), s'il existe."""
         return (e.get("origine_mesuree") or {}).get("score") or score_ref
+
+    def watts_de(e: dict[str, Any]) -> float | None:
+        return (e.get("origine_mesuree") or {}).get("puissance_w") or p_ref
+
+    def rapport(e: dict[str, Any]) -> float:
+        """Score de l'essai sur celui d'origine : la mesure finale se fait carte refroidie, les autres essais à chaud."""
+        return float(e["score"]) / (origine_de(e) or 1.0)
 
     def retenu(e: dict[str, Any]) -> bool:
         if (e.get("type") != "verdict" or e.get("verdict") != Verdict.STABLE.value
@@ -843,8 +849,9 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         if r == origine or any(_aussi_pousse(r, i, origine, r.cle() in valides) for i in instables):
             return False
         if mode == Mode.OC_UV:
-            return e["score"] >= score_ref * (1 - t) and (
-                cap is None or (e.get("puissance_w") is not None and e["puissance_w"] <= cap))
+            watts = watts_de(e)
+            return e["score"] >= origine_de(e) * (1 - t) and (not watts or (
+                e.get("puissance_w") is not None and e["puissance_w"] <= watts * (1 + config.TOLERANCE_PUISSANCE_MODE2)))
         if mode == Mode.UV:
             return e["score"] >= origine_de(e) * (1 - t)
         return True
@@ -858,11 +865,11 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
 
     retenus = [e for e in verdicts if retenu(e)]
     if mode == Mode.OC:  # « Undervolting » : seulement s'il va plus vite que sans
-        sans = max((e["score"] for e in retenus if not undervolte(e)
-                    and all(e["reglage"].get(k, origine.get(k)) == origine.get(k) for k in MEMOIRE)), default=score_ref)
+        sans = max((rapport(e) for e in retenus if not undervolte(e)
+                    and all(e["reglage"].get(k, origine.get(k)) == origine.get(k) for k in MEMOIRE)), default=1.0)
         if not coeur:  # case « Cœur » décochée : il suffit qu'il ne perde pas de performances
-            sans = score_ref * (1 - t)
-        retenus = [e for e in retenus if not undervolte(e) or e["score"] > sans]
+            sans = 1 - t
+        retenus = [e for e in retenus if not undervolte(e) or rapport(e) > sans]
     if not all(memoire_seule(e) for e in retenus):
         retenus = [e for e in retenus if not memoire_seule(e)]
     par_reglage: dict[str, list[dict[str, Any]]] = {}
@@ -890,11 +897,12 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         score = moyenne([e.get("score") for e in es])
         avant = moyenne([origine_de(e) for e in es])
         watts = moyenne([e.get("puissance_w") for e in es])
+        watts_avant = moyenne([watts_de(e) for e in es])
         temp = moyenne([e.get("temp_max") for e in es])
         etapes.append(EtapeTrouvee(
             mesure, reglage, len(es),
             perf_pct=(score / avant - 1) * 100 if score is not None and avant else None,
-            watts=watts - p_ref if watts is not None and p_ref is not None else None,
+            watts=watts - watts_avant if watts is not None and watts_avant is not None else None,
             degres=temp - temp_ref if temp is not None and temp_ref is not None else None,
             score=score, score_origine=avant or None, puissance_w=watts, temp_max=temp,
             test_long="validation" in phases))

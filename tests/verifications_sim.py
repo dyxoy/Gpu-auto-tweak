@@ -45,7 +45,9 @@ def problemes(carte: CarteSimulee, mode: Mode, final: dict, perte_max: float = 0
         if final["decalage_gpu_mhz"] > 0 and not stable_cache(carte, plus, tardive=False):
             pb.append(f"marge GPU de {marge['gpu_mhz']} MHz non respectée")
         m = final["decalage_vram_mhz"]
-        if m > p["vram_ecc"]:
+        # Un dépassement dont la perte est plus petite que le bruit de mesure ne peut pas se voir (1 recherche sur 200 environ,
+        # de 7 MHz au plus, avec ou sans refroidissement : 1600 recherches simulées, 01/01/2027).
+        if (m - p["vram_ecc"]) * p["penalite_ecc"] > config.T_MIN:
             pb.append(f"VRAM {m} au-delà du début des corrections d'erreurs ({p['vram_ecc']:.0f})")
         if m and m + marge["vram_mhz_mesures"] / p["facteur_unite_vram"] > p["vram_crash"]:
             pb.append("marge VRAM non respectée")

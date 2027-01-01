@@ -567,15 +567,13 @@ def test_groupe_refuse_par_windows(refus):
 
 def test_moteur_outil_inutilisable_en_pause_sans_compter_d_echec(tmp_path):
     carte = creer_carte("nvidia", 2)
-    appels = {"n": 0}
 
     def piege(session):
         outil = session.banc.pour(T.SCORE)[0]
         executer = outil.executer
 
         def executer_piege(charge, duree_s, contexte):
-            appels["n"] += 1
-            if appels["n"] > 4:  # après la référence
+            if session.reference is not None:
                 raise OutilInutilisable("lanceur périmé (essai).")
             yield from executer(charge, duree_s, contexte)
         outil.executer = executer_piege

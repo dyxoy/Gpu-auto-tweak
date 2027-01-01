@@ -105,10 +105,16 @@ class Travailleur(QObject):
                     time.sleep(self.ralentir_s)
                 lien.battement()
 
+            lancees: list[Any] = []  # plus d'une : un redémarrage du PC a été simulé, la recherche reprend toute seule
+
+            def noter(s: Any) -> None:
+                lancees.append(s)
+                self._noter(s)
+
             res, _ = rechercher_en_simulation(self.carte, self.dossier, self.options,
                                               observateur=lambda e, d: self.evenement.emit(e, d),
-                                              battement=battement, sur_session=self._noter,
-                                              confirmer_reprise=lambda: self.accord_reprise, reprise=self.reprise)
+                                              battement=battement, sur_session=noter,
+                                              confirmer_reprise=lambda: self.accord_reprise or len(lancees) > 1, reprise=self.reprise)
             ecrire_rapport(res, self.dossier)
         except SurveillantAbsent as e:
             lien = None
