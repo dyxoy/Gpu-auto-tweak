@@ -185,7 +185,7 @@ class StrategieAmd(Strategie):
 
     def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         if self.s.options.mode == Mode.OC_UV:
-            if self.meme_chaleur(mesure.puissance_w):
+            if self.meme_chaleur(mesure.puissance_w, mesure):
                 return r
             if r[F] - self._p(F, 10) < self.o[F]:
                 return None

@@ -77,9 +77,10 @@ class Strategie:
         passages). Les deux sont mesurés marges prises, comme ils seraient appliqués : un pas de moins peut faire tomber
         la carte sous un cran de tension, et le plus rapide des deux change (une carte simulée sur dix)."""
         sans, avec = self.marges(sans) or self.o, self.marges(avec) or self.o
-        a = self.ref.score if sans == self.o else self.s.essai(sans, "mesure").score
+        a = None if sans == self.o else self.s.essai(sans, "mesure").score
         e = self.s.essai(avec, "mesure")
-        gagne = e.stable and e.score is not None and e.score > (a or self.ref.score) * (1 + self.ref.t / 2)
+        a = a or self.origine_mesuree(e, "score", self.ref.score)
+        gagne = e.stable and e.score is not None and e.score > a * (1 + self.ref.t / 2)
         self.dire_undervolt(gagne)
         return gagne
 
@@ -141,7 +142,7 @@ class Strategie:
 
     @staticmethod
     def origine_mesuree(mesure: ResultatEssai, cle: str, defaut: float) -> float:
-        """La valeur à l'origine à laquelle comparer cette mesure : celle prise juste avant elle, si elle existe."""
+        """La valeur à l'origine à laquelle comparer cette mesure : celle prise dans les mêmes conditions, si elle existe."""
         return (mesure.origine_mesuree or {}).get(cle) or defaut
 
     def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
@@ -159,14 +160,16 @@ class Strategie:
         return None
 
     # ------------------------------------------------------------------ recherche 1D
-    def puissance_max_mode2(self) -> float | None:
-        """Mode 2 « même chaleur » : consommation maximale permise en charge de score (None : non mesurable)."""
+    def puissance_max_mode2(self, mesure: ResultatEssai | None = None) -> float | None:
+        """Mode 2 « même chaleur » : consommation maximale permise en charge de score (None : non mesurable). `mesure` : la
+        mesure finale à juger, comparée aux watts d'origine mesurés comme elle."""
         if not self.ref.puissance_w:
             return None
-        return self.ref.puissance_w * (1 + config.TOLERANCE_PUISSANCE_MODE2)
+        origine = self.origine_mesuree(mesure, "puissance_w", self.ref.puissance_w) if mesure else self.ref.puissance_w
+        return origine * (1 + config.TOLERANCE_PUISSANCE_MODE2)
 
-    def meme_chaleur(self, puissance_w: float | None) -> bool:
-        cap = self.puissance_max_mode2()
+    def meme_chaleur(self, puissance_w: float | None, mesure: ResultatEssai | None = None) -> bool:
+        cap = self.puissance_max_mode2(mesure)
         return cap is None or (puissance_w is not None and puissance_w <= cap)
 
     def stable(self, r: Reglage, phase: str = "gros", **kw: object) -> bool:

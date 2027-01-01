@@ -265,28 +265,30 @@ class StrategieNvidia(Strategie):
         score = mesure.score
         if score is None:
             return r
-        if (score < self.ref.score * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS
+        origine = self.origine_mesuree(mesure, "score", self.ref.score)
+        if (score < origine * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS
                 and not self._pas_compares):
             self._pas_compares = True
             plus_bas = r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)
             e = self.s.essai(plus_bas, "mesure")
             if e.verdict == Verdict.INSTABLE:
                 return plus_bas  # moins poussé et pourtant instable : le moteur recule à partir de lui
-            if e.stable and self.meme_chaleur(e.puissance_w) and (e.score or 0) > score:
+            if e.stable and self.meme_chaleur(e.puissance_w, e) and (e.score or 0) > score:
                 r, score = plus_bas, e.score or 0
-        if score < self.ref.score * (1 - self.ref.t) and self.s.options.revalider is None:
+        if score < origine * (1 - self.ref.t) and self.s.options.revalider is None:
             self.explication = tr("Aucun réglage plus performant à chaleur égale n'a tenu les essais.")
             return None
         return r
 
     def verifier_final(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
         if self.s.options.mode == Mode.OC_UV:
-            if self.meme_chaleur(mesure.puissance_w):
+            if self.meme_chaleur(mesure.puissance_w, mesure):
                 return self._pas_plus_lent(r, mesure)
             f = r["plafond_gpu_mhz"] - PAS  # trop de watts : plafond plus bas, donc moins de tension
             if mesure.freq_score is not None:  # au-dessus de la fréquence mesurée, un plafond ne change rien
                 f = min(f, arrondir_bas(mesure.freq_score, PAS))
-            if f < max(arrondir_bas(self.ref.f_score, PAS), self.pl["plafond_gpu_mhz"].min):
+            origine = self.origine_mesuree(mesure, "freq_score", self.ref.f_score)
+            if f < max(arrondir_bas(origine, PAS), self.pl["plafond_gpu_mhz"].min):
                 return None
             return r.avec(plafond_gpu_mhz=f)
         seul = self.s.options.undervolting_seul() and r["plafond_gpu_mhz"] > 0

@@ -50,7 +50,7 @@ class MortDuProcessus(BaseException):
 
 # ---------------------------------------------------------------- Ctrl+C
 def test_ctrl_c_pendant_un_essai_remet_l_origine(tmp_path, monkeypatch):
-    def interrompre(self, plan, applique, deja):
+    def interrompre(self, plan, applique, deja, **k):
         raise KeyboardInterrupt  # Ctrl+C pendant les charges du premier essai
     monkeypatch.setattr(Session, "_executer_plan", interrompre)
     cli.main(["--dossier", str(tmp_path), "rechercher", "--simulation", "nvidia", "--mode", "oc", *RAPIDE])
@@ -301,7 +301,7 @@ def test_nouvelle_recherche_remesure(tmp_path):
 
 # ---------------------------------------------------------------- reprise sans confirmation
 def test_reprise_refusee_sans_terminal(tmp_path, monkeypatch):
-    def mourir(self, plan, applique, deja):
+    def mourir(self, plan, applique, deja, **k):
         raise MortDuProcessus
     with monkeypatch.context() as m:
         m.setattr(Session, "_executer_plan", mourir)

@@ -1,5 +1,5 @@
-"""Carte refroidie, ventilateurs à fond, avant chaque test de performance et chaque étape des tests des ventilateurs
-(demande de l'utilisateur, 01/01/2027). Sur la vraie carte : à tester sur le PC."""
+"""Carte refroidie, ventilateurs à fond, avant les scores d'origine et ceux de la mesure finale, et avant chaque étape des
+tests des ventilateurs (demande de l'utilisateur, 01/01/2027). Pas entre les deux. Sur la vraie carte : à tester sur le PC."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def espionner(monkeypatch, classe, carte):
 
     def executer(self, charge, duree, index_outil=0):
         vus.append(SimpleNamespace(charge=charge, duree=duree, t=carte.temperature, vitesse=carte.ventilateur,
-                                   a_fond=a_fond(carte)))
+                                   a_fond=a_fond(carte), phase=getattr(self, "phase_vue", "")))
         return avant(self, charge, duree, index_outil)
     monkeypatch.setattr(classe, "executer_charge", executer)
     return vus
@@ -48,17 +48,37 @@ def espionner(monkeypatch, classe, carte):
 # ---------------------------------------------------------------- recherche
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
 @pytest.mark.parametrize("mode", list(Mode))
-def test_chaque_score_part_d_une_carte_froide(tmp_path, monkeypatch, marque, mode):
+def test_seule_la_comparaison_finale_se_fait_a_froid(tmp_path, monkeypatch, marque, mode):
     carte, signes, etats = creer_carte(marque, 2, proba_redemarrage=0.0), [], []
     vus = espionner(monkeypatch, Session, carte)
-    res, _ = rechercher_en_simulation(
+    tentative, origine = Session._tentative, Session._charges_origine
+
+    def noter_phase(self, reglage, phase, minimum):
+        self.phase_vue = phase
+        return tentative(self, reglage, phase, minimum)
+
+    def noter_origine(self, chauffe, n, froid=False):
+        avant, self.phase_vue = getattr(self, "phase_vue", ""), "origine à froid" if froid else "origine à chaud"
+        try:
+            return origine(self, chauffe, n, froid)
+        finally:
+            self.phase_vue = avant
+    monkeypatch.setattr(Session, "_tentative", noter_phase)
+    monkeypatch.setattr(Session, "_charges_origine", noter_origine)
+    res, s = rechercher_en_simulation(
         carte, tmp_path, Options(mode=mode, duree=Duree.RAPIDE), battement=lambda: signes.append(a_fond(carte)),
         observateur=lambda evt, d: etats.append(d) if evt == "refroidissement" else None)
     assert res.statut == "valide" and not a_fond(carte) and carte.reglage == carte.origine
-    scores = [x.t for x in vus if x.charge == TypeCharge.SCORE and not x.duree]
-    assert len(scores) > 10 and max(scores) < FROIDE_C
+    scores = [x for x in vus if x.charge == TypeCharge.SCORE]
+    a_froid = [x.t for x in scores if x.phase in ("origine à froid", "mesure")]
+    assert vus[0].phase == scores[0].phase == "origine à froid"  # le tout premier test
+    assert len(a_froid) >= 6 and max(a_froid) < FROIDE_C
+    assert min(x.t for x in scores if x.phase not in ("origine à froid", "mesure")) > FROIDE_C  # montée, validation : à chaud
+    for e in s.historique:  # une mesure à froid n'est comparée qu'à l'origine à froid ; les autres, jamais
+        assert (e.origine_mesuree is not None) == (e.phase == "mesure")
+    if mode != Mode.UV:
+        assert res.mesure_finale.origine_mesuree == res.reference.froide
     assert not any(x.a_fond for x in vus)  # aucun test, d'aucune sorte, ne se fait ventilateurs à fond
-    assert any(x.t > FROIDE_C for x in vus if x.charge == TypeCharge.SCORE and x.duree)  # validation : à chaud
     assert any(signes)  # le signal de vie continue pendant le refroidissement
     assert etats and etats == [True, False] * (len(etats) // 2)
 
@@ -117,7 +137,7 @@ def test_ventilateurs_non_reglables_la_recherche_continue(tmp_path, cas):
 
 
 def test_reprise_d_une_recherche_d_avant(tmp_path):
-    """Sa référence a été mesurée à chaud : les scores d'une carte refroidie ne s'y compareraient pas."""
+    """Elle n'a pas de scores d'origine à froid : elle se termine comme elle a commencé."""
     carte, sessions, froids = creer_carte("nvidia", 2, proba_redemarrage=0.0), [], []
 
     def pause(evt, _):
@@ -135,6 +155,23 @@ def test_reprise_d_une_recherche_d_avant(tmp_path):
                                       observateur=lambda evt, d: froids.append(d) if evt == "refroidissement" else None)
     assert res.statut == "valide" and not s.refroidir and not froids
     assert lire_journal(fichier).du_type("debut_session")[-1]["refroidir"] is False
+
+
+def test_reprise_les_scores_a_froid_sont_gardes(tmp_path, monkeypatch):
+    """Arrêtée avant la mesure finale, reprise : les premiers scores à froid viennent du journal, sans être refaits."""
+    carte, sessions, froids = creer_carte("nvidia", 2, proba_redemarrage=0.0), [], []
+
+    def pause(evt, _):
+        if evt == "verdict":
+            sessions[-1].pause_demandee = True
+
+    res, s = rechercher_en_simulation(carte, tmp_path, RAPIDE, sur_session=sessions.append, observateur=pause)
+    assert res.statut == "pause" and s.reference.froide
+    origine = Session._charges_origine
+    monkeypatch.setattr(Session, "_charges_origine", lambda *a, **k: froids.append(1) or origine(*a, **k))
+    res, suite = rechercher_en_simulation(carte, tmp_path, RAPIDE, reprise=True)
+    assert res.statut == "valide" and not froids
+    assert res.mesure_finale.origine_mesuree == s.reference.froide == suite.reference.froide
 
 
 # ---------------------------------------------------------------- soufflerie et gardien
