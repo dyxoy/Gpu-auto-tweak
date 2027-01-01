@@ -1,0 +1,1694 @@
+{
+  ".claude/hooks/garde_materiel.py": {
+    "mtime": 1798796878.6022003,
+    "seen": 1798797204.518375,
+    "ast_hash": "b40af13b9487410ba493c55605e38995",
+    "semantic_hash": "b40af13b9487410ba493c55605e38995"
+  },
+  ".claude/settings.json": {
+    "mtime": 1798797475.2736702,
+    "seen": 1798797478.4348998,
+    "ast_hash": "13242fb41d73cabdc8bdcc24cdf4017c",
+    "semantic_hash": ""
+  },
+  ".github/ISSUE_TEMPLATE/carte_validee.yml": {
+    "mtime": 1798796878.6025102,
+    "seen": 1798797204.5183861,
+    "ast_hash": "51e3483ab511f606d00b0e72fca38add",
+    "semantic_hash": "51e3483ab511f606d00b0e72fca38add"
+  },
+  ".github/ISSUE_TEMPLATE/config.yml": {
+    "mtime": 1798796878.6025774,
+    "seen": 1798797204.5183883,
+    "ast_hash": "74c7aebcc7755d1241890df4fd87c662",
+    "semantic_hash": "74c7aebcc7755d1241890df4fd87c662"
+  },
+  ".github/ISSUE_TEMPLATE/rapport_bug.yml": {
+    "mtime": 1798796878.6025774,
+    "seen": 1798797204.5183897,
+    "ast_hash": "c2a73c6ac5697e5781e2836fcaa27312",
+    "semantic_hash": "c2a73c6ac5697e5781e2836fcaa27312"
+  },
+  ".github/ISSUE_TEMPLATE/resultat_communaute.yml": {
+    "mtime": 1798796878.6025774,
+    "seen": 1798797204.5183914,
+    "ast_hash": "d2d5a170e2bab9485261860df13ae3c2",
+    "semantic_hash": "d2d5a170e2bab9485261860df13ae3c2"
+  },
+  ".github/ISSUE_TEMPLATE/traduction.yml": {
+    "mtime": 1798796878.6025774,
+    "seen": 1798797204.5183928,
+    "ast_hash": "2cb21d9c275bc8382767fef79173aaa0",
+    "semantic_hash": "2cb21d9c275bc8382767fef79173aaa0"
+  },
+  ".github/workflows/compilation.yml": {
+    "mtime": 1798796878.6027732,
+    "seen": 1798797204.5183945,
+    "ast_hash": "6602b1b594350197834d341056d70b98",
+    "semantic_hash": "6602b1b594350197834d341056d70b98"
+  },
+  ".github/workflows/publication.yml": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5183957,
+    "ast_hash": "4027464cfdcb3902680e4c9e188056b3",
+    "semantic_hash": "4027464cfdcb3902680e4c9e188056b3"
+  },
+  ".github/workflows/tests.yml": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.518397,
+    "ast_hash": "509a0c30d1056ce6e745b4bb565a6b58",
+    "semantic_hash": "509a0c30d1056ce6e745b4bb565a6b58"
+  },
+  "donnees/langues/ar.json": {
+    "mtime": 1798796878.6056755,
+    "seen": 1798797204.5183985,
+    "ast_hash": "2e5be5014336f01f3083b07b29c1983f",
+    "semantic_hash": "2e5be5014336f01f3083b07b29c1983f"
+  },
+  "donnees/langues/bn.json": {
+    "mtime": 1798796878.6069965,
+    "seen": 1798797204.5184004,
+    "ast_hash": "f0b17f0be1524fbea3c61f542a6bc650",
+    "semantic_hash": "f0b17f0be1524fbea3c61f542a6bc650"
+  },
+  "donnees/langues/cs.json": {
+    "mtime": 1798796878.6069965,
+    "seen": 1798797204.518402,
+    "ast_hash": "5d40e97093d29fe5bcd9b7ba6afe0afb",
+    "semantic_hash": "5d40e97093d29fe5bcd9b7ba6afe0afb"
+  },
+  "donnees/langues/de.json": {
+    "mtime": 1798796878.6069965,
+    "seen": 1798797204.5184033,
+    "ast_hash": "e9091b4b3b03135a98218fbf546ad51e",
+    "semantic_hash": "e9091b4b3b03135a98218fbf546ad51e"
+  },
+  "donnees/langues/el.json": {
+    "mtime": 1798796878.6090436,
+    "seen": 1798797204.5184052,
+    "ast_hash": "31d94ef28cdc56271aceb7dda4452cb6",
+    "semantic_hash": "31d94ef28cdc56271aceb7dda4452cb6"
+  },
+  "donnees/langues/en.json": {
+    "mtime": 1798796878.6090436,
+    "seen": 1798797204.5184064,
+    "ast_hash": "f6c495d9da7b66adad97c0785f344eef",
+    "semantic_hash": "f6c495d9da7b66adad97c0785f344eef"
+  },
+  "donnees/langues/es.json": {
+    "mtime": 1798796878.6090436,
+    "seen": 1798797204.5184078,
+    "ast_hash": "b21a32b702af19029319fd7aa14f302d",
+    "semantic_hash": "b21a32b702af19029319fd7aa14f302d"
+  },
+  "donnees/langues/hi.json": {
+    "mtime": 1798796878.6090436,
+    "seen": 1798797204.518409,
+    "ast_hash": "67fc4bdb5101c7bc842204af3f88de6a",
+    "semantic_hash": "67fc4bdb5101c7bc842204af3f88de6a"
+  },
+  "donnees/langues/hu.json": {
+    "mtime": 1798796878.6130438,
+    "seen": 1798797204.5184104,
+    "ast_hash": "c076fc9caa627508123544e647494055",
+    "semantic_hash": "c076fc9caa627508123544e647494055"
+  },
+  "donnees/langues/id.json": {
+    "mtime": 1798796878.6130438,
+    "seen": 1798797204.518412,
+    "ast_hash": "d5e8cc800c78bdb2bd2ba229fe7ffcd3",
+    "semantic_hash": "d5e8cc800c78bdb2bd2ba229fe7ffcd3"
+  },
+  "donnees/langues/it.json": {
+    "mtime": 1798796878.6130438,
+    "seen": 1798797204.5184133,
+    "ast_hash": "03c6e721a0e1cee82e6c0cb7f79cd390",
+    "semantic_hash": "03c6e721a0e1cee82e6c0cb7f79cd390"
+  },
+  "donnees/langues/ja.json": {
+    "mtime": 1798796878.6130438,
+    "seen": 1798797204.5184147,
+    "ast_hash": "66a4e2c87df23ce08ad4dc545568c474",
+    "semantic_hash": "66a4e2c87df23ce08ad4dc545568c474"
+  },
+  "donnees/langues/ko.json": {
+    "mtime": 1798796878.6170437,
+    "seen": 1798797204.5184164,
+    "ast_hash": "0c6f0897457a24e352e9b9824af8cefe",
+    "semantic_hash": "0c6f0897457a24e352e9b9824af8cefe"
+  },
+  "donnees/langues/nl.json": {
+    "mtime": 1798796878.6170437,
+    "seen": 1798797204.5184176,
+    "ast_hash": "b82b6b2c5ad72cd3d2c41aa1ece02f7a",
+    "semantic_hash": "b82b6b2c5ad72cd3d2c41aa1ece02f7a"
+  },
+  "donnees/langues/pl.json": {
+    "mtime": 1798796878.6170437,
+    "seen": 1798797204.5184188,
+    "ast_hash": "d0d44c3d33f14ed2a1fb58655d5978a9",
+    "semantic_hash": "d0d44c3d33f14ed2a1fb58655d5978a9"
+  },
+  "donnees/langues/pt-BR.json": {
+    "mtime": 1798796878.6210437,
+    "seen": 1798797204.5184202,
+    "ast_hash": "28d0b470dee44d3bc15ba8e3fa35b101",
+    "semantic_hash": "28d0b470dee44d3bc15ba8e3fa35b101"
+  },
+  "donnees/langues/pt-PT.json": {
+    "mtime": 1798796878.6210437,
+    "seen": 1798797204.5184216,
+    "ast_hash": "c80b20f304d6c1442a2faaccc245a1d2",
+    "semantic_hash": "c80b20f304d6c1442a2faaccc245a1d2"
+  },
+  "donnees/langues/ro.json": {
+    "mtime": 1798796878.6210437,
+    "seen": 1798797204.5184236,
+    "ast_hash": "f5a9d2ea60dca36c725c687331fe98fe",
+    "semantic_hash": "f5a9d2ea60dca36c725c687331fe98fe"
+  },
+  "donnees/langues/ru.json": {
+    "mtime": 1798796878.6210437,
+    "seen": 1798797204.5184252,
+    "ast_hash": "13a86c79ef233af543441b25faa27855",
+    "semantic_hash": "13a86c79ef233af543441b25faa27855"
+  },
+  "donnees/langues/sv.json": {
+    "mtime": 1798796878.6250436,
+    "seen": 1798797204.518427,
+    "ast_hash": "fbe0a5c20a6f335b0e30cb890e4c658c",
+    "semantic_hash": "fbe0a5c20a6f335b0e30cb890e4c658c"
+  },
+  "donnees/langues/th.json": {
+    "mtime": 1798796878.6250436,
+    "seen": 1798797204.518428,
+    "ast_hash": "1e90b1645471fb636a6a78e837084b2d",
+    "semantic_hash": "1e90b1645471fb636a6a78e837084b2d"
+  },
+  "donnees/langues/tr.json": {
+    "mtime": 1798796878.6250436,
+    "seen": 1798797204.5184295,
+    "ast_hash": "4c4171438998a7418b1c320fbd3fc9c6",
+    "semantic_hash": "4c4171438998a7418b1c320fbd3fc9c6"
+  },
+  "donnees/langues/uk.json": {
+    "mtime": 1798796878.6250436,
+    "seen": 1798797204.5184307,
+    "ast_hash": "33d0b6d96317acc0069baf6b981e63d7",
+    "semantic_hash": "33d0b6d96317acc0069baf6b981e63d7"
+  },
+  "donnees/langues/ur.json": {
+    "mtime": 1798796878.6290436,
+    "seen": 1798797204.518432,
+    "ast_hash": "5e9b754cf4573dbeed21e8763bae7f04",
+    "semantic_hash": "5e9b754cf4573dbeed21e8763bae7f04"
+  },
+  "donnees/langues/vi.json": {
+    "mtime": 1798796878.6290436,
+    "seen": 1798797204.518433,
+    "ast_hash": "966b51ded6be2a00d68d00bd181c86f9",
+    "semantic_hash": "966b51ded6be2a00d68d00bd181c86f9"
+  },
+  "donnees/langues/zh-Hans.json": {
+    "mtime": 1798796878.6290436,
+    "seen": 1798797204.5184345,
+    "ast_hash": "f92418c347c837d0982c2226212a5632",
+    "semantic_hash": "f92418c347c837d0982c2226212a5632"
+  },
+  "donnees/langues/zh-Hant.json": {
+    "mtime": 1798796878.6290436,
+    "seen": 1798797204.518436,
+    "ast_hash": "605f6434237dbfa1cd6c487082d0e7bf",
+    "semantic_hash": "605f6434237dbfa1cd6c487082d0e7bf"
+  },
+  "gpu_tuner/__init__.py": {
+    "mtime": 1798796878.6360407,
+    "seen": 1798797204.5184371,
+    "ast_hash": "4f73797234ee20085e482d6c9fd8e6a2",
+    "semantic_hash": "4f73797234ee20085e482d6c9fd8e6a2"
+  },
+  "gpu_tuner/__main__.py": {
+    "mtime": 1798796878.6378474,
+    "seen": 1798797204.518438,
+    "ast_hash": "eb0b36173b5e2a28389851eeb1ea8106",
+    "semantic_hash": "eb0b36173b5e2a28389851eeb1ea8106"
+  },
+  "gpu_tuner/analyse/__init__.py": {
+    "mtime": 1798796878.6378474,
+    "seen": 1798797204.5184395,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/analyse/criteres.py": {
+    "mtime": 1798796878.637919,
+    "seen": 1798797204.518441,
+    "ast_hash": "6f1d757a1107094bbc00e00201d151a9",
+    "semantic_hash": "6f1d757a1107094bbc00e00201d151a9"
+  },
+  "gpu_tuner/config.py": {
+    "mtime": 1798796878.637919,
+    "seen": 1798797204.5184422,
+    "ast_hash": "a66edb49e8adbc9acc25895c8eb9e2da",
+    "semantic_hash": "a66edb49e8adbc9acc25895c8eb9e2da"
+  },
+  "gpu_tuner/fichiers.py": {
+    "mtime": 1798796878.637919,
+    "seen": 1798797204.5184433,
+    "ast_hash": "b9f907af431e3fea26ac82ab6781a2e3",
+    "semantic_hash": "b9f907af431e3fea26ac82ab6781a2e3"
+  },
+  "gpu_tuner/horloge.py": {
+    "mtime": 1798796878.637919,
+    "seen": 1798797204.5184493,
+    "ast_hash": "f36ac7791e635629b95ad03b58f525cb",
+    "semantic_hash": "f36ac7791e635629b95ad03b58f525cb"
+  },
+  "gpu_tuner/ia/__init__.py": {
+    "mtime": 1798796878.637919,
+    "seen": 1798797204.5184507,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/ia/conseiller.py": {
+    "mtime": 1798796878.638206,
+    "seen": 1798797204.518452,
+    "ast_hash": "70032a0098d0d4b867d08cafdc86b834",
+    "semantic_hash": "70032a0098d0d4b867d08cafdc86b834"
+  },
+  "gpu_tuner/installation/__init__.py": {
+    "mtime": 1798796878.638206,
+    "seen": 1798797204.5184534,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/installation/automatique.py": {
+    "mtime": 1798796878.6382778,
+    "seen": 1798797204.5184548,
+    "ast_hash": "4857597ec8322a11106aab47df211dfe",
+    "semantic_hash": "4857597ec8322a11106aab47df211dfe"
+  },
+  "gpu_tuner/installation/gestionnaire.py": {
+    "mtime": 1798796878.6382778,
+    "seen": 1798797204.518456,
+    "ast_hash": "23e281b8705ff444fde718f782f2bd7d",
+    "semantic_hash": "23e281b8705ff444fde718f782f2bd7d"
+  },
+  "gpu_tuner/installation/manifeste.py": {
+    "mtime": 1798796878.6382778,
+    "seen": 1798797204.5184574,
+    "ast_hash": "c71810c27ef20f9a74ddc4c162c2c912",
+    "semantic_hash": "c71810c27ef20f9a74ddc4c162c2c912"
+  },
+  "gpu_tuner/installation/reseau.py": {
+    "mtime": 1798796878.6382778,
+    "seen": 1798797204.5184586,
+    "ast_hash": "2a946049a7a77cff1fb2386d4b8ce15a",
+    "semantic_hash": "2a946049a7a77cff1fb2386d4b8ce15a"
+  },
+  "gpu_tuner/interface/__init__.py": {
+    "mtime": 1798796878.6382778,
+    "seen": 1798797204.5184598,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/interface/accueil.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184612,
+    "ast_hash": "ace01315d1c3555210057551d05dbdf3",
+    "semantic_hash": "ace01315d1c3555210057551d05dbdf3"
+  },
+  "gpu_tuner/interface/cartes.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184624,
+    "ast_hash": "07efa4e24f9ff7b53fd5e866aa612f37",
+    "semantic_hash": "07efa4e24f9ff7b53fd5e866aa612f37"
+  },
+  "gpu_tuner/interface/cli.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184634,
+    "ast_hash": "81f10f938bec77edc519611248be53a7",
+    "semantic_hash": "81f10f938bec77edc519611248be53a7"
+  },
+  "gpu_tuner/interface/ecrans.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184646,
+    "ast_hash": "4c05a73071eab96c3f102b1e77ab4cc7",
+    "semantic_hash": "4c05a73071eab96c3f102b1e77ab4cc7"
+  },
+  "gpu_tuner/interface/gui.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184658,
+    "ast_hash": "f49b1671a035bfeefaedb2c580245e60",
+    "semantic_hash": "f49b1671a035bfeefaedb2c580245e60"
+  },
+  "gpu_tuner/interface/materiel.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184667,
+    "ast_hash": "64a78fbd52ac0d89d150ecbb399f15e6",
+    "semantic_hash": "64a78fbd52ac0d89d150ecbb399f15e6"
+  },
+  "gpu_tuner/interface/ventilateurs.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184681,
+    "ast_hash": "0cdbef58804f90a82a92dc1a599c15fc",
+    "semantic_hash": "0cdbef58804f90a82a92dc1a599c15fc"
+  },
+  "gpu_tuner/interface/versions.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184693,
+    "ast_hash": "e79c481196b5e8f535b77c44b8169190",
+    "semantic_hash": "e79c481196b5e8f535b77c44b8169190"
+  },
+  "gpu_tuner/journal.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184708,
+    "ast_hash": "cf683bfc505c770041e02b6e60f477e3",
+    "semantic_hash": "cf683bfc505c770041e02b6e60f477e3"
+  },
+  "gpu_tuner/langue.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.5184717,
+    "ast_hash": "1c9f32b7418e84637a49c5ade174e587",
+    "semantic_hash": "1c9f32b7418e84637a49c5ade174e587"
+  },
+  "gpu_tuner/materiel/__init__.py": {
+    "mtime": 1798796878.6386392,
+    "seen": 1798797204.518473,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/materiel/amd_adlx.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184743,
+    "ast_hash": "cdd757c625569ce538af4c44184d8fd8",
+    "semantic_hash": "cdd757c625569ce538af4c44184d8fd8"
+  },
+  "gpu_tuner/materiel/base.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184755,
+    "ast_hash": "4bbb7f0f5f0a96324fcb196fd4202aa4",
+    "semantic_hash": "4bbb7f0f5f0a96324fcb196fd4202aa4"
+  },
+  "gpu_tuner/materiel/choix.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184767,
+    "ast_hash": "9bd34761059dfb41087252752d368ca6",
+    "semantic_hash": "9bd34761059dfb41087252752d368ca6"
+  },
+  "gpu_tuner/materiel/essai_reglages.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.518478,
+    "ast_hash": "7d4d631d6e33665d180528c4194ce32d",
+    "semantic_hash": "7d4d631d6e33665d180528c4194ce32d"
+  },
+  "gpu_tuner/materiel/lecture_amd.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.518479,
+    "ast_hash": "b5103e8700e48d0258605db5e47b2b4b",
+    "semantic_hash": "b5103e8700e48d0258605db5e47b2b4b"
+  },
+  "gpu_tuner/materiel/lecture_pc.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.51848,
+    "ast_hash": "79bc7ca86b300c7846bd2e2300540164",
+    "semantic_hash": "79bc7ca86b300c7846bd2e2300540164"
+  },
+  "gpu_tuner/materiel/nvapi_tension.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184815,
+    "ast_hash": "7846b40614c518440236378ebc2b8948",
+    "semantic_hash": "7846b40614c518440236378ebc2b8948"
+  },
+  "gpu_tuner/materiel/nvidia_nvml.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184827,
+    "ast_hash": "18249e4972ed5e4bdc3ccd560ec87587",
+    "semantic_hash": "18249e4972ed5e4bdc3ccd560ec87587"
+  },
+  "gpu_tuner/materiel/ouverture.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184839,
+    "ast_hash": "f4d879976efbb9997cd52387af25abb1",
+    "semantic_hash": "f4d879976efbb9997cd52387af25abb1"
+  },
+  "gpu_tuner/materiel/simulation/__init__.py": {
+    "mtime": 1798796878.6409929,
+    "seen": 1798797204.5184853,
+    "ast_hash": "b982ee13a25aa933d3ab161318cd18d9",
+    "semantic_hash": "b982ee13a25aa933d3ab161318cd18d9"
+  },
+  "gpu_tuner/materiel/simulation/adlx_simule.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.5184863,
+    "ast_hash": "dbb2dd27dee76730b6c55250ba13df35",
+    "semantic_hash": "dbb2dd27dee76730b6c55250ba13df35"
+  },
+  "gpu_tuner/materiel/simulation/carte.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.5184877,
+    "ast_hash": "21db804285f66b3e1618e144e0cfa953",
+    "semantic_hash": "21db804285f66b3e1618e144e0cfa953"
+  },
+  "gpu_tuner/materiel/simulation/nvml_simule.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.518489,
+    "ast_hash": "74ca44b78da49528172f7c178c0ded4c",
+    "semantic_hash": "74ca44b78da49528172f7c178c0ded4c"
+  },
+  "gpu_tuner/modeles.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.51849,
+    "ast_hash": "566387441ea650fee4bd205473a17302",
+    "semantic_hash": "566387441ea650fee4bd205473a17302"
+  },
+  "gpu_tuner/moteur.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.5184915,
+    "ast_hash": "514329082c7e6c90240cf80b1fa37513",
+    "semantic_hash": "514329082c7e6c90240cf80b1fa37513"
+  },
+  "gpu_tuner/optimiser_ventilateurs.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.5184927,
+    "ast_hash": "3270bbffae98ef34c7fe7b34615f3397",
+    "semantic_hash": "3270bbffae98ef34c7fe7b34615f3397"
+  },
+  "gpu_tuner/outils/__init__.py": {
+    "mtime": 1798796878.6419399,
+    "seen": 1798797204.518494,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/outils/base.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5184953,
+    "ast_hash": "7f7139c5d6cf310c582724c42faa03bd",
+    "semantic_hash": "7f7139c5d6cf310c582724c42faa03bd"
+  },
+  "gpu_tuner/outils/essai_outils.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5184965,
+    "ast_hash": "f3409796ebfac6a74aac8389c37c7f02",
+    "semantic_hash": "f3409796ebfac6a74aac8389c37c7f02"
+  },
+  "gpu_tuner/outils/fenetres.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5184977,
+    "ast_hash": "b6b855fd009b9783efae45a99f378867",
+    "semantic_hash": "b6b855fd009b9783efae45a99f378867"
+  },
+  "gpu_tuner/outils/processus.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.518499,
+    "ast_hash": "d15861021cf80d7f3e961984ca221e48",
+    "semantic_hash": "d15861021cf80d7f3e961984ca221e48"
+  },
+  "gpu_tuner/outils/reels.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5185,
+    "ast_hash": "a9eedb1403db380cdd0e807c6103258a",
+    "semantic_hash": "a9eedb1403db380cdd0e807c6103258a"
+  },
+  "gpu_tuner/outils/simules.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5185013,
+    "ast_hash": "fd35267dcfbe3649770ffe72bebc36b5",
+    "semantic_hash": "fd35267dcfbe3649770ffe72bebc36b5"
+  },
+  "gpu_tuner/rapport/__init__.py": {
+    "mtime": 1798796878.6432047,
+    "seen": 1798797204.5185037,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/rapport/rapport.py": {
+    "mtime": 1798796878.6438382,
+    "seen": 1798797204.5185049,
+    "ast_hash": "0466b3e1b4fae9f8732a9193f6a3a489",
+    "semantic_hash": "0466b3e1b4fae9f8732a9193f6a3a489"
+  },
+  "gpu_tuner/resultats.py": {
+    "mtime": 1798796878.6438382,
+    "seen": 1798797204.518506,
+    "ast_hash": "2bdb552dc2123af3eb2768afbbf0d575",
+    "semantic_hash": "2bdb552dc2123af3eb2768afbbf0d575"
+  },
+  "gpu_tuner/securite/__init__.py": {
+    "mtime": 1798796878.6438382,
+    "seen": 1798797204.518507,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/securite/bornes.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185082,
+    "ast_hash": "28bb8ba612ab29855a727789001ca78f",
+    "semantic_hash": "28bb8ba612ab29855a727789001ca78f"
+  },
+  "gpu_tuner/securite/demarrage.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185096,
+    "ast_hash": "072d298e419ce346040706d99a837f67",
+    "semantic_hash": "072d298e419ce346040706d99a837f67"
+  },
+  "gpu_tuner/securite/garde.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185106,
+    "ast_hash": "81045029049544eef94b8cbbec13bafa",
+    "semantic_hash": "81045029049544eef94b8cbbec13bafa"
+  },
+  "gpu_tuner/securite/origine.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185115,
+    "ast_hash": "ae6c95614e33a52fdb5bd9ebbb33ed56",
+    "semantic_hash": "ae6c95614e33a52fdb5bd9ebbb33ed56"
+  },
+  "gpu_tuner/securite/surveillant.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.518513,
+    "ast_hash": "58aac387331cf6f543611ef1addd175e",
+    "semantic_hash": "58aac387331cf6f543611ef1addd175e"
+  },
+  "gpu_tuner/securite/ventilateurs.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.518514,
+    "ast_hash": "f849fe5aedda84b3930b93e3bb34484a",
+    "semantic_hash": "f849fe5aedda84b3930b93e3bb34484a"
+  },
+  "gpu_tuner/securite/ventilateurs_amd.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.518515,
+    "ast_hash": "409dab14098576d43d3bc02972c02f92",
+    "semantic_hash": "409dab14098576d43d3bc02972c02f92"
+  },
+  "gpu_tuner/simulation.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185163,
+    "ast_hash": "28ba744a88ea01b41519f381bafe4fc7",
+    "semantic_hash": "28ba744a88ea01b41519f381bafe4fc7"
+  },
+  "gpu_tuner/strategies/__init__.py": {
+    "mtime": 1798796878.644313,
+    "seen": 1798797204.5185175,
+    "ast_hash": "e42de661a76c1363796d7e7ef2595bcf",
+    "semantic_hash": "e42de661a76c1363796d7e7ef2595bcf"
+  },
+  "gpu_tuner/strategies/amd.py": {
+    "mtime": 1798796878.645079,
+    "seen": 1798797204.5185187,
+    "ast_hash": "8559efc7eb37678870a2e80e7f9f1b7a",
+    "semantic_hash": "8559efc7eb37678870a2e80e7f9f1b7a"
+  },
+  "gpu_tuner/strategies/base.py": {
+    "mtime": 1798796878.645079,
+    "seen": 1798797204.5185199,
+    "ast_hash": "2763d7d6f5338709110f47c7bb2e4312",
+    "semantic_hash": "2763d7d6f5338709110f47c7bb2e4312"
+  },
+  "gpu_tuner/strategies/nvidia.py": {
+    "mtime": 1798796878.645079,
+    "seen": 1798797204.518521,
+    "ast_hash": "ca39643d87be164176c5690227b07748",
+    "semantic_hash": "ca39643d87be164176c5690227b07748"
+  },
+  "gpu_tuner/systeme/__init__.py": {
+    "mtime": 1798796878.645079,
+    "seen": 1798797204.518522,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "gpu_tuner/systeme/base.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185235,
+    "ast_hash": "15f999e644afc48519bb47a7d3a929e3",
+    "semantic_hash": "15f999e644afc48519bb47a7d3a929e3"
+  },
+  "gpu_tuner/systeme/commandes.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185246,
+    "ast_hash": "8a38f8ea3bd7230a594e86cc02f31e8e",
+    "semantic_hash": "8a38f8ea3bd7230a594e86cc02f31e8e"
+  },
+  "gpu_tuner/systeme/communaute.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185256,
+    "ast_hash": "12cb4706875f0196e7f9668defa0513a",
+    "semantic_hash": "12cb4706875f0196e7f9668defa0513a"
+  },
+  "gpu_tuner/systeme/compteurs_gpu.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.518527,
+    "ast_hash": "5a05be53e61cd0d14cde4e66f5ca19a5",
+    "semantic_hash": "5a05be53e61cd0d14cde4e66f5ca19a5"
+  },
+  "gpu_tuner/systeme/ecrans.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185282,
+    "ast_hash": "88d55ed3dc1cf19643defb2f34976d6c",
+    "semantic_hash": "88d55ed3dc1cf19643defb2f34976d6c"
+  },
+  "gpu_tuner/systeme/environnement.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185292,
+    "ast_hash": "729109e79ee7b2815edc9b706301a3e9",
+    "semantic_hash": "729109e79ee7b2815edc9b706301a3e9"
+  },
+  "gpu_tuner/systeme/extinction.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185306,
+    "ast_hash": "fe2bc1dadbc3bfe015e10f500953035f",
+    "semantic_hash": "fe2bc1dadbc3bfe015e10f500953035f"
+  },
+  "gpu_tuner/systeme/mise_a_jour.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185316,
+    "ast_hash": "82b55490e2dc7285e3850ab7866482ff",
+    "semantic_hash": "82b55490e2dc7285e3850ab7866482ff"
+  },
+  "gpu_tuner/systeme/navigateurs.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185325,
+    "ast_hash": "473dac3a70b9ec7f722d9e960fe585ac",
+    "semantic_hash": "473dac3a70b9ec7f722d9e960fe585ac"
+  },
+  "gpu_tuner/systeme/notification.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.518534,
+    "ast_hash": "cd20e554fd4163bca97257b1de172eec",
+    "semantic_hash": "cd20e554fd4163bca97257b1de172eec"
+  },
+  "gpu_tuner/systeme/options.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.518535,
+    "ast_hash": "3101041cc31bd33fc1032e2f1bb91a73",
+    "semantic_hash": "3101041cc31bd33fc1032e2f1bb91a73"
+  },
+  "gpu_tuner/systeme/puces_integrees.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.518536,
+    "ast_hash": "1815f9a66f271837e50fa9e87119aabf",
+    "semantic_hash": "1815f9a66f271837e50fa9e87119aabf"
+  },
+  "gpu_tuner/systeme/reprise_auto.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185373,
+    "ast_hash": "0d34b73f256466ca17423245d8768db6",
+    "semantic_hash": "0d34b73f256466ca17423245d8768db6"
+  },
+  "gpu_tuner/systeme/simule.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185385,
+    "ast_hash": "8abd5413c42c5e15d3dadc7891523f56",
+    "semantic_hash": "8abd5413c42c5e15d3dadc7891523f56"
+  },
+  "gpu_tuner/systeme/tache_demarrage.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185397,
+    "ast_hash": "df3a8336dcdf81635390982dedd9d203",
+    "semantic_hash": "df3a8336dcdf81635390982dedd9d203"
+  },
+  "gpu_tuner/systeme/verrou.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185409,
+    "ast_hash": "afe897a0b2c7424f7ef8635f6aa3bd27",
+    "semantic_hash": "afe897a0b2c7424f7ef8635f6aa3bd27"
+  },
+  "gpu_tuner/systeme/windows.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185418,
+    "ast_hash": "5904aabc3c5ae35d450dae82b31f59da",
+    "semantic_hash": "5904aabc3c5ae35d450dae82b31f59da"
+  },
+  "gpu_tuner/ventilation.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.518543,
+    "ast_hash": "772290780293d1af3f172c1387720c27",
+    "semantic_hash": "772290780293d1af3f172c1387720c27"
+  },
+  "installateur/avant_tout.py": {
+    "mtime": 1798796878.6454687,
+    "seen": 1798797204.5185444,
+    "ast_hash": "d9cacb302afc4a20d228a807bb00f9df",
+    "semantic_hash": "d9cacb302afc4a20d228a807bb00f9df"
+  },
+  "installateur/lanceur_cli.py": {
+    "mtime": 1798796878.6469235,
+    "seen": 1798797204.5185454,
+    "ast_hash": "289f6e2a33458b57a5522779b0287ef1",
+    "semantic_hash": "289f6e2a33458b57a5522779b0287ef1"
+  },
+  "installateur/lanceur_gui.py": {
+    "mtime": 1798796878.6469235,
+    "seen": 1798797204.5185466,
+    "ast_hash": "a6ea6aefed822cf40884f9c184062fb4",
+    "semantic_hash": "a6ea6aefed822cf40884f9c184062fb4"
+  },
+  "installateur/lanceur_surveillant.py": {
+    "mtime": 1798796878.6469235,
+    "seen": 1798797204.518548,
+    "ast_hash": "41828f968c5165264c25a98f55ecd17b",
+    "semantic_hash": "41828f968c5165264c25a98f55ecd17b"
+  },
+  "outils_pc/essai_nvml.py": {
+    "mtime": 1798796878.647534,
+    "seen": 1798797204.518549,
+    "ast_hash": "8f1ac8b54a8ad5009f65b7136a072f78",
+    "semantic_hash": "8f1ac8b54a8ad5009f65b7136a072f78"
+  },
+  "outils_pc/lecture_seule.py": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185502,
+    "ast_hash": "cf36c20a09dafdd3955baa28423d8d8e",
+    "semantic_hash": "cf36c20a09dafdd3955baa28423d8d8e"
+  },
+  "outils_pc/partie1_lecture.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185513,
+    "ast_hash": "d58854ac2af276ddcab89e0505d4e653",
+    "semantic_hash": "d58854ac2af276ddcab89e0505d4e653"
+  },
+  "outils_pc/partie2_installation.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185525,
+    "ast_hash": "4e60b3ed46176cdf29280bf58f5a8d09",
+    "semantic_hash": "4e60b3ed46176cdf29280bf58f5a8d09"
+  },
+  "outils_pc/partie3_outils.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185535,
+    "ast_hash": "e324e049a1031569e16371c307d1569d",
+    "semantic_hash": "e324e049a1031569e16371c307d1569d"
+  },
+  "outils_pc/partie4_reglages.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.518555,
+    "ast_hash": "7b657ef42b96e792b98fd56200aeb780",
+    "semantic_hash": "7b657ef42b96e792b98fd56200aeb780"
+  },
+  "outils_pc/partie5_outils.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185559,
+    "ast_hash": "60d7daed7ff30a252642cc6420beb342",
+    "semantic_hash": "60d7daed7ff30a252642cc6420beb342"
+  },
+  "outils_pc/partie6_recherche.ps1": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185568,
+    "ast_hash": "a77f7c29d00eed2278b515e332e02bc8",
+    "semantic_hash": "a77f7c29d00eed2278b515e332e02bc8"
+  },
+  "pyproject.toml": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185583,
+    "ast_hash": "3af14932d9c0a2b9456ac578bbd14215",
+    "semantic_hash": "3af14932d9c0a2b9456ac578bbd14215"
+  },
+  "scripts/compiler_ventilateurs.py": {
+    "mtime": 1798796878.6488404,
+    "seen": 1798797204.5185592,
+    "ast_hash": "729dd482ffa77d37ca71b08c0dcf688e",
+    "semantic_hash": "729dd482ffa77d37ca71b08c0dcf688e"
+  },
+  "scripts/essai_installateur.ps1": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185604,
+    "ast_hash": "f4de0464666a7431037d11b5d7759163",
+    "semantic_hash": "f4de0464666a7431037d11b5d7759163"
+  },
+  "scripts/essai_liaison_amd.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185616,
+    "ast_hash": "deeca9fc998bd19f82e8e8faab8d4615",
+    "semantic_hash": "deeca9fc998bd19f82e8e8faab8d4615"
+  },
+  "scripts/outils_inclus.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185628,
+    "ast_hash": "adcd7ce82ec81609743a09f0622b7c90",
+    "semantic_hash": "adcd7ce82ec81609743a09f0622b7c90"
+  },
+  "scripts/traductions.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185637,
+    "ast_hash": "58cd4f01ba5d6c4fd619f34e05e6cf11",
+    "semantic_hash": "58cd4f01ba5d6c4fd619f34e05e6cf11"
+  },
+  "scripts/verifier_depot.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185652,
+    "ast_hash": "5653dd141a97b03aff1865af986999fa",
+    "semantic_hash": "5653dd141a97b03aff1865af986999fa"
+  },
+  "scripts/verifier_ecritures.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185661,
+    "ast_hash": "205342e1e1b52cf7f13b3f47400e0083",
+    "semantic_hash": "205342e1e1b52cf7f13b3f47400e0083"
+  },
+  "tests/__init__.py": {
+    "mtime": 1798796878.6493628,
+    "seen": 1798797204.5185673,
+    "ast_hash": "0505e56d43979e8890bc417cb7233c4e",
+    "semantic_hash": "0505e56d43979e8890bc417cb7233c4e"
+  },
+  "tests/aides.py": {
+    "mtime": 1798796878.6497366,
+    "seen": 1798797204.5185688,
+    "ast_hash": "4ad303c47227a2b1a9dcaab049002f59",
+    "semantic_hash": "4ad303c47227a2b1a9dcaab049002f59"
+  },
+  "tests/conftest.py": {
+    "mtime": 1798796878.6497366,
+    "seen": 1798797204.5185697,
+    "ast_hash": "7c1de1e675fca138c83b65465e28aacb",
+    "semantic_hash": "7c1de1e675fca138c83b65465e28aacb"
+  },
+  "tests/fixtures/anciennes_versions/demo12/materiel.json": {
+    "mtime": 1798796878.6499422,
+    "seen": 1798797204.518571,
+    "ast_hash": "1e272592607a19bf316088a6d3fa878f",
+    "semantic_hash": "1e272592607a19bf316088a6d3fa878f"
+  },
+  "tests/fixtures/anciennes_versions/demo12/origine.json": {
+    "mtime": 1798796878.6499789,
+    "seen": 1798797204.518572,
+    "ast_hash": "ae07c008407d7b0ffefdd6301dc0bee6",
+    "semantic_hash": "ae07c008407d7b0ffefdd6301dc0bee6"
+  },
+  "tests/fixtures/anciennes_versions/demo12/profil.json": {
+    "mtime": 1798796878.6499789,
+    "seen": 1798797204.518573,
+    "ast_hash": "69dd3ca3aed7f79787cd56b322c3a524",
+    "semantic_hash": "69dd3ca3aed7f79787cd56b322c3a524"
+  },
+  "tests/fixtures/anciennes_versions/demo12/resultats/oc.json": {
+    "mtime": 1798796878.6499789,
+    "seen": 1798797204.5185742,
+    "ast_hash": "bd1c8158870da66276f4e6529a2c9823",
+    "semantic_hash": "bd1c8158870da66276f4e6529a2c9823"
+  },
+  "tests/fixtures/anciennes_versions/demo20/materiel.json": {
+    "mtime": 1798796878.6502912,
+    "seen": 1798797204.5185754,
+    "ast_hash": "1e272592607a19bf316088a6d3fa878f",
+    "semantic_hash": "1e272592607a19bf316088a6d3fa878f"
+  },
+  "tests/fixtures/anciennes_versions/demo20/origine.json": {
+    "mtime": 1798796878.6502912,
+    "seen": 1798797204.5185764,
+    "ast_hash": "ae07c008407d7b0ffefdd6301dc0bee6",
+    "semantic_hash": "ae07c008407d7b0ffefdd6301dc0bee6"
+  },
+  "tests/fixtures/anciennes_versions/demo9/materiel.json": {
+    "mtime": 1798796878.6503744,
+    "seen": 1798797204.5185776,
+    "ast_hash": "1e272592607a19bf316088a6d3fa878f",
+    "semantic_hash": "1e272592607a19bf316088a6d3fa878f"
+  },
+  "tests/fixtures/anciennes_versions/demo9/origine.json": {
+    "mtime": 1798796878.6503744,
+    "seen": 1798797204.5185788,
+    "ast_hash": "ae07c008407d7b0ffefdd6301dc0bee6",
+    "semantic_hash": "ae07c008407d7b0ffefdd6301dc0bee6"
+  },
+  "tests/fixtures/pc_rtx5070/blender_benchmark.json": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.51858,
+    "ast_hash": "94b52ef02a9c671762c460e237f661c4",
+    "semantic_hash": "94b52ef02a9c671762c460e237f661c4"
+  },
+  "tests/galerie.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185812,
+    "ast_hash": "bb4ed7cd070043afbd236c63b0fcf964",
+    "semantic_hash": "bb4ed7cd070043afbd236c63b0fcf964"
+  },
+  "tests/programme_ventilateurs.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185826,
+    "ast_hash": "6b6c977756d0bc5e35de1cb494644ea6",
+    "semantic_hash": "6b6c977756d0bc5e35de1cb494644ea6"
+  },
+  "tests/test_acces_distance.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185835,
+    "ast_hash": "ddb52bee0c2f93f83827ec5721c2650c",
+    "semantic_hash": "ddb52bee0c2f93f83827ec5721c2650c"
+  },
+  "tests/test_accueil.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185847,
+    "ast_hash": "f8b401a7c87c270de06fd0f25debdc8f",
+    "semantic_hash": "f8b401a7c87c270de06fd0f25debdc8f"
+  },
+  "tests/test_amd_reel.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185862,
+    "ast_hash": "f22c9ebc9e7e27ef639d393f523166a8",
+    "semantic_hash": "f22c9ebc9e7e27ef639d393f523166a8"
+  },
+  "tests/test_anciennes_versions.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518587,
+    "ast_hash": "ca8ebad314fe0d2f9e70d353e517bd1c",
+    "semantic_hash": "ca8ebad314fe0d2f9e70d353e517bd1c"
+  },
+  "tests/test_avancee_gardee.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185883,
+    "ast_hash": "25e4938bfee8e6ea0ffadb6f8f0ca1e1",
+    "semantic_hash": "25e4938bfee8e6ea0ffadb6f8f0ca1e1"
+  },
+  "tests/test_carte_fragile.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185897,
+    "ast_hash": "bbb7fddc4a8202082beb6a05565fca21",
+    "semantic_hash": "bbb7fddc4a8202082beb6a05565fca21"
+  },
+  "tests/test_carte_muette.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185907,
+    "ast_hash": "8c732b532fee11e1837d8e89de556c85",
+    "semantic_hash": "8c732b532fee11e1837d8e89de556c85"
+  },
+  "tests/test_cas_limites.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185924,
+    "ast_hash": "705f45fded16d2ae6641580d47f58f96",
+    "semantic_hash": "705f45fded16d2ae6641580d47f58f96"
+  },
+  "tests/test_cas_limites_moteur.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185933,
+    "ast_hash": "2f5bb8af8f2c3e2fb72e3373a18d38f9",
+    "semantic_hash": "2f5bb8af8f2c3e2fb72e3373a18d38f9"
+  },
+  "tests/test_cas_limites_nvidia.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185943,
+    "ast_hash": "ca9e72510ebbf1d19a860fc41ee91549",
+    "semantic_hash": "ca9e72510ebbf1d19a860fc41ee91549"
+  },
+  "tests/test_cas_limites_outils.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185957,
+    "ast_hash": "f6c70a6d4b0a0a92f0af8cc884efe816",
+    "semantic_hash": "f6c70a6d4b0a0a92f0af8cc884efe816"
+  },
+  "tests/test_cas_limites_resultats.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185966,
+    "ast_hash": "12aae85360d1650ccc19a4a2298bf87c",
+    "semantic_hash": "12aae85360d1650ccc19a4a2298bf87c"
+  },
+  "tests/test_cas_limites_strategies.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185978,
+    "ast_hash": "8f793a1e08ef552285b9862742b3c52f",
+    "semantic_hash": "8f793a1e08ef552285b9862742b3c52f"
+  },
+  "tests/test_cas_limites_surveillant.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5185993,
+    "ast_hash": "f8c7836672af901304c30da00170bdfa",
+    "semantic_hash": "f8c7836672af901304c30da00170bdfa"
+  },
+  "tests/test_charges_par_mode.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186002,
+    "ast_hash": "d0fba8f0810faf9f2cf3b4d9f06a1e8a",
+    "semantic_hash": "d0fba8f0810faf9f2cf3b4d9f06a1e8a"
+  },
+  "tests/test_chasse_interface.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186014,
+    "ast_hash": "a5639bb6bfab96f133b0844c8becc27f",
+    "semantic_hash": "a5639bb6bfab96f133b0844c8becc27f"
+  },
+  "tests/test_chasse_nvidia.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186048,
+    "ast_hash": "c90d22771af4fff2c88676a88c428e8a",
+    "semantic_hash": "c90d22771af4fff2c88676a88c428e8a"
+  },
+  "tests/test_chemins_rares.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186057,
+    "ast_hash": "7f8c82aab5b5f9c62bc75942976b69a9",
+    "semantic_hash": "7f8c82aab5b5f9c62bc75942976b69a9"
+  },
+  "tests/test_cli.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186071,
+    "ast_hash": "a9817949e902bdcacf33286987895bc0",
+    "semantic_hash": "a9817949e902bdcacf33286987895bc0"
+  },
+  "tests/test_commandes_rares.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518608,
+    "ast_hash": "68facabf11f934c8b2597631e7ad50cc",
+    "semantic_hash": "68facabf11f934c8b2597631e7ad50cc"
+  },
+  "tests/test_communaute.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518609,
+    "ast_hash": "6a8a94a8d2f7a319abc65ab624663561",
+    "semantic_hash": "6a8a94a8d2f7a319abc65ab624663561"
+  },
+  "tests/test_compteurs_gpu.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186105,
+    "ast_hash": "ef78e3d912e0da217db89f2093b1a403",
+    "semantic_hash": "ef78e3d912e0da217db89f2093b1a403"
+  },
+  "tests/test_corrections_revue.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186114,
+    "ast_hash": "ed699fd0246c06bc1e1475312ada5fbc",
+    "semantic_hash": "ed699fd0246c06bc1e1475312ada5fbc"
+  },
+  "tests/test_depot.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186126,
+    "ast_hash": "b8ead4f06e9d7f7e169cd9c3288fa035",
+    "semantic_hash": "b8ead4f06e9d7f7e169cd9c3288fa035"
+  },
+  "tests/test_ecran_des_tests.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186138,
+    "ast_hash": "b4d8583ae9d80eb248209affb516a3c1",
+    "semantic_hash": "b4d8583ae9d80eb248209affb516a3c1"
+  },
+  "tests/test_essai_outils.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518615,
+    "ast_hash": "dfaff4976f2069357dced558d0cede81",
+    "semantic_hash": "dfaff4976f2069357dced558d0cede81"
+  },
+  "tests/test_essai_reglages.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518616,
+    "ast_hash": "0c4b4bc5e5a9324a2df4072ba90cd990",
+    "semantic_hash": "0c4b4bc5e5a9324a2df4072ba90cd990"
+  },
+  "tests/test_etirement.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186174,
+    "ast_hash": "64ab7ab14fd505ed6634bab4c4062396",
+    "semantic_hash": "64ab7ab14fd505ed6634bab4c4062396"
+  },
+  "tests/test_extinction.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186183,
+    "ast_hash": "accca426a643fadd0159731a87b1af81",
+    "semantic_hash": "accca426a643fadd0159731a87b1af81"
+  },
+  "tests/test_fichiers.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186195,
+    "ast_hash": "40a4da1f21f410f13c8d89a7efdfd08e",
+    "semantic_hash": "40a4da1f21f410f13c8d89a7efdfd08e"
+  },
+  "tests/test_fichiers_abimes.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186207,
+    "ast_hash": "6f03e9ae4007cc77617e82b5fc50a653",
+    "semantic_hash": "6f03e9ae4007cc77617e82b5fc50a653"
+  },
+  "tests/test_garde.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186217,
+    "ast_hash": "fde737a9bea9ce70d8aa33b412eb8673",
+    "semantic_hash": "fde737a9bea9ce70d8aa33b412eb8673"
+  },
+  "tests/test_gui.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186229,
+    "ast_hash": "f4870ace94563a26a58955cad5fcdb9a",
+    "semantic_hash": "f4870ace94563a26a58955cad5fcdb9a"
+  },
+  "tests/test_ia.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518624,
+    "ast_hash": "498f1b78db1a6e825d69e185720f6dad",
+    "semantic_hash": "498f1b78db1a6e825d69e185720f6dad"
+  },
+  "tests/test_installation.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186253,
+    "ast_hash": "5230e65d3c20093bfe5ae84dded794a3",
+    "semantic_hash": "5230e65d3c20093bfe5ae84dded794a3"
+  },
+  "tests/test_jeu_supertuxkart.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186262,
+    "ast_hash": "a10759e8e33aac012ea85dd0f035cca9",
+    "semantic_hash": "a10759e8e33aac012ea85dd0f035cca9"
+  },
+  "tests/test_journal.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186276,
+    "ast_hash": "678e658093392de19e3e3f22e0191306",
+    "semantic_hash": "678e658093392de19e3e3f22e0191306"
+  },
+  "tests/test_langues.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186286,
+    "ast_hash": "31bcd3f966200d23feae938b368bd8ed",
+    "semantic_hash": "31bcd3f966200d23feae938b368bd8ed"
+  },
+  "tests/test_liaison_adlx.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186298,
+    "ast_hash": "00c3858f1c320b72e0f6135bfb8ac686",
+    "semantic_hash": "00c3858f1c320b72e0f6135bfb8ac686"
+  },
+  "tests/test_limite_puissance_fixe.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518631,
+    "ast_hash": "1fb6fc83712e23bf712e858b9708dfbb",
+    "semantic_hash": "1fb6fc83712e23bf712e858b9708dfbb"
+  },
+  "tests/test_marges.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186322,
+    "ast_hash": "a46c3c61da5a3b63dffc276e794fda16",
+    "semantic_hash": "a46c3c61da5a3b63dffc276e794fda16"
+  },
+  "tests/test_memoire_validation.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186334,
+    "ast_hash": "019e2bd7a8f638d31cb6955ec2ceb768",
+    "semantic_hash": "019e2bd7a8f638d31cb6955ec2ceb768"
+  },
+  "tests/test_mise_a_jour.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186346,
+    "ast_hash": "55200f5d22faa7b1565f9f8f8ac3974c",
+    "semantic_hash": "55200f5d22faa7b1565f9f8f8ac3974c"
+  },
+  "tests/test_modes.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186357,
+    "ast_hash": "01d5552e4a250f4c0a3f1746517e1953",
+    "semantic_hash": "01d5552e4a250f4c0a3f1746517e1953"
+  },
+  "tests/test_navigateurs.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186367,
+    "ast_hash": "b45adaacce37e018579461d6dd746c47",
+    "semantic_hash": "b45adaacce37e018579461d6dd746c47"
+  },
+  "tests/test_notification_demarrage.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186381,
+    "ast_hash": "d535121ff40e78c449245d5f53dcb19b",
+    "semantic_hash": "d535121ff40e78c449245d5f53dcb19b"
+  },
+  "tests/test_onglet_ventilateurs.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186393,
+    "ast_hash": "981984ff1c16e36f593994b2978e6a51",
+    "semantic_hash": "981984ff1c16e36f593994b2978e6a51"
+  },
+  "tests/test_optimiser_ventilateurs.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186408,
+    "ast_hash": "b25e26c62c2da7284bb490bcacf8c6aa",
+    "semantic_hash": "b25e26c62c2da7284bb490bcacf8c6aa"
+  },
+  "tests/test_options_mode1.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186417,
+    "ast_hash": "785c1f1be2c19ce68982bcc4f63cd0dd",
+    "semantic_hash": "785c1f1be2c19ce68982bcc4f63cd0dd"
+  },
+  "tests/test_outils_automatiques.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.518643,
+    "ast_hash": "d0616802d85432897447b0e220af7fdd",
+    "semantic_hash": "d0616802d85432897447b0e220af7fdd"
+  },
+  "tests/test_outils_reels.py": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797204.5186439,
+    "ast_hash": "4683c57aac5105b4cf094a148be0f413",
+    "semantic_hash": "4683c57aac5105b4cf094a148be0f413"
+  },
+  "tests/test_pannes.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186453,
+    "ast_hash": "be0c5a6546396c954e0f8d143f576c08",
+    "semantic_hash": "be0c5a6546396c954e0f8d143f576c08"
+  },
+  "tests/test_pannes_rares.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186465,
+    "ast_hash": "4d31fe03ffc41211e626642d9d936e52",
+    "semantic_hash": "4d31fe03ffc41211e626642d9d936e52"
+  },
+  "tests/test_pause_immediate.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186477,
+    "ast_hash": "d406a82547d076544e69c000910e93a3",
+    "semantic_hash": "d406a82547d076544e69c000910e93a3"
+  },
+  "tests/test_pause_reprise.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186486,
+    "ast_hash": "ce11418e984fbcc7e696a274f9ad9fa3",
+    "semantic_hash": "ce11418e984fbcc7e696a274f9ad9fa3"
+  },
+  "tests/test_puces_integrees.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186498,
+    "ast_hash": "3840b100a1d7c4d6ec38c830871b95fe",
+    "semantic_hash": "3840b100a1d7c4d6ec38c830871b95fe"
+  },
+  "tests/test_recherche_arretee.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186508,
+    "ast_hash": "4860e16b29783ba8d23a317d0e758446",
+    "semantic_hash": "4860e16b29783ba8d23a317d0e758446"
+  },
+  "tests/test_recherche_masse.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186522,
+    "ast_hash": "3b22698e1a434740e8676e13cc464e13",
+    "semantic_hash": "3b22698e1a434740e8676e13cc464e13"
+  },
+  "tests/test_recherche_reelle.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186532,
+    "ast_hash": "96da097568c1dd932f90f1d05b9a430d",
+    "semantic_hash": "96da097568c1dd932f90f1d05b9a430d"
+  },
+  "tests/test_reglage_personnalise.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186543,
+    "ast_hash": "37cdac9c1c04f418812f8348c53aed5b",
+    "semantic_hash": "37cdac9c1c04f418812f8348c53aed5b"
+  },
+  "tests/test_remise_insiste.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186558,
+    "ast_hash": "0cb1cd9b54cd07e589eb17c798382bca",
+    "semantic_hash": "0cb1cd9b54cd07e589eb17c798382bca"
+  },
+  "tests/test_reprise.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.518657,
+    "ast_hash": "b03b477f1cde9c57b870f19dcd673471",
+    "semantic_hash": "b03b477f1cde9c57b870f19dcd673471"
+  },
+  "tests/test_reprise_auto.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186582,
+    "ast_hash": "0c350ecee7aae4a0353e37359057182b",
+    "semantic_hash": "0c350ecee7aae4a0353e37359057182b"
+  },
+  "tests/test_robustesse.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186594,
+    "ast_hash": "b41ae36b5016fe06ac6a32929caa94bb",
+    "semantic_hash": "b41ae36b5016fe06ac6a32929caa94bb"
+  },
+  "tests/test_rtx50.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186603,
+    "ast_hash": "d9a8f60382db1d377c72ba3e5efe01bb",
+    "semantic_hash": "d9a8f60382db1d377c72ba3e5efe01bb"
+  },
+  "tests/test_scripts_pc.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186617,
+    "ast_hash": "2d27a945acab53ab0d6af581e582bc49",
+    "semantic_hash": "2d27a945acab53ab0d6af581e582bc49"
+  },
+  "tests/test_sortie_affichee.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186627,
+    "ast_hash": "03121fc72f1c8d0992ef20c41d2b2197",
+    "semantic_hash": "03121fc72f1c8d0992ef20c41d2b2197"
+  },
+  "tests/test_sorties_reelles.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186636,
+    "ast_hash": "54a1ce128fbe9f352f0db6feee499972",
+    "semantic_hash": "54a1ce128fbe9f352f0db6feee499972"
+  },
+  "tests/test_surveillant_demarrage.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.518665,
+    "ast_hash": "7f55bc2aff29232add590da451a0bbe4",
+    "semantic_hash": "7f55bc2aff29232add590da451a0bbe4"
+  },
+  "tests/test_surveillant_reel.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186663,
+    "ast_hash": "4d18e8f04309589cb4e976f058e5683b",
+    "semantic_hash": "4d18e8f04309589cb4e976f058e5683b"
+  },
+  "tests/test_systeme_windows.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186672,
+    "ast_hash": "994901485e0b84f5c337041301fec354",
+    "semantic_hash": "994901485e0b84f5c337041301fec354"
+  },
+  "tests/test_tension_bornes.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186687,
+    "ast_hash": "31f09d065190d803ae9661b1003ce795",
+    "semantic_hash": "31f09d065190d803ae9661b1003ce795"
+  },
+  "tests/test_tests_pc.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186696,
+    "ast_hash": "64f920c0210b82dbc22af06beefe17a4",
+    "semantic_hash": "64f920c0210b82dbc22af06beefe17a4"
+  },
+  "tests/test_undervolting_mode1.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186708,
+    "ast_hash": "ffc821ef7a5e8ace75c3fe6cc9d0984f",
+    "semantic_hash": "ffc821ef7a5e8ace75c3fe6cc9d0984f"
+  },
+  "tests/test_uv_origine_remesuree.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.518672,
+    "ast_hash": "a5bfb8a56338e792ece1ae5dbb915421",
+    "semantic_hash": "a5bfb8a56338e792ece1ae5dbb915421"
+  },
+  "tests/test_ventilateurs.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.518673,
+    "ast_hash": "2aa04f87cd5386c2ced184a3f0ddaf0f",
+    "semantic_hash": "2aa04f87cd5386c2ced184a3f0ddaf0f"
+  },
+  "tests/test_vrai_windows.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186741,
+    "ast_hash": "ffd39b8a17d669e45b74d29afa64b147",
+    "semantic_hash": "ffd39b8a17d669e45b74d29afa64b147"
+  },
+  "tests/verifications_sim.py": {
+    "mtime": 1798796878.6530437,
+    "seen": 1798797204.5186756,
+    "ast_hash": "98a47e835997ac496a369a0187f08838",
+    "semantic_hash": "98a47e835997ac496a369a0187f08838"
+  },
+  "ventilateurs/Cargo.toml": {
+    "mtime": 1798796878.658351,
+    "seen": 1798797204.5186768,
+    "ast_hash": "51946590172ab879fd96ddccd7cbebee",
+    "semantic_hash": "51946590172ab879fd96ddccd7cbebee"
+  },
+  "ventilateurs/faux_nvml/Cargo.toml": {
+    "mtime": 1798796878.658351,
+    "seen": 1798797204.518678,
+    "ast_hash": "74f08dc5a96f5b63b341fa685ccf5b65",
+    "semantic_hash": "74f08dc5a96f5b63b341fa685ccf5b65"
+  },
+  "ventilateurs/faux_nvml/src/lib.rs": {
+    "mtime": 1798796878.6584587,
+    "seen": 1798797204.5186791,
+    "ast_hash": "1d780c5656dfa704c3d1e573e5a1eb81",
+    "semantic_hash": "1d780c5656dfa704c3d1e573e5a1eb81"
+  },
+  "ventilateurs/src/carte.rs": {
+    "mtime": 1798796878.6584587,
+    "seen": 1798797204.5186803,
+    "ast_hash": "d0cd9e8949e7f8315d1cca7ac52167ed",
+    "semantic_hash": "d0cd9e8949e7f8315d1cca7ac52167ed"
+  },
+  "ventilateurs/src/conducteur.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186813,
+    "ast_hash": "f6b46dd60084a3255f59725f164a4553",
+    "semantic_hash": "f6b46dd60084a3255f59725f164a4553"
+  },
+  "ventilateurs/src/courbe.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186827,
+    "ast_hash": "88e3aecdaed18aee24b0b252661b6d52",
+    "semantic_hash": "88e3aecdaed18aee24b0b252661b6d52"
+  },
+  "ventilateurs/src/fichiers.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186837,
+    "ast_hash": "3da8ed37a38d21dfe47983db52316093",
+    "semantic_hash": "3da8ed37a38d21dfe47983db52316093"
+  },
+  "ventilateurs/src/garde.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186846,
+    "ast_hash": "df63c984d32e0196d2481ff498bae475",
+    "semantic_hash": "df63c984d32e0196d2481ff498bae475"
+  },
+  "ventilateurs/src/gardien.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.518686,
+    "ast_hash": "4382aefc2e80e31eef04c003e21f852c",
+    "semantic_hash": "4382aefc2e80e31eef04c003e21f852c"
+  },
+  "ventilateurs/src/json.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.518687,
+    "ast_hash": "239a0c9f9c908d3c63c981500d846314",
+    "semantic_hash": "239a0c9f9c908d3c63c981500d846314"
+  },
+  "ventilateurs/src/main.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186882,
+    "ast_hash": "3b63f952e1d6c0b1a729465855750d1e",
+    "semantic_hash": "3b63f952e1d6c0b1a729465855750d1e"
+  },
+  "ventilateurs/src/nvml.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186894,
+    "ast_hash": "f213cd58a6e19fe7f71ee989c02200ee",
+    "semantic_hash": "f213cd58a6e19fe7f71ee989c02200ee"
+  },
+  "ventilateurs/src/sha256.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186906,
+    "ast_hash": "28af7546e3edcce827d8271ea7addf94",
+    "semantic_hash": "28af7546e3edcce827d8271ea7addf94"
+  },
+  "ventilateurs/src/simulee.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.5186915,
+    "ast_hash": "50453da024da0bc79e3a27fb172265b4",
+    "semantic_hash": "50453da024da0bc79e3a27fb172265b4"
+  },
+  "ventilateurs/src/systeme/mod.rs": {
+    "mtime": 1798796878.6585846,
+    "seen": 1798797204.518693,
+    "ast_hash": "2ff841b67b0f85650888d6e4de28b2a4",
+    "semantic_hash": "2ff841b67b0f85650888d6e4de28b2a4"
+  },
+  "ventilateurs/src/systeme/unix.rs": {
+    "mtime": 1798796878.6592247,
+    "seen": 1798797204.518694,
+    "ast_hash": "fe7b43e8a663bf9230de67aca5f496a7",
+    "semantic_hash": "fe7b43e8a663bf9230de67aca5f496a7"
+  },
+  "ventilateurs/src/systeme/windows.rs": {
+    "mtime": 1798796878.6592247,
+    "seen": 1798797204.518695,
+    "ast_hash": "0d1c267d1212f9d1447a36e875776840",
+    "semantic_hash": "0d1c267d1212f9d1447a36e875776840"
+  },
+  ".github/notes/demo.md": {
+    "mtime": 1798796878.6025774,
+    "seen": 1798797204.5186963,
+    "ast_hash": "a2128a741cc7487d7fc7a3168c90d490",
+    "semantic_hash": "a2128a741cc7487d7fc7a3168c90d490"
+  },
+  ".github/notes/version.md": {
+    "mtime": 1798796878.6027732,
+    "seen": 1798797204.5186973,
+    "ast_hash": "7789b41ed6145593f13fe0346a50457f",
+    "semantic_hash": "7789b41ed6145593f13fe0346a50457f"
+  },
+  "CLAUDE.md": {
+    "mtime": 1798797475.2742238,
+    "seen": 1798797478.4353135,
+    "ast_hash": "8bd0c8eb85bb0c172a2d144bdbffc9b8",
+    "semantic_hash": ""
+  },
+  "CONTRIBUTING.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5186994,
+    "ast_hash": "eb36c7b0f9c0c4fa3a2d7ae48c20fefa",
+    "semantic_hash": "eb36c7b0f9c0c4fa3a2d7ae48c20fefa"
+  },
+  "OUTILS_EXTERNES.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5187008,
+    "ast_hash": "51b173a6b63aa80106b7c71e53485782",
+    "semantic_hash": "51b173a6b63aa80106b7c71e53485782"
+  },
+  "README.fr.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5187018,
+    "ast_hash": "bf31999fb9b5b623cf684d3013b532aa",
+    "semantic_hash": "bf31999fb9b5b623cf684d3013b532aa"
+  },
+  "README.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5187027,
+    "ast_hash": "a139a90a53547d4de2dae073e34c46ee",
+    "semantic_hash": "a139a90a53547d4de2dae073e34c46ee"
+  },
+  "SPEC.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5187042,
+    "ast_hash": "a2cea7cc1ef37dc4d2451c409cf41d83",
+    "semantic_hash": "a2cea7cc1ef37dc4d2451c409cf41d83"
+  },
+  "TESTS_PC.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.5187051,
+    "ast_hash": "75c3c035805a3b9e4c3bc74874b20ade",
+    "semantic_hash": "75c3c035805a3b9e4c3bc74874b20ade"
+  },
+  "docs/TRADUCTIONS.md": {
+    "mtime": 1798796878.602937,
+    "seen": 1798797204.518706,
+    "ast_hash": "32460340ab417181b13272f8708b036c",
+    "semantic_hash": "32460340ab417181b13272f8708b036c"
+  },
+  "docs/recherche/FAISABILITE.md": {
+    "mtime": 1798796878.605471,
+    "seen": 1798797204.5187075,
+    "ast_hash": "0b75da58668635cecc56323a389b75b3",
+    "semantic_hash": "0b75da58668635cecc56323a389b75b3"
+  },
+  "donnees/LICENCES_OUTILS.txt": {
+    "mtime": 1798796878.605471,
+    "seen": 1798797204.5187085,
+    "ast_hash": "e37ba40fb237d66520cee16c45c79712",
+    "semantic_hash": "e37ba40fb237d66520cee16c45c79712"
+  },
+  "tests/fixtures/pc_rtx5070/README.md": {
+    "mtime": 1798796878.6503744,
+    "seen": 1798797204.5187097,
+    "ast_hash": "d7df0e449d91738ec2259ccf4dab83cc",
+    "semantic_hash": "d7df0e449d91738ec2259ccf4dab83cc"
+  },
+  "donnees/icones/coche.png": {
+    "mtime": 1798796878.6056437,
+    "seen": 1798797204.5187109,
+    "ast_hash": "0833d2a42c9d1a89667ceb7182a970d3",
+    "semantic_hash": "0833d2a42c9d1a89667ceb7182a970d3"
+  },
+  "donnees/icones/fleche_bas.png": {
+    "mtime": 1798796878.6056755,
+    "seen": 1798797204.518712,
+    "ast_hash": "1097b2a2fba5b567651abd6b4e81b6c9",
+    "semantic_hash": "1097b2a2fba5b567651abd6b4e81b6c9"
+  },
+  "donnees/icones/fleche_haut.png": {
+    "mtime": 1798796878.6056755,
+    "seen": 1798797204.518713,
+    "ast_hash": "2d8b41f012087552e06e6ba80142a547",
+    "semantic_hash": "2d8b41f012087552e06e6ba80142a547"
+  },
+  "donnees/licences/LGPL-3.0.txt": {
+    "mtime": 1798796878.6290436,
+    "seen": 1798797214.1872866,
+    "ast_hash": "e6a600fd5e1d9cbde2d983680233ad02",
+    "semantic_hash": ""
+  },
+  "donnees/licences/Python.txt": {
+    "mtime": 1798796878.635339,
+    "seen": 1798797214.1872885,
+    "ast_hash": "fcf6b249c2641540219a727f35d8d2c2",
+    "semantic_hash": ""
+  },
+  "donnees/licences/Rust.txt": {
+    "mtime": 1798796878.635339,
+    "seen": 1798797214.1872902,
+    "ast_hash": "12af513d83493c9e524ce6c8c96eb280",
+    "semantic_hash": ""
+  },
+  "donnees/licences/amd-adlx.txt": {
+    "mtime": 1798796878.635339,
+    "seen": 1798797214.1872916,
+    "ast_hash": "206636d3c2caf098c740d9e6e5288bdf",
+    "semantic_hash": ""
+  },
+  "donnees/licences/nvidia-ml-py.txt": {
+    "mtime": 1798796878.635339,
+    "seen": 1798797214.1872928,
+    "ast_hash": "0c59e6612495747ef6da1025e9ad6831",
+    "semantic_hash": ""
+  },
+  "donnees/polices/OFL-chakrapetch.txt": {
+    "mtime": 1798796878.6360407,
+    "seen": 1798797214.1872945,
+    "ast_hash": "237e75db9f662ad9363e2ac5a03b2604",
+    "semantic_hash": ""
+  },
+  "donnees/polices/OFL-titilliumweb.txt": {
+    "mtime": 1798796878.6360407,
+    "seen": 1798797214.1872957,
+    "ast_hash": "624efcc17a6f7350735d2d13054f7764",
+    "semantic_hash": ""
+  },
+  "installateur/dependances.txt": {
+    "mtime": 1798796878.6469235,
+    "seen": 1798797214.187297,
+    "ast_hash": "eb9aacda54be7bdc0129008ae18c43e8",
+    "semantic_hash": ""
+  },
+  "installateur/langues/LICENCE-InnoSetup.txt": {
+    "mtime": 1798796878.647534,
+    "seen": 1798797214.187298,
+    "ast_hash": "38f0a1a40ce710eef23b776aa2ff3d8f",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/amd_adlx_1.0.4/methodes.txt": {
+    "mtime": 1798796878.649808,
+    "seen": 1798797214.1872993,
+    "ast_hash": "bb51413425bdae30f9cf647873c6a7e1",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/pc_rtx5070/blender_lanceur_perime.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.1873026,
+    "ast_hash": "a08b9ea70237a8163adaa6037f1d32ca",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/pc_rtx5070/blender_liste.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.187304,
+    "ast_hash": "63e4e870236a4a21de0eafacd58adf3f",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/pc_rtx5070/furmark_aide.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.1873052,
+    "ast_hash": "c2914c6911f18bc3367d3ce706a11079",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/pc_rtx5070/furmark_stats.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.1873066,
+    "ast_hash": "40fdc3376de1991aad81958d8ae2e3c4",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/pc_rtx5070/memtest_vulkan_fin.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.187308,
+    "ast_hash": "35e3ddeb8563c8de2caad6ed56d22e1b",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/supertuxkart_1.5/aide.txt": {
+    "mtime": 1798796878.6504428,
+    "seen": 1798797214.1873095,
+    "ast_hash": "fc1196e68679f8d2d7e204aa4099aefe",
+    "semantic_hash": ""
+  }
+}
