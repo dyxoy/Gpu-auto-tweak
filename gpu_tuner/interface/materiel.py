@@ -75,6 +75,7 @@ class Materiel:
     commande: Commande = commande_reelle
     horloge: Horloge = field(default_factory=HorlogeReelle)
     tension: Callable[[int], Callable[[], float] | None] | None = None  # nb de cartes → lecture NVAPI
+    points_chauds: Any = None  # point le plus chaud des cartes NVIDIA (`materiel/point_chaud.py`)
     taches: reprise_auto.Executer = reprise_auto.executer_reel  # schtasks (reprise après un plantage)
     ouvrir_fichier: Callable[[Path], None] | None = None  # Bloc-notes à la fin d'une reprise automatique
     eteindre: extinction.Eteindre = extinction.eteindre  # reprise automatique, si la case était cochée
@@ -102,12 +103,16 @@ class Materiel:
             from ..materiel.nvapi_tension import lecteur_pour_carte_unique
 
             self.tension = lambda n: lecteur_pour_carte_unique(n)[0]
+            if self.points_chauds is None:
+                from ..materiel.point_chaud import lecteur_du_pc
+
+                self.points_chauds = lecteur_du_pc()
 
     def choisir(self, voulu: int | None = None) -> tuple[Marque, int]:
         return ouverture.choisir(self.nvml, self.adlx, voulu)
 
     def pilote(self, marque: Marque, index: int) -> Any:
-        return ouverture.ouvrir(marque, index, self.nvml, self.adlx, self.tension)
+        return ouverture.ouvrir(marque, index, self.nvml, self.adlx, self.tension, self.points_chauds)
 
 
 def _ouvrir_reel(chemin: Path) -> None:

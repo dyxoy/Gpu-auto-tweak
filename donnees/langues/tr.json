@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Beta sürümlerini istiyorum",
  "Mettre à jour": "Güncelle",
  "Rechercher les mises à jour": "Güncellemeleri ara",
- "Nouvelle bêta : {version}": "Yeni beta: {version}"
+ "Nouvelle bêta : {version}": "Yeni beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA, RTX 50 kartlarda bu sıcaklığı artık vermiyor. PawnIO'yu kurarsanız Gpu-auto-tweak bu değeri okuyabilir: bu, başka izleme programlarının da kullandığı küçük ve ücretsiz bir sürücüdür. Burada yalnızca sıcaklıkları okumaya yarar. Bazı oyunların hile koruması onu reddedebilir. Kurulumdan sonra Gpu-auto-tweak'i kapatıp yeniden açın.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Kart bu sıcaklığı vermedi. Programın geri kalanı normal çalışıyor.",
+ "Point le plus chaud de la carte": "Kartın en sıcak noktası (hotspot)",
+ "Ouvrir le site de PawnIO": "PawnIO sitesini aç",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Şu anda: {temp} °C. Kartın sıcaklığını 30 °C'den fazla aşarsa bir not görünür.",
+ "J'ai compris": "Anladım",
+ "Point le plus chaud de la puce : {temp} °C": "Çipin en sıcak noktası (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Grafik çipinin en sıcak noktası (hotspot) {chaud} °C'ye ulaşıyor: kartın sıcaklığından {ecart} °C fazla. 30 °C'den büyük bir fark yüksektir: termal macun eskimiş veya kötü yayılmış olabilir. Kartın garantisi bittiyse macunu değiştirtmeye değer. Garantisi sürüyorsa önce satıcıya başvurun, çünkü kartı açmak garantiyi geçersiz kılabilir."
 }

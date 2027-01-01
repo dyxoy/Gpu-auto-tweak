@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Quero as versões beta",
  "Mettre à jour": "Atualizar",
  "Rechercher les mises à jour": "Procurar atualizações",
- "Nouvelle bêta : {version}": "Nova beta: {version}"
+ "Nouvelle bêta : {version}": "Nova beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "A NVIDIA já não indica esta temperatura nas RTX 50. O Gpu-auto-tweak pode lê-la se instalar o PawnIO, um pequeno controlador gratuito também usado por outros programas de monitorização. Aqui, serve apenas para ler temperaturas. Alguns anti-cheats de jogos podem recusá-lo. Depois da instalação, feche e volte a abrir o Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "A placa não indicou esta temperatura. O resto do programa funciona normalmente.",
+ "Point le plus chaud de la carte": "Ponto mais quente da placa (hotspot)",
+ "Ouvrir le site de PawnIO": "Abrir o site do PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Neste momento: {temp} °C. Aparece um aviso se ultrapassar em mais de 30 °C a temperatura da placa.",
+ "J'ai compris": "Percebi",
+ "Point le plus chaud de la puce : {temp} °C": "Ponto mais quente do chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "O ponto mais quente do chip gráfico (hotspot) atinge {chaud} °C, ou seja, mais {ecart} °C do que a temperatura da placa. Uma diferença superior a 30 °C é elevada: a pasta térmica pode estar gasta ou mal espalhada. Se a placa já não tem garantia, vale a pena mandar substituí-la. Ainda com garantia: contacte primeiro o vendedor, pois abrir a placa pode anulá-la."
 }

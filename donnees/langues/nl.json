@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Ik wil de bètaversies",
  "Mettre à jour": "Bijwerken",
  "Rechercher les mises à jour": "Zoeken naar updates",
- "Nouvelle bêta : {version}": "Nieuwe bèta: {version}"
+ "Nouvelle bêta : {version}": "Nieuwe bèta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA geeft deze temperatuur niet meer door bij RTX 50-kaarten. Gpu-auto-tweak kan ze lezen als u PawnIO installeert, een klein gratis stuurprogramma dat ook andere monitoringprogramma's gebruiken. Hier dient het alleen om temperaturen te lezen. Sommige anti-cheatprogramma's kunnen het weigeren. Sluit Gpu-auto-tweak na de installatie en open het opnieuw.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "De kaart heeft deze temperatuur niet doorgegeven. De rest van de software werkt normaal.",
+ "Point le plus chaud de la carte": "Heetste punt van de kaart (hotspot)",
+ "Ouvrir le site de PawnIO": "Website van PawnIO openen",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Op dit moment: {temp} °C. Er verschijnt een melding als het meer dan 30 °C boven de temperatuur van de kaart ligt.",
+ "J'ai compris": "Begrepen",
+ "Point le plus chaud de la puce : {temp} °C": "Heetste punt van de chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Het heetste punt van de grafische chip (hotspot) bereikt {chaud} °C, dat is {ecart} °C meer dan de temperatuur van de kaart. Een verschil van meer dan 30 °C is hoog: de koelpasta is misschien versleten of slecht verdeeld. Als de kaart geen garantie meer heeft, is het de moeite waard om die te laten vervangen. Nog garantie: neem eerst contact op met de verkoper, want de kaart openen kan de garantie doen vervallen."
 }

@@ -586,5 +586,13 @@
  "Je veux les versions bêta": "Хочу получать бета-версии",
  "Mettre à jour": "Обновить",
  "Rechercher les mises à jour": "Проверить обновления",
- "Nouvelle bêta : {version}": "Новая бета-версия: {version}"
+ "Nouvelle bêta : {version}": "Новая бета-версия: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA больше не сообщает эту температуру на картах RTX 50. Gpu-auto-tweak может её считать, если вы установите PawnIO — небольшой бесплатный драйвер, которым пользуются и другие программы мониторинга. Здесь он нужен только для чтения температур. Некоторые античиты в играх могут его блокировать. После установки закройте и снова откройте Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Карта не сообщила эту температуру. Остальная часть программы работает нормально.",
+ "Point le plus chaud de la carte": "Самая горячая точка карты (hot spot)",
+ "Ouvrir le site de PawnIO": "Открыть сайт PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Сейчас: {temp} °C. Если она превысит температуру карты более чем на 30 °C, появится замечание.",
+ "J'ai compris": "Понятно",
+ "Point le plus chaud de la puce : {temp} °C": "Самая горячая точка чипа (hot spot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Самая горячая точка графического чипа (hot spot) достигает {chaud} °C — на {ecart} °C больше температуры карты. Разница более 30 °C велика: возможно, термопаста высохла или плохо нанесена. Если гарантия на карту закончилась, её стоит заменить в сервисе. Если гарантия ещё действует, сначала обратитесь к продавцу: вскрытие карты может её аннулировать."
 }

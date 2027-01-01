@@ -1,6 +1,7 @@
 """Langues du logiciel (docs/TRADUCTIONS.md) : traductions complètes, langue de Windows, fenêtres dans chaque langue."""
 
 import html
+import json
 import os
 import re
 import shutil
@@ -336,7 +337,12 @@ def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
     galerie.afficher()
     assert f.choix_langue.view().verticalScrollBar().isVisible()  # sinon rien ne dit qu'il y a d'autres langues
     f.choix_langue.hidePopup()
-    avant = {p.name: p.read_bytes() for p in (tmp_path / "d").glob("*.json")}
+    def fichiers():
+        """Tout ce que le logiciel a noté, sauf le nombre de lectures de la carte imitée (regarder, c'est lire)."""
+        d = {p.name: json.loads(p.read_bytes()) for p in (tmp_path / "d").glob("*.json")}
+        d["etat_carte.json"].pop("lectures")
+        return d
+    avant = fichiers()
 
     def choisir(code):
         f.choix_langue.setCurrentIndex(f.choix_langue.findData(code))
@@ -356,7 +362,7 @@ def test_changer_de_langue_dans_la_fenetre(ouvrir, tmp_path, monkeypatch):
     f.onglets.setCurrentIndex(1)
     choisir(langue.AUTO)
     assert langue.code_actif == langue.langue_systeme() and f.layoutDirection() == QtCore.Qt.LayoutDirection.LeftToRight
-    assert avant == {p.name: p.read_bytes() for p in (tmp_path / "d").glob("*.json")}  # ni réglage ni profil touché
+    assert avant == fichiers()  # ni réglage ni profil touché
     f.fil = type("Fil", (), {"isRunning": lambda self: True, "wait": lambda self, ms: True})()
     f.changer_langue("ja")  # recherche en cours : rien
     assert langue.code_actif != "ja" and langue.choix_garde(tmp_path) == langue.AUTO

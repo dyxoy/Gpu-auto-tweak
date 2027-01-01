@@ -18,13 +18,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-from gpu_tuner import langue, resultats, ventilation  # noqa: E402
+from gpu_tuner import langue, pate_thermique, resultats, ventilation  # noqa: E402
 from gpu_tuner.config import Options  # noqa: E402
 from gpu_tuner.interface import accueil, gui, versions  # noqa: E402
 from gpu_tuner.interface import ventilateurs as page_ventilateurs  # noqa: E402
 from gpu_tuner.interface.cartes import GRAINE_DEMO, SCENARIO_DEMO, CarteDemo  # noqa: E402
 from gpu_tuner.interface.cli import carte_pour  # noqa: E402
 from gpu_tuner.langue import tr  # noqa: E402
+from gpu_tuner.materiel.point_chaud import PAWNIO_ABSENT  # noqa: E402
 from gpu_tuner.modeles import Duree, Mode  # noqa: E402
 from gpu_tuner.moteur import PILOTE_A_CHANGE  # noqa: E402
 from gpu_tuner.securite import ventilateurs  # noqa: E402
@@ -177,6 +178,10 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     f.resize(*TAILLE)
     f.show()
     yield "accueil", f
+    pate_thermique.noter(dossier, f._identifier().carte(), 104.0, 38.0)
+    f.afficher_accueil()
+    yield "accueil_pate_thermique", f
+    f.remarque_pate.b_compris.click()
     f.b_options.click()
     yield "options_mode1", f
     f.b_options.click()
@@ -209,6 +214,8 @@ def fenetres(dossier: Path, res: Any = None) -> Iterator[tuple[str, Any]]:
     yield "ventilateurs_testes", f
     f.onglets.setCurrentWidget(f._defil[f.page_options])
     yield "options", f
+    f.panneau_point_chaud.montrer(PAWNIO_ABSENT, None)
+    yield "options_point_chaud", f
     f.panneau_ecrans.b_ouvrir.click()
     f.panneau_ecrans.cases[2].click()  # branché sur la carte mère
     yield "options_ecrans", f

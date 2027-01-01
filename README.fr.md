@@ -59,6 +59,8 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Ventilateurs** (nouveau, onglet « Ventilateurs », cartes de bureau) : choisissez « Silencieux », « Équilibré » ou « Frais », ou dessinez votre propre courbe à la souris. Les trois préréglages sont trouvés par des tests sur votre carte (environ 1 h 30), à 80 % de sa limite de puissance, comme dans un jeu lourd : les vitesses les plus silencieuses sans perte de performances mesurable (moins de 1 %). Avec toutes les courbes, les ventilateurs sont coupés sous 60 °C si la carte sait le faire, et à 100 % à partir de 90 °C. La courbe est suivie même quand la fenêtre est fermée. Si quelque chose ne va pas, la carte reprend ses ventilateurs. Sur une carte AMD, c'est le pilote AMD qui suit la courbe : rien ne tourne en arrière-plan, et c'est lui qui décide quand une carte froide coupe ses ventilateurs. Pas encore essayé sur une vraie carte.
 
+**Point chaud et pâte thermique** (nouveau) : Gpu-auto-tweak lit aussi le point le plus chaud de la puce. S'il dépasse de plus de 30 °C la température de la carte en pleine charge, une remarque conseille de faire changer la pâte thermique si la carte n'est plus sous garantie. Les cartes AMD donnent cette température directement, et les RTX 20, 30 et 40 par leur pilote. Sur les RTX 50, NVIDIA ne la donne plus : vous pouvez installer vous-même [PawnIO](https://pawnio.eu), un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance (onglet « Options »). Certains anti-triche de jeux peuvent le refuser ; tout le reste marche sans lui. NVIDIA ne documente pas cette mesure : elle n'arrête donc jamais un test. Pas encore essayé sur une vraie carte.
+
 ## Sécurité
 
 - Jamais de tension au-dessus de l'origine, de déverrouillage, de flash de BIOS.
@@ -167,6 +169,7 @@ Le texte de la licence fait foi, ce résumé non. Le code source exact de chaque
 | Qt / PySide6 | La fenêtre | LGPL-3.0 (bibliothèques non modifiées, remplaçables) |
 | nvidia-ml-py | Parler au pilote NVIDIA | BSD |
 | amd-adlx | Parler au pilote AMD | MIT |
+| Module « Nvidia » de PawnIO | Lire le point chaud des RTX 50 (le pilote PawnIO lui-même n'est pas inclus) | LGPL-2.1 ou plus récente |
 | Lanceur de PyInstaller | Démarrer les `.exe` | GPL-2.0 ou plus récente, avec exception |
 | Inno Setup | L'installateur et ses traductions | Licence Inno Setup |
 | Chakra Petch, Titillium Web | Les polices de caractères | SIL OFL 1.1 |

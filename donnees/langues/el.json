@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Θέλω τις εκδόσεις beta",
  "Mettre à jour": "Ενημέρωση τώρα",
  "Rechercher les mises à jour": "Αναζήτηση ενημερώσεων",
- "Nouvelle bêta : {version}": "Νέα beta: {version}"
+ "Nouvelle bêta : {version}": "Νέα beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "Η NVIDIA δεν δίνει πλέον αυτή τη θερμοκρασία στις RTX 50. Το Gpu-auto-tweak μπορεί να τη διαβάσει αν εγκαταστήσετε το PawnIO, ένα μικρό δωρεάν πρόγραμμα οδήγησης που χρησιμοποιούν και άλλα προγράμματα παρακολούθησης. Εδώ χρησιμεύει μόνο για την ανάγνωση θερμοκρασιών. Ορισμένα anti-cheat παιχνιδιών μπορεί να το απορρίψουν. Μετά την εγκατάσταση, κλείστε και ανοίξτε ξανά το Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Η κάρτα δεν έδωσε αυτή τη θερμοκρασία. Το υπόλοιπο πρόγραμμα λειτουργεί κανονικά.",
+ "Point le plus chaud de la carte": "Το πιο ζεστό σημείο της κάρτας (hotspot)",
+ "Ouvrir le site de PawnIO": "Άνοιγμα του ιστότοπου PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Αυτή τη στιγμή: {temp} °C. Εμφανίζεται μια παρατήρηση αν ξεπεράσει κατά περισσότερο από 30 °C τη θερμοκρασία της κάρτας.",
+ "J'ai compris": "Κατάλαβα",
+ "Point le plus chaud de la puce : {temp} °C": "Το πιο ζεστό σημείο του τσιπ (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Το πιο ζεστό σημείο του τσιπ γραφικών (hotspot) φτάνει τους {chaud} °C, δηλαδή {ecart} °C πάνω από τη θερμοκρασία της κάρτας. Διαφορά μεγαλύτερη από 30 °C είναι υψηλή: η θερμοαγώγιμη πάστα ίσως έχει φθαρεί ή δεν έχει απλωθεί καλά. Αν η κάρτα δεν έχει πια εγγύηση, αξίζει να την αλλάξετε σε τεχνικό. Αν έχει ακόμη εγγύηση, επικοινωνήστε πρώτα με τον πωλητή, γιατί το άνοιγμα της κάρτας μπορεί να την ακυρώσει."
 }

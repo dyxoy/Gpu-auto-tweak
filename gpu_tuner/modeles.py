@@ -194,6 +194,9 @@ class Capacites:
     plafond_relisible: bool = True
     temp_memoire_lisible: bool = False
     temp_point_chaud_lisible: bool = False
+    # NVIDIA : mesure non officielle, sans limite connue. Elle sert à prévenir, jamais à arrêter un test.
+    point_chaud_indicatif: bool = False
+    point_chaud_empeche: str = ""  # pourquoi il n'est pas lu (`materiel/point_chaud.py`)
     limite_temp_memoire: int | None = None
 
     def disponible(self, param: str) -> bool:

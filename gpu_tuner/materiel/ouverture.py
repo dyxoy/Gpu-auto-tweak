@@ -96,7 +96,7 @@ def choisir(nvml: Any, adlx: Any, voulu: int | None = None) -> tuple[Marque, int
 
 
 def ouvrir(marque: str, index: int, nvml: Any, adlx: Any,
-           tension: Callable[[int], Callable[[], float] | None] | None = None) -> PiloteGPU:
+           tension: Callable[[int], Callable[[], float] | None] | None = None, points_chauds: Any = None) -> PiloteGPU:
     """Le pilote de cette carte, avec sa propre connexion (à rendre par `fermer`)."""
     if marque == Marque.AMD:
         from .amd_adlx import PiloteAdlx
@@ -106,7 +106,8 @@ def ouvrir(marque: str, index: int, nvml: Any, adlx: Any,
 
     nvml.nvmlInit()
     try:
-        return PiloteNvml(nvml, index, tension=tension(nvml.nvmlDeviceGetCount()) if tension is not None else None)
+        return PiloteNvml(nvml, index, tension=tension(nvml.nvmlDeviceGetCount()) if tension is not None else None,
+                          points_chauds=points_chauds)
     finally:  # `PiloteNvml` garde sa propre ouverture (voir `PiloteNvml.fermer`)
         with contextlib.suppress(Exception):
             nvml.nvmlShutdown()

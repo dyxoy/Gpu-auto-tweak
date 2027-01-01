@@ -23,6 +23,11 @@ donnees/licences et donnees/polices dans le dépôt.
   Code source : https://code.qt.io
 - nvidia-ml-py (NVIDIA Corporation) : BSD. licences/nvidia-ml-py.txt
 - amd-adlx (Advanced Micro Devices, Inc.) : MIT. licences/amd-adlx.txt
+- Module « Nvidia » de PawnIO.Modules (namazso et contributeurs) : LGPL-2.1 ou
+  plus récente. licences/LGPL-2.1.txt ; fichier donnees/pawnio/Nvidia.bin, non
+  modifié, séparé et remplaçable par une autre version signée. Code source :
+  https://github.com/namazso/PawnIO.Modules. Le pilote PawnIO lui-même n'est
+  ni inclus ni installé.
 - Lanceur de PyInstaller (PyInstaller Development Team) : GPL-2.0 ou plus
   récente, avec une exception qui permet de l'inclure dans tout programme.
 - Inno Setup (Jordan Russell, Martijn Laan et les traducteurs nommés dans
@@ -45,6 +50,8 @@ Connaissances techniques et code éventuellement repris (avec leur licence)
 --------------------------------------------------------------------------
 - hekmon/aiup (MIT) : lecture de la courbe tension/fréquence par NVAPI.
 - minewefu/afterglow (MIT) : identifiants et structures NVML/NVAPI.
+- LibreHardwareMonitor (MPL-2.0) : identifiants et structures pour lire la
+  tension et le point chaud des cartes NVIDIA.
 - GPUOpen-LibrariesAndSDKs/ADLX (MIT, Advanced Micro Devices, Inc.) :
   interface ADLX.
 - LTTLabsOSS/markbench-tests (GPL-3.0) : pilotage de Blender Benchmark et de

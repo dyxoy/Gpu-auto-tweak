@@ -63,6 +63,7 @@ from .cartes import MUETTE, CarteDemo, CarteMuette
 from .cli import dossier_defaut
 from .ecrans import PanneauEcrans
 from .gui import AVANT_DE_COMMENCER, FenetrePrincipale, _Fil, appliquer_sens, montrer
+from .point_chaud import PanneauPointChaud, RemarquePate
 from .ventilateurs import TITRE_TESTS, PageVentilateurs
 from .versions import A_ROUVRIR, MISE_A_JOUR_RATEE, Fin, PanneauBetas, mettre_a_jour
 
@@ -1007,6 +1008,8 @@ class FenetreAccueil(QMainWindow):
         self.case_rapide.toggled.connect(self._choisir_rapide)
         haut.addWidget(self.case_rapide)
         v.addLayout(haut)
+        self.remarque_pate = RemarquePate(self)
+        v.addWidget(self.remarque_pate)
         rangee = QHBoxLayout()
         rangee.setSpacing(18)
         self.boutons_mode: dict[Mode, QPushButton] = {}
@@ -1171,6 +1174,8 @@ class FenetreAccueil(QMainWindow):
         self.panneau_ecrans = PanneauEcrans(self)
         v.addWidget(self.panneau_ecrans)
         v.addWidget(self._panneau_puce())
+        self.panneau_point_chaud = PanneauPointChaud(self)
+        v.addWidget(self.panneau_point_chaud)
         self.panneau_betas = PanneauBetas(self)
         v.addWidget(self.panneau_betas)
         v.addStretch(1)
@@ -1274,6 +1279,8 @@ class FenetreAccueil(QMainWindow):
             self.page_ventilateurs.afficher()
         elif w is self._defil[self.page_carte]:
             self.afficher_carte()
+        elif w is self._defil[self.page_options]:
+            self.panneau_point_chaud.afficher()
 
     def afficher_carte(self) -> None:
         _vider(self.grille_carte)
@@ -1317,6 +1324,7 @@ class FenetreAccueil(QMainWindow):
         except SystemExit:
             return
         self.nom_carte.setText(info.nom.replace(" (simulée)", ""))
+        self.remarque_pate.afficher(info.carte())
         en_place = self._toujours_en_place()
         self.en_place = self.en_place if en_place is None else en_place
         actif = resultats.actif(self.dossier)

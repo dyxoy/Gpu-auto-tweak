@@ -80,10 +80,12 @@ class PiloteNvml(PiloteGPU):
     marque = Marque.NVIDIA
 
     def __init__(self, nvml: Any, index: int = 0, portable: bool = False,
-                 tension: Callable[[], float] | None = None) -> None:
+                 tension: Callable[[], float] | None = None, points_chauds: Any = None) -> None:
         self.n = nvml
         self.index = index
         self._tension = tension  # lecture NVAPI (mV), facultative
+        self._points_chauds = points_chauds  # `point_chaud.PointChaud`, facultatif
+        self._lecture_point_chaud: Callable[[], float] | None = None
         self._ouvert = False
         self._connecter()
         self.portable = portable
@@ -288,8 +290,18 @@ class PiloteNvml(PiloteGPU):
                 self._tension = None
                 cap.parametres["tension"] = Capacite(False, trt("NVAPI ne donne pas la tension ({erreur})", erreur=e))
         cap.parametres.setdefault("tension", Capacite(False, trt("NVML ne donne pas la tension")))
+        if self._points_chauds is not None:
+            self._brancher_point_chaud(cap)
         self._capacites = cap
         return cap
+
+    def _brancher_point_chaud(self, cap: Capacites) -> None:
+        n, h = self.n, self.h
+        pci = n.nvmlDeviceGetPciInfo(h)
+        arch = n.nvmlDeviceGetArchitecture(h) if self._a("nvmlDeviceGetArchitecture") else -1
+        self._lecture_point_chaud, cap.point_chaud_empeche = self._points_chauds.pour(
+            arch, int(pci.bus), int(pci.device), n.nvmlDeviceGetCount())
+        cap.temp_point_chaud_lisible = cap.point_chaud_indicatif = self._lecture_point_chaud is not None
 
     # ------------------------------------------------------------------ limite de puissance (mW)
     def _capacite_puissance(self) -> Capacite:
@@ -397,7 +409,8 @@ class PiloteNvml(PiloteGPU):
             puissance_w=lire(lambda: n.nvmlDeviceGetPowerUsage(h) / 1000.0),
             freq_gpu=lire(lambda: n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_GRAPHICS)),
             freq_vram=lire(lambda: n.nvmlDeviceGetClockInfo(h, n.NVML_CLOCK_MEM)),
-            tension_mv=self._lire_tension(),  # NVAPI si disponible, sinon None (jamais estimée)
+            tension_mv=self._facultative(self._tension),  # NVAPI si disponible, sinon None (jamais estimée)
+            temp_point_chaud=self._facultative(self._lire_point_chaud if self._points_chauds is not None else None),
             charge_pct=lire(lambda: n.nvmlDeviceGetUtilizationRates(h).gpu),
             bride_puissance=bool(raisons & 0x4),  # nvmlClocksEventReasonSwPowerCap
             bride_thermique=bool(raisons & (0x8 | 0x20)),  # HwSlowdown | SwThermalSlowdown
@@ -410,11 +423,18 @@ class PiloteNvml(PiloteGPU):
         except (self.n.NVMLError, AttributeError):
             return int(self.n.nvmlDeviceGetCurrentClocksThrottleReasons(self.h))
 
-    def _lire_tension(self) -> float | None:
-        if self._tension is None:
+    def _lire_point_chaud(self) -> float:
+        self.capacites()  # la méthode qui marche avec cette carte y est choisie, une seule fois
+        if self._lecture_point_chaud is None:
+            raise RuntimeError("point chaud non lu")
+        return self._lecture_point_chaud()
+
+    @staticmethod
+    def _facultative(lecture: Callable[[], float] | None) -> float | None:
+        if lecture is None:
             return None
         try:
-            return float(self._tension())
+            return float(lecture())
         except Exception:  # noqa: BLE001 - une lecture ratée ne rend pas les autres capteurs muets
             return None
 

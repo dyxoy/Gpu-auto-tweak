@@ -59,6 +59,8 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Fans** (new, “Fans” tab, desktop cards): choose “Quiet”, “Balanced” or “Cool”, or draw your own curve with the mouse. The three presets are found by tests on your card (about 1 h 30), at 80% of its power limit, as in a heavy game: the quietest speeds with no measurable performance loss (less than 1%). With every curve, the fans are off below 60 °C if the card can do it, and at 100% from 90 °C. The curve is followed even when the window is closed. If anything goes wrong, the card takes its fans back. On an AMD card, the AMD driver follows the curve itself: nothing runs in the background, and the driver decides when a cold card stops its fans. Not tried on a real card yet.
 
+**Hot spot and thermal paste** (new): Gpu-auto-tweak also reads the hottest point of the chip. If it is more than 30 °C above the card temperature under heavy load, a note suggests having the thermal paste replaced if the card is no longer under warranty. AMD cards give this temperature directly, and RTX 20, 30 and 40 cards through their driver. On RTX 50 cards, NVIDIA no longer gives it: you can install [PawnIO](https://pawnio.eu) yourself, a small free driver also used by other monitoring programs (“Options” tab). Some game anti-cheats may refuse it; everything else works without it. NVIDIA does not document this reading, so it never stops a test. Not tried on a real card yet.
+
 ## Safety
 
 - Never any voltage above the original, unlocking or BIOS flashing.
@@ -167,6 +169,7 @@ The text of the licence prevails, not this summary. The exact source code of eac
 | Qt / PySide6 | The window | LGPL-3.0 (unmodified, replaceable libraries) |
 | nvidia-ml-py | Talking to the NVIDIA driver | BSD |
 | amd-adlx | Talking to the AMD driver | MIT |
+| PawnIO module “Nvidia” | Reading the hot spot of RTX 50 cards (the PawnIO driver itself is not included) | LGPL-2.1 or later |
 | PyInstaller launcher | Starting the `.exe` files | GPL-2.0 or later, with an exception |
 | Inno Setup | The installer and its translations | Inno Setup licence |
 | Chakra Petch, Titillium Web | Fonts | SIL OFL 1.1 |

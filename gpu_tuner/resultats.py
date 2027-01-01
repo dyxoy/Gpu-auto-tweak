@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from . import pate_thermique
 from .config import PHASE_VRAM_COURTE, Options
 from .fichiers import ecrire_json, lire_json
 from .journal import (
@@ -113,6 +114,10 @@ def texte_fin(dossier: Path, res: Any, revalidation: bool = False) -> str:
             "Recherche arrêtée.")
         texte = suite(debut, res.motif) + "\n\n" + tr(
             "Les réglages stables déjà trouvés sont gardés : « Mes résultats », puis « Appliquer ce qui est déjà trouvé ».")
+    ref = getattr(res, "reference", None)
+    if ref is not None and ref.point_chaud is not None and ref.ecart_point_chaud is not None and (
+            pate := pate_thermique.remarque(ref.point_chaud, ref.ecart_point_chaud)):
+        texte += "\n\n" + pate
     if not res.origine_remise:
         texte += "\n\n" + tr("Les réglages d'origine n'ont PAS pu être vérifiés : redémarrez le PC.")
     return texte

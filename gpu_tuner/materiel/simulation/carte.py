@@ -349,6 +349,7 @@ def creer_nvidia(graine: int, **surcharges: Any) -> CarteSimulee:
         "puissance_verrouillee": False,  # portable : la limite de puissance répond « Not Supported »
         "puissance_bios_w": None,  # le BIOS ne va pas plus haut, même si le pilote annonce plus
         "puissance_bios_refuse": False,  # au-delà : refus (sinon, valeur baissée sans rien dire)
+        "ecart_point_chaud": 0,  # °C en charge au-dessus de la température de la carte ; 0 : point chaud pas donné
         "tension_nvapi": False,  # tension lisible par NVAPI (lecture seule), comme sur la RTX 5070
         # « Clock stretching » (voir facteur_etirement) : absent par défaut.
         "etirement_mv": None,
@@ -477,6 +478,7 @@ def creer_amd(graine: int, **surcharges: Any) -> CarteSimulee:
         "plage_ventilateurs": [15, 100],
         "plage_temperatures": [25, 100],
         "courbe_point_chaud": False,
+        "ecart_point_chaud": ECART_POINT_CHAUD_C,
     }
     p["vram_ecc"] = rng.uniform(40, 160)
     p["vram_crash"] = p["vram_ecc"] + rng.uniform(25, 90)

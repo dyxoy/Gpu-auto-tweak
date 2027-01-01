@@ -19,7 +19,7 @@ REQUIS = ["README.md", "README.fr.md", "docs/TRADUCTIONS.md", "installateur/lang
           "donnees/validations.toml", ".github/ISSUE_TEMPLATE/rapport_bug.yml",
           ".github/ISSUE_TEMPLATE/carte_validee.yml", "installateur/gpu-tuner.iss", "installateur/gpu-tuner.spec", "ventilateurs/Cargo.lock", "ventilateurs/rust-toolchain.toml",
           "donnees/LICENCES_OUTILS.txt", "donnees/polices/OFL-chakrapetch.txt", "donnees/polices/OFL-titilliumweb.txt",
-          *(f"donnees/licences/{f}.txt" for f in ("LGPL-3.0", "Python", "Rust", "nvidia-ml-py", "amd-adlx"))]
+          *(f"donnees/licences/{f}.txt" for f in ("LGPL-3.0", "LGPL-2.1", "Python", "Rust", "nvidia-ml-py", "amd-adlx"))]
 
 
 def verifier(ci: bool) -> list[str]:

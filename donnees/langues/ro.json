@@ -586,5 +586,13 @@
  "Je veux les versions bêta": "Vreau versiunile beta",
  "Mettre à jour": "Actualizați",
  "Rechercher les mises à jour": "Căutați actualizări",
- "Nouvelle bêta : {version}": "Beta nouă: {version}"
+ "Nouvelle bêta : {version}": "Beta nouă: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA nu mai oferă această temperatură pe plăcile RTX 50. Gpu-auto-tweak o poate citi dacă instalați PawnIO, un mic driver gratuit folosit și de alte programe de monitorizare. Aici servește doar la citirea temperaturilor. Unele sisteme anti-cheat din jocuri îl pot refuza. După instalare, închideți și redeschideți Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Placa nu a oferit această temperatură. Restul programului funcționează normal.",
+ "Point le plus chaud de la carte": "Cel mai fierbinte punct al plăcii (hotspot)",
+ "Ouvrir le site de PawnIO": "Deschide site-ul PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "În acest moment: {temp} °C. Apare o observație dacă depășește cu peste 30 °C temperatura plăcii.",
+ "J'ai compris": "Am înțeles",
+ "Point le plus chaud de la puce : {temp} °C": "Cel mai fierbinte punct al cipului (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Cel mai fierbinte punct al cipului grafic (hotspot) atinge {chaud} °C, adică cu {ecart} °C mai mult decât temperatura plăcii. O diferență de peste 30 °C este mare: pasta termică poate fi uzată sau întinsă prost. Dacă placa nu mai este în garanție, merită să o schimbați la un service. Încă în garanție: contactați mai întâi vânzătorul, deoarece deschiderea plăcii o poate anula."
 }

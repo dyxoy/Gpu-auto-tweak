@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Voglio le versioni beta",
  "Mettre à jour": "Aggiorna",
  "Rechercher les mises à jour": "Cerca aggiornamenti",
- "Nouvelle bêta : {version}": "Nuova beta: {version}"
+ "Nouvelle bêta : {version}": "Nuova beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA non fornisce più questa temperatura sulle RTX 50. Gpu-auto-tweak può leggerla se installa PawnIO, un piccolo driver gratuito usato anche da altri programmi di monitoraggio. Qui serve solo a leggere le temperature. Alcuni anti-cheat dei giochi possono rifiutarlo. Dopo l'installazione, chiuda e riapra Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "La scheda non ha fornito questa temperatura. Il resto del programma funziona normalmente.",
+ "Point le plus chaud de la carte": "Punto più caldo della scheda (hotspot)",
+ "Ouvrir le site de PawnIO": "Apri il sito di PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "In questo momento: {temp} °C. Appare un avviso se supera di oltre 30 °C la temperatura della scheda.",
+ "J'ai compris": "Ho capito",
+ "Point le plus chaud de la puce : {temp} °C": "Punto più caldo del chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Il punto più caldo del chip grafico (hotspot) raggiunge {chaud} °C, cioè {ecart} °C in più della temperatura della scheda. Una differenza di oltre 30 °C è alta: la pasta termica è forse consumata o stesa male. Se la scheda non è più in garanzia, vale la pena farla sostituire. Se è ancora in garanzia, contatti prima il venditore, perché aprire la scheda può annullarla."
 }
