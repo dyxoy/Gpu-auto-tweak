@@ -239,6 +239,45 @@ def test_lanceur_deplace_puis_s_arrete_avec_l_outil(monkeypatch):
         assert not t.is_alive()
 
 
+def test_ecran_change_pendant_un_test(monkeypatch):
+    """La fenêtre ouverte y va aussitôt, même si Windows avait choisi au départ et si elle est ouverte depuis longtemps."""
+    monkeypatch.setattr(fenetres, "PAS_S", 0.005)
+    monkeypatch.setattr(fenetres, "PAS_LENT_S", 0.005)
+    monkeypatch.setattr(fenetres, "RELIRE_S", 0.01)
+    monkeypatch.setattr(fenetres, "SUIVI_S", 0.2)
+    b, p, choix, lus = Bureau(), Processus(), [""], []
+
+    def choisi():
+        lus.append(choix[0])
+        return {"droite": DROITE, "gauche": GAUCHE}.get(choix[0])
+
+    def lanceur(*a):
+        b.f[3] = [500, "", (0, 0, 640, 360)]
+        return p
+
+    sur_ecran(lanceur, choisi, lambda: b, lambda: choix[0])(["outil.exe"], Path("."), None, None, False)
+    time.sleep(0.3)
+    assert b.deplacees == [] and lus == [""]  # rien de choisi : rien ne bouge, et Windows n'est pas interrogé sans cesse
+    choix[0] = "droite"
+    assert attendre(lambda: len(b.deplacees) == 1) and b.f[3][2][0] >= 2560
+    time.sleep(0.3)
+    b.f[3][2] = (0, 0, 640, 360)  # remise ailleurs à la main : elle y reste
+    time.sleep(0.1)
+    assert len(b.deplacees) == 1 and lus == ["", "droite"]
+    b.f[3][2] = (2600, 0, 3240, 360)
+    choix[0] = "gauche"
+    assert attendre(lambda: len(b.deplacees) == 2) and b.f[3][2][0] < 2560
+    choix[0] = ""
+    assert attendre(lambda: lus[-1] == "")
+    time.sleep(0.05)
+    assert len(b.deplacees) == 2 and {f for f, _, _ in b.deplacees} == {3}  # « Automatique » : elle reste là
+    fils = [t for t in fenetres.threading.enumerate() if t.name == "ecran-des-tests"]
+    p.code = 0
+    for t in fils:
+        t.join(5)
+        assert not t.is_alive()
+
+
 @pytest.mark.parametrize("panne", ["rien de choisi", "écrans illisibles", "bureau illisible"])
 def test_une_panne_n_empeche_jamais_un_test(panne):
     def choisi():
@@ -320,8 +359,8 @@ def test_la_recherche_passe_par_l_ecran_choisi(tmp_path, monkeypatch):
     m.ecrans = lambda: [GAUCHE, DROITE]
     vus = []
 
-    def espion(lanceur, choisi):
-        vus.append(choisi)
+    def espion(lanceur, choisi, voulu):
+        vus.extend([choisi, voulu])
         return lanceur
 
     monkeypatch.setattr(reel, "sur_ecran", espion)
@@ -330,9 +369,9 @@ def test_la_recherche_passe_par_l_ecran_choisi(tmp_path, monkeypatch):
     monkeypatch.setattr(reel.ARRET, "is_set", lambda: False)
     a = SimpleNamespace(furmark=None, blender=None, memtest=None, jeu=None)
     reel._banc(reel._chemins(a), dossier, None, "carte", m)
-    assert vus[0]() is None
+    assert vus[0]() is None and vus[1]() == ""
     ecrans.garder(dossier, "droite")
-    assert vus[0]() == DROITE and arguments(outils)  # relu à chaque lancement
+    assert vus[0]() == DROITE and vus[1]() == "droite" and arguments(outils)  # relu à chaque lancement
 
 
 # ---------------------------------------------------------------- menu de l'onglet « Options »
@@ -393,6 +432,33 @@ def test_noms_des_ecrans(app, tmp_path):  # noqa: F811
     f.panneau_ecrans.choisir(2)
     f.panneau_ecrans.montrer("A & B", a)
     assert "A & B" in f.panneau_ecrans.texte_repere.text()
+    f.close()
+
+
+def test_menu_sur_l_ecran_de_recherche(app, tmp_path, monkeypatch):  # noqa: F811
+    from gpu_tuner.modeles import Mode
+
+    f = ouvrir(tmp_path, lambda: [GAUCHE, DROITE])
+    f.show()
+    f.panneau_ecrans.ouvrir(True)
+    p = f.panneau_ecrans_recherche
+    assert p.isHidden()
+    f._ouvrir_page_recherche(Mode.OC, "essai")
+    assert p.isVisible() and not p.zone.isVisible() and not f.onglets.tabBar().isEnabled()
+    monkeypatch.setattr(f, "_en_cours", lambda: True)
+    monkeypatch.setattr(f, "_identifier", lambda: pytest.fail("la carte ne doit pas être interrogée pendant les tests"))
+    p.b_ouvrir.click()
+    p.cases[2].click()
+    assert "AMD Radeon(TM) Graphics" in p.etat.text()  # branché sur une autre puce : dit quand même
+    monkeypatch.undo()
+    assert ecrans.voulu(tmp_path) == "droite" and p.cases[2].isChecked() and p.zone.isVisible()
+    assert f.panneau_ecrans.cases[2].isChecked()  # celui de l'onglet « Options » suit
+    f._fermer_page_recherche()
+    p.afficher()  # écran branché après la fin
+    assert p.isHidden()
+    f._ouvrir_page_recherche(Mode.OC, "essai")
+    assert p.isVisible() and not p.zone.isVisible() and p.cases[2].isChecked()
+    f._fermer_page_recherche()
     f.close()
 
 

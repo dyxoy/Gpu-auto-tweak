@@ -47,7 +47,7 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 3 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
 
-**Screen for the tests**: with several screens, choose in the **Options** tab where the test windows open. Preferably a screen connected to the card being tuned.
+**Screen for the tests**: with several screens, choose in the **Options** tab where the test windows open. Preferably a screen connected to the card being tuned. You can change it during a search, on the search screen: the test window moves there right away.
 
 **Run it overnight**: during the search, tick “Shut down the PC when finished”. At the end you have 60 seconds to cancel, then the PC shuts down. The result is shown the next time you open the software; you then only have to apply it. “Pause” and “Stop” never shut down the PC.
 

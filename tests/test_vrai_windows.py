@@ -273,6 +273,28 @@ def test_fenetre_deplacee_sur_l_ecran_choisi(tmp_path, cas):
         fermer(p)
 
 
+def test_ecran_change_pendant_un_test(tmp_path):
+    """Windows a choisi au départ ; la fenêtre déjà ouverte va ensuite sur l'« écran choisi », un petit coin du vrai."""
+    choix, bureau = [""], fenetres.Fenetres()
+    avant = set(bureau.ouvertes())
+    p = fenetres.sur_ecran(
+        lancer_reel, lambda: ecrans.Ecran("coin", (0, 0, 60, 60), (0, 0, 60, 60)) if choix[0] else None,
+        voulu=lambda: choix[0])([sys.executable, "-c", MESSAGE], tmp_path, None, None, False)
+
+    def coins():
+        return [z[:2] for f in bureau.ouvertes() if f not in avant and bureau.programme(f) == p.pid
+                and (z := bureau.zone(f)) is not None]
+
+    try:
+        assert attendre(coins)
+        time.sleep(2)
+        assert (0, 0) not in coins()
+        choix[0] = "coin"
+        assert attendre(lambda: (0, 0) in coins()), coins()
+    finally:
+        fermer(p)
+
+
 # ---------------------------------------------------------------- fonctions appelées par ctypes
 def test_veille_bloquee():
     s = windows.SystemeWindows()

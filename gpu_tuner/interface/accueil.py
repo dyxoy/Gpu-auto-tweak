@@ -656,6 +656,7 @@ class FenetreAccueil(QMainWindow):
         # Écrans branchés, pour choisir celui des tests : seulement sur la vraie carte (None : pas de menu).
         self.ecrans = ecrans
         self.ecrans_ouverts = False  # menu déplié, gardé si la langue change
+        self.nom_carte_ecrans = ""  # la carte à régler, retenue pour le menu des écrans pendant une recherche
         self.figee = False
         self.dernier_signe: int | None = None
         self.tours_sans_signe = 0
@@ -1134,6 +1135,8 @@ class FenetreAccueil(QMainWindow):
         for w in (self.titre_recherche, self.etape, self.progression, self.fin, self.cadre_stables):
             v.addWidget(w)
         v.addStretch(1)
+        self.panneau_ecrans_recherche = PanneauEcrans(self, recherche=True)
+        v.addWidget(self.panneau_ecrans_recherche)
         v.addWidget(self.case_eteindre)
         v.addLayout(h)
         return page
@@ -1608,6 +1611,7 @@ class FenetreAccueil(QMainWindow):
         self.fin.setText("")
         self.progression.setVisible(True)
         self.arret_voulu = self.windows_ferme = False
+        self.panneau_ecrans_recherche.permettre(True)
         self.b_pause.setVisible(True)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(True)
@@ -1639,6 +1643,7 @@ class FenetreAccueil(QMainWindow):
         self.minuteur_signe.stop()
         self.figee = False
         self.progression.setVisible(False)
+        self.panneau_ecrans_recherche.permettre(False)
         for b in (self.b_pause, self.b_arreter):
             b.setEnabled(False)
         self.onglets.tabBar().setEnabled(True)
