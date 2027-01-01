@@ -89,7 +89,7 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
                    help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
                         "+N %%, 0 = limite d'origine. Modes oc-uv et uv : toujours la limite d'origine")
     r.add_argument("--refroidir", action="store_true",
-                   help="refroidir la carte, ventilateurs à fond, avant chaque test de performance")
+                   help="refroidir la carte, ventilateurs à fond, avant chaque test de performance (sinon : ceux de la fin)")
     r.add_argument("--undervolting", action="store_true",
                    help="mode oc : essayer aussi un undervolting, gardé seulement si la carte va plus vite")
     r.add_argument("--coeur", choices=["oui", "non"], default="oui",

@@ -45,7 +45,7 @@ The result is called **“best validated settings”**, never “perfect setting
 
 **Long test**: once the limit is found, the software backs off a little, then runs all the tests in a loop with those settings, for 1 h to 1 h 20. At the slightest problem, it backs off further and starts again.
 
-**Cool the card before each test** (optional, box at the top of the home page): before each performance test, the fans run at full speed until the card is cool (2 minutes at most), then the card takes them back. All these tests therefore start from the same temperature. The search is longer and louder. The long check is always done with a hot card.
+**Card cooled for the comparison**: once the setting is found, the card is measured at its original settings, then with the new one. Before each of these measurements, the fans run at full speed until the card is cool (2 minutes at most), then the card takes them back: both start from the same temperature. The "Cool the card before each test" box, at the top of the home page, does the same before every performance test of the search, which is then longer and louder. The long check is always done with a hot card.
 
 **Quick search**: tick the box at the top of the screen for a shorter climb and a shorter final check (about 1 h 30 to 3 h 30 instead of 3 to 5 h). Near the limit, the tests stay as long as usual. The final settings are checked for less time, so a late crash in a game is a little more likely.
 

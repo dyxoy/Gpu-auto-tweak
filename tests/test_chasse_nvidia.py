@@ -54,7 +54,7 @@ def test_une_recherche_commence_sans_ancien_plafond(tmp_path):
             vu.append(carte.reglage["plafond_gpu_mhz"])
 
     rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE), observateur=observer)
-    assert vu == [0]
+    assert vu == [0, 0]  # au début, et avant la mesure finale
 
 
 # ------------------------------------------------------------------ jamais un grand décalage sans son plafond

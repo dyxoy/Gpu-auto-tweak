@@ -61,16 +61,18 @@ def test_origine_remesuree_juste_avant_et_montree_dans_le_rapport(tmp_path):
 
 
 def test_mesure_recente_gardee(tmp_path, monkeypatch):
+    """Carte refroidie avant chaque score, début compris : la première mesure, encore récente, sert pour la fin."""
     monkeypatch.setattr(config, "FRAICHEUR_ORIGINE_S", 1e9)
     vus = []
-    res = chercher(carte_libre(3), tmp_path, observateur=lambda t, d: vus.append(d) if t == "etape" else None)
+    res, _ = rechercher_en_simulation(carte_libre(3), tmp_path, Options(mode=Mode.UV, duree=Duree.RAPIDE, refroidir=True),
+                                      observateur=lambda t, d: vus.append(d) if t == "etape" else None)
     assert vus.count("Mesure de référence aux réglages d'origine") == 1
     assert res.mesure_finale.origine_mesuree["score"] == res.reference.score
 
 
 @pytest.mark.parametrize("mode", [Mode.OC, Mode.OC_UV])
-def test_autres_modes_inchanges(tmp_path, mode):
+def test_autres_modes_origine_remesuree_a_la_fin(tmp_path, mode):
     vus = []
     res = chercher(carte_libre(3), tmp_path, mode, lambda t, d: vus.append(d) if t == "etape" else None)
-    assert vus.count("Mesure de référence aux réglages d'origine") == 1
-    assert all(e.origine_mesuree is None for e in res.historique)
+    assert vus.count("Mesure de référence aux réglages d'origine") == 2  # au début, et à froid avant la mesure finale
+    assert {e.phase for e in res.historique if e.origine_mesuree} == {"mesure"}

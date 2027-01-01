@@ -289,7 +289,8 @@ class Session:
                  soufflerie: Any = None) -> None:
         self.pilote = pilote
         self.soufflerie = soufflerie  # ventilateurs à fond avant les tests de performance (`securite/ventilateurs.py`)
-        self.refroidir = soufflerie is not None and options.refroidir  # à la reprise : voir `demarrer`
+        # Avant chaque score ; faux : seulement ceux de la fin. À la reprise, voir `demarrer`.
+        self.refroidir = soufflerie is not None and options.refroidir
         self.banc = banc
         self.systeme = systeme
         self.journal = journal
@@ -669,10 +670,11 @@ class Session:
             return False
         return True
 
-    # ------------------------------------------------------------------ carte froide avant les tests (case de l'accueil)
-    def _refroidir(self) -> None:
-        """Ventilateurs à fond jusqu'à ce que la carte soit froide, puis rendus : le test se fait avec ceux de la carte."""
-        if not self.refroidir or self._assez_froide():
+    # ------------------------------------------------------------------ carte froide : scores de la fin, ou tous (case)
+    def _refroidir(self, fin: bool) -> None:
+        """Ventilateurs à fond jusqu'à ce que la carte soit froide, puis rendus : le test se fait avec ceux de la carte.
+        `fin` : score de la comparaison finale, toujours à froid ; les autres, seulement si la case est cochée."""
+        if self.soufflerie is None or not (fin or self.refroidir) or self._assez_froide():
             return
         self.observateur("refroidissement", True)
         try:
@@ -682,8 +684,8 @@ class Session:
             self.soufflerie.finir()
             self.observateur("refroidissement", False)
 
-    def _passage_score(self) -> ResultatCharge | None:
-        self._refroidir()
+    def _passage_score(self, fin: bool) -> ResultatCharge | None:
+        self._refroidir(fin)
         return self.executer_charge(TypeCharge.SCORE, 0)
 
     def _temperature(self) -> float | None:
@@ -894,21 +896,22 @@ class Session:
         raise ValueError(phase)
 
     # ------------------------------------------------------------------ référence (§9 étape 4)
-    def _charges_origine(self, chauffe_s: float, n: int, legere: bool = True) -> list[ResultatCharge]:
-        """Chauffe, puis `n` passages du score (et la charge légère), aux réglages d'origine déjà en place."""
+    def _charges_origine(self, chauffe_s: float, n: int, fin: bool = False) -> list[ResultatCharge]:
+        """Chauffe, puis `n` passages du score et la charge légère, aux réglages d'origine déjà en place. `fin` : pour la
+        comparaison finale, carte refroidie avant chaque passage, et pas de charge légère."""
         charges: list[ResultatCharge] = []
         for tentative in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
             try:
                 brutes = [self.executer_charge(TypeCharge.LOURDE, chauffe_s)]
-                brutes += [self._passage_score() for _ in range(n)]
+                brutes += [self._passage_score(fin) for _ in range(n)]
                 scores = [c.score for c in brutes if c and c.score is not None]
                 if len(scores) >= 2 and statistics.stdev(scores) / statistics.mean(scores) > 0.015:
-                    brutes += [self._passage_score() for _ in range(max(5, n + 2) - n)]
+                    brutes += [self._passage_score(fin) for _ in range(max(5, n + 2) - n)]
                 for _ in range(config.PASSAGES_EN_PLUS):
                     if manque_un_passage([c for c in brutes if c]):
-                        brutes.append(self._passage_score())
-                if legere:
+                        brutes.append(self._passage_score(fin))
+                if not fin:
                     brutes.append(self.executer_charge(TypeCharge.LEGERE, 60))
             except CapteursPerdus:  # à-coup du PC aux réglages d'origine : la mesure est refaite
                 if tentative == config.ESSAIS_NON_CONCLUANTS_MAX or not self._carte_repond():
@@ -933,15 +936,20 @@ class Session:
         return max(config.PASSAGES_UV if self.options.sans_perte() else 3, config.DUREES[self.options.duree]["repetitions"])
 
     def _origine_fraiche(self, mesurer: bool) -> dict[str, float | None] | None:
-        """Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
+        """Les scores d'origine auxquels comparer la mesure finale, mesurés juste avant elle, carte refroidie avant chaque
+        passage comme pour elle (demande de l'utilisateur, 01/01/2027) : un score à froid ne se compare qu'à un score à
+        froid. Pas pour la validation (`mesurer` faux), faite à chaud. Sans refroidissement : mode 3 seulement.
+
+        Mode 3 : la carte aux réglages d'origine, mesurée il y a moins de `FRAICHEUR_ORIGINE_S` (`mesurer` : sinon elle est
         remesurée). Le score d'une carte change tout seul d'une heure à l'autre (1777 puis 1803 sur la RTX 5070, sans aucun
         réglage) : comparée à une mesure trop ancienne, la perte cherchée, trois fois plus petite, ne se voit pas."""
-        if not self.options.sans_perte():
+        sans_perte = self.options.sans_perte()
+        if not (sans_perte if self.soufflerie is None else mesurer):
             return None
         age = self._maintenant() - self._origine_t
-        if mesurer and (self._origine is None or not 0 <= age < config.FRAICHEUR_ORIGINE_S):
+        if mesurer and (self._origine is None or sans_perte and not 0 <= age < config.FRAICHEUR_ORIGINE_S):
             self.observateur("etape", ETAPE_REFERENCE)
-            sc = passages_compares(self._charges_origine(120, self._passages_reference(), legere=False))
+            sc = passages_compares(self._charges_origine(120, self._passages_reference(), fin=True))
             self._noter_origine_mesuree(sc)
             self.observateur("etape", ETAPE_REVALIDATION if self.options.revalider is not None else ETAPE_FIN)
         return self._origine
@@ -986,7 +994,8 @@ class Session:
             f_hautes=f_hautes, point_chaud=chaud, ecart_point_chaud=ecart,
         )
         self.reference = ref
-        self._noter_origine_mesuree(sc)
+        if self.refroidir or self.soufflerie is None:  # sinon mesurée à chaud : refaite à froid avant la mesure finale
+            self._noter_origine_mesuree(sc)
         self.journal.ecrire(REFERENCE, reference=asdict(ref))
         return ref
 
@@ -1117,7 +1126,8 @@ class Session:
         t0 = self._maintenant()
         try:
             plan = self.plan(phase)
-            charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0)
+            charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0,
+                                          fin=phase == "mesure")
         except (PauseDemandee, OutilEnPanne):
             self._abandonner(n, reglage, phase, ecr.applique)
             if phase == "validation":
@@ -1208,8 +1218,8 @@ class Session:
             raise PauseDemandee(suite(tr(DEBRANCHE), tr(PAUSE_IMMEDIATE)))
 
     def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None,
-                       deja: int = 0) -> list[ResultatCharge]:
-        """`deja` : combien de tests du plan étaient finis avant une pause."""
+                       deja: int = 0, fin: bool = False) -> list[ResultatCharge]:
+        """`deja` : combien de tests du plan étaient finis avant une pause. `fin` : mesure finale, voir `_refroidir`."""
         charges: list[ResultatCharge] = []
         self._avancee = (deja, charges)
         nr = self.garde.non_relisibles if self.garde else ()
@@ -1225,7 +1235,7 @@ class Session:
             i, type_, duree, reste = a_faire.pop(0)
             self._avancee = (min(i, len(plan)), charges)
             if type_ == TypeCharge.SCORE and not duree:  # pas dans la validation : elle cherche des plantages, carte chaude
-                self._refroidir()
+                self._refroidir(fin)
             t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
             if res is None:
