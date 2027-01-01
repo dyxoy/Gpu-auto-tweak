@@ -32,6 +32,11 @@ PASSAGES_UV = 5
 # passages du même benchmark, au même réglage et à température stable. Passages ajoutés au plus quand il en manque.
 PASSAGES_MIN = 3
 PASSAGES_EN_PLUS = 2
+# Avant chaque test de performance, et avant chaque étape des tests des ventilateurs (demande de l'utilisateur, 01/01/2027) :
+# ventilateurs à fond jusqu'à cette température, pour que tous partent d'une carte aussi froide. Pièce chaude : on n'attend
+# pas plus quand elle n'a pas perdu 1 °C en `REFROIDIR_PALIER_S`.
+REFROIDIE_C = 40.0
+REFROIDIR_PALIER_S, REFROIDIR_MAX_S = 10.0, 120.0
 # Mesure finale du mode 3 : comparée à la carte aux réglages d'origine, remesurée si la dernière mesure est plus ancienne.
 FRAICHEUR_ORIGINE_S = 900.0
 # Réglages du mode 3 trouvés avant ce changement (jusqu'à 2 % de moins) : une revalidation les accepte encore.

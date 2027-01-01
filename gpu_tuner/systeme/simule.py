@@ -41,5 +41,9 @@ class SystemeSimule(Systeme):
             return True
         return False
 
+    def au_repos(self, secondes: float) -> None:
+        self.carte.t += secondes
+        self.carte.thermique(self.carte.point("repos")["p"], secondes)
+
     def empecher_veille(self, actif: bool) -> None:
         self.veille_bloquee = actif

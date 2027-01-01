@@ -16,6 +16,7 @@ from .materiel.simulation import pilote_pour
 from .materiel.simulation.carte import CarteSimulee, RedemarrageSimule
 from .moteur import ResultatRecherche, Session
 from .outils.simules import banc_simule
+from .securite.ventilateurs import Soufflerie
 from .systeme.simule import SystemeSimule
 
 # Temps virtuel : un relevé des capteurs toutes les 15 s simulées suffit au modèle et garde les tests rapides.
@@ -37,10 +38,12 @@ def rechercher_en_simulation(carte: CarteSimulee, dossier: Path, options: Option
         systeme = SystemeSimule(carte)
         if configurer_systeme:
             configurer_systeme(systeme)
-        session = Session(pilote_pour(carte), banc_simule(carte), systeme,
+        pilote = pilote_pour(carte)
+        session = Session(pilote, banc_simule(carte), systeme,
                           Journal(dossier / "essais.jsonl", synchroniser=synchroniser), options,
                           conseiller=conseiller, observateur=observateur, battement=battement, dossier=dossier,
-                          pas_echantillon_s=PAS_SIMULATION_S, **options_session)
+                          pas_echantillon_s=PAS_SIMULATION_S,
+                          **{"soufflerie": Soufflerie(pilote), **options_session})
         if sur_session:
             sur_session(session)
         try:

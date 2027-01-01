@@ -213,8 +213,9 @@ def test_portable_debranche_avant_un_essai(scene):
 @pytest.mark.parametrize("quand", ["reference", "calibration_vram", "essai"])
 def test_portable_debranche_pendant_la_recherche(tmp_path, quand):
     """Sur batterie, la carte est bridée : le réglage en cours était accusé. Maintenant : pause, puis il est refait."""
-    carte, vus = creer_carte("nvidia", 5, proba_redemarrage=0.0), []
-    attendu, _ = rechercher_en_simulation(creer_carte("nvidia", 5, proba_redemarrage=0.0), tmp_path / "sans",
+    sans_hasard = dict(proba_redemarrage=0.0, bruit=0.0, zone_tardive=0.0)  # ils dépendent de l'heure, que la pause change
+    carte, vus = creer_carte("nvidia", 5, **sans_hasard), []
+    attendu, _ = rechercher_en_simulation(creer_carte("nvidia", 5, **sans_hasard), tmp_path / "sans",
                                           Options(mode=Mode.OC, duree=Duree.RAPIDE))
 
     def observateur(evt, d):

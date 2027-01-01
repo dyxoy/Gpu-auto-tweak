@@ -82,7 +82,8 @@ def test_memoire_qui_ne_plante_qu_au_bout_de_quelques_minutes(tmp_path, marque, 
 def test_pause_pendant_la_recherche_de_la_memoire(tmp_path, graine):
     """« Appliquer ce qui est déjà trouvé » : le cœur trouvé, avec ses marges ; la mémoire seule n'est pas proposée à sa
     place. Et la reprise donne le même résultat que sans la pause."""
-    _, attendu, _ = chercher(tmp_path / "sans", "nvidia", graine)
+    sans_hasard = {"bruit": 0.0, "zone_tardive": 0.0}  # ils dépendent de l'heure, que la pause change
+    _, attendu, _ = chercher(tmp_path / "sans", "nvidia", graine, params=sans_hasard)
     sessions, vus = [], []
 
     def observateur(evt, d):
@@ -91,7 +92,8 @@ def test_pause_pendant_la_recherche_de_la_memoire(tmp_path, graine):
             if len(vus) == 3:
                 sessions[-1].pause_demandee = True
 
-    carte, res, s = chercher(tmp_path, "nvidia", graine, sur_session=sessions.append, observateur=observateur)
+    carte, res, s = chercher(tmp_path, "nvidia", graine, params=sans_hasard, sur_session=sessions.append,
+                             observateur=observateur)
     dossier = tmp_path / f"nvidia{graine}"
     assert res.statut == "pause" and res.demande
     trouve = resultats.recherche_en_pause(dossier)

@@ -74,7 +74,7 @@ def test_silencieux_sans_perdre_de_performances(tmp_path, graine, perte):
     for q in paliers:
         assert not q.bon or performances(q.temperature) >= usine * 0.985
         assert q.bon or q.temperature >= LIMITE_PALIER_C - 1 or performances(q.temperature) < usine
-    assert 30 * 60 < duree < 100 * 60  # « environ 1 heure »
+    assert 40 * 60 < duree < 130 * 60  # « environ 1 h 30 »
 
 
 @pytest.mark.parametrize(("score", "frequence", "bon"), [
@@ -138,7 +138,7 @@ def test_arret_demande(tmp_path):
 
 
 def test_carte_instable_rien_n_est_garde(tmp_path):
-    carte = creer_carte("nvidia", 1)
+    carte = creer_carte("nvidia", 1, proba_redemarrage=0.0)
     carte.reglage.update(decalage_gpu_mhz=900)  # réglage appliqué trop poussé
     motif = arrete(essais_pour(tmp_path, carte)[0], carte)
     assert "n'est pas restée stable" in motif and "revalidez-le" in motif

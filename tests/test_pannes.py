@@ -183,6 +183,7 @@ def test_disque_plein_pendant_une_recherche(tmp_path, disque):
     def chercher(dossier):
         carte = creer_scenario("nvidia-rtx50", 3)
         carte.pannes.proba_redemarrage = 0.0
+        carte.params.update(bruit=0.0, zone_tardive=0.0)  # ce hasard dépend de l'heure, que la panne change
         return carte, lambda: rechercher_en_simulation(carte, dossier, Options(mode=Mode.OC, duree=Duree.RAPIDE))[0]
 
     disque.remplir(TOUJOURS)

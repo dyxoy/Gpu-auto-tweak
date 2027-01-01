@@ -9,6 +9,8 @@ ventilateurs à la carte si le conducteur disparaît ou se fige.
 Pendant une recherche ou les tests des ventilateurs, le conducteur s'efface (`Effacement`) : les mesures se font avec
 des ventilateurs dont personne d'autre ne s'occupe. Il reprend tout seul ensuite, même si la recherche a planté.
 
+Avant chaque test de performance d'une recherche, la carte est refroidie ventilateurs à fond (`Soufflerie`).
+
 Dossier : celui de la vraie carte (`materiel`). Statut : testé avec une imitation de NVML. À tester sur le PC.
 """
 
@@ -79,8 +81,9 @@ class LienGardien:
     """Côté des tests des ventilateurs, qui imposent eux aussi des vitesses : le gardien lancé, et ce qu'il dit. Un octet à
     la fois, par son entrée et sa sortie : si ce programme-ci disparaît, Windows ferme les tuyaux et le gardien le sait."""
 
-    def __init__(self, index: int, delai: float = config.SURVEILLANT_DELAI_S, attente_s: float = 15.0) -> None:
-        self.index, self.delai, self.attente_s = index, delai, attente_s
+    def __init__(self, index: int, delai: float = config.SURVEILLANT_DELAI_S, attente_s: float = 15.0,
+                 arret_s: float = 10.0) -> None:
+        self.index, self.delai, self.attente_s, self.arret_s = index, delai, attente_s, arret_s
         self.processus: subprocess.Popen[bytes] | None = None
         self._dernier = float("-inf")
         self._sans_reponse = 0
@@ -137,7 +140,7 @@ class LienGardien:
         if rendus:
             with contextlib.suppress(GardienPerdu):
                 self._dire(FIN)
-        self._arreter(10.0 if rendus else None)
+        self._arreter(self.arret_s if rendus else None)
 
     def _arreter(self, attente_s: float | None) -> None:
         if self.processus is None:
@@ -185,6 +188,55 @@ class Effacement:
 
     def finir(self) -> None:
         self.verrou.rendre()
+
+
+# ---------------------------------------------------------------- refroidir la carte entre deux tests d'une recherche
+class Soufflerie:
+    """Les ventilateurs à fond, le temps de refroidir la carte, puis rendus. Jamais un échec : la carte refroidit alors toute
+    seule, un peu moins vite. `veilleur` lance le gardien, prêt AVANT l'écriture (None : simulation)."""
+
+    def __init__(self, pilote: Any, veilleur: Callable[[], Any] | None = None) -> None:
+        self.pilote, self.veilleur = pilote, veilleur
+        self.garde = GardeVentilateurs(pilote)
+        self.lien: Any = None
+        self.a_rendre = False
+
+    def commencer(self, pendant: Callable[[Callable[[], Any]], Any] = lambda action: action()) -> bool:
+        """`pendant` : lance une action lente sans couper le signal de vie. Faux : ventilateurs pas touchés (non réglables,
+        ou réglés par un autre logiciel)."""
+        if self.a_rendre:  # la carte ne répondait pas la dernière fois
+            self.finir()
+        v = None
+        with contextlib.suppress(Exception):  # carte muette : le moteur le voit en lisant sa température
+            v = self.pilote.ventilateurs()
+        if self.a_rendre or v is None or v.manuel is not False:
+            return False
+        if self.veilleur is not None:
+            try:
+                self.lien = pendant(self.veilleur)
+            except (GardienPerdu, OSError):
+                return False
+        self.a_rendre = True
+        try:
+            self.garde.regler(v.maxi)
+        except Exception:  # noqa: BLE001 - refus, ou pilote qui redémarre
+            self.finir()
+            return False
+        return True
+
+    def battement(self) -> None:
+        if self.lien is not None:
+            try:
+                self.lien.battement()
+            except GardienPerdu:  # plus personne ne veille : ventilateurs rendus tout de suite
+                self.finir()
+
+    def finir(self) -> None:
+        if self.a_rendre:
+            self.a_rendre = not self.garde.automatique()
+        lien, self.lien = self.lien, None
+        if lien is not None:
+            lien.terminer(not self.a_rendre)  # pas rendus : le gardien insiste
 
 
 # ---------------------------------------------------------------- depuis la fenêtre et la ligne de commande

@@ -69,7 +69,7 @@ def verifier_pause(res, dossier, carte):
 # ---------------------------------------------------------------- moteur
 def test_carte_muette_pour_de_bon(tmp_path):
     carte = creer_carte("nvidia", 2, capteurs_muets_apres_lectures=400)
-    res = chercher(tmp_path, carte)
+    res = chercher(tmp_path, carte, soufflerie=None)  # silence pendant une charge (pendant le refroidissement : test_refroidissement.py)
     verifier_pause(res, tmp_path, carte)
     assert "capteurs" in res.motif
     assert any(e.stable for e in res.historique)
@@ -91,7 +91,7 @@ def test_surveillant_arrete(tmp_path):
             lien.processus, lien._dernier = Mort(), float("-inf")  # type: ignore[assignment]
         lien.battement()
 
-    res = chercher(tmp_path, carte, battement=battement)
+    res = chercher(tmp_path, carte, battement=battement, soufflerie=None)  # 70 signes de vie : pendant le 1er essai
     verifier_pause(res, tmp_path, carte)
     assert "surveillance s'est arrêté" in res.motif
     coupe = lire_journal(tmp_path / "essais.jsonl").essai_en_cours()

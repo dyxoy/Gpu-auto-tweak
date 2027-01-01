@@ -15,6 +15,9 @@ AMD : le pilote suit une courbe. Un palier est donc une courbe plate (qui remont
 vérification lui confie la vraie courbe. S'il fait tourner les ventilateurs plus vite que prévu parce qu'il regarde le
 point le plus chaud de la puce, l'écart est mesuré et la courbe décalée d'autant (`ventilation.points_pour`).
 
+Avant chaque étape, la carte est refroidie ventilateurs à fond (demande de l'utilisateur, 01/01/2027) : toutes partent de
+la même température. Pas entre la charge lourde et les scores : c'est la perte d'une carte chaude qu'ils cherchent.
+
 À la moindre anomalie, les ventilateurs sont rendus à la carte et rien n'est gardé. Le gardien
 (`securite/ventilateurs.py`) fait de même si ce programme disparaît.
 """
@@ -47,7 +50,7 @@ from .ventilation import (
 )
 
 PUISSANCE_PCT = 80  # % de la limite de puissance de la carte pendant les tests
-LOURDE_S = 300.0  # assez pour que la carte ne chauffe plus
+LOURDE_S = 420.0  # assez pour que la carte ne chauffe plus, en partant de froid
 PASSAGES = 3  # de score, à chaque palier
 PAS, PAS_FIN = 10, 5  # % entre deux paliers
 VITESSE_HAUTE = 80  # % : au-delà, beaucoup de bruit pour presque rien
@@ -81,6 +84,8 @@ class TestsVentilateurs(Session):
         self.puissance: int | None = None  # % obtenu ; None : la carte ne laisse pas baisser sa limite
         self.regulateur: Regulateur | None = None  # vérification : la courbe suivie pendant les charges
         self._imposee: int | None = None
+        self._vitesse_max = 100
+        self._regler: Callable[[], None] = self._rendre  # les ventilateurs pendant l'étape en cours
         self.decalage = 0  # AMD : ce que lit le pilote en plus de la température de la carte
         self.score: float | None = None  # référence, ventilateurs gérés par la carte
         self.frequence: float | None = None
@@ -118,6 +123,7 @@ class TestsVentilateurs(Session):
         self.systeme.empecher_veille(True)
         reglage = self._reglage()
         mini, maxi = max(v.mini, VITESSE_MIN), min(VITESSE_HAUTE, v.maxi)
+        self._vitesse_max = v.maxi
 
         self.observateur("etape", tr("Mesure de référence : ventilateurs gérés par la carte"))
         self._rendre()
@@ -168,7 +174,7 @@ class TestsVentilateurs(Session):
     def _palier(self, vitesse: int) -> Palier:
         self.observateur("etape", tr("Ventilateurs à {vitesse} % : la carte chauffe jusqu'à température stable",
                                      vitesse=vitesse))
-        self._imposer(vitesse)
+        self._regler = lambda: self._imposer(vitesse)
         charges = self._mesurer(LIMITE_PALIER_C)
         if charges is None:
             p = Palier(vitesse, LIMITE_PALIER_C, False, self.vus.tours if self.vus else None)
@@ -198,8 +204,9 @@ class TestsVentilateurs(Session):
     def _suivre_et_mesurer(self, courbe: Courbe, mini: int) -> list[ResultatCharge] | None:
         if not self.pilote.suit_une_courbe:
             self.regulateur = Regulateur(courbe, mini)
+            self._regler = self._rendre  # puis le régulateur, à chaque signe de vie
             return self._mesurer(config.Temperatures().gpu, complete=True)
-        self._confier(courbe)
+        self._regler = lambda: self._confier(courbe)
         charges = self._mesurer(config.Temperatures().gpu, complete=True)
         if charges is None or self.decalage or not self._trop_vite(courbe.vitesse(_temperature(charges))):
             return charges
@@ -207,7 +214,6 @@ class TestsVentilateurs(Session):
         if chaud is None or chaud <= _temperature(charges):
             return charges
         self.decalage = min(DECALAGE_MAX_C, round(chaud - _temperature(charges)))
-        self._confier(courbe)
         return self._mesurer(config.Temperatures().gpu, complete=True)
 
     def _tient_a_pleine_puissance(self) -> bool:
@@ -238,6 +244,7 @@ class TestsVentilateurs(Session):
         jugement = None
         for _ in range(1 + config.ESSAIS_NON_CONCLUANTS_MAX):
             self._controles_avant_essai()
+            self._refroidir()
             charges: list[ResultatCharge] = []
             for charge, duree in plan:
                 c = self.executer_charge(charge, duree)
@@ -268,6 +275,19 @@ class TestsVentilateurs(Session):
         return frequence is None or self.frequence is None or frequence >= self.frequence * (1 - PERTE_MAX)
 
     # ------------------------------------------------------------------ ventilateurs
+    def _refroidir(self) -> None:
+        """À fond jusqu'à ce que la carte soit froide, puis comme l'étape en cours le demande."""
+        if not self._assez_froide():
+            regulateur, self.regulateur = self.regulateur, None
+            self.observateur("refroidissement", True)
+            try:
+                self._imposer(self._vitesse_max)
+                self._attendre_froide()
+            finally:
+                self.regulateur = regulateur
+                self.observateur("refroidissement", False)
+        self._regler()
+
     def _imposer(self, vitesse: int) -> None:
         if vitesse != self._imposee:
             try:
