@@ -36,8 +36,8 @@ from gpu_tuner.systeme.navigateurs import Navigateurs
 
 TAILLE = (1280, 820)
 # Le second est celui de Qt sans écran (coin 0, 0) : le repère s'y affiche.
-ECRANS = [Ecran("a", (-2560, 0, 0, 1440), (-2560, 0, 0, 1400), True, "NVIDIA GeForce RTX 5070"),
-          Ecran("b", (0, 0, 1920, 1080), (0, 0, 1920, 1080), False, "AMD Radeon(TM) Graphics")]
+ECRANS = [Ecran("a", (-2560, 0, 0, 1440), (-2560, 0, 0, 1400), True, "NVIDIA GeForce RTX 5070", "LG ULTRAGEAR"),
+          Ecran("b", (0, 0, 1920, 1080), (0, 0, 1920, 1080), False, "AMD Radeon(TM) Graphics", "DELL U2412M")]
 # Fichiers des polices nommées dans gpu_tuner/langue.py.
 POLICES_WINDOWS = ("segoeui*.ttf", "seguisb.ttf", "nirmala*", "leelawui*", "leelauib*", "malgun*", "msyh*", "msjh*",
                    "yugoth*", "meiryo*")

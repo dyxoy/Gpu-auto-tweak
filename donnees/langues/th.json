@@ -533,7 +533,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "หน้าต่าง​ทดสอบ​จะ​เปิด​บน​หน้าจอ​ที่​เลือก",
  "Automatique (Windows choisit)": "อัตโนมัติ (Windows เลือก​ให้)",
  "Écran {numero}": "หน้าจอ {numero}",
- "écran principal": "หน้าจอ​หลัก",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "หน้าจอ​ที่​เลือก​ไม่ได้​ต่อ​อยู่​แล้ว ตอนนี้ Windows เลือก​ให้",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "หน้าจอ​นี้​ต่อ​อยู่​กับ “{puce}” ไม่ใช่​การ์ดจอ​ที่จะ​ปรับ การ์ดจอ​อาจ​ทำงาน​น้อย​ลง​ระหว่าง​การ​ทดสอบ ควร​เลือก​หน้าจอ​ที่​ต่อ​กับ​การ์ดจอ​ใบ​นั้น",
  "Les tests s'afficheront ici.": "การ​ทดสอบ​จะ​แสดง​ที่นี่",

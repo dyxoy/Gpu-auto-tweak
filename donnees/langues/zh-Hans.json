@@ -533,7 +533,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "测试窗口会在所选屏幕上打开。",
  "Automatique (Windows choisit)": "自动（由 Windows 选择）",
  "Écran {numero}": "屏幕 {numero}",
- "écran principal": "主屏幕",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "所选屏幕已断开连接：目前由 Windows 选择。",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "这个屏幕连接的是“{puce}”，而不是要调校的显卡：测试时显卡的负载可能会降低。最好选择连接在该显卡上的屏幕。",
  "Les tests s'afficheront ici.": "测试会显示在这里。",

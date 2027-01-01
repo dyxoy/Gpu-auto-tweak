@@ -543,7 +543,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "A tesztek ablakai a kiválasztott képernyőn nyílnak meg.",
  "Automatique (Windows choisit)": "Automatikus (a Windows választ)",
  "Écran {numero}": "{numero}. képernyő",
- "écran principal": "fő képernyő",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "A kiválasztott képernyő már nincs csatlakoztatva: egyelőre a Windows választ.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "Ez a képernyő ehhez csatlakozik: „{puce}”, nem a hangolandó kártyához, ezért a kártya kevesebbet dolgozhat a tesztek alatt. Lehetőleg a kártyához csatlakozó képernyőt válasszon.",
  "Les tests s'afficheront ici.": "A tesztek itt jelennek meg.",

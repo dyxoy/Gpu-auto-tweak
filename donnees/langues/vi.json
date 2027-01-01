@@ -533,7 +533,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "Các cửa sổ kiểm tra mở trên màn hình đã chọn.",
  "Automatique (Windows choisit)": "Tự động (Windows chọn)",
  "Écran {numero}": "Màn hình {numero}",
- "écran principal": "màn hình chính",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "Màn hình đã chọn không còn được kết nối: tạm thời Windows chọn.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "Màn hình này được cắm vào “{puce}”, không phải card cần chỉnh: card có thể làm việc ít hơn khi kiểm tra. Nên chọn màn hình được cắm vào card đó.",
  "Les tests s'afficheront ici.": "Các bài kiểm tra sẽ hiện ở đây.",

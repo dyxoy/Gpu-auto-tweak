@@ -533,7 +533,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "テストのウィンドウは、選んだ画面に開きます。",
  "Automatique (Windows choisit)": "自動（Windows が選択）",
  "Écran {numero}": "画面 {numero}",
- "écran principal": "メイン画面",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "選んだ画面は接続されていません。今は Windows が選びます。",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "この画面は、調整するグラボではなく「{puce}」に接続されています。テスト中、グラボの負荷が軽くなることがあります。できれば、グラボに接続された画面を選んでください。",
  "Les tests s'afficheront ici.": "テストはここに表示されます。",

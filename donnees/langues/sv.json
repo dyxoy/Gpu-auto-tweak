@@ -543,7 +543,6 @@
  "Les fenêtres des tests s'ouvrent sur l'écran choisi.": "Testfönstren öppnas på den valda skärmen.",
  "Automatique (Windows choisit)": "Automatiskt (Windows väljer)",
  "Écran {numero}": "Skärm {numero}",
- "écran principal": "huvudskärm",
  "L'écran choisi n'est plus branché : pour le moment, Windows choisit.": "Den valda skärmen är inte ansluten längre: just nu väljer Windows.",
  "Cet écran est branché sur « {puce} », pas sur la carte à régler : elle peut moins travailler pendant les tests. Choisissez de préférence un écran branché sur elle.": "Den här skärmen är ansluten till ”{puce}”, inte till kortet som ska ställas in: kortet kan arbeta mindre under testerna. Välj helst en skärm som är ansluten till det.",
  "Les tests s'afficheront ici.": "Testerna visas här.",
