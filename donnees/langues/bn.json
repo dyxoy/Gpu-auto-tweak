@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "আমি বেটা ভার্সন চাই",
  "Mettre à jour": "আপডেট করুন",
  "Rechercher les mises à jour": "আপডেট খুঁজুন",
- "Nouvelle bêta : {version}": "নতুন বেটা: {version}"
+ "Nouvelle bêta : {version}": "নতুন বেটা: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA এখন RTX 50 কার্ডে এই তাপমাত্রা আর দেয় না। আপনি PawnIO ইনস্টল করলে Gpu-auto-tweak এটি পড়তে পারে। এটি একটি ছোট বিনামূল্যের ড্রাইভার, যা অন্য মনিটরিং প্রোগ্রামও ব্যবহার করে। এখানে এটি শুধু তাপমাত্রা পড়ার কাজে লাগে। কিছু গেমের অ্যান্টি-চিট এটি প্রত্যাখ্যান করতে পারে। ইনস্টলের পর Gpu-auto-tweak বন্ধ করে আবার খুলুন।",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "কার্ড এই তাপমাত্রা দেয়নি। সফটওয়্যারের বাকি অংশ স্বাভাবিকভাবে চলছে।",
+ "Point le plus chaud de la carte": "কার্ডের সবচেয়ে গরম জায়গা (হটস্পট)",
+ "Ouvrir le site de PawnIO": "PawnIO-এর ওয়েবসাইট খুলুন",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "এই মুহূর্তে: {temp} °C। এটি কার্ডের তাপমাত্রার চেয়ে 30 °C-এর বেশি উপরে গেলে একটি বার্তা দেখা যায়।",
+ "J'ai compris": "বুঝেছি",
+ "Point le plus chaud de la puce : {temp} °C": "চিপের সবচেয়ে গরম জায়গা (হটস্পট): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "গ্রাফিক্স চিপের সবচেয়ে গরম জায়গা (হটস্পট) {chaud} °C-এ পৌঁছায়, অর্থাৎ কার্ডের তাপমাত্রার চেয়ে {ecart} °C বেশি। 30 °C-এর বেশি পার্থক্য অনেক: থার্মাল পেস্ট হয়তো পুরোনো হয়ে গেছে বা ঠিকমতো লাগানো হয়নি। কার্ডের ওয়ারেন্টি শেষ হয়ে গেলে এটি বদলানো লাভজনক। ওয়ারেন্টি থাকলে আগে বিক্রেতার সঙ্গে যোগাযোগ করুন, কারণ কার্ড খুললে ওয়ারেন্টি বাতিল হতে পারে।"
 }

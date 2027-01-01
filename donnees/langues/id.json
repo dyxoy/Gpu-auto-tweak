@@ -566,5 +566,13 @@
  "Je veux les versions bêta": "Saya mau versi beta",
  "Mettre à jour": "Perbarui",
  "Rechercher les mises à jour": "Cari pembaruan",
- "Nouvelle bêta : {version}": "Beta baru: {version}"
+ "Nouvelle bêta : {version}": "Beta baru: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA tidak lagi memberikan suhu ini pada RTX 50. Gpu-auto-tweak dapat membacanya jika Anda memasang PawnIO, driver kecil gratis yang juga dipakai program pemantau lain. Di sini, driver itu hanya untuk membaca suhu. Beberapa anti-cheat game mungkin menolaknya. Setelah memasang, tutup lalu buka lagi Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Kartu tidak memberikan suhu ini. Bagian lain dari program tetap berjalan normal.",
+ "Point le plus chaud de la carte": "Titik terpanas kartu (hotspot)",
+ "Ouvrir le site de PawnIO": "Buka situs PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Saat ini: {temp} °C. Catatan muncul jika melebihi suhu kartu lebih dari 30 °C.",
+ "J'ai compris": "Mengerti",
+ "Point le plus chaud de la puce : {temp} °C": "Titik terpanas chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Titik terpanas chip grafis (hotspot) mencapai {chaud} °C, yaitu {ecart} °C di atas suhu kartu. Selisih lebih dari 30 °C tergolong tinggi: pasta termal mungkin sudah aus atau kurang rata. Jika kartu sudah tidak bergaransi, ada baiknya pasta itu diganti. Masih bergaransi: hubungi penjual dulu, karena membuka kartu dapat membatalkan garansi."
 }

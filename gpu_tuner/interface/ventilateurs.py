@@ -6,6 +6,7 @@ Rien n'est appliqué sans « Appliquer ». Les trois niveaux viennent de tests f
 
 from __future__ import annotations
 
+import contextlib
 import time
 from typing import Any
 
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import pate_thermique
 from ..langue import a_traduire, liste, pourcent, suite, tr
 from ..securite.garde import VITESSE_MIN
 from ..ventilation import (
@@ -72,6 +74,7 @@ AVANT_TESTS = a_traduire(
     "carte est remis à la fin : appliquez d'abord celui que vous utilisez.\n• Vous pouvez arrêter à tout moment.\n\nCommencer ?")
 TITRE_TESTS = a_traduire("Préréglages des ventilateurs")
 RELEVE_MS = 2_000
+RELEVES_TROP_CHAUDS = 5
 DEMARRAGE_S = 12.0  # le programme qui suit la courbe met quelques secondes à démarrer
 
 
@@ -241,6 +244,11 @@ class PageVentilateurs(QWidget):
         v.addWidget(_label(tr("Ventilateurs : quel niveau de silence voulez-vous ?"), "question"))
         self.etat = _label("", "communaute")
         v.addWidget(self.etat)
+        self.point_chaud = _label("", "communaute")
+        v.addWidget(self.point_chaud)
+        self.pate = _label("", "alerte")
+        v.addWidget(self.pate)
+        self.trop_chaud = 0  # relevés de suite où l'écart est trop grand
         self.alerte = _label("", "alerte")
         v.addWidget(self.alerte)
 
@@ -357,12 +365,14 @@ class PageVentilateurs(QWidget):
     def _relever(self) -> None:
         lu: list[Any] = []
         ok, motif = self.f._avec_pilote(lambda p: (lu.append(
-            (p.capteurs(0.0).temp_gpu, p.ventilateurs(), p.lire_reglage().en_dict())), (True, ""))[1])
+            (p.capteurs(0.0), p.ventilateurs(), p.lire_reglage().en_dict(), p.identifier().carte())), (True, ""))[1])
+        self._dire_point_chaud(lu[0][0] if ok else None, lu[0][3] if ok else "")
         if not ok:
             self.editeur.actuel = None
             self.etat.setText(motif)
             return
-        t, v, reglage = lu[0]
+        capteurs, v, reglage, _ = lu[0]
+        t = capteurs.temp_gpu
         if v is None:
             self.etat.setText(tr("Cette carte ne laisse pas régler ses ventilateurs : elle s'en occupe elle-même."))
             self.alerte.setVisible(False)
@@ -377,6 +387,24 @@ class PageVentilateurs(QWidget):
                    vitesse=pourcent(str(v.vitesse)), tours=v.tours))
         self.editeur.update()
         self._alerter(reglage)
+
+    def _dire_point_chaud(self, e: Any, carte: str) -> None:
+        """Le point le plus chaud de la puce, si la carte le donne. Écart trop grand plusieurs relevés de suite : remarque."""
+        t, chaud = (e.temp_gpu, e.temp_point_chaud) if e is not None else (None, None)
+        lu = t is not None and chaud is not None
+        self.point_chaud.setVisible(lu)
+        if lu:
+            self.point_chaud.setText(tr("Point le plus chaud de la puce : {temp} °C", temp=round(chaud)))
+            if not pate_thermique.remarque(chaud, chaud - t):
+                self.trop_chaud = 0
+            else:
+                self.trop_chaud += 1
+                if self.trop_chaud >= RELEVES_TROP_CHAUDS:
+                    with contextlib.suppress(OSError):
+                        pate_thermique.noter(self.f.dossier, carte, chaud, chaud - t)
+        texte = pate_thermique.notee(self.f.dossier, carte)
+        self.pate.setText(texte)
+        self.pate.setVisible(bool(texte))
 
     def _alerter(self, reglage: dict[str, int]) -> None:
         texte = ""

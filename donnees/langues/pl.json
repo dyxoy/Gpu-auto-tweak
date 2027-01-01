@@ -586,5 +586,13 @@
  "Je veux les versions bêta": "Chcę wersje beta",
  "Mettre à jour": "Zaktualizuj",
  "Rechercher les mises à jour": "Szukaj aktualizacji",
- "Nouvelle bêta : {version}": "Nowa beta: {version}"
+ "Nouvelle bêta : {version}": "Nowa beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA nie podaje już tej temperatury w kartach RTX 50. Gpu-auto-tweak może ją odczytać, jeśli zainstalujesz PawnIO, mały darmowy sterownik używany też przez inne programy monitorujące. Tutaj służy tylko do odczytu temperatur. Niektóre systemy anti-cheat w grach mogą go odrzucać. Po instalacji zamknij i ponownie otwórz Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Karta nie podała tej temperatury. Reszta programu działa normalnie.",
+ "Point le plus chaud de la carte": "Najgorętszy punkt karty (hotspot)",
+ "Ouvrir le site de PawnIO": "Otwórz stronę PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "W tej chwili: {temp} °C. Uwaga pojawi się, jeśli będzie o ponad 30 °C wyższa od temperatury karty.",
+ "J'ai compris": "Rozumiem",
+ "Point le plus chaud de la puce : {temp} °C": "Najgorętszy punkt układu (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Najgorętszy punkt układu graficznego (hotspot) osiąga {chaud} °C, czyli o {ecart} °C więcej niż temperatura karty. Różnica ponad 30 °C jest duża: pasta termoprzewodząca może być zużyta lub źle rozprowadzona. Jeśli karta nie jest już na gwarancji, warto zlecić jej wymianę. Jeśli gwarancja nadal trwa, najpierw skontaktuj się ze sprzedawcą, bo otwarcie karty może ją unieważnić."
 }

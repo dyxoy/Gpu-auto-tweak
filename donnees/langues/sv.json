@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Jag vill ha betaversionerna",
  "Mettre à jour": "Uppdatera",
  "Rechercher les mises à jour": "Sök efter uppdateringar",
- "Nouvelle bêta : {version}": "Ny betaversion: {version}"
+ "Nouvelle bêta : {version}": "Ny betaversion: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA lämnar inte längre ut den här temperaturen på RTX 50-kort. Gpu-auto-tweak kan läsa den om du installerar PawnIO, en liten gratis drivrutin som även andra övervakningsprogram använder. Här används den bara för att läsa temperaturer. Vissa antifuskprogram i spel kan neka den. Stäng och öppna Gpu-auto-tweak igen efter installationen.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Kortet lämnade inte ut den här temperaturen. Resten av programmet fungerar som vanligt.",
+ "Point le plus chaud de la carte": "Kortets varmaste punkt (hotspot)",
+ "Ouvrir le site de PawnIO": "Öppna PawnIO:s webbplats",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Just nu: {temp} °C. En anmärkning visas om den är mer än 30 °C över kortets temperatur.",
+ "J'ai compris": "Jag förstår",
+ "Point le plus chaud de la puce : {temp} °C": "Chippets varmaste punkt (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Grafikchippets varmaste punkt (hotspot) når {chaud} °C, alltså {ecart} °C mer än kortets temperatur. En skillnad på mer än 30 °C är hög: kylpastan kan vara uttjänt eller dåligt utspridd. Om kortet inte längre har garanti är det värt att låta byta den. Har det fortfarande garanti: kontakta säljaren först, för garantin kan upphöra om kortet öppnas."
 }

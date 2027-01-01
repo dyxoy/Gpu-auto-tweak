@@ -566,5 +566,13 @@
  "Je veux les versions bêta": "베타 버전을 받겠습니다",
  "Mettre à jour": "업데이트하기",
  "Rechercher les mises à jour": "업데이트 확인",
- "Nouvelle bêta : {version}": "새 베타: {version}"
+ "Nouvelle bêta : {version}": "새 베타: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA는 RTX 50에서 이 온도를 더 이상 제공하지 않습니다. PawnIO를 설치하면 Gpu-auto-tweak이 이 온도를 읽을 수 있습니다. PawnIO는 다른 모니터링 프로그램도 사용하는 작은 무료 드라이버입니다. 여기서는 온도를 읽는 데만 사용됩니다. 일부 게임의 안티치트가 거부할 수 있습니다. 설치한 뒤 Gpu-auto-tweak을 닫았다가 다시 여세요.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "그래픽 카드가 이 온도를 제공하지 않았습니다. 나머지 기능은 정상적으로 작동합니다.",
+ "Point le plus chaud de la carte": "그래픽 카드의 가장 뜨거운 지점(핫스팟)",
+ "Ouvrir le site de PawnIO": "PawnIO 사이트 열기",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "현재: {temp} °C. 그래픽 카드 온도보다 30 °C 넘게 높아지면 알림이 표시됩니다.",
+ "J'ai compris": "확인했습니다",
+ "Point le plus chaud de la puce : {temp} °C": "칩의 가장 뜨거운 지점(핫스팟): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "그래픽 칩의 가장 뜨거운 지점(핫스팟)이 {chaud} °C에 이르러 그래픽 카드 온도보다 {ecart} °C 높습니다. 30 °C가 넘는 차이는 큰 편입니다. 서멀 페이스트가 낡았거나 잘못 발렸을 수 있습니다. 보증 기간이 끝났다면 교체를 맡겨 볼 만합니다. 아직 보증 기간이라면 먼저 판매처에 문의하세요. 그래픽 카드를 열면 보증이 무효가 될 수 있습니다."
 }

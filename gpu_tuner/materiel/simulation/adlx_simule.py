@@ -332,7 +332,7 @@ class Metriques(_Base):
         return round(self._c.temperature, 1)
 
     def GPUHotspotTemperature(self) -> float:  # noqa: N802
-        return round(self._c.temperature + ECART_POINT_CHAUD_C, 1)
+        return round(self._c.temperature + self._c.params.get("ecart_point_chaud", ECART_POINT_CHAUD_C), 1)
 
     def GPUMemoryTemperature(self) -> float:  # noqa: N802
         c = self._c

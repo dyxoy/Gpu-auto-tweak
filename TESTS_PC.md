@@ -300,6 +300,16 @@ Résultat obtenu : ____________________
 
 ---
 
+## Partie 8 — Point chaud de la puce (lecture seule)
+
+### 22. Point chaud de la RTX 5070
+1. Onglet « Options », « Point le plus chaud de la carte » : sans PawnIO, le logiciel explique comment l'avoir. PawnIO est un pilote Windows : à toi de voir si tu le veux (un anti-triche de jeu peut le refuser ; il se désinstalle comme un logiciel normal).
+2. Si tu l'installes : ferme et rouvre Gpu-auto-tweak, puis regarde l'onglet « Ventilateurs » pendant un jeu, avec HWiNFO ou HWMonitor ouvert à côté.
+Résultat attendu : « Point le plus chaud de la puce : … °C », à 1 ou 2 °C de l'autre logiciel. Note les deux valeurs, et la température de la carte au même moment.
+Résultat obtenu : ____________________
+
+---
+
 ## Ce qu'il faut me renvoyer
 
 Le dossier `C:\gpu-tuner-tests` (compressé) et ce fichier rempli. **Avant de l'envoyer**, ouvre `05_lecture.json` et vérifie qu'il ne contient rien de personnel (il ne devrait pas).

@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "مجھے بیٹا ورژن چاہیے",
  "Mettre à jour": "اپ ڈیٹ کریں",
  "Rechercher les mises à jour": "اپ ڈیٹس تلاش کریں",
- "Nouvelle bêta : {version}": "نیا بیٹا: {version}"
+ "Nouvelle bêta : {version}": "نیا بیٹا: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA اب RTX 50 کارڈز پر یہ درجہ حرارت نہیں دیتا۔ اگر آپ PawnIO انسٹال کریں تو Gpu-auto-tweak اسے پڑھ سکتا ہے۔ یہ ایک چھوٹا مفت ڈرائیور ہے جسے دوسرے نگرانی کے پروگرام بھی استعمال کرتے ہیں۔ یہاں یہ صرف درجہ حرارت پڑھنے کے لیے ہے۔ کچھ گیمز کے اینٹی چیٹ اسے مسترد کر سکتے ہیں۔ انسٹال کرنے کے بعد Gpu-auto-tweak کو بند کر کے دوبارہ کھولیں۔",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "کارڈ نے یہ درجہ حرارت نہیں دیا۔ باقی سافٹ ویئر معمول کے مطابق چلتا ہے۔",
+ "Point le plus chaud de la carte": "کارڈ کا سب سے گرم مقام",
+ "Ouvrir le site de PawnIO": "PawnIO کی ویب سائٹ کھولیں",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "اس وقت: {temp} °C۔ اگر یہ کارڈ کے درجہ حرارت سے 30 °C سے زیادہ اوپر ہو تو ایک نوٹ دکھایا جاتا ہے۔",
+ "J'ai compris": "سمجھ گیا",
+ "Point le plus chaud de la puce : {temp} °C": "چپ کا سب سے گرم مقام: {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "گرافکس چپ کا سب سے گرم مقام {chaud} °C تک پہنچتا ہے، یعنی کارڈ کے درجہ حرارت سے {ecart} °C زیادہ۔ 30 °C سے زیادہ کا فرق بہت ہے: شاید تھرمل پیسٹ پرانا ہو گیا ہے یا ٹھیک سے نہیں لگا۔ اگر کارڈ کی وارنٹی ختم ہو چکی ہے تو اسے تبدیل کروانا فائدہ مند ہے۔ اگر وارنٹی باقی ہے تو پہلے بیچنے والے سے رابطہ کریں، کیونکہ کارڈ کھولنے سے وارنٹی ختم ہو سکتی ہے۔"
 }

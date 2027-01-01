@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import config
+from . import config, pate_thermique
 from .analyse.criteres import (
     CHARGES_HAUTES,
     FENETRE_FERMEE,
@@ -220,6 +220,9 @@ class Reference:
     # Les mêmes scores, chacun sur une carte refroidie (`ORIGINE_MESUREE`) : ceux auxquels la mesure finale est comparée.
     # Le reste de la référence est mesuré à chaud, comme les essais de la montée.
     froide: dict[str, float | None] | None = None
+    # Charge lourde, fin : point le plus chaud de la puce, et de combien il dépasse la température de la carte.
+    point_chaud: float | None = None
+    ecart_point_chaud: float | None = None
 
     @staticmethod
     def depuis_journal(d: dict[str, Any]) -> Reference | None:
@@ -719,7 +722,8 @@ class Session:
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
         t = self.options.temperatures
-        return t.gpu, t.point_chaud, self.seuil_memoire
+        indicatif = self.capacites is not None and self.capacites.point_chaud_indicatif
+        return t.gpu, math.inf if indicatif else t.point_chaud, self.seuil_memoire
 
     def executer_charge(self, charge: TypeCharge, duree_s: float, index_outil: int = 0) -> ResultatCharge | None:
         outils = self.banc.pour(charge)
@@ -917,8 +921,9 @@ class Session:
             charges = [c for c in brutes if c]
             jug = juger(self.marque, charges, score_attendu=None, t=config.T_MIN, frequence_visee=None)
             if jug.verdict == Verdict.INSTABLE:
-                raise ArretSecurite(tr("La carte n'est pas stable à ses réglages d'origine ({raisons}). Aucun "
-                                       "réglage ne sera recherché.", raisons=phrases(jug.motifs)))
+                raise ArretSecurite(suite(tr("La carte n'est pas stable à ses réglages d'origine ({raisons}). Aucun "
+                                             "réglage ne sera recherché.", raisons=phrases(jug.motifs)),
+                                          self._remarquer_pate(*pate_thermique.mesurer(charges))))
             if jug.verdict == Verdict.NON_CONCLUANT and jug.environnement:
                 if tentative == config.ESSAIS_NON_CONCLUANTS_MAX:
                     raise PauseDemandee(suite(
@@ -977,6 +982,7 @@ class Session:
             f = _moy(libres)
             if f:
                 f_hautes[type_.value] = f
+        chaud, ecart = pate_thermique.mesurer(charges)
         ref = Reference(
             scores=scores, score=statistics.fmean(scores), t=variation_normale(scores),
             puissance_w=_moy([c.moyenne("puissance_w") for c in sc]),
@@ -988,6 +994,7 @@ class Session:
             temp_max_point_chaud=_max([c.maximum("temp_point_chaud") for c in tout]),
             tension_mv=_moy([c.median("tension_mv") for c in sc]),
             f_hautes=f_hautes, froide=self._origine if self.refroidir else None,
+            point_chaud=chaud, ecart_point_chaud=ecart,
         )
         self.reference = ref
         if not self.refroidir:
@@ -1081,6 +1088,20 @@ class Session:
                    "des fréquences plus hautes avec la même consommation.")
         if cle and self.bornes.plages[cle].max <= self.origine[cle] and texte not in self.avertissements:
             self.avertissements.append(texte)
+
+    def _dire_point_chaud(self) -> None:
+        """Remarque sur la pâte thermique, dans le rapport et dans la fenêtre ; effacée si l'écart est redevenu normal."""
+        assert self.reference is not None
+        if texte := self._remarquer_pate(self.reference.point_chaud, self.reference.ecart_point_chaud):
+            self.avertissements.append(texte)
+
+    def _remarquer_pate(self, chaud: float | None, ecart: float | None) -> str:
+        if chaud is None or ecart is None:
+            return ""
+        assert self.info is not None
+        with contextlib.suppress(OSError):  # disque plein : une remarque n'arrête rien
+            pate_thermique.noter(self.dossier, self.info.carte(), chaud, ecart)
+        return pate_thermique.remarque(chaud, ecart)
 
     @staticmethod
     def _pause_environnement(causes: list[str]) -> PauseDemandee:
@@ -1502,6 +1523,7 @@ class Session:
             res.info, res.origine = self.info, self.origine
             res.reference = self.mesurer_reference()
             self.preparer_seuils()
+            self._dire_point_chaud()
             self._dire_puissance_fixe()
             while True:
                 strat = strategie_pour(self)

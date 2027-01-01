@@ -35,6 +35,9 @@ PASSAGES_EN_PLUS = 2
 # Avant chaque test de performance, et avant chaque étape des tests des ventilateurs (demande de l'utilisateur, 01/01/2027) :
 # ventilateurs à fond jusqu'à cette température, pour que tous partent d'une carte aussi froide. Pièce chaude : on n'attend
 # pas plus quand elle n'a pas perdu 1 °C en `REFROIDIR_PALIER_S`.
+# Point le plus chaud de la puce : au-delà de cet écart avec la température de la carte, en charge lourde, la pâte
+# thermique est à regarder (demande de l'utilisateur, 01/01/2027).
+ECART_POINT_CHAUD_C = 30.0
 REFROIDIE_C = 40.0
 REFROIDIR_PALIER_S, REFROIDIR_MAX_S = 10.0, 120.0
 # Mesure finale du mode 3 : comparée à la carte aux réglages d'origine, remesurée si la dernière mesure est plus ancienne.
@@ -109,7 +112,7 @@ class Temperatures:
 
     # 83 °C jusqu'au 29/12/2026 : à 82 °C dès l'origine, la RTX 5070 de l'utilisateur ne pouvait plus rien chercher.
     gpu: float = 90.0
-    point_chaud: float = 100.0
+    point_chaud: float = 100.0  # AMD seulement (`Capacites.point_chaud_indicatif`)
     memoire_min: float = 100.0  # le seuil réel s'adapte à la carte (voir seuil_memoire)
 
 

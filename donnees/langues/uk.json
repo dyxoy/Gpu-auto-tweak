@@ -586,5 +586,13 @@
  "Je veux les versions bêta": "Хочу отримувати бета-версії",
  "Mettre à jour": "Оновити",
  "Rechercher les mises à jour": "Шукати оновлення",
- "Nouvelle bêta : {version}": "Нова бета-версія: {version}"
+ "Nouvelle bêta : {version}": "Нова бета-версія: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA більше не повідомляє цю температуру на картах RTX 50. Gpu-auto-tweak може її зчитати, якщо ви встановите PawnIO — невеликий безкоштовний драйвер, яким користуються й інші програми моніторингу. Тут він потрібен лише для читання температур. Деякі античити в іграх можуть його блокувати. Після встановлення закрийте й знову відкрийте Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Карта не повідомила цю температуру. Решта програми працює нормально.",
+ "Point le plus chaud de la carte": "Найгарячіша точка карти (hot spot)",
+ "Ouvrir le site de PawnIO": "Відкрити сайт PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Зараз: {temp} °C. Якщо вона перевищить температуру карти більш ніж на 30 °C, з'явиться зауваження.",
+ "J'ai compris": "Зрозуміло",
+ "Point le plus chaud de la puce : {temp} °C": "Найгарячіша точка чипа (hot spot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Найгарячіша точка графічного чипа (hot spot) досягає {chaud} °C — на {ecart} °C більше за температуру карти. Різниця понад 30 °C велика: можливо, термопаста висохла або погано нанесена. Якщо гарантія на карту закінчилася, її варто замінити в сервісі. Якщо гарантія ще діє, спершу зверніться до продавця: розкриття карти може її анулювати."
 }

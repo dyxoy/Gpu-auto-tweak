@@ -566,5 +566,13 @@
  "Je veux les versions bêta": "Tôi muốn dùng các bản beta",
  "Mettre à jour": "Cập nhật ngay",
  "Rechercher les mises à jour": "Tìm bản cập nhật",
- "Nouvelle bêta : {version}": "Bản beta mới: {version}"
+ "Nouvelle bêta : {version}": "Bản beta mới: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA không còn cung cấp nhiệt độ này trên RTX 50. Gpu-auto-tweak có thể đọc nó nếu bạn cài PawnIO, một driver nhỏ miễn phí mà các phần mềm theo dõi khác cũng dùng. Ở đây, nó chỉ dùng để đọc nhiệt độ. Một số hệ thống chống gian lận của trò chơi có thể từ chối nó. Sau khi cài, hãy đóng rồi mở lại Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Card không cung cấp nhiệt độ này. Phần còn lại của phần mềm vẫn hoạt động bình thường.",
+ "Point le plus chaud de la carte": "Điểm nóng nhất của card (hotspot)",
+ "Ouvrir le site de PawnIO": "Mở trang web PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Hiện tại: {temp} °C. Một ghi chú sẽ hiện ra nếu nó cao hơn nhiệt độ của card quá 30 °C.",
+ "J'ai compris": "Đã hiểu",
+ "Point le plus chaud de la puce : {temp} °C": "Điểm nóng nhất của chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Điểm nóng nhất của chip đồ họa (hotspot) lên tới {chaud} °C, cao hơn nhiệt độ của card {ecart} °C. Chênh lệch trên 30 °C là cao: keo tản nhiệt có thể đã khô hoặc trét không đều. Nếu card đã hết bảo hành, bạn nên nhờ thay keo. Nếu còn bảo hành, hãy liên hệ người bán trước, vì mở card có thể làm mất bảo hành."
 }

@@ -576,5 +576,13 @@
  "Je veux les versions bêta": "Quiero las versiones beta",
  "Mettre à jour": "Actualizar",
  "Rechercher les mises à jour": "Buscar actualizaciones",
- "Nouvelle bêta : {version}": "Nueva beta: {version}"
+ "Nouvelle bêta : {version}": "Nueva beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA ya no da esta temperatura en las RTX 50. Gpu-auto-tweak puede leerla si instala PawnIO, un pequeño controlador gratuito que también usan otros programas de monitorización. Aquí solo sirve para leer temperaturas. Algunos sistemas antitrampas de juegos pueden rechazarlo. Después de instalarlo, cierre y vuelva a abrir Gpu-auto-tweak.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "La tarjeta no ha dado esta temperatura. El resto del programa funciona con normalidad.",
+ "Point le plus chaud de la carte": "Punto más caliente de la tarjeta (hotspot)",
+ "Ouvrir le site de PawnIO": "Abrir el sitio de PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "En este momento: {temp} °C. Aparece un aviso si supera en más de 30 °C la temperatura de la tarjeta.",
+ "J'ai compris": "Entendido",
+ "Point le plus chaud de la puce : {temp} °C": "Punto más caliente del chip (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "El punto más caliente del chip gráfico (hotspot) alcanza {chaud} °C, es decir, {ecart} °C más que la temperatura de la tarjeta. Una diferencia de más de 30 °C es alta: la pasta térmica puede estar gastada o mal extendida. Si la tarjeta ya no tiene garantía, vale la pena hacer que la cambien. Si aún tiene garantía, contacte primero con el vendedor, porque abrir la tarjeta puede anularla."
 }

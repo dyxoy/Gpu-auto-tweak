@@ -566,5 +566,13 @@
  "Je veux les versions bêta": "ฉัน​ต้องการ​เวอร์ชัน​เบต้า",
  "Mettre à jour": "อัปเดต​เลย",
  "Rechercher les mises à jour": "ค้นหา​การ​อัปเดต",
- "Nouvelle bêta : {version}": "เบต้า​ใหม่: {version}"
+ "Nouvelle bêta : {version}": "เบต้า​ใหม่: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA ไม่​ให้​ค่า​อุณหภูมิ​นี้​ใน RTX 50 อีก​แล้ว Gpu-auto-tweak อ่าน​ค่า​นี้​ได้​ถ้า​คุณ​ติดตั้ง PawnIO ซึ่ง​เป็น​ไดรเวอร์​ขนาด​เล็ก​ใช้​ฟรี​ที่​โปรแกรม​ตรวจสอบ​อื่น​ก็​ใช้​เช่น​กัน ใน​ที่​นี้​ใช้​อ่าน​อุณหภูมิ​เท่านั้น ระบบ​ป้องกัน​การ​โกง​ของ​บาง​เกม​อาจ​ปฏิเสธ​ไดรเวอร์​นี้ หลัง​ติดตั้ง ให้​ปิด​แล้ว​เปิด Gpu-auto-tweak ใหม่",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "การ์ด​ไม่​ได้​ให้​ค่า​อุณหภูมิ​นี้ ส่วน​อื่น​ของ​โปรแกรม​ทำงาน​ตาม​ปกติ",
+ "Point le plus chaud de la carte": "จุด​ที่​ร้อน​ที่สุด​ของ​การ์ด (hotspot)",
+ "Ouvrir le site de PawnIO": "เปิด​เว็บไซต์ PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "ขณะ​นี้: {temp} °C จะ​มี​ข้อความ​แจ้ง​ถ้า​สูง​กว่า​อุณหภูมิ​ของ​การ์ด​เกิน 30 °C",
+ "J'ai compris": "เข้าใจ​แล้ว",
+ "Point le plus chaud de la puce : {temp} °C": "จุด​ที่​ร้อน​ที่สุด​ของ​ชิป (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "จุด​ที่​ร้อน​ที่สุด​ของ​ชิป​กราฟิก (hotspot) สูง​ถึง {chaud} °C ซึ่ง​สูง​กว่า​อุณหภูมิ​ของ​การ์ด {ecart} °C ความ​ต่าง​เกิน 30 °C ถือ​ว่า​สูง: ซิลิโคน​ระบาย​ความ​ร้อน​อาจ​เสื่อม​หรือ​ทา​ไม่​ทั่ว ถ้า​การ์ด​หมด​ประกัน​แล้ว ควร​ให้​ช่าง​เปลี่ยน​ซิลิโคน ถ้า​ยัง​มี​ประกัน ให้​ติดต่อ​ผู้​ขาย​ก่อน เพราะ​การ​เปิด​การ์ด​อาจ​ทำให้​ประกัน​สิ้นสุด"
 }

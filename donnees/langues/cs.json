@@ -586,5 +586,13 @@
  "Je veux les versions bêta": "Chci beta verze",
  "Mettre à jour": "Aktualizovat",
  "Rechercher les mises à jour": "Vyhledat aktualizace",
- "Nouvelle bêta : {version}": "Nová beta: {version}"
+ "Nouvelle bêta : {version}": "Nová beta: {version}",
+ "NVIDIA ne donne plus cette température sur les RTX 50. Gpu-auto-tweak peut la lire si vous installez PawnIO, un petit pilote gratuit qui sert aussi à d'autres logiciels de surveillance. Ici, il ne sert qu'à lire des températures. Certains anti-triche de jeux peuvent le refuser. Après l'installation, fermez puis rouvrez Gpu-auto-tweak.": "NVIDIA už u karet RTX 50 tuto teplotu neposkytuje. Gpu-auto-tweak ji může číst, pokud si nainstalujete PawnIO, malý bezplatný ovladač, který používají i jiné monitorovací programy. Zde slouží jen ke čtení teplot. Některé herní anti-cheaty ho mohou odmítnout. Po instalaci Gpu-auto-tweak zavřete a znovu otevřete.",
+ "La carte n'a pas donné cette température. Le reste du logiciel marche normalement.": "Karta tuto teplotu neposkytla. Zbytek programu funguje normálně.",
+ "Point le plus chaud de la carte": "Nejteplejší bod karty (hotspot)",
+ "Ouvrir le site de PawnIO": "Otevřít web PawnIO",
+ "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "Právě teď: {temp} °C. Pokud překročí teplotu karty o více než 30 °C, zobrazí se upozornění.",
+ "J'ai compris": "Rozumím",
+ "Point le plus chaud de la puce : {temp} °C": "Nejteplejší bod čipu (hotspot): {temp} °C",
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Nejteplejší bod grafického čipu (hotspot) dosahuje {chaud} °C, tedy o {ecart} °C více než teplota karty. Rozdíl větší než 30 °C je vysoký: teplovodivá pasta může být opotřebená nebo špatně nanesená. Pokud karta už není v záruce, vyplatí se nechat ji vyměnit. Je-li stále v záruce, obraťte se nejprve na prodejce, protože otevření karty ji může zrušit."
 }

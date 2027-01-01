@@ -64,7 +64,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 | `NvAPI_GPU_ClientVoltRailsGetStatus` (tension, lecture seule) | `0x465F9BCF` | idem, et LibreHardwareMonitor (MPL-2.0) |
 
 **Règles communes (NVIDIA et AMD) :**
-- **Aucun pilote noyau**, ni fourni ni installé : seulement les bibliothèques livrées avec le pilote de la carte (NVML, NVAPI, ADLX).
+- **Aucun pilote noyau**, ni fourni ni installé : seulement les bibliothèques livrées avec le pilote de la carte (NVML, NVAPI, ADLX). Une seule exception, en lecture et jamais obligatoire : si l'utilisateur a installé lui-même PawnIO, le point chaud des RTX 50 est lu à travers lui (§10.4 bis).
 - **Au démarrage, le logiciel interroge ce que la carte et le pilote permettent.** Une fonction absente ou refusée désactive l'option correspondante avec une explication, **sans essai à l'aveugle**.
 - **Bornes** : la plus stricte entre les plages déclarées par la carte et nos propres bornes (§12).
 - **Unités** : les décalages de fréquence n'ont pas forcément la même unité selon l'outil ou le système (par exemple la VRAM, souvent comptée en fréquence « effective » doublée sous Linux, et le delta de la table NVAPI en kHz ou kHz × 2 selon la génération, d'après Afterglow). Le logiciel **mesure** l'unité de la VRAM avant d'en régler la fréquence : petit décalage, relevé de la fréquence mémoire sous charge, rapport calculé ; s'il est incohérent, le réglage de la VRAM est désactivé avec une explication.
@@ -507,10 +507,27 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 
 ### 10.4 Températures maximales par défaut (profil « standard », ton choix)
 
-- GPU : **90 °C** (demande de l'utilisateur, 29/12/2026 ; 83 °C avant : sa RTX 5070 atteignait 82 °C aux réglages d'origine et la recherche s'arrêtait). Modes 1 et 2 refusés si l'origine dépasse déjà 88 °C. Surveillant : 95 °C. La carte garde sa propre protection, plus basse sur certains modèles : elle ralentit alors toute seule, et l'essai ne prouve rien pour la fréquence visée (§10.3). Point chaud : **100 °C** (s'il est lisible ; illisible sur RTX 50).
+- GPU : **90 °C** (demande de l'utilisateur, 29/12/2026 ; 83 °C avant : sa RTX 5070 atteignait 82 °C aux réglages d'origine et la recherche s'arrêtait). Modes 1 et 2 refusés si l'origine dépasse déjà 88 °C. Surveillant : 95 °C. La carte garde sa propre protection, plus basse sur certains modèles : elle ralentit alors toute seule, et l'essai ne prouve rien pour la fréquence visée (§10.3). Point chaud : **100 °C** quand la carte le donne officiellement (AMD) ; sur NVIDIA, il ne fait que prévenir (§10.4 bis).
 - Mémoire : **non fixe.** Seuil = valeur la plus haute entre **100 °C** et **(maximum mesuré à l'origine sous FurMark + 5 °C)**, sans jamais dépasser **limite du constructeur − 5 °C** quand le pilote la déclare (ADLX `GetGPUMemoryTemperatureRange`, champs de seuil NVML). Raison : les mémoires GDDR6 de certains fabricants (par exemple SK hynix sur certaines RX 9070 XT) fonctionnent normalement autour de 90 °C et sont prévues pour plus de 110 °C, alors que d'autres (Samsung) chauffent moins. Aucun modèle n'est codé en dur.
 - Si le pilote déclare une limite plus basse que ces valeurs, c'est la limite du pilote qui compte.
 - Si la carte dépasse déjà un seuil aux réglages d'origine : avertissement (refroidissement insuffisant), et la recherche n'est permise qu'en mode 3.
+
+### 10.4 bis Point chaud et pâte thermique (demande de l'utilisateur, 01/01/2027)
+
+**Remarque.** À la fin de la charge lourde de la mesure de référence (dernier tiers des relevés, médiane), si le point chaud dépasse de **plus de 30 °C** la température de la carte, une remarque le dit : la pâte thermique est peut-être usée ou mal étalée ; hors garantie, cela vaut le coup de la faire changer ; sous garantie, contacter d'abord le vendeur. Elle s'affiche à la fin de la recherche, dans le rapport, et à l'accueil jusqu'à « J'ai compris » ou jusqu'à une recherche où l'écart est normal. L'onglet « Ventilateurs » montre le point chaud en direct (remarque après 5 relevés de suite). Elle ne change rien aux tests.
+
+**Lecture** (`materiel/point_chaud.py`, aucune écriture) :
+
+| Cartes | Comment | Source |
+|---|---|---|
+| AMD | ADLX, officiel | SDK ADLX |
+| RTX 20, 30, 40 | Fonction privée de NVAPI `0x65FE3AAD` (structure de 168 octets, version 2, 2e température) ; une seule carte NVIDIA dans le PC, comme la tension | LibreHardwareMonitor (MPL-2.0), commit 422a150 |
+| RTX 50 (Blackwell) | NVIDIA ne le donne plus. Lu dans la puce par PawnIO (https://pawnio.eu) et son module signé `Nvidia.bin`, fonction `ioctl_read_thermal_registers` : 6 sondes, bit 30 = valable, 16 bits bas = 1/256 °C, la plus chaude est gardée | LibreHardwareMonitor, même commit ; PawnIO.Modules (LGPL-2.1 ou plus récente), commit b232c3a |
+
+- **PawnIO n'est ni fourni ni installé** : l'onglet « Options » explique à quoi il sert et ouvre son site. Sans lui, tout le reste marche. Le module fourni ne sait que lire ; PawnIO refuse tout module modifié (signature).
+- L'accès est partagé avec les autres logiciels de surveillance (`Global\Access_PCI`, 20 ms d'attente au plus). Une lecture ratée est une valeur absente, jamais une carte muette.
+- NVIDIA ne documente ni ces sondes ni leur limite : la valeur est **indicative** (`Capacites.point_chaud_indicatif`). Elle n'arrête aucun test et ne refuse aucun réglage. Sur AMD, la limite de 100 °C reste (§10.4) ; si la recherche s'arrête dès l'origine, la remarque est ajoutée à l'explication.
+- Jamais essayé sur une vraie carte : **à tester sur le PC**.
 
 ### 10.5 Stable
 

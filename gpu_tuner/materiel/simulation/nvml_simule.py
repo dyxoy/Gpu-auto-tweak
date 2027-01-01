@@ -66,6 +66,8 @@ class NVMLError(Exception):
 class _Pci:
     pciDeviceId: int
     pciSubSystemId: int = 0
+    bus: int = 1
+    device: int = 0
 
 
 @dataclass
