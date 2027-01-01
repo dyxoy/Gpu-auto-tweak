@@ -32,12 +32,13 @@ PASSAGES_UV = 5
 # passages du même benchmark, au même réglage et à température stable. Passages ajoutés au plus quand il en manque.
 PASSAGES_MIN = 3
 PASSAGES_EN_PLUS = 2
-# Avant chaque test de performance, et avant chaque étape des tests des ventilateurs (demande de l'utilisateur, 01/01/2027) :
-# ventilateurs à fond jusqu'à cette température, pour que tous partent d'une carte aussi froide. Pièce chaude : on n'attend
-# pas plus quand elle n'a pas perdu 1 °C en `REFROIDIR_PALIER_S`.
 # Point le plus chaud de la puce : au-delà de cet écart avec la température de la carte, en charge lourde, la pâte
 # thermique est à regarder (demande de l'utilisateur, 01/01/2027).
 ECART_POINT_CHAUD_C = 30.0
+# Avant chaque test de performance si la case est cochée (`Options.refroidir`), et avant chaque étape des tests des
+# ventilateurs (demandes de l'utilisateur, 01/01/2027) : ventilateurs à fond jusqu'à cette température, pour que tous
+# partent d'une carte aussi froide. Pièce chaude : on n'attend pas plus quand elle n'a pas perdu 1 °C en
+# `REFROIDIR_PALIER_S`.
 REFROIDIE_C = 40.0
 REFROIDIR_PALIER_S, REFROIDIR_MAX_S = 10.0, 120.0
 # Mesure finale du mode 3 : comparée à la carte aux réglages d'origine, remesurée si la dernière mesure est plus ancienne.
@@ -143,6 +144,9 @@ class Options:
     # Mode 1 seulement, case « Cœur (GPU) ». False : le cœur ne dépasse pas sa fréquence d'origine, et la limite de
     # puissance n'est pas relevée ; restent la mémoire et l'undervolting, selon les autres cases.
     coeur: bool = True
+    # Case « Refroidir la carte avant chaque test » : ventilateurs à fond avant chaque score, du premier au dernier. Jamais
+    # une partie seulement : un score à froid ne se compare pas à un score à chaud.
+    refroidir: bool = False
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
     ia: bool = False

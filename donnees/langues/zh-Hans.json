@@ -573,5 +573,6 @@
  "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "当前：{temp} °C。如果比显卡温度高出 30 °C 以上，会显示提示。",
  "J'ai compris": "知道了",
  "Point le plus chaud de la puce : {temp} °C": "芯片最热点（热点温度）：{temp} °C",
- "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "图形芯片的最热点达到 {chaud} °C，比显卡温度高 {ecart} °C。超过 30 °C 的温差偏高：导热硅脂可能已老化或涂抹不均。如果显卡已过保修期，值得请人更换硅脂。如果仍在保修期内，请先联系卖家，因为拆开显卡可能会使保修失效。"
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "图形芯片的最热点达到 {chaud} °C，比显卡温度高 {ecart} °C。超过 30 °C 的温差偏高：导热硅脂可能已老化或涂抹不均。如果显卡已过保修期，值得请人更换硅脂。如果仍在保修期内，请先联系卖家，因为拆开显卡可能会使保修失效。",
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "每次测试前先给显卡降温：更久，也更吵"
 }

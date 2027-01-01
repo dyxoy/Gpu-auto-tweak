@@ -198,7 +198,7 @@ def test_plantage_du_pc_puis_reprise(tmp_path):
     carte, outils, m = preparer(tmp_path)
     w = Installateur()
     w.brancher(m, carte)
-    m.systeme = WindowsQuiPlante(18)
+    m.systeme = WindowsQuiPlante(12)
     with pytest.raises(RedemarrageSimule):
         lancer(tmp_path, m, arguments(outils))
     assert w.present and marque(tmp_path).exists() and w.appels == ["-install"]

@@ -88,6 +88,8 @@ def analyser(argv: list[str] | None) -> argparse.Namespace:
     r.add_argument("--autoriser-puissance", type=int, default=None,
                    help="mode oc : limite de puissance relevée au maximum du fabricant par défaut ; N = au plus "
                         "+N %%, 0 = limite d'origine. Modes oc-uv et uv : toujours la limite d'origine")
+    r.add_argument("--refroidir", action="store_true",
+                   help="refroidir la carte, ventilateurs à fond, avant chaque test de performance")
     r.add_argument("--undervolting", action="store_true",
                    help="mode oc : essayer aussi un undervolting, gardé seulement si la carte va plus vite")
     r.add_argument("--coeur", choices=["oui", "non"], default="oui",
@@ -337,7 +339,7 @@ def options_depuis(a: argparse.Namespace) -> Options:
     vram = None if a.vram == "defaut" else a.vram == "oui"
     return Options(mode=Mode(a.mode), duree=Duree(a.duree), temperatures=t, perte_max=a.perte_max / 100,
                    autoriser_puissance_pct=a.autoriser_puissance, vram=vram, ia=a.ia,
-                   undervolting=a.undervolting, coeur=a.coeur == "oui")
+                   undervolting=a.undervolting, coeur=a.coeur == "oui", refroidir=a.refroidir)
 
 
 def cmd_rechercher(a: argparse.Namespace, dossier: Path, options: Options | None = None,

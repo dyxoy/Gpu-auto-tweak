@@ -843,7 +843,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         return (e.get("origine_mesuree") or {}).get("puissance_w") or p_ref
 
     def rapport(e: dict[str, Any]) -> float:
-        """Score de l'essai sur celui d'origine : la mesure finale se fait carte refroidie, les autres essais à chaud."""
+        """Score de l'essai sur celui d'origine. (Démos 26 à 28 : mesure finale carte refroidie, autres essais à chaud.)"""
         return float(e["score"]) / (origine_de(e) or 1.0)
 
     def retenu(e: dict[str, Any]) -> bool:

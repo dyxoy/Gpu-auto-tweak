@@ -24,7 +24,7 @@ def agiter_a_partir_de(n: int):
     return configurer
 
 
-def en_pause(tmp_path, carte, n=31):
+def en_pause(tmp_path, carte, n=25):
     res, _ = rechercher_en_simulation(carte, tmp_path, UV, configurer_systeme=agiter_a_partir_de(n))
     assert res.statut == "pause", (res.statut, res.motif)
     assert carte.reglage == carte.origine
@@ -69,7 +69,7 @@ def test_essais_empeches_par_le_pc_refaits_a_la_reprise(tmp_path):
     """Partie 6, mode 3 : la validation empêchée 3 fois par la souris comptait comme un échec à la reprise
     (recul de 15 MHz). Elle est maintenant refaite, au même réglage."""
     carte = creer_carte("nvidia", 3)
-    avant = en_pause(tmp_path, carte, 46)
+    avant = en_pause(tmp_path, carte, 40)
     empeches = [e for e in avant.historique if e.verdict.value == "non concluant" and e.environnement]
     assert empeches and empeches[-1].phase in ("mesure", "validation")
     dernier = max(e.numero for e in avant.historique)

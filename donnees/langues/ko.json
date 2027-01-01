@@ -573,5 +573,6 @@
  "En ce moment : {temp} °C. Une remarque s'affiche s'il dépasse de plus de 30 °C la température de la carte.": "현재: {temp} °C. 그래픽 카드 온도보다 30 °C 넘게 높아지면 알림이 표시됩니다.",
  "J'ai compris": "확인했습니다",
  "Point le plus chaud de la puce : {temp} °C": "칩의 가장 뜨거운 지점(핫스팟): {temp} °C",
- "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "그래픽 칩의 가장 뜨거운 지점(핫스팟)이 {chaud} °C에 이르러 그래픽 카드 온도보다 {ecart} °C 높습니다. 30 °C가 넘는 차이는 큰 편입니다. 서멀 페이스트가 낡았거나 잘못 발렸을 수 있습니다. 보증 기간이 끝났다면 교체를 맡겨 볼 만합니다. 아직 보증 기간이라면 먼저 판매처에 문의하세요. 그래픽 카드를 열면 보증이 무효가 될 수 있습니다."
+ "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "그래픽 칩의 가장 뜨거운 지점(핫스팟)이 {chaud} °C에 이르러 그래픽 카드 온도보다 {ecart} °C 높습니다. 30 °C가 넘는 차이는 큰 편입니다. 서멀 페이스트가 낡았거나 잘못 발렸을 수 있습니다. 보증 기간이 끝났다면 교체를 맡겨 볼 만합니다. 아직 보증 기간이라면 먼저 판매처에 문의하세요. 그래픽 카드를 열면 보증이 무효가 될 수 있습니다.",
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "테스트할 때마다 먼저 카드 식히기: 더 오래 걸리고 더 시끄러움"
 }
