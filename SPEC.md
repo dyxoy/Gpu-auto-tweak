@@ -208,7 +208,7 @@ Objectif : **même chaleur, plus de performances**. Tension plus basse pour chaq
 | | NVIDIA | AMD |
 |---|---|---|
 | Réglé | Décalage Δ > 0 avec un plafond F = fréquence la plus haute atteinte à l'origine (charge légère) : en charge légère, même fréquence avec moins de tension ; en charge lourde, bridée par la limite de puissance, plus de fréquence pour les mêmes watts | Tension GPU abaissée (valeur absolue sur RDNA2/3, décalage négatif sur RDNA4), puis fréquence max relevée à cette tension |
-| Retenu | Le Δ stable le plus grand ; si la consommation dépasse l'origine + 3 %, le plafond le plus haut qui la respecte. Revérifié après les marges (moins de Δ = plus de tension au plafond), **avant** la validation longue (23/12/2026, §8.3) : plafond ramené sous la fréquence mesurée si besoin. Si le réglage final est plus lent que l'origine (au-delà de T/2), un Δ un pas plus bas est mesuré aussi, une seule fois, et le plus rapide des deux est gardé ; s'il reste plus lent que l'origine au-delà de T, rien n'est retenu (22/12/2026) | Fréquence max la plus haute stable ; redescendue si la consommation dépasse l'origine + 3 %, revérifiée après les marges |
+| Retenu | Le Δ stable le plus grand ; si la consommation dépasse l'origine + 3 %, le plafond le plus haut qui la respecte. Revérifié après les marges (moins de Δ = plus de tension au plafond), **avant** la validation longue (23/12/2026, §8.3) : plafond ramené sous la fréquence mesurée si besoin. Carte loin de sa limite de puissance (01/01/2027) : voir ci-dessous. Si le réglage final est plus lent que l'origine, un Δ un pas plus bas est mesuré aussi, une seule fois, et le plus rapide des deux est gardé ; s'il reste plus lent que l'origine au-delà de T, rien n'est retenu (22/12/2026) | Fréquence max la plus haute stable ; redescendue si la consommation dépasse l'origine + 3 %, revérifiée après les marges |
 
 ### Mode 3 — Undervolting seul
 
@@ -259,6 +259,13 @@ Avec une perte permise (`--perte-max`) :
 1. Plafond F* : départ à Fref, descente par **15 MHz** tant que le score reste ≥ référence × (1 − perte) + T.
 2. À plafond F* fixe, Δ de 0 vers le haut : pas de **+60 MHz**, puis dichotomie à **15 MHz** ; chaque pas abaisse la tension au plafond.
 3. Arrêt au premier échec, retour au dernier stable. Contrôle final de la perte de performance ; si elle dépasse la limite, F* remonte d'un pas et le réglage est revalidé.
+
+**Mode 2, carte loin de sa limite de puissance (01/01/2027).** Une telle carte tourne déjà à son plafond : laissé à la fréquence d'origine, il interdisait tout gain. Sur la RTX 5070 (133 W pour une limite de 250 W), la recherche s'est terminée sans réglage validé : 117 W et un score de −0,9 %. Désormais (`StrategieNvidia._monter_plafond`), quand la carte atteint son plafond et reste sous les watts d'origine :
+1. le plafond monte (+60 MHz, puis 15 MHz) tant que la carte est stable, ne ralentit pas et consomme au plus l'origine + 3 % ; il ne dépasse jamais Fref + Δ − 30 MHz, pour que la tension reste sous celle d'origine après la marge ;
+2. s'il ne monte pas du tout, un second essai est fait avec un décalage plus bas de 30 MHz (un peu plus de tension) ;
+3. plus haut sur la courbe, le décalage est essayé plus grand, puis le plafond de nouveau, 4 tours au plus.
+
+Sur 100 cartes simulées loin de leur limite : gain moyen de 0 % avant, +2,6 % après, sans dépasser l'origine + 3 % de watts ; +2,4 % si elles tournent 8 MHz sous leur plafond, comme la RTX 5070 (150 cartes, dont 4 sous +0,3 %). Une carte freinée par sa limite de puissance garde l'ancienne recherche. À tester sur le PC.
 
 ### 8.2 AMD — fréquence max et tension globale (ADLX)
 
