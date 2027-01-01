@@ -55,6 +55,7 @@ from ..systeme.base import Systeme
 from ..systeme.ecrans import Ecran
 from ..systeme.ecrans import choisi as ecran_choisi
 from ..systeme.ecrans import lire as lire_ecrans
+from ..systeme.ecrans import voulu as ecran_voulu
 from ..systeme.windows import priorite_normale
 
 SOUS_DOSSIER = "materiel"
@@ -455,7 +456,7 @@ def _banc(chemins: CheminsOutils, dossier: Path, pilote: Any, nom: str, m: Mater
             chemins.blender_version, chemins.blender_appareil = prepare
     temps = m.temps
     chemins.charge_carte = lambda: pilote.capteurs(temps.maintenant()).charge_pct
-    lanceur = sur_ecran(m.lanceur, lambda: ecran_choisi(dossier, m.ecrans))
+    lanceur = sur_ecran(m.lanceur, lambda: ecran_choisi(dossier, m.ecrans), voulu=lambda: ecran_voulu(dossier))
     return banc_reel(chemins, dossier / "outils", nom, lanceur=lanceur, temps=temps)
 
 

@@ -1,5 +1,6 @@
-"""Onglet « Options » : l'écran où s'affichent les tests (demande de l'utilisateur, 31/12/2026). Un menu qui se déplie sur
-place, comme celui du mode 1, avec une case par écran branché."""
+"""L'écran où s'affichent les tests (demandes de l'utilisateur, 31/12/2026 et 01/01/2027). Un menu qui se déplie sur place,
+comme celui du mode 1, avec une case par écran branché : dans l'onglet « Options », et sur l'écran de recherche, où le test
+en cours change d'écran aussitôt."""
 
 from __future__ import annotations
 
@@ -38,13 +39,16 @@ def _isole(nom: str) -> str:
 
 
 class PanneauEcrans(QFrame):
-    """``f`` : la fenêtre d'accueil. `f.ecrans` lit les écrans branchés (None, ou aucun écran lu : pas de panneau)."""
+    """``f`` : la fenêtre d'accueil. `f.ecrans` lit les écrans branchés (None, ou aucun écran lu : pas de panneau).
+    `recherche` : celui de l'écran de recherche, toujours replié au départ."""
 
-    def __init__(self, f: Any) -> None:
+    def __init__(self, f: Any, recherche: bool = False) -> None:
         from .accueil import _bouton, _label
 
         super().__init__()
-        self.f = f
+        self.f, self.recherche = f, recherche
+        self.ouvert = not recherche and f.ecrans_ouverts
+        self.permis = not recherche  # sur l'écran de recherche : seulement pendant les tests
         self.liste: list[Ecran] = []
         self.cases: list[QCheckBox] = []
         self.setObjectName("panneau")
@@ -54,7 +58,7 @@ class PanneauEcrans(QFrame):
         c.addWidget(_label(tr("Écran des tests"), "effet"))
         self.b_ouvrir = _bouton("", "options_mode")
         self.b_ouvrir.setCheckable(True)
-        self.b_ouvrir.setChecked(f.ecrans_ouverts)
+        self.b_ouvrir.setChecked(self.ouvert)
         self.b_ouvrir.toggled.connect(self.ouvrir)
         c.addWidget(self.b_ouvrir, 0, Qt.AlignmentFlag.AlignLeft)
         self.zone = QFrame()
@@ -87,11 +91,21 @@ class PanneauEcrans(QFrame):
         self.afficher()
 
     def ouvrir(self, ouvert: bool) -> None:
-        self.f.ecrans_ouverts = ouvert
+        self.ouvert = ouvert
+        if not self.recherche:
+            self.f.ecrans_ouverts = ouvert
+        self.afficher()
+
+    def permettre(self, oui: bool) -> None:
+        """Au début et à la fin des tests : replié, montré ou caché."""
+        self.permis = oui
+        if oui:
+            self._nom_carte()  # retenu avant que la recherche ne commence
+        self.b_ouvrir.setChecked(False)
         self.afficher()
 
     def afficher(self, *_: Any) -> None:
-        self.liste = self.f.ecrans() if self.f.ecrans is not None else []
+        self.liste = self.f.ecrans() if self.permis and self.f.ecrans is not None else []
         if self.parent() is not None or not self.liste:  # pas encore dans la page : ce serait une fenêtre
             self.setVisible(bool(self.liste))
         if not self.liste:
@@ -101,7 +115,7 @@ class PanneauEcrans(QFrame):
         # « & » souligne la lettre suivante dans un bouton : doublé, il s'affiche.
         noms = [tr("Automatique (Windows choisit)"), *(_isole(n).replace("&", "&&") for n in noms_ecrans(self.liste))]
         choisi = 0 if rang is None else rang + 1
-        fleche = "▾" if self.f.ecrans_ouverts else "◂" if active().droite_a_gauche else "▸"
+        fleche = "▾" if self.ouvert else "◂" if active().droite_a_gauche else "▸"
         self.b_ouvrir.setText(f"{noms[choisi]}  {fleche}")
         for case in self.cases:
             self.rangees.removeWidget(case)
@@ -115,14 +129,21 @@ class PanneauEcrans(QFrame):
             case.clicked.connect(lambda _=False, i=i: self.choisir(i))
             self.rangees.addWidget(case)
             self.cases.append(case)
-        self.zone.setVisible(self.f.ecrans_ouverts)
+        self.zone.setVisible(self.ouvert)
         self.etat.setText(self._remarque(voulu, None if rang is None else self.liste[rang]))
         self.etat.setVisible(bool(self.etat.text()))
+
+    def _nom_carte(self) -> str:
+        """Pendant les tests, la carte n'est pas interrogée d'ici : seul le moteur lui parle."""
+        if not self.f._en_cours():
+            self.f.nom_carte_ecrans = self.f._identifier().nom
+        return self.f.nom_carte_ecrans
 
     def _remarque(self, voulu: str, e: Ecran | None) -> str:
         if e is None:
             return tr("L'écran choisi n'est plus branché : pour le moment, Windows choisit.") if voulu else ""
-        if e.puce and not meme_carte(e.puce, self.f._identifier().nom):
+        nom = self._nom_carte()
+        if e.puce and nom and not meme_carte(e.puce, nom):
             return tr(AUTRE_PUCE, puce=e.puce)
         return ""
 
@@ -133,7 +154,8 @@ class PanneauEcrans(QFrame):
             ecrans.garder(self.f.dossier, e.id if e is not None else "")
         except OSError:  # disque plein : les cases montrent ce qui sera vraiment fait
             e = None
-        self.afficher()
+        for panneau in (self.f.panneau_ecrans, self.f.panneau_ecrans_recherche):
+            panneau.afficher()
         self.cases[min(i, len(self.cases) - 1)].setFocus()  # au clavier : on reste sur la case choisie
         if e in self.liste:  # pas débranché entre-temps
             self.montrer(noms_ecrans(self.liste)[self.liste.index(e)], e)
