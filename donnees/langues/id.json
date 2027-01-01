@@ -574,5 +574,19 @@
  "J'ai compris": "Mengerti",
  "Point le plus chaud de la puce : {temp} °C": "Titik terpanas chip (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Titik terpanas chip grafis (hotspot) mencapai {chaud} °C, yaitu {ecart} °C di atas suhu kartu. Selisih lebih dari 30 °C tergolong tinggi: pasta termal mungkin sudah aus atau kurang rata. Jika kartu sudah tidak bergaransi, ada baiknya pasta itu diganti. Masih bergaransi: hubungi penjual dulu, karena membuka kartu dapat membatalkan garansi.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Dinginkan kartu sebelum setiap tes: lebih lama dan lebih bising"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Dinginkan kartu sebelum setiap tes: lebih lama dan lebih bising",
+ "Vérifications": "Pemeriksaan",
+ "Carte refroidie avant les tests de performances": "Kartu didinginkan sebelum tes performa",
+ "Température": "Suhu",
+ "Durée": "Durasi",
+ "Tours/min": "RPM",
+ "Rendus à la carte": "Dikembalikan ke kartu",
+ "carte déjà froide": "kartu sudah dingin",
+ "pas réglables sur cette carte": "tidak dapat diatur di kartu ini",
+ "réglés par un autre logiciel": "diatur oleh program lain",
+ "refusé par la carte": "ditolak oleh kartu",
+ "programme de surveillance absent ou arrêté": "program pengawas tidak ada atau berhenti",
+ "PawnIO installé": "PawnIO terpasang",
+ "PawnIO retiré": "PawnIO dihapus",
+ "Point le plus chaud de la puce lu": "Titik terpanas chip terbaca"
 }

@@ -574,5 +574,19 @@
  "J'ai compris": "知道了",
  "Point le plus chaud de la puce : {temp} °C": "芯片最热点（热点温度）：{temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "图形芯片的最热点达到 {chaud} °C，比显卡温度高 {ecart} °C。超过 30 °C 的温差偏高：导热硅脂可能已老化或涂抹不均。如果显卡已过保修期，值得请人更换硅脂。如果仍在保修期内，请先联系卖家，因为拆开显卡可能会使保修失效。",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "每次测试前先给显卡降温：更久，也更吵"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "每次测试前先给显卡降温：更久，也更吵",
+ "Vérifications": "检查",
+ "Carte refroidie avant les tests de performances": "性能测试前给显卡降温",
+ "Température": "温度",
+ "Durée": "时长",
+ "Tours/min": "转/分",
+ "Rendus à la carte": "已交还给显卡",
+ "carte déjà froide": "显卡本来就凉",
+ "pas réglables sur cette carte": "此显卡不能调节",
+ "réglés par un autre logiciel": "由其他软件控制",
+ "refusé par la carte": "被显卡拒绝",
+ "programme de surveillance absent ou arrêté": "监护程序缺失或已停止",
+ "PawnIO installé": "PawnIO 已安装",
+ "PawnIO retiré": "PawnIO 已移除",
+ "Point le plus chaud de la puce lu": "已读取芯片最热点"
 }

@@ -49,6 +49,7 @@ from .journal import (
     PILOTE_CHANGE,
     RECUPERATION,
     REFERENCE,
+    REFROIDISSEMENT,
     RESULTAT,
     SAUVEGARDE,
     VALIDATION_ENTAMEE,
@@ -69,6 +70,7 @@ from .systeme.base import Systeme, motif_evenement
 # Phases dont le résultat ne se réutilise jamais pour une autre phase : la validation longue et la
 # mesure finale doivent être faites pour de vrai, même si le réglage a déjà passé un essai court.
 PHASES_SEPAREES = ("validation", "mesure")
+DEJA_FROIDE = "deja_froide"  # `_refroidir` : rien à faire
 ETAPE_REFERENCE = a_traduire("Mesure de référence aux réglages d'origine")
 ETAPE_FIN = "Marges de sécurité, validation longue et mesure finale"
 ETAPE_REVALIDATION = a_traduire("Revalidation du réglage enregistré")
@@ -274,6 +276,9 @@ class ResultatRecherche:
     origine_remise: bool = True  # la relecture a confirmé le retour à l'origine à la fin
     demande: bool = False  # pause ou arrêt voulus par l'utilisateur (bouton, fenêtre fermée, Windows qui s'éteint)
     duree_s: float | None = None  # durée de cette exécution (temps virtuel en simulation)
+    # Pour vérifier sur le rapport ce que la carte et Windows ont vraiment fait (demande de l'utilisateur, 01/01/2027).
+    refroidissements: list[dict[str, Any]] = field(default_factory=list)  # un par test, voir `Session._refroidir`
+    pawnio: list[tuple[str, bool, int | None]] = field(default_factory=list)  # `Pawnio.bilan`
 
 
 # ====================================================================== session
@@ -327,6 +332,8 @@ class Session:
         self.arret_urgence = False
         self.seuil_memoire = config.Temperatures().memoire_min
         self.facteur_vram: float | None = None
+        self.refroidissements: list[dict[str, Any]] = []
+        self._phase = ""
         self._origine: dict[str, float | None] | None = None  # voir `_origine_fraiche`
         self._origine_t = -math.inf  # relue du journal : trop ancienne pour le mode 3
         self._puissances_refusees: set[str] = set()  # voir `_respecter_puissance`
@@ -575,6 +582,8 @@ class Session:
                     self.instables_reprise[r.cle()] = ancien
                 elif t == INFO and e.get("cle") == "facteur_vram":
                     self.facteur_vram = e.get("valeur")
+                elif t == INFO and e.get("cle") == REFROIDISSEMENT:
+                    self.refroidissements.append(e["valeur"])
                 elif t == INFO and e.get("cle") == VALIDATION_ENTAMEE:
                     self.validations_entamees[Reglage(e["reglage"]).cle()] = e["valeur"]
         for r in self.instables_reprise.values():
@@ -671,21 +680,33 @@ class Session:
         return True
 
     # ------------------------------------------------------------------ carte froide : scores de la fin, ou tous (case)
-    def _refroidir(self, fin: bool) -> None:
+    def _refroidir(self, fin: bool, phase: str) -> None:
         """Ventilateurs à fond jusqu'à ce que la carte soit froide, puis rendus : le test se fait avec ceux de la carte.
-        `fin` : score de la comparaison finale, toujours à froid ; les autres, seulement si la case est cochée."""
-        if self.soufflerie is None or not (fin or self.refroidir) or self._assez_froide():
+        `fin` : score de la comparaison finale, toujours à froid ; les autres, seulement si la case est cochée.
+        `phase` : le test qui suit, pour le rapport."""
+        if self.soufflerie is None or not (fin or self.refroidir) or (de := self._temperature()) is None:
             return
-        self.observateur("refroidissement", True)
-        try:
-            self.soufflerie.commencer(self._pendant)
-            self._attendre_froide(self.soufflerie.battement)
-        finally:
-            self.soufflerie.finir()
-            self.observateur("refroidissement", False)
+        a, debut, v = de, self._maintenant(), None
+        if de > config.REFROIDIE_C:
+            self.observateur("refroidissement", True)
+            try:
+                if self.soufflerie.commencer(self._pendant):
+                    a = self._attendre_froide(self.soufflerie.battement) or a
+                    with contextlib.suppress(Exception):  # seulement pour le rapport
+                        v = self.pilote.ventilateurs()
+                else:
+                    a = self._attendre_froide() or a
+            finally:
+                self.soufflerie.finir()
+                self.observateur("refroidissement", False)
+        r = {"phase": phase, "de": de, "a": a, "duree_s": round(self._maintenant() - debut), "vitesse": v and v.vitesse,
+             "tours": v and v.tours, "rendus": not self.soufflerie.a_rendre,
+             "raison": self.soufflerie.raison if de > config.REFROIDIE_C else DEJA_FROIDE}
+        self.refroidissements.append(r)
+        self.journal.ecrire(INFO, cle=REFROIDISSEMENT, valeur=r)
 
     def _passage_score(self, fin: bool) -> ResultatCharge | None:
-        self._refroidir(fin)
+        self._refroidir(fin, ORIGINE)
         return self.executer_charge(TypeCharge.SCORE, 0)
 
     def _temperature(self) -> float | None:
@@ -696,17 +717,19 @@ class Session:
         t = self._temperature()
         return t is None or t <= config.REFROIDIE_C
 
-    def _attendre_froide(self, signe: Callable[[], None] = lambda: None) -> None:
+    def _attendre_froide(self, signe: Callable[[], None] = lambda: None) -> float | None:
+        """La dernière température lue."""
+        t = None
         ecoule = depuis = 0.0
         mini = float("inf")
         while ecoule < config.REFROIDIR_MAX_S:
             t = self._temperature()
             if t is None or t <= config.REFROIDIE_C:
-                return
+                return t
             if t <= mini - 1.0:
                 mini, depuis = t, ecoule
             elif ecoule - depuis >= config.REFROIDIR_PALIER_S:
-                return  # elle ne descendra pas plus bas (pièce chaude)
+                return t  # elle ne descendra pas plus bas (pièce chaude)
             self.horloge.avancer(1.0)
             self.systeme.au_repos(1.0)
             ecoule += 1.0
@@ -717,6 +740,7 @@ class Session:
             if self.pause_demandee:
                 raise PauseDemandee(tr(PAUSE_IMMEDIATE))
             self._verifier_secteur()
+        return t
 
     # ------------------------------------------------------------------ exécution d'une charge
     def _seuils(self) -> tuple[float, float, float]:
@@ -1126,6 +1150,7 @@ class Session:
         t0 = self._maintenant()
         try:
             plan = self.plan(phase)
+            self._phase = phase
             charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0,
                                           fin=phase == "mesure")
         except (PauseDemandee, OutilEnPanne):
@@ -1235,7 +1260,7 @@ class Session:
             i, type_, duree, reste = a_faire.pop(0)
             self._avancee = (min(i, len(plan)), charges)
             if type_ == TypeCharge.SCORE and not duree:  # pas dans la validation : elle cherche des plantages, carte chaude
-                self._refroidir(fin)
+                self._refroidir(fin, self._phase)
             t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
             if res is None:
@@ -1512,7 +1537,7 @@ class Session:
     def rechercher(self) -> ResultatRecherche:
         from .strategies import strategie_pour
 
-        res = ResultatRecherche(statut="aucun", mode=self.options.mode)
+        res = ResultatRecherche(statut="aucun", mode=self.options.mode, refroidissements=self.refroidissements)
         type_fin = FIN_SESSION
         t_debut = self._maintenant()
         try:

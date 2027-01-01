@@ -594,5 +594,19 @@
  "J'ai compris": "Am înțeles",
  "Point le plus chaud de la puce : {temp} °C": "Cel mai fierbinte punct al cipului (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Cel mai fierbinte punct al cipului grafic (hotspot) atinge {chaud} °C, adică cu {ecart} °C mai mult decât temperatura plăcii. O diferență de peste 30 °C este mare: pasta termică poate fi uzată sau întinsă prost. Dacă placa nu mai este în garanție, merită să o schimbați la un service. Încă în garanție: contactați mai întâi vânzătorul, deoarece deschiderea plăcii o poate anula.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Răcește placa înaintea fiecărui test: mai lung și mai zgomotos"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Răcește placa înaintea fiecărui test: mai lung și mai zgomotos",
+ "Vérifications": "Verificări",
+ "Carte refroidie avant les tests de performances": "Placă răcită înaintea testelor de performanță",
+ "Température": "Temperatură",
+ "Durée": "Durată",
+ "Tours/min": "Rot./min",
+ "Rendus à la carte": "Redate plăcii",
+ "carte déjà froide": "placa este deja rece",
+ "pas réglables sur cette carte": "nereglabile pe această placă",
+ "réglés par un autre logiciel": "controlate de alt program",
+ "refusé par la carte": "refuzat de placă",
+ "programme de surveillance absent ou arrêté": "programul de supraveghere lipsește sau s-a oprit",
+ "PawnIO installé": "PawnIO instalat",
+ "PawnIO retiré": "PawnIO eliminat",
+ "Point le plus chaud de la puce lu": "Cel mai fierbinte punct al cipului a fost citit"
 }

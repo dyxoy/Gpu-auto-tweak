@@ -584,5 +584,19 @@
  "J'ai compris": "समझ गया",
  "Point le plus chaud de la puce : {temp} °C": "चिप का सबसे गर्म बिंदु (हॉटस्पॉट): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "ग्राफ़िक्स चिप का सबसे गर्म बिंदु (हॉटस्पॉट) {chaud} °C तक पहुँचता है, यानी कार्ड के तापमान से {ecart} °C ज़्यादा। 30 °C से ज़्यादा का अंतर बहुत है: शायद थर्मल पेस्ट पुराना हो गया है या ठीक से नहीं लगा है। अगर कार्ड की वारंटी ख़त्म हो चुकी है, तो इसे बदलवाना फ़ायदेमंद है। अगर वारंटी बाकी है, तो पहले विक्रेता से संपर्क करें, क्योंकि कार्ड खोलने से वारंटी ख़त्म हो सकती है।",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "हर टेस्ट से पहले कार्ड को ठंडा करें: ज़्यादा समय और ज़्यादा शोर"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "हर टेस्ट से पहले कार्ड को ठंडा करें: ज़्यादा समय और ज़्यादा शोर",
+ "Vérifications": "जाँच",
+ "Carte refroidie avant les tests de performances": "परफ़ॉर्मेंस टेस्ट से पहले कार्ड ठंडा किया गया",
+ "Température": "तापमान",
+ "Durée": "अवधि",
+ "Tours/min": "चक्कर/मिनट",
+ "Rendus à la carte": "कार्ड को लौटाए गए",
+ "carte déjà froide": "कार्ड पहले से ठंडा है",
+ "pas réglables sur cette carte": "इस कार्ड पर सेट नहीं हो सकते",
+ "réglés par un autre logiciel": "कोई दूसरा प्रोग्राम नियंत्रित कर रहा है",
+ "refusé par la carte": "कार्ड ने मना किया",
+ "programme de surveillance absent ou arrêté": "निगरानी प्रोग्राम मौजूद नहीं या बंद हो गया",
+ "PawnIO installé": "PawnIO इंस्टॉल हुआ",
+ "PawnIO retiré": "PawnIO हटाया गया",
+ "Point le plus chaud de la puce lu": "चिप का सबसे गर्म बिंदु पढ़ा गया"
 }

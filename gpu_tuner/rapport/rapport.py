@@ -14,9 +14,11 @@ from typing import Any
 
 from .. import langue
 from ..config import PHASE_VRAM_COURTE
-from ..langue import a_traduire, active, phrases, tr, trt
+from ..journal import ORIGINE
+from ..langue import a_traduire, active, liste, phrases, pourcent, tr, trt
 from ..modeles import LIBELLES, Mode, Verdict
-from ..moteur import ResultatRecherche
+from ..moteur import DEJA_FROIDE, ResultatRecherche
+from ..securite.ventilateurs import AILLEURS, FIXES, REFUSES, SANS_PROGRAMME
 
 STATUTS = {
     "valide": a_traduire("Meilleur réglage validé trouvé"),
@@ -40,6 +42,13 @@ PHASES = {  # étapes d'une recherche (moteur.py)
     PHASE_VRAM_COURTE: "VRAM",
     "validation": a_traduire("validation longue"), "mesure": a_traduire("mesure finale"),
     "calibration_vram": a_traduire("mesure de l'unité de la VRAM"), "reprise": a_traduire("reprise"),
+}
+
+# Ce que les ventilateurs ont fait avant un test : pourquoi ils n'ont pas soufflé.
+RAISONS = {
+    DEJA_FROIDE: a_traduire("carte déjà froide"), FIXES: a_traduire("pas réglables sur cette carte"),
+    AILLEURS: a_traduire("réglés par un autre logiciel"), REFUSES: a_traduire("refusé par la carte"),
+    SANS_PROGRAMME: a_traduire("programme de surveillance absent ou arrêté"),
 }
 
 
@@ -98,6 +107,8 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
         "tension": None if tension_dispo else tr("Tension non disponible par l'interface du pilote : le gain est jugé "
                                                  "par les watts et les performances."),
         "point_chaud": res.reference.point_chaud if res.reference else None,
+        "refroidissements": res.refroidissements,
+        "pawnio": [{"action": a, "reussi": ok, "code": code} for a, ok, code in res.pawnio],
         "avertissements": res.avertissements,
         "historique": [{"essai": e.numero, "phase": e.phase, "reglage": e.reglage.en_dict(),
                         "verdict": e.verdict.value, "motifs": e.motifs,
@@ -188,6 +199,32 @@ def en_html(d: dict[str, Any]) -> str:
             f"<td>{e(Verdict(h['verdict']).libelle)}</td><td>{e(phrases(h['motifs']))}</td></tr>"
             for h in d["historique"]))
 
+    def refroidissements() -> str:
+        def ligne(r: dict[str, Any]) -> str:
+            raison = tr(RAISONS[r["raison"]]) if r["raison"] in RAISONS else ""
+            vitesse = "" if r["vitesse"] is None else pourcent(str(r["vitesse"]))
+            cases = [tr("Origine") if r["phase"] == ORIGINE else tr(PHASES.get(r["phase"], r["phase"])),
+                     f"{_v(r['de'])} → {_v(r['a'])} °C", f"{_v(r['duree_s'])} s",
+                     liste(x for x in (vitesse, raison) if x) or _v(None), _v(r["tours"]), oui_non(r["rendus"])]
+            return "<tr>" + "".join(f"<td><bdi>{e(c)}</bdi></td>" for c in cases) + "</tr>"
+        return tableau([tr("Étape"), tr("Température"), tr("Durée"), tr("Ventilateurs"), tr("Tours/min"),
+                        tr("Rendus à la carte")], "".join(map(ligne, d["refroidissements"])))
+
+    def verifications() -> str:
+        """Ce que la carte et Windows ont vraiment fait : lu par celui qui reçoit le rapport."""
+        pawnio = [(tr("PawnIO installé") if p["action"] == "pose" else tr("PawnIO retiré"),
+                   oui_non(p["reussi"]) + ("" if p["code"] is None else f" ({p['code']})")) for p in d.get("pawnio", [])]
+        if pawnio:
+            pawnio.insert(1, (tr("Point le plus chaud de la puce lu"), oui_non(d.get("point_chaud") is not None)))
+        texte = "".join(f"<li>{e(nom)} — <bdi>{e(x)}</bdi></li>" for nom, x in pawnio)
+        texte = f"<ul>{texte}</ul>" if texte else ""
+        if d.get("refroidissements"):
+            texte += f"<p>{e(tr('Carte refroidie avant les tests de performances'))}</p>{refroidissements()}"
+        return f"<h2>{e(tr('Vérifications'))}</h2>{texte}" if texte else ""
+
+    def oui_non(x: bool) -> str:
+        return tr("Oui") if x else tr("Non")
+
     bandeau = ("<p class='exp'>⚠ " + e(tr("Génération de carte expérimentale : pas encore validée sur du vrai "
                                           "matériel par la communauté.")) + "</p>") if d.get("experimental") else ""
     avert = "".join(f"<li>{e(a)}</li>" for a in d.get("avertissements", []))
@@ -216,6 +253,7 @@ tr.instable td{{background:#fde2e2}}tr.non-concluant td{{background:#eef}}code{{
 <h2>{e(tr("Avant / après"))}</h2>{tableau_mesures()}{('<p>' + e(d['tension']) + '</p>') if d.get('tension') else ''}
 {('<h2>' + e(tr("Avertissements")) + '</h2><ul>' + avert + '</ul>') if avert else ''}
 <h2>{e(tr("Historique des essais"))}</h2>{historique()}
+{verifications()}
 </body></html>"""
 
 

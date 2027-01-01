@@ -594,5 +594,19 @@
  "J'ai compris": "Понятно",
  "Point le plus chaud de la puce : {temp} °C": "Самая горячая точка чипа (hot spot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Самая горячая точка графического чипа (hot spot) достигает {chaud} °C — на {ecart} °C больше температуры карты. Разница более 30 °C велика: возможно, термопаста высохла или плохо нанесена. Если гарантия на карту закончилась, её стоит заменить в сервисе. Если гарантия ещё действует, сначала обратитесь к продавцу: вскрытие карты может её аннулировать.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Охлаждать карту перед каждым тестом: дольше и громче"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Охлаждать карту перед каждым тестом: дольше и громче",
+ "Vérifications": "Проверки",
+ "Carte refroidie avant les tests de performances": "Карта охлаждена перед тестами производительности",
+ "Température": "Температура",
+ "Durée": "Длительность",
+ "Tours/min": "Об/мин",
+ "Rendus à la carte": "Возвращены карте",
+ "carte déjà froide": "карта уже холодная",
+ "pas réglables sur cette carte": "не регулируются на этой карте",
+ "réglés par un autre logiciel": "управляются другой программой",
+ "refusé par la carte": "отклонено картой",
+ "programme de surveillance absent ou arrêté": "программа-наблюдатель отсутствует или остановлена",
+ "PawnIO installé": "PawnIO установлен",
+ "PawnIO retiré": "PawnIO удалён",
+ "Point le plus chaud de la puce lu": "Самая горячая точка чипа считана"
 }

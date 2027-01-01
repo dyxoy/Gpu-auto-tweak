@@ -584,5 +584,19 @@
  "J'ai compris": "Anladım",
  "Point le plus chaud de la puce : {temp} °C": "Çipin en sıcak noktası (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Grafik çipinin en sıcak noktası (hotspot) {chaud} °C'ye ulaşıyor: kartın sıcaklığından {ecart} °C fazla. 30 °C'den büyük bir fark yüksektir: termal macun eskimiş veya kötü yayılmış olabilir. Kartın garantisi bittiyse macunu değiştirtmeye değer. Garantisi sürüyorsa önce satıcıya başvurun, çünkü kartı açmak garantiyi geçersiz kılabilir.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Her testten önce kartı soğut: daha uzun ve daha gürültülü"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Her testten önce kartı soğut: daha uzun ve daha gürültülü",
+ "Vérifications": "Kontroller",
+ "Carte refroidie avant les tests de performances": "Performans testlerinden önce kart soğutuldu",
+ "Température": "Sıcaklık",
+ "Durée": "Süre",
+ "Tours/min": "Devir/dk",
+ "Rendus à la carte": "Karta geri verildi",
+ "carte déjà froide": "kart zaten soğuk",
+ "pas réglables sur cette carte": "bu kartta ayarlanamıyor",
+ "réglés par un autre logiciel": "başka bir program yönetiyor",
+ "refusé par la carte": "kart reddetti",
+ "programme de surveillance absent ou arrêté": "gözetim programı yok veya durdu",
+ "PawnIO installé": "PawnIO kuruldu",
+ "PawnIO retiré": "PawnIO kaldırıldı",
+ "Point le plus chaud de la puce lu": "Yonganın en sıcak noktası okundu"
 }
