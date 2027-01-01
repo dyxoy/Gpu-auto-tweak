@@ -2,7 +2,7 @@
 
 - RTX 20, 30 et 40 : fonction privée de NVAPI, comme LibreHardwareMonitor (identifiant et structure de son code).
 - RTX 50 : NVIDIA ne le donne plus. Il reste lisible dans la puce elle-même, ce qui demande un pilote Windows : PawnIO,
-  que l'utilisateur installe lui-même (https://pawnio.eu). Le module `donnees/pawnio/Nvidia.bin`, signé par l'auteur de
+  posé pendant la recherche seulement (`systeme/pawnio.py`). Le module `donnees/pawnio/Nvidia.bin`, signé par l'auteur de
   PawnIO, ne sait que lire des températures : 6 sondes, la plus chaude est le point chaud (comme LibreHardwareMonitor).
 - AMD : donné par ADLX (`amd_adlx.py`), rien à faire ici.
 
@@ -151,6 +151,7 @@ class PointChaud:
         self._pawnio: Any = None
         self._nvapi: Any = None
         self._verrou = threading.Lock()
+        self.reserve: Callable[[], bool] = lambda: False  # PawnIO est à une recherche : ne pas l'ouvrir
 
     def pour(self, architecture: int, bus: int, appareil: int, nb_cartes: int) -> tuple[Callable[[], float] | None, str]:
         """(lecture, « ») ou (None, ce qui l'empêche) pour cette carte."""
@@ -172,9 +173,18 @@ class PointChaud:
         def lire() -> float:
             with self._verrou:
                 if self._pawnio is None:
+                    if self.reserve():
+                        raise PawnioAbsent
                     self._pawnio = self._ouvrir_pawnio()
                 return float(self._pawnio.lire(bus, appareil))
         return lire
+
+    def fermer(self) -> None:
+        """Rend PawnIO : Windows ne retire pas un pilote dont un programme se sert."""
+        with self._verrou:
+            if self._pawnio is not None:
+                self._pawnio.fermer()
+                self._pawnio = None
 
     def _lecture_nvapi(self) -> float:
         with self._verrou:

@@ -303,20 +303,14 @@ def test_onglet_des_ventilateurs(app, tmp_path, monkeypatch):  # noqa: F811
     f.close()
 
 
-@pytest.mark.parametrize("empeche, texte, bouton", [
-    (pc.PAWNIO_ABSENT, "PawnIO", True), (pc.ILLISIBLE, "n'a pas donné", False), ("", "", False)])
-def test_panneau_des_options(app, tmp_path, monkeypatch, empeche, texte, bouton):  # noqa: F811
-    adresses = []
+@pytest.mark.parametrize("empeche, texte", [(pc.PAWNIO_ABSENT, "rien à faire"), (pc.ILLISIBLE, "n'a pas donné"), ("", "")])
+def test_panneau_des_options(app, tmp_path, monkeypatch, empeche, texte):  # noqa: F811
     f = fenetre(tmp_path)
-    monkeypatch.setattr(f, "_ouvrir_adresse", adresses.append)
     p = f.panneau_point_chaud
     f.onglets.setCurrentWidget(f._defil[f.page_options])
-    assert p.isVisible() and "En ce moment" in p.etat.text() and not p.b_site.isVisible()
+    assert p.isVisible() and "En ce moment" in p.etat.text()
     monkeypatch.setattr(f.carte, "avec_pilote", lambda action: action(PiloteNvml(
         NvmlSimule([creer_scenario("nvidia-rtx50")]), 0, points_chauds=SimpleNamespace(pour=lambda *_: (None, empeche)))))
     p.afficher()
-    assert p.isVisible() == bool(texte) and texte in p.etat.text() and p.b_site.isVisible() == bouton
-    if bouton:
-        p.b_site.click()
-        assert adresses == ["https://pawnio.eu/"]
+    assert p.isVisible() == bool(texte) and texte in p.etat.text()
     f.close()

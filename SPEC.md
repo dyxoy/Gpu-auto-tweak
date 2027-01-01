@@ -64,7 +64,7 @@ Les petits projets étudiés (Afterglow, aiup) utilisent déjà NVML et NVAPI ; 
 | `NvAPI_GPU_ClientVoltRailsGetStatus` (tension, lecture seule) | `0x465F9BCF` | idem, et LibreHardwareMonitor (MPL-2.0) |
 
 **Règles communes (NVIDIA et AMD) :**
-- **Aucun pilote noyau**, ni fourni ni installé : seulement les bibliothèques livrées avec le pilote de la carte (NVML, NVAPI, ADLX). Une seule exception, en lecture et jamais obligatoire : si l'utilisateur a installé lui-même PawnIO, le point chaud des RTX 50 est lu à travers lui (§10.4 bis).
+- **Aucun pilote noyau**, ni fourni ni installé : seulement les bibliothèques livrées avec le pilote de la carte (NVML, NVAPI, ADLX). Une seule exception, en lecture : PawnIO, pour le point chaud des RTX 50, posé au début d'une recherche et retiré à la fin ou à la pause (§10.4 bis). Il n'écrit rien dans la carte, et une recherche marche aussi sans lui.
 - **Au démarrage, le logiciel interroge ce que la carte et le pilote permettent.** Une fonction absente ou refusée désactive l'option correspondante avec une explication, **sans essai à l'aveugle**.
 - **Bornes** : la plus stricte entre les plages déclarées par la carte et nos propres bornes (§12).
 - **Unités** : les décalages de fréquence n'ont pas forcément la même unité selon l'outil ou le système (par exemple la VRAM, souvent comptée en fréquence « effective » doublée sous Linux, et le delta de la table NVAPI en kHz ou kHz × 2 selon la génération, d'après Afterglow). Le logiciel **mesure** l'unité de la VRAM avant d'en régler la fréquence : petit décalage, relevé de la fréquence mémoire sous charge, rapport calculé ; s'il est incohérent, le réglage de la VRAM est désactivé avec une explication.
@@ -524,7 +524,13 @@ T = max(**1,0 %**, 2 × coefficient de variation des passages de référence), c
 | RTX 20, 30, 40 | Fonction privée de NVAPI `0x65FE3AAD` (structure de 168 octets, version 2, 2e température) ; une seule carte NVIDIA dans le PC, comme la tension | LibreHardwareMonitor (MPL-2.0), commit 422a150 |
 | RTX 50 (Blackwell) | NVIDIA ne le donne plus. Lu dans la puce par PawnIO (https://pawnio.eu) et son module signé `Nvidia.bin`, fonction `ioctl_read_thermal_registers` : 6 sondes, bit 30 = valable, 16 bits bas = 1/256 °C, la plus chaude est gardée | LibreHardwareMonitor, même commit ; PawnIO.Modules (LGPL-2.1 ou plus récente), commit b232c3a |
 
-- **PawnIO n'est ni fourni ni installé** : l'onglet « Options » explique à quoi il sert et ouvre son site. Sans lui, tout le reste marche. Le module fourni ne sait que lire ; PawnIO refuse tout module modifié (signature).
+- **PawnIO est posé et retiré tout seul** (demande de l'utilisateur, 01/01/2027 ; `systeme/pawnio.py`), seulement pour une RTX 50 : posé au début d'une recherche, avant toute mesure ; retiré à la fin, à la pause, à l'arrêt ou après une erreur ; posé de nouveau à la reprise. Il n'est donc plus là pendant un jeu : FACEIT a déjà refusé ce pilote.
+  - Installateur officiel 2.2.0, non modifié, fourni avec le logiciel (sa licence le permet) et lancé seulement si son empreinte est la bonne, avec `-install -silent` puis `-uninstall -silent`.
+  - PawnIO déjà présent (autre logiciel de surveillance) : utilisé, jamais retiré. Ce qui est à nous est noté avant la pose (`pawnio_pose.json`).
+  - PC planté pendant la recherche : il reste jusqu'à la fin de la recherche reprise ; sinon, il est retiré à la prochaine ouverture du logiciel, ou par sa désinstallation. Windows qui s'éteint pendant une recherche : pareil.
+  - Hors recherche, la fenêtre lit le point chaud d'une RTX 50 seulement si PawnIO est à l'utilisateur. Le rapport montre la valeur mesurée.
+  - Pose ou retrait impossible : la recherche continue, sans cette température ; le retrait est refait à la prochaine ouverture.
+- Le module fourni ne sait que lire ; PawnIO refuse tout module modifié (signature).
 - L'accès est partagé avec les autres logiciels de surveillance (`Global\Access_PCI`, 20 ms d'attente au plus). Une lecture ratée est une valeur absente, jamais une carte muette.
 - NVIDIA ne documente ni ces sondes ni leur limite : la valeur est **indicative** (`Capacites.point_chaud_indicatif`). Elle n'arrête aucun test et ne refuse aucun réglage. Sur AMD, la limite de 100 °C reste (§10.4) ; si la recherche s'arrête dès l'origine, la remarque est ajoutée à l'explication.
 - Jamais essayé sur une vraie carte : **à tester sur le PC**.

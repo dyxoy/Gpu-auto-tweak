@@ -4,8 +4,19 @@ ouvrir le journal."""
 import os
 from typing import Any
 
+import pytest
+
 ANNOTATIONS_MAX = 10  # GitHub n'en garde pas plus par étape
 TEXTE_MAX = 3000
+
+
+@pytest.fixture(autouse=True)
+def pawnio_jamais_lance(monkeypatch):
+    """Aucun test n'installe un pilote dans Windows, même sur les machines de GitHub."""
+    from gpu_tuner.systeme import pawnio
+
+    monkeypatch.setattr(pawnio, "EMPREINTE", "")
+    monkeypatch.setattr(pawnio.Pawnio, "_en_recherche", False)
 
 
 def _ligne(titre: str, texte: str) -> str:

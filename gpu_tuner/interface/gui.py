@@ -475,6 +475,7 @@ def _vraie_carte(app: QApplication) -> int:
     if maj is not None:  # l'ancienne version, fermée entre-temps, ne tient plus ses fichiers
         QTimer.singleShot(MENAGE_MS, maj.nettoyer)
     prevenir_avant_l_extinction(app, f)
+    threading.Thread(target=carte.nettoyer).start()  # quelques secondes : la fenêtre n'attend pas
     QTimer.singleShot(0, f.ouverture)  # nouvelle version (une fois), paramètres retrouvés ; jamais avec --demarrage
     return app.exec()
 

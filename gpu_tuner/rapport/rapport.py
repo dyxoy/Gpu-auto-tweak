@@ -98,6 +98,7 @@ def construire(res: ResultatRecherche) -> dict[str, Any]:
         "mesures": mesures,
         "tension": None if tension_dispo else tr("Tension non disponible par l'interface du pilote : le gain est jugé "
                                                  "par les watts et les performances."),
+        "point_chaud": res.reference.point_chaud if res.reference else None,
         "avertissements": res.avertissements,
         "historique": [{"essai": e.numero, "phase": e.phase, "reglage": e.reglage.en_dict(),
                         "verdict": e.verdict.value, "motifs": e.motifs,
@@ -196,6 +197,8 @@ def en_html(d: dict[str, Any]) -> str:
               tr("Résultat : {resultat}", resultat=d["statut_libelle"])]
     if d.get("niveau_validation"):
         entete.append(tr("Validation : {niveau}", niveau=d["niveau_validation"]))
+    if d.get("point_chaud") is not None:
+        entete.append(tr("Point le plus chaud de la puce : {temp} °C", temp=round(d["point_chaud"])))
     if d.get("motif"):
         entete.append(d["motif"])
     titre = e(tr("Rapport Gpu-auto-tweak"))

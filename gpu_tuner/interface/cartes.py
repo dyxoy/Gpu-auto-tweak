@@ -141,6 +141,7 @@ class CarteReelle:
             from ..securite.surveillant import ecrire_materiel
 
             self.materiel.ouvrir()
+            self.materiel.pose_pawnio(self.dossier)  # la fenêtre ne se sert jamais de celui d'une recherche
             marque, index = self.materiel.choisir()
             ecrire_materiel(self.dossier, marque, index)  # la tâche de démarrage rouvre cette carte-là
             self._pilote = self.materiel.pilote(marque, index)
@@ -162,6 +163,12 @@ class CarteReelle:
 
     def outils_manquants(self) -> str:
         return ""  # installés tout seuls au lancement de la recherche (TravailleurReel.executer)
+
+    def nettoyer(self) -> None:
+        """Retire ce qu'une recherche coupée net par un plantage a laissé dans Windows (PawnIO)."""
+        pose = self.materiel.pose_pawnio(self.dossier)
+        if pose is not None and not verrou.occupe(self.dossier):
+            pose.nettoyer()
 
     def quelqu_un(self) -> bool:
         """Clavier ou souris utilisés il y a peu : quelqu'un est devant le PC."""
