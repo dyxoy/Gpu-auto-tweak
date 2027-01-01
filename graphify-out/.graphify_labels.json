@@ -1,5 +1,4 @@
 {
-  "2": "Outils de test réels",
   "19": "Imitation de NVML",
   "24": "Installation automatique des outils",
   "25": "Conducteur des ventilateurs (Rust)",
@@ -13,7 +12,6 @@
   "36": "Interface technique",
   "38": "Gardien des ventilateurs (Rust)",
   "42": "Tests limites généraux",
-  "46": "Tests des outils réels",
   "51": "Ventilateurs : accès Linux (Rust)",
   "52": "JSON et courbe (Rust)",
   "58": "Publication GitHub",
@@ -25,9 +23,7 @@
   "73": "Contrôle des traductions",
   "74": "Contrôles GitHub",
   "78": "steps",
-  "90": "restaurer()",
   "93": "puces_integrees.py",
-  "95": "nvml.rs",
   "101": "test_fenetres_de_windows()",
   "102": "environnement.py",
   "103": "test_scripts_pc.py",

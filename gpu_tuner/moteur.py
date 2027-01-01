@@ -57,6 +57,7 @@ from .journal import (
     ContenuJournal,
     Journal,
     lire_journal,
+    references,
 )
 from .langue import a_traduire, liste, phrases, suite, tr, trt
 from .materiel.base import CapteursMuets, PiloteGPU
@@ -227,7 +228,7 @@ class Reference:
     def depuis_journal(d: dict[str, Any]) -> Reference | None:
         """None : ligne incomplète (journal abîmé, autre version) ; la référence est alors mesurée de nouveau."""
         try:
-            ref = Reference(**d)
+            ref = Reference(**{k: v for k, v in d.items() if k != "froide"})  # « froide » : démos 26 à 28
             ref.frequences_hautes()
         except (TypeError, ValueError, AttributeError):
             return None
@@ -295,7 +296,7 @@ class Session:
         self.pilote = pilote
         self.soufflerie = soufflerie  # ventilateurs à fond avant les tests de performance (`securite/ventilateurs.py`)
         # Avant chaque score ; faux : seulement ceux de la fin. À la reprise, voir `demarrer`.
-        self.refroidir = soufflerie is not None and options.refroidir
+        self.refroidir = soufflerie is not None and bool(options.refroidir)
         self.banc = banc
         self.systeme = systeme
         self.journal = journal
@@ -322,6 +323,7 @@ class Session:
         self.reference: Reference | None = None
         self.historique: list[ResultatEssai] = []
         self.cache: dict[str, ResultatEssai] = {}
+        self._a_convertir: dict[str, Reference] = {}  # essais du cache faits avec l'autre choix de la case « Refroidir »
         self.instables_reprise: dict[str, ResultatEssai] = {}
         self.validations_entamees: dict[str, list[str]] = {}  # tests longs interrompus par une pause : ce qui est déjà passé
         self._avancee: tuple[int, list[ResultatCharge]] = (0, [])  # tests finis du plan en cours, et leurs mesures
@@ -433,11 +435,10 @@ class Session:
             self.origine = actuel
         if reprendre:
             self.depart_gpu = chaine[-1][0].get("depart_gpu")
-            # Comme au début de la recherche, quelle que soit la case : une carte froide va plus vite, et les scores ne se
-            # compareraient plus. Démos 26 à 28 (`froide`) : la montée se faisait à chaud, elle continue à chaud.
-            self.refroidir = (self.soufflerie is not None and bool(chaine[-1][0].get("refroidir"))
-                              and not any(e["reference"].get("froide") for s in chaine for e in s[1:]
-                                          if e.get("type") == REFERENCE))
+            # C'est la case d'aujourd'hui qui décide (demande de l'utilisateur, 01/01/2027) : décochée avant de reprendre,
+            # la carte soufflait encore à chaque test. Les essais déjà faits sont gardés, voir `_convertir`.
+            if self.options.refroidir is None:
+                self.refroidir = self.soufflerie is not None and references(chaine)[-1][0]
             # La recherche commencée continue, quelles que soient les cases au moment de la reprise.
             self.options = self._avec_les_cases(chaine[-1][0])
         self._preparer_garde()
@@ -553,17 +554,14 @@ class Session:
             ancien = ResultatEssai(en_cours["essai"], r, Verdict.INSTABLE, [tr(MOTIF_COUPE)], phase="reprise")
             self.instables_reprise[r.cle()] = ancien
         empreinte = self.info.empreinte()
-        for session in chaine:
-            debut = session[0]
-            session_ok = (debut.get("empreinte") == empreinte and debut.get("mode") == self.options.mode.value
-                          and debut.get("duree") == self.options.duree.value)
-            if not session_ok:
-                continue
+        siennes = [s for s in chaine if s[0].get("empreinte") == empreinte and s[0].get("mode") == self.options.mode.value
+                   and s[0].get("duree") == self.options.duree.value]
+        for session, (froid, ref) in zip(siennes, references(siennes, Reference.depuis_journal), strict=True):
+            if froid == self.refroidir:
+                self.reference = self.reference or ref
             for e in session[1:]:
                 t = e.get("type")
-                if t == REFERENCE and self.reference is None:
-                    self.reference = Reference.depuis_journal(e["reference"])
-                elif t == VERDICT:
+                if t == VERDICT:
                     ancien = ResultatEssai.depuis_journal(e)
                     self.historique.append(ancien)  # le rapport montre tout l'historique, reprises comprises
                     if ancien.phase == PHASE_CALIBRATION:
@@ -575,6 +573,9 @@ class Session:
                         continue  # empêché par le PC (activité, autre application…) : refait, jamais un échec
                     if ancien.verdict != Verdict.NON_CONCLUANT or cle not in self.cache:
                         self.cache[cle] = ancien
+                        self._a_convertir.pop(cle, None)
+                        if froid != self.refroidir and ref is not None and ancien.origine_mesuree is None:
+                            self._a_convertir[cle] = ref
                 elif t == RECUPERATION:
                     r = Reglage(e["reglage"])
                     ancien = ResultatEssai(e["essai"], r, Verdict.INSTABLE, [e.get("motif", "")], phase="reprise")
@@ -590,6 +591,27 @@ class Session:
             if r not in self.historique:
                 self.historique.append(r)
         self._essais_repris = len(self.historique)
+        self._convertir()
+
+    def _convertir(self) -> None:
+        """Case « Refroidir la carte » changée avant la reprise : une carte froide va plus vite, donc les scores d'avant ne se
+        comparent pas à ceux d'après. Chaque essai déjà fait garde son écart avec sa propre référence, reporté sur la
+        nouvelle : rien n'est refait. Le réglage final, lui, est toujours mesuré de nouveau contre l'origine."""
+        neuve = self.reference
+        if neuve is None:  # mesurée juste après, par `mesurer_reference`
+            return
+
+        def reporter(x: float | None, avant: float | None, apres: float | None) -> float | None:
+            return x * apres / avant if x and avant and apres else x
+
+        for cle, ref in self._a_convertir.items():
+            e = self.cache[cle]
+            self.cache[cle] = replace(
+                e, score=reporter(e.score, ref.score, neuve.score),
+                puissance_w=reporter(e.puissance_w, ref.puissance_w, neuve.puissance_w),
+                freq_score=reporter(e.freq_score, ref.f_score, neuve.f_score),
+                tension_mv=reporter(e.tension_mv, ref.tension_mv, neuve.tension_mv))
+        self._a_convertir.clear()
 
     # ------------------------------------------------------------------ restauration
     def _restaurer_ou_arreter(self, motif: str) -> None:
@@ -1018,6 +1040,7 @@ class Session:
             f_hautes=f_hautes, point_chaud=chaud, ecart_point_chaud=ecart,
         )
         self.reference = ref
+        self._convertir()
         if self.refroidir or self.soufflerie is None:  # sinon mesurée à chaud : refaite à froid avant la mesure finale
             self._noter_origine_mesuree(sc)
         self.journal.ecrire(REFERENCE, reference=asdict(ref))

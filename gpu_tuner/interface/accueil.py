@@ -681,7 +681,9 @@ class FenetreAccueil(QMainWindow):
         self.nouvelle: mise_a_jour.Version | None = None  # vraie version, à installer en haut à droite
         self.revalidation = False
         self.verdicts_vus = False
-        self.rapide = self.refroidir = False  # cases en haut de l'accueil, gardées si la langue change
+        self.rapide = False  # cases en haut de l'accueil, gardées si la langue change
+        pause = resultats.recherche_en_pause(self.dossier)  # la case montre ce que fera la recherche à reprendre
+        self.refroidir = pause is not None and pause.refroidir
         # Menu « Options » du mode 1, gardé si la langue change
         self.coeur, self.memoire, self.undervolting, self.options_ouvertes = True, True, False, False
         self.minutes_validation = 0  # durée de la vérification longue, pour la recherche en cours
@@ -1614,7 +1616,7 @@ class FenetreAccueil(QMainWindow):
                    if revalider is not None else Options(mode=mode, duree=duree or self._duree()))
         if mode == Mode.OC and revalider is None:
             options.coeur, options.vram, options.undervolting = self.coeur, self.memoire, self.undervolting
-        options.refroidir = self.refroidir  # à la reprise : comme au début de la recherche (journal)
+        options.refroidir = self.refroidir  # à la reprise aussi, c'est elle qui décide
         self.travailleur = self.carte.travailleur(options, reprise)
         self.travailleur.evenement.connect(self._evenement)
         self.travailleur.termine.connect(self._termine)

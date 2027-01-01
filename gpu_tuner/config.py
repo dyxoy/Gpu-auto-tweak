@@ -146,7 +146,8 @@ class Options:
     coeur: bool = True
     # Case « Refroidir la carte avant chaque test » : ventilateurs à fond avant chaque score, du premier au dernier.
     # Décochée : seulement à la fin, pour comparer le réglage trouvé à l'origine (`Session._origine_fraiche`).
-    refroidir: bool = False
+    # None : pas de choix ; une recherche reprise continue alors comme elle était (reprise automatique après un plantage).
+    refroidir: bool | None = None
     outils: tuple[str, ...] | None = None  # None = tous les outils disponibles
     bornes_utilisateur: dict[str, tuple[int, int]] = field(default_factory=dict)
     ia: bool = False
