@@ -50,6 +50,7 @@ from ..securite.surveillant import LienSurveillant, SurveillantAbsent, ecrire_ma
 from ..securite.ventilateurs import Effacement, GardienPerdu, LienGardien
 from ..securite.ventilateurs_amd import EssaisEnCours, remettre_courbe
 from ..systeme import communaute, extinction, navigateurs, puces_integrees, reprise_auto, verrou
+from ..systeme import options as options_gardees
 from ..systeme.base import Systeme
 from ..systeme.ecrans import Ecran
 from ..systeme.ecrans import choisi as ecran_choisi
@@ -396,6 +397,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
                     m.observateur(evenement, donnees)
 
             m.systeme.compter_puce_integree = puces_integrees.compter(dossier)
+            m.systeme.navigateurs_permis = options_gardees.lire(dossier, navigateurs.CLE)
             session = Session(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), options,
                               horloge=m.horloge, battement=battement, observateur=observer,
                               confirmer_reprise=_confirmer_reprise(a), dossier=dossier,
@@ -497,6 +499,7 @@ def tester_ventilateurs(a: argparse.Namespace, dossier: Path, m: Materiel) -> An
 
         assert m.systeme is not None
         m.systeme.compter_puce_integree = puces_integrees.compter(dossier)
+        m.systeme.navigateurs_permis = options_gardees.lire(dossier, navigateurs.CLE)
         tests = TestsVentilateurs(pilote, banc, m.systeme, Journal(dossier / "essais.jsonl"), Options(mode=Mode.OC),
                                   horloge=m.horloge, battement=battement, dossier=dossier, observateur=m.observateur,
                                   pas_echantillon_s=config.PAS_ECHANTILLON_S)

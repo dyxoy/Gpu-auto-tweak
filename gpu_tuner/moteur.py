@@ -50,6 +50,7 @@ from .journal import (
     REFERENCE,
     RESULTAT,
     SAUVEGARDE,
+    VALIDATION_ENTAMEE,
     VERDICT,
     ContenuJournal,
     Journal,
@@ -308,6 +309,8 @@ class Session:
         self.historique: list[ResultatEssai] = []
         self.cache: dict[str, ResultatEssai] = {}
         self.instables_reprise: dict[str, ResultatEssai] = {}
+        self.validations_entamees: dict[str, list[str]] = {}  # tests longs interrompus par une pause : ce qui est déjà passé
+        self._avancee: tuple[int, list[ResultatCharge]] = (0, [])  # tests finis du plan en cours, et leurs mesures
         self._essais_repris: int | None = None  # nombre d'essais relus dans le journal ; None : pas une reprise
         self._numero = 0
         self._session_ouverte = False
@@ -558,6 +561,8 @@ class Session:
                     self.instables_reprise[r.cle()] = ancien
                 elif t == INFO and e.get("cle") == "facteur_vram":
                     self.facteur_vram = e.get("valeur")
+                elif t == INFO and e.get("cle") == VALIDATION_ENTAMEE:
+                    self.validations_entamees[Reglage(e["reglage"]).cle()] = e["valeur"]
         for r in self.instables_reprise.values():
             if r not in self.historique:
                 self.historique.append(r)
@@ -1030,9 +1035,12 @@ class Session:
                                  puissance_max=ecr.puissance_max), None
         t0 = self._maintenant()
         try:
-            charges = self._executer_plan(self.plan(phase), ecr.applique)
+            plan = self.plan(phase)
+            charges = self._executer_plan(plan, ecr.applique, self._deja_passes(plan, reglage) if phase == "validation" else 0)
         except (PauseDemandee, OutilEnPanne):
             self._abandonner(n, reglage, phase, ecr.applique)
+            if phase == "validation":
+                self._garder_les_passes(plan, reglage)
             raise
         except CapteursPerdus as e:
             return self._carte_perdue(n, reglage, phase, ecr.applique, t0, e), None
@@ -1079,6 +1087,21 @@ class Session:
         self._noter_verdict(ResultatEssai(n, reglage, Verdict.NON_CONCLUANT, [tr(MOTIF_PAUSE)], phase=phase,
                                           applique=applique, environnement=True))
 
+    def _garder_les_passes(self, plan: list[tuple[TypeCharge, float]], reglage: Reglage) -> None:
+        """Test long interrompu par une pause : ceux de ses tests qui sont finis et stables ne seront pas refaits (un plantage,
+        lui, ne laisse rien)."""
+        faits, charges = self._avancee
+        if (faits > self._deja_passes(plan, reglage)
+                and self._juger(reglage, charges, None, serie_courte=False).verdict == Verdict.STABLE):
+            passes = [c.value for c, _ in plan[:faits]]
+            self.validations_entamees[reglage.cle()] = passes
+            self.journal.ecrire(INFO, cle=VALIDATION_ENTAMEE, reglage=reglage.en_dict(), valeur=passes)
+
+    def _deja_passes(self, plan: list[tuple[TypeCharge, float]], reglage: Reglage) -> int:
+        passes = self.validations_entamees.get(reglage.cle(), [])
+        # Plan changé depuis (jeu écarté…) : tout est refait. Il reste toujours au moins un test.
+        return min(len(passes), len(plan) - 1) if passes == [c.value for c, _ in plan[:len(passes)]] else 0
+
     def _noter_verdict(self, r: ResultatEssai) -> None:
         d = r.en_dict()
         d.pop("numero")
@@ -1102,14 +1125,23 @@ class Session:
         if self.systeme.sur_batterie():
             raise PauseDemandee(suite(tr(DEBRANCHE), tr(PAUSE_IMMEDIATE)))
 
-    def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None) -> list[ResultatCharge]:
+    def _executer_plan(self, plan: list[tuple[TypeCharge, float]], applique: Reglage | None,
+                       deja: int = 0) -> list[ResultatCharge]:
+        """`deja` : combien de tests du plan étaient finis avant une pause."""
         charges: list[ResultatCharge] = []
+        self._avancee = (deja, charges)
         nr = self.garde.non_relisibles if self.garde else ()
-        a_faire = [(i, type_, duree, duree) for i, (type_, duree) in enumerate(plan)]
+        a_faire = [(i, type_, duree, duree) for i, (type_, duree) in enumerate(plan)][deja:]
+        if deja:  # carte froide : chauffée d'abord ; et la fréquence visée ne se vérifie qu'en charge légère
+            if a_faire[0][1] != TypeCharge.LOURDE:
+                a_faire.insert(0, (deja, TypeCharge.LOURDE, *(config.CHAUFFE_REPRISE_S,) * 2))
+            if not any(a[1] == TypeCharge.LEGERE for a in a_faire):
+                a_faire.append((len(plan), TypeCharge.LEGERE, *(config.LEGERE_REPRISE_S,) * 2))
         en_plus = config.PASSAGES_EN_PLUS
         refaits = 0
         while a_faire:
             i, type_, duree, reste = a_faire.pop(0)
+            self._avancee = (min(i, len(plan)), charges)
             t0 = self._maintenant()
             res = self.executer_charge(type_, duree, index_outil=i)
             if res is None:
@@ -1269,6 +1301,10 @@ class Session:
         jeu_verifie = False
         reculs = 0
         reculs_puissance = 0
+        # Mémoire écartée après 3 échecs, alors que rien ne l'accusait forcément (RTX 5070, 31/12/2026 : stable à +3000,
+        # perdue à cause du cœur). Le cœur échoue aussi sans elle : elle est innocente et revient. Il réussit sans
+        # elle : elle est essayée une dernière fois avec lui.
+        ecartee: Reglage | None = None
         for _tour in range(4 * (config.RECULS_VALIDATION_MAX + config.RECULS_PUISSANCE_MAX + 1)):
             if final is None or final == self.origine:
                 return None, None
@@ -1285,7 +1321,7 @@ class Session:
                     jeu_verifie = True
                 echec = self.essai(final, "validation")
                 if echec.stable:
-                    return final, mesure
+                    return self._rendre_la_memoire(strat, final, mesure, ecartee)
             # Trop chaud avec une limite de puissance relevée (mode 1) : c'est la puissance qu'il faut baisser,
             # pas la fréquence (une carte bridée par la puissance chaufferait autant).
             if echec.thermique and reculs_puissance < config.RECULS_PUISSANCE_MAX:
@@ -1296,6 +1332,12 @@ class Session:
                     continue
             reculs += 1
             final, essaye = self._reculer(strat, final, echec.memoire, reculs), final
+            if final is not None:
+                cle = strat.cle_memoire
+                if ecartee is not None and essaye[cle] == self.origine[cle]:
+                    final, ecartee = final.avec(**{cle: ecartee[cle]}), None
+                elif essaye[cle] != self.origine[cle] == final[cle]:
+                    ecartee = strat.reculer(essaye, echec.memoire)
             if final is None:
                 strat.explication = suite(
                     tr("Le test long échoue même sans baisser la tension : le problème ne vient sans doute pas du "
@@ -1304,6 +1346,21 @@ class Session:
                                                  "réglage n'est assez sûr sur cette carte."),
                     dernier_echec(echec.motifs))
         return None, None
+
+    def _rendre_la_memoire(self, strat: Any, final: Reglage, mesure: ResultatEssai,
+                           ecartee: Reglage | None) -> tuple[Reglage, ResultatEssai]:
+        """Mode 1 : le cœur vient de réussir le test long sans la mémoire. Avec elle, si la carte va plus vite et passe aussi le
+        test long, elle est gardée ; sinon, le réglage déjà validé reste."""
+        cle = strat.cle_memoire
+        if (ecartee is None or self.options.mode != Mode.OC or mesure.score is None or self.reference is None
+                or not final[cle] == self.origine[cle] != ecartee[cle]):  # type: ignore[index]
+            return final, mesure
+        avec = final.avec(**{cle: ecartee[cle]})
+        e = self.essai(avec, "mesure")
+        if (e.stable and e.score is not None and e.score > mesure.score * (1 + self.reference.t / 2)
+                and strat.verifier_final(avec, e) == avec and self.essai(avec, "validation").stable):
+            return avec, e
+        return final, mesure
 
     def _verifier_jeu(self) -> None:
         """Le jeu ne sert qu'au test long : une course d'abord aux réglages d'origine. S'il ne marche pas même là, c'est lui

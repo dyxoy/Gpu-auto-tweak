@@ -19,7 +19,7 @@ from gpu_tuner.config import Options
 from gpu_tuner.installation import reseau
 from gpu_tuner.interface import cli
 from gpu_tuner.interface.materiel import ARRETE_AVANT, demarrage_dans
-from gpu_tuner.journal import lire_journal
+from gpu_tuner.journal import VALIDATION_ENTAMEE, lire_journal
 from gpu_tuner.materiel.simulation import creer_carte
 from gpu_tuner.modeles import Duree, Mode, Reglage, TypeCharge, Verdict
 from gpu_tuner.moteur import ResultatEssai, ResultatRecherche
@@ -108,11 +108,11 @@ def erreur_a(n):
     def sur_session(s):
         executer, vus = s._executer_plan, []
 
-        def piege(plan, applique):
+        def piege(plan, applique, deja):
             vus.append(1)
             if len(vus) == n:
                 raise ZeroDivisionError("bogue")
-            return executer(plan, applique)
+            return executer(plan, applique, deja)
         s._executer_plan = piege
     return sur_session
 
@@ -127,6 +127,72 @@ def test_erreur_imprevue_reprise_sans_tourner_en_rond(tmp_path):
     res = reprendre(tmp_path, carte, sur_session=erreur_a(1))  # la même tout de suite : reprendre ne sert à rien
     assert res.statut == "arret" and carte.reglage == carte.origine
     assert lire_journal(tmp_path / "essais.jsonl").etat_derniere_session() == "terminee"
+
+
+def pause_au_test(n, charges):
+    """L'utilisateur clique sur « Pause » au n-ième test de la validation longue ; `charges` : ce qui y est lancé."""
+    def sur_session(s):
+        executer, executer_plan = s.executer_charge, s._executer_plan
+
+        def piege(type_, duree, index_outil=0):
+            if s.test_long:
+                charges.append(type_)
+                if len(charges) == n:
+                    s.pause_demandee = True
+            return executer(type_, duree, index_outil=index_outil)
+
+        def noter(plan, applique, deja):
+            s.test_long = TypeCharge.JEU in dict(plan)
+            try:
+                return executer_plan(plan, applique, deja)
+            finally:
+                s.test_long = False
+        s.test_long, s.executer_charge, s._executer_plan = False, piege, noter
+    return sur_session
+
+
+def test_pause_pendant_la_validation_longue(tmp_path):
+    """RTX 5070 (31/12/2026) : chaque pause faisait refaire la demi-heure entière. Seul le test interrompu est refait."""
+    T = TypeCharge
+    complet = [T.LOURDE, T.LEGERE, T.CRENEAUX, T.JEU]
+    carte, charges = creer_carte("nvidia", 2), []
+    assert chercher(tmp_path, carte, sur_session=pause_au_test(4, charges)).statut == "pause"
+    assert charges == complet  # coupé pendant le jeu
+    entamee = [e for e in lire_journal(tmp_path / "essais.jsonl").entrees if e.get("cle") == VALIDATION_ENTAMEE]
+    assert [e["valeur"] for e in entamee] == [["lourde", "legere", "creneaux"]]
+    # Pause pendant la chauffe : ce qui était passé le reste. Puis la fin, carte chauffée, fréquence vérifiée.
+    charges = []
+    assert reprendre(tmp_path, carte, sur_session=pause_au_test(1, charges)).statut == "pause" and charges == [T.LOURDE]
+    charges = []
+    res = reprendre(tmp_path, carte, sur_session=pause_au_test(0, charges))
+    assert res.statut == "valide" and charges[:2] == [T.LOURDE, T.JEU] and charges[-1] == T.LEGERE
+    assert T.CRENEAUX not in charges and T.SCORE in charges
+    validations = [e for e in res.historique if e.phase == "validation"]
+    assert [e.verdict for e in validations] == [Verdict.NON_CONCLUANT] * 2 + [Verdict.STABLE]
+
+
+def test_plantage_pendant_la_validation_ne_garde_rien(tmp_path):
+    """Arrêt brutal : le réglage est instable, même si le début du test long était passé."""
+    carte, charges = creer_carte("nvidia", 2), []
+
+    class Mort(BaseException):
+        pass
+
+    def sur_session(s):
+        pause_au_test(0, charges)(s)
+        executer = s.executer_charge
+
+        def mourir(type_, duree, index_outil=0):
+            r = executer(type_, duree, index_outil=index_outil)
+            if len(charges) == 3:
+                raise Mort
+            return r
+        s.executer_charge = mourir
+    with pytest.raises(Mort):
+        chercher(tmp_path, carte, sur_session=sur_session)
+    journal = lire_journal(tmp_path / "essais.jsonl")
+    assert journal.essai_en_cours()["phase"] == "validation"
+    assert not any(e.get("cle") == VALIDATION_ENTAMEE for e in journal.entrees)
 
 
 def test_rien_a_garder_avant_la_mesure_de_depart(tmp_path):
