@@ -251,10 +251,21 @@ def test_fenetre_deplacee_sur_l_ecran_choisi(tmp_path, cas):
 
     def nouvelles():
         return [bureau.zone(f) for f in bureau.ouvertes() if f not in avant
-                and (bureau.programme(f) == p.pid or p.groupe.contient(bureau.programme(f)))]
+                and (bureau.programme(f) == p.pid or p.groupe.contient(bureau.programme(f))
+                     or cas == "console" and "python" in bureau.terminal(f).casefold())]
+
+    def tout():
+        texte = ctypes.create_unicode_buffer(512)
+        vues = []
+        for f in bureau.ouvertes():
+            bureau.u.GetClassNameW(f, texte, 512)
+            classe = texte.value
+            bureau.u.GetWindowTextW(f, texte, 512)
+            vues.append((f in avant, classe, texte.value, bureau.programme(f), bureau.zone(f)))
+        return p.pid, p.poll(), vues
 
     try:
-        assert attendre(lambda: any(z is not None and z[:2] == (0, 0) for z in nouvelles())), nouvelles()
+        assert attendre(lambda: any(z is not None and z[:2] == (0, 0) for z in nouvelles())), tout()
     finally:
         fermer(p)
 
