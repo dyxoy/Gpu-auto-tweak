@@ -1,5 +1,6 @@
-"""Carte refroidie, ventilateurs à fond, avant chaque test de performance si la case de l'accueil est cochée, et avant chaque
-étape des tests des ventilateurs (demandes de l'utilisateur, 01/01/2027). Sur la vraie carte : à tester sur le PC."""
+"""Carte refroidie, ventilateurs à fond, avant les tests de performance de la fin (avant tous si la case de l'accueil est
+cochée), et avant chaque étape des tests des ventilateurs (demandes de l'utilisateur, 01/01/2027). Sur la vraie carte : à
+tester sur le PC."""
 
 from __future__ import annotations
 
@@ -40,7 +41,7 @@ def espionner(monkeypatch, classe, carte):
 
     def executer(self, charge, duree, index_outil=0):
         vus.append(SimpleNamespace(charge=charge, duree=duree, t=carte.temperature, vitesse=carte.ventilateur,
-                                   a_fond=a_fond(carte)))
+                                   a_fond=a_fond(carte), phase=getattr(self, "phase_vue", "")))
         return avant(self, charge, duree, index_outil)
     monkeypatch.setattr(classe, "executer_charge", executer)
     return vus
@@ -67,14 +68,36 @@ def test_case_cochee_chaque_score_part_d_une_carte_froide(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize("marque", ["nvidia", "amd"])
 @pytest.mark.parametrize("mode", list(Mode))
-def test_case_decochee_rien_n_est_refroidi(tmp_path, monkeypatch, marque, mode):
-    carte, etats = creer_carte(marque, 2, proba_redemarrage=0.0), []
+def test_case_decochee_seulement_la_comparaison_de_la_fin(tmp_path, monkeypatch, marque, mode):
+    """Réglage trouvé : l'origine puis ce réglage sont mesurés l'un après l'autre, carte refroidie. Rien au début."""
+    carte, etapes = creer_carte(marque, 2, proba_redemarrage=0.0), []
     vus = espionner(monkeypatch, Session, carte)
-    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=mode, duree=Duree.RAPIDE),
-                                      observateur=lambda evt, d: etats.append(evt))
-    assert res.statut == "valide" and "refroidissement" not in etats
-    assert min(x.t for x in vus if x.charge == TypeCharge.SCORE) > FROIDE_C
-    assert not any(f == IMPOSER for f, _ in carte.appels_ecriture)
+    tentative, origine = Session._tentative, Session._charges_origine
+
+    def noter_phase(self, reglage, phase, minimum):
+        self.phase_vue = phase
+        return tentative(self, reglage, phase, minimum)
+
+    def noter_origine(self, chauffe, n, fin=False):
+        avant, self.phase_vue = getattr(self, "phase_vue", ""), "origine, fin" if fin else "origine, début"
+        try:
+            return origine(self, chauffe, n, fin)
+        finally:
+            self.phase_vue = avant
+    monkeypatch.setattr(Session, "_tentative", noter_phase)
+    monkeypatch.setattr(Session, "_charges_origine", noter_origine)
+    res, s = rechercher_en_simulation(carte, tmp_path, Options(mode=mode, duree=Duree.RAPIDE),
+                                      observateur=lambda evt, d: etapes.append(evt))
+    assert res.statut == "valide" and not a_fond(carte) and not any(x.a_fond for x in vus)
+    scores = [x for x in vus if x.charge == TypeCharge.SCORE]
+    for phase in ("origine, fin", "mesure"):
+        a_froid = [x.t for x in scores if x.phase == phase]
+        assert len(a_froid) >= 3 and max(a_froid) < FROIDE_C
+    assert scores[0].phase == "origine, début"
+    assert min(x.t for x in scores if x.phase not in ("origine, fin", "mesure")) > FROIDE_C  # début, montée, validation
+    assert "refroidissement" not in etapes[:etapes.index("essai")]  # aucun bruit au début
+    for e in s.historique:  # un score à froid n'est comparé qu'à l'origine à froid ; les autres, jamais
+        assert (e.origine_mesuree is not None) == (e.phase == "mesure")
 
 
 def test_piece_chaude(tmp_path):
@@ -131,12 +154,20 @@ def test_ventilateurs_non_reglables_la_recherche_continue(tmp_path, cas):
 
 
 def reprendre(tmp_path, avant, apres, changer=lambda ligne: None):
-    """Recherche mise en pause après son premier essai avec la case `avant`, puis reprise avec la case `apres`."""
-    carte, sessions, froids = creer_carte("nvidia", 2, proba_redemarrage=0.0), [], []
+    """Recherche mise en pause après son premier essai avec la case `avant`, puis reprise avec la case `apres` : la montée
+    qui suit est-elle refroidie ? La comparaison de la fin l'est toujours."""
+    carte, sessions, froids, phase = creer_carte("nvidia", 2, proba_redemarrage=0.0), [], [], [""]
 
     def pause(evt, _):
         if evt == "verdict":
             sessions[-1].pause_demandee = True
+
+    def noter(evt, d):
+        if evt == "essai":
+            phase[0] = d["phase"]
+        elif evt == "refroidissement" and d:
+            froids.append(phase[0])
+
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE, refroidir=avant),
                                       sur_session=sessions.append, observateur=pause)
     assert res.statut == "pause"
@@ -146,10 +177,11 @@ def reprendre(tmp_path, avant, apres, changer=lambda ligne: None):
         changer(ligne)
     fichier.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lignes), encoding="utf-8")
     res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE, refroidir=apres), reprise=True,
-                                      observateur=lambda evt, d: froids.append(d) if evt == "refroidissement" else None)
-    assert res.statut == "valide"
-    assert lire_journal(fichier).du_type("debut_session")[-1]["refroidir"] is bool(froids)
-    return bool(froids)
+                                      observateur=noter)
+    assert res.statut == "valide" and "mesure" in froids and res.mesure_finale.origine_mesuree
+    partout = "fin" in froids
+    assert lire_journal(fichier).du_type("debut_session")[-1]["refroidir"] is partout
+    return partout
 
 
 @pytest.mark.parametrize("case", [True, False])
@@ -162,7 +194,7 @@ def test_reprise_d_une_recherche_d_une_ancienne_version(tmp_path):
 
 
 def test_reprise_d_une_recherche_des_demos_26_a_28(tmp_path):
-    """Montée à chaud, mais « refroidir » noté : la suite reste à chaud, comme la référence de la montée."""
+    """« refroidir » y veut dire « au début et à la fin » : la montée continue à chaud, comme sa référence."""
     def changer(ligne):
         if ligne["type"] == "debut_session":
             ligne["refroidir"] = True

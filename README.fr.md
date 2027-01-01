@@ -45,7 +45,7 @@ Le résultat s'appelle **« meilleur réglage validé »**, jamais « réglage p
 
 **Vérification longue** : une fois la limite trouvée, le logiciel redescend un peu, puis fait tourner tous les tests en boucle avec ce réglage, pendant 1 h à 1 h 20. Au moindre problème, il baisse encore et recommence.
 
-**Refroidir la carte avant chaque test** (facultatif, case en haut de l'accueil) : avant chaque test de performances, les ventilateurs passent à fond jusqu'à ce que la carte soit froide (2 minutes au plus), puis elle les reprend. Tous ces tests partent ainsi de la même température. La recherche est plus longue et plus bruyante. La vérification longue, elle, se fait toujours carte chaude.
+**Carte refroidie pour la comparaison** : quand le réglage est trouvé, la carte est mesurée à ses réglages d'origine puis avec le nouveau réglage. Avant chacune de ces mesures, les ventilateurs passent à fond jusqu'à ce que la carte soit froide (2 minutes au plus), puis elle les reprend : les deux partent de la même température. La case « Refroidir la carte avant chaque test », en haut de l'accueil, fait de même avant tous les tests de performances de la recherche, qui est alors plus longue et plus bruyante. La vérification longue, elle, se fait toujours carte chaude.
 
 **Recherche rapide** : cochez la case en haut de l'écran pour une montée et une vérification finale plus courtes (1 h 30 à 3 h 30 au lieu de 3 à 5 h environ). Près de la limite, les tests restent aussi longs que d'habitude. Le réglage final est vérifié moins longtemps : un plantage tardif en jeu est un peu plus probable.
 

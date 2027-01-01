@@ -258,7 +258,7 @@ class StrategieNvidia(Strategie):
         return o.mode == Mode.UV and not o.perte_max and o.revalider is None
 
     def _pas_plus_lent(self, r: Reglage, mesure: ResultatEssai) -> Reglage | None:
-        """Mode 2 : réglage final plus lent qu'à l'origine (au-delà du bruit de mesure) → un pas de décalage de moins est
+        """Mode 2 : réglage final mesuré plus lent qu'à l'origine → un pas de décalage de moins est
         mesuré aussi, une seule fois, et le plus rapide des deux est gardé. La marge peut faire tomber la carte juste sous
         un cran de tension : bridée par la puissance, elle perd alors de la fréquence ; un pas plus bas, elle garde le cran
         du dessus et gagne. None : même le plus rapide est nettement plus lent qu'à l'origine, ce n'est pas le but du mode."""
@@ -266,7 +266,7 @@ class StrategieNvidia(Strategie):
         if score is None:
             return r
         origine = self.origine_mesuree(mesure, "score", self.ref.score)
-        if (score < origine * (1 - self.ref.t / 2) and r["decalage_gpu_mhz"] >= 2 * PAS
+        if (score < origine and r["decalage_gpu_mhz"] >= 2 * PAS
                 and not self._pas_compares):
             self._pas_compares = True
             plus_bas = r.avec(decalage_gpu_mhz=r["decalage_gpu_mhz"] - PAS)

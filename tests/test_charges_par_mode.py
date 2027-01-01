@@ -73,7 +73,8 @@ def test_rapide_essais_complets_autour_de_la_limite(tmp_path, mode):
 
 @pytest.mark.parametrize("scores, garde", [
     ({60: 1010.0}, 60),  # plus rapide que l'origine : gardé tout de suite
-    ({60: 995.0}, 60),  # écart plus petit que le bruit : gardé
+    ({60: 999.0, 45: 1012.0}, 45),  # même un petit écart est comparé (01/01/2027)
+    ({60: 995.0, 45: 990.0}, 60),  # plus petit que le bruit, et rien de mieux plus bas : gardé
     ({60: 990.0, 45: 1012.0}, 45),  # un pas plus bas, il est plus rapide
     ({60: 990.0, 45: 980.0}, 60),  # il est pire : le premier reste
     ({60: 990.0, 45: "trop de watts"}, 60),

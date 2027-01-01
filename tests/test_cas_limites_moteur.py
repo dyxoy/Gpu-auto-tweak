@@ -1336,14 +1336,16 @@ def test_etapes_annoncees_et_duree_totale(tmp_path):
     assert res.statut == "valide" and 3600 < res.duree_s == carte.t - 500
     assert [d for e, d in vus if e == "etape"] == [
         "Mesure de référence aux réglages d'origine", "Recherche à gros pas puis à pas fins", ETAPE_MEMOIRE,
+        "Marges de sécurité, validation longue et mesure finale",
+        "Mesure de référence aux réglages d'origine",  # refaite carte refroidie, juste avant la mesure finale
         "Marges de sécurité, validation longue et mesure finale"]
     assert [d for e, d in vus if e == "duree_validation"] == [sum(d for _, d in s.plan("validation"))]
     vus.clear()
     options.revalider = res.final.en_dict()
     res, _ = rechercher_en_simulation(carte, tmp_path, options, observateur=lambda e, d: vus.append((e, d)))
     assert res.statut == "valide"
-    assert [d for e, d in vus if e == "etape"] == ["Mesure de référence aux réglages d'origine",
-                                                   "Revalidation du réglage enregistré"]
+    assert [d for e, d in vus if e == "etape"] == [
+        "Mesure de référence aux réglages d'origine", "Revalidation du réglage enregistré"] * 2
 
 
 @pytest.mark.parametrize("revalider,explication,phrase", [
