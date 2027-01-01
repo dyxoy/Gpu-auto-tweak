@@ -191,6 +191,10 @@ class Effacement:
 
 
 # ---------------------------------------------------------------- refroidir la carte entre deux tests d'une recherche
+# Pourquoi les ventilateurs n'ont pas soufflé (`Soufflerie.raison`), écrit dans le journal et montré dans le rapport.
+FIXES, AILLEURS, REFUSES, SANS_PROGRAMME = "fixes", "autre_logiciel", "refuses", "sans_gardien"
+
+
 class Soufflerie:
     """Les ventilateurs à fond, le temps de refroidir la carte, puis rendus. Jamais un échec : la carte refroidit alors toute
     seule, un peu moins vite. `veilleur` lance le gardien, prêt AVANT l'écriture (None : simulation)."""
@@ -200,6 +204,7 @@ class Soufflerie:
         self.garde = GardeVentilateurs(pilote)
         self.lien: Any = None
         self.a_rendre = False
+        self.raison = ""
 
     def commencer(self, pendant: Callable[[Callable[[], Any]], Any] = lambda action: action()) -> bool:
         """`pendant` : lance une action lente sans couper le signal de vie. Faux : ventilateurs pas touchés (non réglables,
@@ -209,17 +214,20 @@ class Soufflerie:
         v = None
         with contextlib.suppress(Exception):  # carte muette : le moteur le voit en lisant sa température
             v = self.pilote.ventilateurs()
-        if self.a_rendre or v is None or v.manuel is not False:
+        self.raison = REFUSES if self.a_rendre else FIXES if v is None else AILLEURS if v.manuel is not False else ""
+        if self.raison or v is None:
             return False
         if self.veilleur is not None:
             try:
                 self.lien = pendant(self.veilleur)
             except (GardienPerdu, OSError):
+                self.raison = SANS_PROGRAMME
                 return False
         self.a_rendre = True
         try:
             self.garde.regler(v.maxi)
         except Exception:  # noqa: BLE001 - refus, ou pilote qui redémarre
+            self.raison = REFUSES
             self.finir()
             return False
         return True
@@ -229,6 +237,7 @@ class Soufflerie:
             try:
                 self.lien.battement()
             except GardienPerdu:  # plus personne ne veille : ventilateurs rendus tout de suite
+                self.raison = SANS_PROGRAMME
                 self.finir()
 
     def finir(self) -> None:

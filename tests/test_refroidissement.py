@@ -18,6 +18,7 @@ from gpu_tuner.materiel.simulation import creer_carte, pilote_pour
 from gpu_tuner.modeles import Duree, Mode, TypeCharge
 from gpu_tuner.moteur import Session
 from gpu_tuner.optimiser_ventilateurs import TestsVentilateurs
+from gpu_tuner.rapport.rapport import construire, ecrire, en_html, exporter_anonyme
 from gpu_tuner.securite import ventilateurs as sven
 from gpu_tuner.securite import ventilateurs_amd as amd
 from gpu_tuner.simulation import rechercher_en_simulation
@@ -98,6 +99,58 @@ def test_case_decochee_seulement_la_comparaison_de_la_fin(tmp_path, monkeypatch,
     assert "refroidissement" not in etapes[:etapes.index("essai")]  # aucun bruit au début
     for e in s.historique:  # un score à froid n'est comparé qu'à l'origine à froid ; les autres, jamais
         assert (e.origine_mesuree is not None) == (e.phase == "mesure")
+
+
+@pytest.mark.parametrize("marque", ["nvidia", "amd"])
+@pytest.mark.parametrize("case", [False, True])
+def test_le_rapport_dit_ce_que_les_ventilateurs_ont_fait(tmp_path, marque, case):
+    """L'utilisateur n'a rien à surveiller : tout est dans le rapport qu'il envoie (01/01/2027)."""
+    carte = creer_carte(marque, 2, proba_redemarrage=0.0)
+    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC_UV, duree=Duree.RAPIDE, refroidir=case))
+    vus = res.refroidissements
+    assert {"origine", "mesure"} <= {r["phase"] for r in vus} and ("gros" in {r["phase"] for r in vus}) is case
+    souffles = [r for r in vus if not r["raison"]]
+    assert souffles and all(r["rendus"] and r["vitesse"] == 100 and r["a"] <= config.REFROIDIE_C < r["de"] and r["duree_s"] > 0
+                            for r in souffles)
+    assert {r["raison"] for r in vus} <= {"", "deja_froide"}
+    _, page = ecrire(res, tmp_path)
+    exporter_anonyme(tmp_path)
+    for f in (page, tmp_path / "rapport_anonyme.html"):
+        texte = f.read_text(encoding="utf-8")
+        assert "Carte refroidie avant les tests de performances" in texte and texte.count("→") == len(vus)
+
+
+@pytest.mark.parametrize(("cas", "raison"), [
+    ("fixes", "pas réglables sur cette carte"), ("refus", "refusé par la carte"),
+    ("autre logiciel", "réglés par un autre logiciel")])
+def test_le_rapport_dit_pourquoi_ca_n_a_pas_souffle(tmp_path, cas, raison):
+    carte = creer_carte("nvidia", 2, proba_redemarrage=0.0, proba_plantage_outil_seul=1.0)
+    if cas == "fixes":
+        carte.params["ventilateurs_fixes"] = True
+    elif cas == "refus":
+        carte.pannes.refus = {IMPOSER: 0}
+    else:
+        carte.ventilateur = 55
+    res, _ = rechercher_en_simulation(carte, tmp_path, Options(mode=Mode.OC, duree=Duree.RAPIDE))
+    assert res.statut == "valide" and all(r["raison"] and r["vitesse"] is None for r in res.refroidissements)
+    assert raison in en_html(construire(res))
+
+
+def test_rapport_apres_une_pause_et_ligne_abimee(tmp_path):
+    """Les refroidissements d'avant la pause sont gardés ; une ligne abîmée du journal est ignorée."""
+    carte, sessions = creer_carte("nvidia", 2, proba_redemarrage=0.0), []
+
+    def pause(evt, d):
+        if evt == "verdict" and d.phase == "mesure":
+            sessions[-1].pause_demandee = True
+    o = Options(mode=Mode.OC, duree=Duree.RAPIDE)
+    res, _ = rechercher_en_simulation(carte, tmp_path, o, sur_session=sessions.append, observateur=pause)
+    avant = list(res.refroidissements)
+    assert res.statut == "pause" and len(avant) >= 6
+    with (tmp_path / "essais.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"n": 99999, "type": "info", "cle": "refroidissement", "valeur": {"phase": 3}}) + "\n")
+    res, _ = rechercher_en_simulation(carte, tmp_path, o, reprise=True)
+    assert res.statut == "valide" and res.refroidissements[:len(avant)] == avant
 
 
 def test_piece_chaude(tmp_path):

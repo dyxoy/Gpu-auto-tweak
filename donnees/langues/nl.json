@@ -584,5 +584,19 @@
  "J'ai compris": "Begrepen",
  "Point le plus chaud de la puce : {temp} °C": "Heetste punt van de chip (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Het heetste punt van de grafische chip (hotspot) bereikt {chaud} °C, dat is {ecart} °C meer dan de temperatuur van de kaart. Een verschil van meer dan 30 °C is hoog: de koelpasta is misschien versleten of slecht verdeeld. Als de kaart geen garantie meer heeft, is het de moeite waard om die te laten vervangen. Nog garantie: neem eerst contact op met de verkoper, want de kaart openen kan de garantie doen vervallen.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Kaart vóór elke test koelen: duurt langer, maakt meer lawaai"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Kaart vóór elke test koelen: duurt langer, maakt meer lawaai",
+ "Vérifications": "Controles",
+ "Carte refroidie avant les tests de performances": "Kaart gekoeld vóór de prestatietests",
+ "Température": "Temperatuur",
+ "Durée": "Duur",
+ "Tours/min": "Tpm",
+ "Rendus à la carte": "Teruggegeven aan de kaart",
+ "carte déjà froide": "kaart al koel",
+ "pas réglables sur cette carte": "niet instelbaar op deze kaart",
+ "réglés par un autre logiciel": "geregeld door een ander programma",
+ "refusé par la carte": "geweigerd door de kaart",
+ "programme de surveillance absent ou arrêté": "bewakingsprogramma ontbreekt of gestopt",
+ "PawnIO installé": "PawnIO geïnstalleerd",
+ "PawnIO retiré": "PawnIO verwijderd",
+ "Point le plus chaud de la puce lu": "Heetste punt van de chip gelezen"
 }

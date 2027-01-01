@@ -584,5 +584,19 @@
  "J'ai compris": "Ho capito",
  "Point le plus chaud de la puce : {temp} °C": "Punto più caldo del chip (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Il punto più caldo del chip grafico (hotspot) raggiunge {chaud} °C, cioè {ecart} °C in più della temperatura della scheda. Una differenza di oltre 30 °C è alta: la pasta termica è forse consumata o stesa male. Se la scheda non è più in garanzia, vale la pena farla sostituire. Se è ancora in garanzia, contatti prima il venditore, perché aprire la scheda può annullarla.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Raffreddare la scheda prima di ogni test: più lungo e rumoroso"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Raffreddare la scheda prima di ogni test: più lungo e rumoroso",
+ "Vérifications": "Verifiche",
+ "Carte refroidie avant les tests de performances": "Scheda raffreddata prima dei test delle prestazioni",
+ "Température": "Temperatura",
+ "Durée": "Durata",
+ "Tours/min": "Giri/min",
+ "Rendus à la carte": "Restituite alla scheda",
+ "carte déjà froide": "scheda già fredda",
+ "pas réglables sur cette carte": "non regolabili su questa scheda",
+ "réglés par un autre logiciel": "regolate da un altro programma",
+ "refusé par la carte": "rifiutato dalla scheda",
+ "programme de surveillance absent ou arrêté": "programma di sorveglianza assente o fermo",
+ "PawnIO installé": "PawnIO installato",
+ "PawnIO retiré": "PawnIO rimosso",
+ "Point le plus chaud de la puce lu": "Punto più caldo del chip letto"
 }

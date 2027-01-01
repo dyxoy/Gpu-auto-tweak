@@ -574,5 +574,19 @@
  "J'ai compris": "わかりました",
  "Point le plus chaud de la puce : {temp} °C": "チップの最も熱い部分（ホットスポット）：{temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "グラフィックチップの最も熱い部分（ホットスポット）が{chaud} °Cに達し、カードの温度より{ecart} °C高くなっています。30 °Cを超える差は大きく、サーマルペーストが劣化しているか、うまく塗られていない可能性があります。保証が切れている場合は、塗り直してもらう価値があります。保証期間中の場合は、先に販売店に連絡してください。カードを開けると保証が無効になることがあります。",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "テストのたびにカードを冷やす：時間がかかり、音も大きくなります"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "テストのたびにカードを冷やす：時間がかかり、音も大きくなります",
+ "Vérifications": "確認",
+ "Carte refroidie avant les tests de performances": "性能テストの前に冷やしたカード",
+ "Température": "温度",
+ "Durée": "時間",
+ "Tours/min": "回転数/分",
+ "Rendus à la carte": "カードに制御を戻した",
+ "carte déjà froide": "カードはすでに冷えています",
+ "pas réglables sur cette carte": "このカードでは調整できません",
+ "réglés par un autre logiciel": "別のソフトが制御しています",
+ "refusé par la carte": "カードに拒否されました",
+ "programme de surveillance absent ou arrêté": "監視プログラムがないか、停止しました",
+ "PawnIO installé": "PawnIO をインストール",
+ "PawnIO retiré": "PawnIO を削除",
+ "Point le plus chaud de la puce lu": "チップの最も熱い点を読み取り"
 }

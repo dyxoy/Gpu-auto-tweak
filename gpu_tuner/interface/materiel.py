@@ -455,6 +455,8 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             m.points_chauds.fermer()
             # Windows s'éteint : pas le temps de retirer un pilote. La recherche reprendra avec lui, et le retirera.
             pawnio.finir(retirer=not reprise_auto.redemarrage_note(dossier))
+    if pawnio is not None:
+        res.pawnio = pawnio.bilan
     j, h = ecrire_rapport(res, dossier)
     print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
           + (f" — {res.motif}" if res.motif else ""))

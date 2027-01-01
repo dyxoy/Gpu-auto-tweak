@@ -584,5 +584,19 @@
  "J'ai compris": "Jag förstår",
  "Point le plus chaud de la puce : {temp} °C": "Chippets varmaste punkt (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Grafikchippets varmaste punkt (hotspot) når {chaud} °C, alltså {ecart} °C mer än kortets temperatur. En skillnad på mer än 30 °C är hög: kylpastan kan vara uttjänt eller dåligt utspridd. Om kortet inte längre har garanti är det värt att låta byta den. Har det fortfarande garanti: kontakta säljaren först, för garantin kan upphöra om kortet öppnas.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Kyl kortet före varje test: längre och mer högljutt"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Kyl kortet före varje test: längre och mer högljutt",
+ "Vérifications": "Kontroller",
+ "Carte refroidie avant les tests de performances": "Kortet kylt före prestandatesterna",
+ "Température": "Temperatur",
+ "Durée": "Tid",
+ "Tours/min": "Varv/min",
+ "Rendus à la carte": "Återlämnade till kortet",
+ "carte déjà froide": "kortet redan svalt",
+ "pas réglables sur cette carte": "kan inte ställas in på det här kortet",
+ "réglés par un autre logiciel": "styrs av ett annat program",
+ "refusé par la carte": "nekades av kortet",
+ "programme de surveillance absent ou arrêté": "övervakningsprogrammet saknas eller har stoppats",
+ "PawnIO installé": "PawnIO installerat",
+ "PawnIO retiré": "PawnIO borttaget",
+ "Point le plus chaud de la puce lu": "Chippets hetaste punkt avläst"
 }

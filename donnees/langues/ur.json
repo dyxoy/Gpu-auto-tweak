@@ -584,5 +584,19 @@
  "J'ai compris": "سمجھ گیا",
  "Point le plus chaud de la puce : {temp} °C": "چپ کا سب سے گرم مقام: {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "گرافکس چپ کا سب سے گرم مقام {chaud} °C تک پہنچتا ہے، یعنی کارڈ کے درجہ حرارت سے {ecart} °C زیادہ۔ 30 °C سے زیادہ کا فرق بہت ہے: شاید تھرمل پیسٹ پرانا ہو گیا ہے یا ٹھیک سے نہیں لگا۔ اگر کارڈ کی وارنٹی ختم ہو چکی ہے تو اسے تبدیل کروانا فائدہ مند ہے۔ اگر وارنٹی باقی ہے تو پہلے بیچنے والے سے رابطہ کریں، کیونکہ کارڈ کھولنے سے وارنٹی ختم ہو سکتی ہے۔",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "ہر ٹیسٹ سے پہلے کارڈ کو ٹھنڈا کریں: زیادہ وقت اور زیادہ شور"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "ہر ٹیسٹ سے پہلے کارڈ کو ٹھنڈا کریں: زیادہ وقت اور زیادہ شور",
+ "Vérifications": "جانچ",
+ "Carte refroidie avant les tests de performances": "کارکردگی کے ٹیسٹ سے پہلے کارڈ ٹھنڈا کیا گیا",
+ "Température": "درجہ حرارت",
+ "Durée": "دورانیہ",
+ "Tours/min": "چکر/منٹ",
+ "Rendus à la carte": "کارڈ کو واپس دیے گئے",
+ "carte déjà froide": "کارڈ پہلے ہی ٹھنڈا ہے",
+ "pas réglables sur cette carte": "اس کارڈ پر سیٹ نہیں ہو سکتے",
+ "réglés par un autre logiciel": "کوئی اور پروگرام کنٹرول کر رہا ہے",
+ "refusé par la carte": "کارڈ نے انکار کیا",
+ "programme de surveillance absent ou arrêté": "نگرانی کا پروگرام موجود نہیں یا رک گیا",
+ "PawnIO installé": "PawnIO انسٹال ہوا",
+ "PawnIO retiré": "PawnIO ہٹا دیا گیا",
+ "Point le plus chaud de la puce lu": "چپ کا سب سے گرم مقام پڑھا گیا"
 }

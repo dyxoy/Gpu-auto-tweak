@@ -584,5 +584,19 @@
  "J'ai compris": "Κατάλαβα",
  "Point le plus chaud de la puce : {temp} °C": "Το πιο ζεστό σημείο του τσιπ (hotspot): {temp} °C",
  "Le point le plus chaud de la puce graphique atteint {chaud} °C, soit {ecart} °C de plus que la température de la carte. Un écart de plus de 30 °C est élevé : la pâte thermique est peut-être usée ou mal étalée. Si la carte n'est plus sous garantie, cela vaut le coup de la faire changer. Encore sous garantie : contactez d'abord le vendeur, car ouvrir la carte peut l'annuler.": "Το πιο ζεστό σημείο του τσιπ γραφικών (hotspot) φτάνει τους {chaud} °C, δηλαδή {ecart} °C πάνω από τη θερμοκρασία της κάρτας. Διαφορά μεγαλύτερη από 30 °C είναι υψηλή: η θερμοαγώγιμη πάστα ίσως έχει φθαρεί ή δεν έχει απλωθεί καλά. Αν η κάρτα δεν έχει πια εγγύηση, αξίζει να την αλλάξετε σε τεχνικό. Αν έχει ακόμη εγγύηση, επικοινωνήστε πρώτα με τον πωλητή, γιατί το άνοιγμα της κάρτας μπορεί να την ακυρώσει.",
- "Refroidir la carte avant chaque test : plus long et plus bruyant": "Ψύξη της κάρτας πριν από κάθε δοκιμή: πιο αργά, πιο θορυβώδες"
+ "Refroidir la carte avant chaque test : plus long et plus bruyant": "Ψύξη της κάρτας πριν από κάθε δοκιμή: πιο αργά, πιο θορυβώδες",
+ "Vérifications": "Έλεγχοι",
+ "Carte refroidie avant les tests de performances": "Ψύξη της κάρτας πριν από τις δοκιμές επιδόσεων",
+ "Température": "Θερμοκρασία",
+ "Durée": "Διάρκεια",
+ "Tours/min": "Στροφές/λεπτό",
+ "Rendus à la carte": "Επιστροφή στην κάρτα",
+ "carte déjà froide": "η κάρτα είναι ήδη κρύα",
+ "pas réglables sur cette carte": "δεν ρυθμίζονται σε αυτήν την κάρτα",
+ "réglés par un autre logiciel": "ελέγχονται από άλλο πρόγραμμα",
+ "refusé par la carte": "απορρίφθηκε από την κάρτα",
+ "programme de surveillance absent ou arrêté": "το πρόγραμμα επιτήρησης λείπει ή σταμάτησε",
+ "PawnIO installé": "Το PawnIO εγκαταστάθηκε",
+ "PawnIO retiré": "Το PawnIO αφαιρέθηκε",
+ "Point le plus chaud de la puce lu": "Διαβάστηκε το πιο ζεστό σημείο του τσιπ"
 }

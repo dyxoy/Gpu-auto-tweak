@@ -154,6 +154,9 @@ def test_recherche_complete(tmp_path):
     assert ref.point_chaud is not None and round(ref.ecart_point_chaud) == 36
     page = (marque(tmp_path).parent / "rapport.html").read_text(encoding="utf-8")
     assert "Point le plus chaud de la puce" in page and "pâte thermique" in page
+    assert m.resultat.pawnio == [("pose", True, 0), ("retrait", True, 0)]
+    for ligne in ("PawnIO installé — <bdi>Oui (0)", "PawnIO retiré — <bdi>Oui (0)", "de la puce lu — <bdi>Oui"):
+        assert ligne in page
 
 
 def test_sans_pawnio_la_recherche_marche(tmp_path):
@@ -161,6 +164,8 @@ def test_sans_pawnio_la_recherche_marche(tmp_path):
     w = Installateur(refuse=("-install",))
     assert lancer(tmp_path, w.brancher(m, carte), arguments(outils)) == 0
     assert m.resultat.statut == "valide" and m.resultat.reference.point_chaud is None and w.appels == ["-install"]
+    page = (marque(tmp_path).parent / "rapport.html").read_text(encoding="utf-8")
+    assert "PawnIO installé — <bdi>Non (1)" in page and "de la puce lu — <bdi>Non" in page and "PawnIO retiré" not in page
 
 
 def test_retire_a_la_pause_remis_a_la_reprise(tmp_path):

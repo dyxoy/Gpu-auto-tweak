@@ -325,6 +325,9 @@ def test_rapport_sans_balise_venue_des_donnees(tmp_path):
     d["mesures"] = [dict.fromkeys(m, piege) for m in d["mesures"]]
     d["historique"] = [{**h, "essai": piege, "phase": piege, "motifs": [piege], "reglage": {piege: piege}}
                        for h in d["historique"]]
+    d["pawnio"] = [{"action": piege, "reussi": True, "code": piege}]
+    d["refroidissements"] = [dict.fromkeys(r, piege) for r in d["refroidissements"]]
+    assert d["refroidissements"]
     texte = en_html(d)
     assert "<script" not in texte and texte.count("&lt;script&gt;") > 20
 

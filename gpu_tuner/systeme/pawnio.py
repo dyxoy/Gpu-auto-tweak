@@ -68,6 +68,8 @@ class Pawnio:
                  executer: Callable[[str], int] = executer) -> None:
         self.marque = dossier / FICHIER
         self.installe, self.executer = installe, executer
+        # Pour le rapport : (« pose » ou « retrait », réussi, code de l'installateur ; None : pas lancé).
+        self.bilan: list[tuple[str, bool, int | None]] = []
 
     def reserve(self) -> bool:
         """Posé pour une recherche, qui tourne ailleurs ou a été coupée net : la fenêtre ne l'ouvre pas, car un
@@ -82,13 +84,16 @@ class Pawnio:
         """Vrai si PawnIO est là (posé maintenant, ou déjà présent)."""
         with self._verrou:
             if self.installe():
+                self.bilan.append(("pose", True, None))
                 return True
             try:
                 ecrire_json(self.marque, {"version": VERSION})
             except OSError:  # disque plein : sans trace, il ne serait jamais retiré
+                self.bilan.append(("pose", False, None))
                 return False
             code = self.executer("-install")
-            if self.installe():
+            self.bilan.append(("pose", pose := self.installe(), code))
+            if pose:
                 print(f"PawnIO {VERSION} : posé pour cette recherche (code {code}).")
                 return True
             self._oublier()
@@ -108,7 +113,8 @@ class Pawnio:
                 return
             if self.installe():
                 code = self.executer("-uninstall")
-                if self.installe():  # on réessaiera à la prochaine ouverture
+                self.bilan.append(("retrait", not (reste := self.installe()), code))
+                if reste:  # on réessaiera à la prochaine ouverture
                     print(f"PawnIO : pas encore retiré (code {code}).")
                     return
                 print(f"PawnIO : retiré (code {code}).")

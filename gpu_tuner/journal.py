@@ -33,6 +33,7 @@ FIN_SESSION = "fin_session"
 PILOTE_CHANGE = "pilote_change"
 INFO = "info"
 VALIDATION_ENTAMEE = "validation_entamee"  # clé d'une ligne « info » : tests déjà passés d'un test long mis en pause
+REFROIDISSEMENT = "refroidissement"  # clé d'une ligne « info » : ce que les ventilateurs ont fait avant un test (rapport)
 REFUS = "refus"  # réglage refusé par la garde (SPEC.md §12.2)
 SAUVEGARDE = "sauvegarde"  # état de la carte au départ, avant toute écriture (SPEC.md §9 étape 2)
 
@@ -209,6 +210,11 @@ def _reference(x: Any) -> bool:
                 v for k, v in x.items() if k not in ("scores", "f_hautes", "froide")))))
 
 
+def _refroidissement(x: Any) -> bool:
+    return (isinstance(x, dict) and all(_texte(x.get(k)) for k in ("phase", "raison")) and type(x.get("rendus")) is bool
+            and all(_nombre(x.get(k)) for k in ("de", "a", "duree_s", "vitesse", "tours")))
+
+
 # Ce que le logiciel relit, et la forme attendue. Une ligne qui n'a pas cette forme est ignorée, comme une ligne
 # tronquée : elle ne doit ni empêcher la fenêtre de s'ouvrir, ni fausser une reprise. Sans danger : un essai dont le
 # verdict est perdu compte comme interrompu, donc instable.
@@ -230,6 +236,7 @@ def _utilisable(e: Any) -> bool:
             and all(e.get(k) is not None for k in _EXIGES.get(e["type"], ()))
             and all(forme(e[k]) for k, forme in _FORMES.items() if k in e)
             and (e.get("cle") != "facteur_vram" or _nombre(e.get("valeur")))
+            and (e.get("cle") != REFROIDISSEMENT or _refroidissement(e.get("valeur")))
             and (e.get("cle") != VALIDATION_ENTAMEE or _reglage(e.get("reglage")) and isinstance(e.get("valeur"), list)))
 
 
