@@ -237,7 +237,8 @@ def _alerter(dossier: Path, motif: str, ok: bool | None) -> None:
     """``motif`` : dans la langue du logiciel, comme l'alerte (c'est le logiciel principal qui la montre)."""
     etat = (tr("réglages d'origine remis") if ok else tr("rien à remettre") if ok is None
             else tr("ÉCHEC de la remise des réglages d'origine"))
-    _ecrire_atomique(dossier / FICHIER_ALERTE, f"{motif} ({etat})")
+    with contextlib.suppress(OSError):  # disque plein : continuer à surveiller (le logiciel principal le voit aussi)
+        _ecrire_atomique(dossier / FICHIER_ALERTE, f"{motif} ({etat})")
 
 
 def surveiller(dossier: Path, pid: int, delai: float = config.SURVEILLANT_DELAI_S, intervalle: float = 0.2,
@@ -355,7 +356,10 @@ class LienSurveillant:
         surveillant reste actif et retente la restauration quand le logiciel principal se ferme."""
         if not origine_remise:
             return
-        _ecrire_atomique(self.dossier / FICHIER_FIN, "1")
+        try:
+            _ecrire_atomique(self.dossier / FICHIER_FIN, "1")
+        except OSError:  # disque plein : plus rien à remettre ; il enlèverait sinon un réglage appliqué ensuite
+            self._arreter_processus()
         if self.processus is not None:
             try:
                 self.processus.wait(timeout=10)

@@ -88,7 +88,7 @@ def courbe_manuelle(vitesses: Any = DEPART_MANUEL) -> Courbe:
 def courbe_pour(temperature: float, vitesse: int, mini: int) -> Courbe:
     """Courbe d'un préréglage : la carte s'arrête d'elle-même de chauffer à (``temperature``, ``vitesse``), le point
     mesuré en charge lourde. En dessous, plus lent ; un plateau de quelques degrés au-dessus, puis 100 % à 90 °C."""
-    t = min(max(round(temperature), ARRET_C), PLEIN_C - PLATEAU_C - 1)
+    t = min(max(int(temperature), ARRET_C), PLEIN_C - PLATEAU_C - 1)  # vers le bas : jamais plus lent que mesuré (79,5 °C)
     points = [(ARRET_C, vitesse if t == ARRET_C else mini)]
     if t > ARRET_C:
         points.append((t, vitesse))

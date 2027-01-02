@@ -47,21 +47,22 @@ class Journal:
         self.synchroniser = synchroniser
         existants = lire_journal(self.chemin)
         self._n = existants.entrees[-1]["n"] if existants.entrees else 0
-        if existants.ligne_tronquee:
-            # On repart sur une ligne propre pour ne pas coller à la ligne tronquée.
-            with open(self.chemin, "a", encoding="utf-8") as f:
-                f.write("\n")
+        # Dernière ligne coupée : la suivante commencera sur une ligne propre. Rien n'est écrit ici : avec un disque plein, le
+        # surveillant doit pouvoir ouvrir le journal et remettre l'origine.
+        self._coupee = existants.ligne_tronquee
 
     def ecrire(self, type_: str, **donnees: Any) -> dict[str, Any]:
         self._n += 1
         entree = {"n": self._n, "horodatage": datetime.now(UTC).isoformat(timespec="milliseconds"),
                   "type": type_, **donnees}
         ligne = json.dumps(entree, ensure_ascii=False, sort_keys=False, default=_serialiser) + "\n"
+        avant, self._coupee = "\n" if self._coupee else "", True  # vrai tant que l'écriture n'a pas abouti (disque plein)
         with open(self.chemin, "a", encoding="utf-8") as f:
-            f.write(ligne)
+            f.write(avant + ligne)
             f.flush()
             if self.synchroniser:
                 os.fsync(f.fileno())
+        self._coupee = False
         return entree
 
 

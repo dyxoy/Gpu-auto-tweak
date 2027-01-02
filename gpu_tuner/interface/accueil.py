@@ -735,6 +735,8 @@ class FenetreAccueil(QMainWindow):
         """Appelée une fois, fenêtre affichée : cherche une nouvelle version, puis retrouve les paramètres."""
         self.verifier_versions = verifier or self.verifier_versions
         self.chercher_versions()
+        if resultats.essai_reste(self.dossier):  # refusé si une autre fenêtre, ou la reprise, s'en occupe déjà
+            self._ecrire(lambda p: resultats.remettre_interrompue(p, self.dossier))
         self.retrouver_parametres()
         if lire_choix(self.dossier).actif:
             self.ventilateurs_lances = time.monotonic()
@@ -1262,7 +1264,10 @@ class FenetreAccueil(QMainWindow):
         """La fenêtre est refaite dans la langue choisie ; la carte n'est pas touchée."""
         if self._en_cours():
             return
-        langue.garder_choix(self.dossier.parent, choix)
+        try:
+            langue.garder_choix(self.dossier.parent, choix)
+        except OSError as e:  # la fenêtre refaite montre la langue d'avant, toujours choisie
+            self.informer(tr("Options"), tr(DISQUE_PLEIN, erreur=e))
         langue.activer(base=self.dossier.parent)
         appliquer_sens()
         self.setStyleSheet(theme(charger_polices()))

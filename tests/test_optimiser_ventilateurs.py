@@ -40,6 +40,13 @@ def essais_pour(tmp_path, carte, observateur=None, **k):
     return t, paliers
 
 
+@pytest.mark.parametrize("temperature", [60.0, 60.4, 66.7, 79.5, 79.9, 86.0, 89.7])
+def test_jamais_plus_lent_que_ce_qui_a_ete_mesure(temperature):
+    """AMD donne des températures à virgule : à 79,5 °C, la courbe tournait un peu moins vite que la vitesse mesurée."""
+    courbe = v.courbe_pour(temperature, 65, 20)
+    assert courbe.vitesse(temperature) >= 65 and courbe.vitesse(60) == (65 if temperature < 61 else 20)
+
+
 @pytest.mark.parametrize("perte", [0, 0.001, 0.003])
 @pytest.mark.parametrize("graine", range(1, 7))
 def test_silencieux_sans_perdre_de_performances(tmp_path, graine, perte):

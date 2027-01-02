@@ -359,7 +359,7 @@ def test_test_long_dit_reussi_seulement_apres_la_validation():
 
 @pytest.mark.parametrize("mode,score,watts,garde", [
     (Mode.OC, 100.0, 300, False), (Mode.OC, 100.1, 300, True),  # mode 1 avec undervolting : seulement s'il va plus vite
-    (Mode.OC_UV, 99.0, 206.0, True), (Mode.OC_UV, 98.9, 206.0, False),  # à la variation normale près (1 %)
+    (Mode.OC_UV, 100.0, 206.0, True), (Mode.OC_UV, 99.9, 206.0, False),  # « un peu plus de performances » : jamais moins
     (Mode.OC_UV, 102.0, 206.1, False), (Mode.OC_UV, 102.0, None, False),  # origine (200 W) + 3 % au plus, et mesurée
     (Mode.UV, 99.0, 150, True), (Mode.UV, 98.9, 150, False)])
 def test_but_du_mode_a_la_limite(mode, score, watts, garde):
@@ -370,7 +370,34 @@ def test_but_du_mode_a_la_limite(mode, score, watts, garde):
     assert bool(resultats.etapes_trouvees(mode, Marque.NVIDIA, REF, REPOS, verdicts)) == garde
     sans_watts = {**REF, "puissance_w": None}  # portable qui ne donne pas ses watts : on ne peut pas les comparer
     e = resultats.etapes_trouvees(mode, Marque.NVIDIA, sans_watts, REPOS, verdicts)
-    assert bool(e) == (garde or (mode == Mode.OC_UV and score > 99)) and all(x.watts is None for x in e)
+    assert bool(e) == (garde or (mode == Mode.OC_UV and score >= 100)) and all(x.watts is None for x in e)
+
+
+def test_mode_2_jamais_un_reglage_plus_lent_que_l_origine():
+    """RTX 5070 de l'utilisateur, 01/01/2027 : « aucun réglage plus performant », et la fenêtre en proposait un à -0,9 %."""
+    f = {"plafond_gpu_mhz": 2880}
+    rapide, lent = v(1, 102.0, 190, decalage_gpu_mhz=120, **f), v(2, 99.1, 180, decalage_gpu_mhz=135, **f)
+    fin = v(3, 98.0, 182, phase="mesure", decalage_gpu_mhz=105, **f)  # le premier, marge prise : c'est lui qui serait appliqué
+
+    def proposes(*verdicts, mode=Mode.OC_UV):
+        return [e.reglage["decalage_gpu_mhz"] for e in resultats.etapes_trouvees(mode, Marque.NVIDIA, REF, REPOS, verdicts)]
+
+    assert proposes(rapide, lent) == [105] and proposes(rapide, fin) == [] and proposes(lent) == []
+    # Une seule bonne mesure ne suffit pas : c'est la moyenne de toutes celles de ce réglage qui compte.
+    assert proposes(rapide, {**rapide, "score": 97.0}) == [] and proposes(rapide, {**rapide, "score": 98.5}) == [105]
+    # Le test long se fait carte chaude : son score plus bas n'écarte pas le réglage.
+    assert proposes({**rapide, "phase": "mesure"}, {**rapide, "phase": "validation", "score": 97.0}) == [120]
+    assert proposes({**lent, "score": 98.5}, mode=Mode.UV) == [] and proposes(lent, mode=Mode.UV) == [120]
+
+
+@pytest.mark.parametrize("mode", [Mode.OC_UV, Mode.UV])
+def test_simple_plafond_jamais_propose(mode):
+    """+15 MHz, marge prise : il ne resterait qu'une fréquence limitée, sans baisse de tension."""
+    def proposes(d, **r):
+        verdicts = [v(1, 101.0, 190, decalage_gpu_mhz=d, plafond_gpu_mhz=2880, **r)]
+        return [e.reglage["decalage_gpu_mhz"] for e in resultats.etapes_trouvees(mode, Marque.NVIDIA, REF, REPOS, verdicts)]
+
+    assert proposes(15) == [] and proposes(30) == [15]
 
 
 def test_mode_1_sans_undervolting_garde_tout_reglage_stable():

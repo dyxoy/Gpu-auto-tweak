@@ -14,6 +14,7 @@ from typing import Any
 
 from .. import langue
 from ..config import PHASE_VRAM_COURTE
+from ..fichiers import ecrire_atomique
 from ..journal import ORIGINE
 from ..langue import a_traduire, active, liste, phrases, pourcent, tr, trt
 from ..modeles import LIBELLES, Mode, Verdict
@@ -265,8 +266,8 @@ def ecrire(res: ResultatRecherche, dossier: Path) -> tuple[Path, Path]:
     d = construire(res)
     j = dossier / "rapport.json"
     h = dossier / "rapport.html"
-    j.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-    h.write_text(en_html(d), encoding="utf-8")
+    ecrire_atomique(j, json.dumps(d, ensure_ascii=False, indent=2))  # disque plein : jamais un rapport à moitié écrit
+    ecrire_atomique(h, en_html(d))
     return j, h
 
 
