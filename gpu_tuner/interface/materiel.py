@@ -39,7 +39,7 @@ from ..materiel import ouverture
 from ..materiel.choix import ChoixImpossible
 from ..materiel.point_chaud import PAWNIO_ABSENT
 from ..modeles import Duree, Marque, Mode, Reglage
-from ..moteur import ArretRecherche, Session
+from ..moteur import DISQUE_PLEIN, ArretRecherche, Session
 from ..outils.essai_outils import Commande, commande_reelle, preparer_blender
 from ..outils.fenetres import sur_ecran
 from ..outils.processus import Lanceur, Temps, lancer_reel
@@ -457,7 +457,10 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
             pawnio.finir(retirer=not reprise_auto.redemarrage_note(dossier))
     if pawnio is not None:
         res.pawnio = pawnio.bilan
-    j, h = ecrire_rapport(res, dossier)
+    try:
+        ecrire_rapport(res, dossier)
+    except OSError as e:
+        print(tr(DISQUE_PLEIN, erreur=e))
     print("\n" + trt("Résultat : {resultat}", resultat=statut_court(res.statut))
           + (f" — {res.motif}" if res.motif else ""))
     for w in res.avertissements:
@@ -467,7 +470,7 @@ def _rechercher(a: argparse.Namespace, dossier: Path, options: Options, reprise:
         print(trt("(réglages d'origine remis ; le profil est enregistré dans profil.json)"))
     for ligne in resume_console(res):
         print(ligne)
-    print(trt("Rapport : {fichier}", fichier=h))
+    print(trt("Rapport : {fichier}", fichier=dossier / "rapport.html"))
     if res.statut == "restauration_echouee":
         return 5
     return 0 if res.statut in ("valide", "aucun") else 4
@@ -622,7 +625,6 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         if n > reprise_auto.REPRISES_MAX:
             print(trt("Le PC a planté ou redémarré {n} fois pendant cette recherche : plus de reprise automatique. "
                       "Pour continuer quand même, ouvrez Gpu-auto-tweak.", n=n))
-            remettre_origine(base)  # une carte AMD garde ses réglages au redémarrage
             return 4
         print(trt("Reprise automatique n° {n} (au plus {maxi}).", n=n, maxi=reprise_auto.REPRISES_MAX))
         priorite_normale()
@@ -656,6 +658,9 @@ def reprendre_automatique(a: argparse.Namespace, base: Path, materiel: Materiel 
         # Le processus se termine normalement : la tâche ne sert plus (elle n'est recréée que par une recherche
         # en cours, et ne survit qu'à la mort du processus). Les retours anticipés passent aussi par ici.
         if not mort:
+            # Reprise impossible (outil, surveillant ou disque plein) : une carte AMD a gardé le réglage qui a tout planté.
+            if resultats.essai_reste(dossier) and not verrou.occupe(dossier):
+                remettre_origine(base)
             desarmer_reprise(dossier, m)
             navigateurs.remettre(dossier)  # réglés par la fenêtre, morte avec le PC
             pose = m.pawnio or (pawnio_du_pc() if materiel is None else None)

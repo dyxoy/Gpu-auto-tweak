@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import statistics
 import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -25,6 +26,7 @@ from .journal import (
     FINS_DE_SESSION,
     PAUSE,
     RECUPERATION,
+    RESTAURATION,
     RESULTAT,
     VERDICT,
     ContenuJournal,
@@ -372,6 +374,36 @@ def _poser(garde: Any, reglage: Reglage, dossier: Path, profil: dict[str, Any], 
     return ""
 
 
+def essai_reste(dossier: Path) -> bool:
+    """Recherche coupée net, ou finie sans avoir pu remettre l'origine : un réglage d'essai est peut-être encore sur la
+    carte. Faux si l'origine a été remise depuis (surveillant, ouverture d'avant)."""
+    j = lire_journal(dossier / "essais.jsonl")
+    derniere = j.entrees[-1] if j.entrees else {}
+    return (j.recherche_en_cours() and not j.pause_propre()
+            and not (derniere.get("type") == RESTAURATION and derniere.get("confirme")))
+
+
+def remettre_interrompue(pilote: PiloteGPU, dossier: Path) -> tuple[bool, str]:
+    """À l'ouverture de la fenêtre : l'origine, sans rien changer à la recherche coupée net. Une carte AMD garde ses
+    réglages au redémarrage du PC : elle gardait celui qui l'avait fait planter si la reprise n'avait pas lieu."""
+    j = lire_journal(dossier / "essais.jsonl")
+    chaine = j.chaine_de_reprise()
+    if not chaine or not meme_carte(str(chaine[-1][0].get("empreinte", "")), pilote.identifier()):
+        return True, ""  # carte remplacée : aucun essai n'a été fait sur celle-ci
+    origine = _origine_interrompue(pilote, dossier, j)
+    ok = _garde(pilote, Mode.OC_UV, origine, Journal(dossier / "essais.jsonl")).restaurer(
+        "recherche interrompue : ouverture de la fenêtre")
+    return ok, "" if ok else tr("Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC.")
+
+
+def _origine_interrompue(pilote: PiloteGPU, dossier: Path, j: ContenuJournal) -> Reglage:
+    """Celle de la recherche coupée net si c'est la même carte, sinon celle de la carte."""
+    info, e, chaine = pilote.identifier(), j.origine_en_cours(), j.chaine_de_reprise()
+    a_cette_carte = e is not None and bool(chaine) and chaine[-1][0].get("empreinte") == info.empreinte()
+    lue = origine_relue(e["reglage"], pilote.plages()) if e is not None and a_cette_carte else None
+    return lue or _origine(pilote, dossier, info)
+
+
 def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     """Une recherche coupée net (PC planté, logiciel fermé de force) empêchait d'appliquer quoi que ce soit avant
     d'avoir tout repris. Elle devient une recherche en pause, comme si la reprise commençait : origine remise et
@@ -382,18 +414,14 @@ def clore_interruption(pilote: PiloteGPU, dossier: Path) -> str:
     chaine = j.chaine_de_reprise()
     if not j.recherche_en_cours() or j.pause_propre() or not chaine:
         return ""
-    info = pilote.identifier()
-    e = j.origine_en_cours()
-    a_cette_carte = e is not None and chaine[-1][0].get("empreinte") == info.empreinte()
-    lue = origine_relue(e["reglage"], pilote.plages()) if a_cette_carte else None
-    origine = lue or _origine(pilote, dossier, info)
+    origine = _origine_interrompue(pilote, dossier, j)
     journal = Journal(dossier / "essais.jsonl")
     if not _garde(pilote, Mode.OC_UV, origine, journal).restaurer("recherche interrompue : mise en pause"):
         return tr("Les réglages d'origine n'ont pas pu être vérifiés : redémarrez le PC.")
     for essai in ContenuJournal.essais_ouverts(chaine):
         journal.ecrire(RECUPERATION, essai=essai["essai"], reglage=essai["reglage"],
                        verdict=Verdict.INSTABLE.value, phase=essai.get("phase", ""), motif=tr(MOTIF_COUPE))
-    reprenable = j.etat_derniere_session() in ("interrompue", "pause") and e is not None
+    reprenable = j.etat_derniere_session() in ("interrompue", "pause") and j.origine_en_cours() is not None
     journal.ecrire(PAUSE if reprenable else FIN_SESSION, origine_remise=True,
                    motif="recherche interrompue : réglages d'origine remis, avancée gardée", raison_visible=False)
     return ""
@@ -817,8 +845,10 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
 
     - tout réglage jugé instable au moins une fois (même s'il a tenu une autre fois) ou aussi poussé qu'un réglage vu
       instable (`_aussi_pousse`), et la mesure de l'unité VRAM ;
-    - ceux qui manquent le but du mode : mode 2, consommation au-delà de l'origine + 3 % ou performances en
-      baisse ; mode 3, perte de performances au-delà de la perte tolérée ;
+    - ceux qui manquent le but du mode, sur la moyenne de toutes leurs mesures : mode 2, consommation au-delà de
+      l'origine + 3 % ou performances sous l'origine (un réglage plus lent était proposé, RTX 5070, 01/01/2027) ; mode 3,
+      perte au-delà de la variation normale. Le réglage appliqué, marges prises, doit l'atteindre aussi s'il a été mesuré ;
+    - un simple plafond de fréquence (modes 2 et 3, NVIDIA) : sans décalage, la tension ne baisse pas ;
     - la mémoire essayée seule, cœur à l'origine, dès que le cœur a donné quelque chose (la mesure finale essaie les
       deux ensemble).
 
@@ -853,15 +883,17 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
                 or e.get("phase") == PHASE_CALIBRATION or e.get("score") is None or not e.get("reglage")):
             return False
         r = Reglage(e["reglage"])
-        if r == origine or any(_aussi_pousse(r, i, origine, r.cle() in valides) for i in instables):
-            return False
-        if mode == Mode.OC_UV:
-            watts = watts_de(e)
-            return e["score"] >= origine_de(e) * (1 - t) and (not watts or (
-                e.get("puissance_w") is not None and e["puissance_w"] <= watts * (1 + config.TOLERANCE_PUISSANCE_MODE2)))
+        return r != origine and not any(_aussi_pousse(r, i, origine, r.cle() in valides) for i in instables)
+
+    def but_atteint(es: list[dict[str, Any]]) -> bool:
+        if mode == Mode.OC:
+            return True
+        es = [e for e in es if e.get("phase") != "validation"] or es  # le test long se fait carte bien chaude : plus lent
+        performances = statistics.fmean(rapport(e) for e in es)
         if mode == Mode.UV:
-            return e["score"] >= origine_de(e) * (1 - t)
-        return True
+            return performances >= 1 - t
+        watts = [(e.get("puissance_w"), w * (1 + config.TOLERANCE_PUISSANCE_MODE2)) for e in es if (w := watts_de(e))]
+        return performances >= 1 and all(p is not None and p <= maximum for p, maximum in watts)
 
     def memoire_seule(e: dict[str, Any]) -> bool:
         return e.get("phase") in ("vram", PHASE_VRAM_COURTE) and all(
@@ -892,6 +924,7 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         v = [x for x in valeurs if x is not None]
         return sum(v) / len(v) if v else None
 
+    rates = {cle for cle, es in par_reglage.items() if not but_atteint(es)}
     etapes: list[EtapeTrouvee] = []
     for cle in ordre:
         es = par_reglage[cle]
@@ -899,7 +932,9 @@ def etapes_trouvees(mode: Mode, marque: Any, ref: dict[str, Any], origine: Regla
         phases = {e.get("phase") for e in es}
         deja_marge = not phases.isdisjoint(PHASES_FINALES)
         reglage = mesure if deja_marge else _avec_marges(marque, mesure, origine, facteur_vram)
-        if reglage == origine:
+        if reglage == origine or not rates.isdisjoint((cle, reglage.cle())):
+            continue
+        if mode != Mode.OC and reglage.get("plafond_gpu_mhz") and not reglage.get("decalage_gpu_mhz"):
             continue
         score = moyenne([e.get("score") for e in es])
         avant = moyenne([origine_de(e) for e in es])

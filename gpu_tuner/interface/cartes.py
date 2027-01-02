@@ -123,6 +123,7 @@ class CarteReelle:
         self.lancer_programme = ventilateurs.lancer_detache  # remplacé dans les tests
         self._pilote: Any = None
         self._info: Any = None
+        self._a_noter: tuple[str, int] | None = None  # carte pas encore notée dans le dossier
 
     def muette(self, e: Exception) -> bool:
         return muette(e, self.materiel.nvml)
@@ -138,13 +139,17 @@ class CarteReelle:
 
     def pilote(self) -> Any:
         if self._pilote is None:
-            from ..securite.surveillant import ecrire_materiel
-
             self.materiel.ouvrir()
             self.materiel.pose_pawnio(self.dossier)  # la fenêtre ne se sert jamais de celui d'une recherche
             marque, index = self.materiel.choisir()
-            ecrire_materiel(self.dossier, marque, index)  # la tâche de démarrage rouvre cette carte-là
+            self._a_noter = (marque, index)
             self._pilote = self.materiel.pilote(marque, index)
+        if self._a_noter is not None:
+            from ..securite.surveillant import ecrire_materiel
+
+            with contextlib.suppress(OSError):  # disque plein : la carte marche quand même ; noté à la prochaine lecture
+                ecrire_materiel(self.dossier, *self._a_noter)  # la tâche de démarrage rouvre cette carte-là
+                self._a_noter = None
         return self._pilote
 
     def avec_pilote(self, action: Callable[[Any], Any]) -> Any:

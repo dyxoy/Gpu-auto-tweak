@@ -13,6 +13,7 @@ Statut : testé avec une imitation. À tester sur le PC.
 
 from __future__ import annotations
 
+import contextlib
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -40,7 +41,8 @@ def eteindre(executer: Executer = executer_reel, systeme: str = os.name) -> str:
 
 def noter(dossier: Path, oui: bool) -> None:
     if oui:
-        ecrire_atomique(dossier / FICHIER, "oui")
+        with contextlib.suppress(OSError):  # disque plein : la case vaut pour cette fenêtre, pas après un plantage
+            ecrire_atomique(dossier / FICHIER, "oui")
     else:
         (dossier / FICHIER).unlink(missing_ok=True)
 
@@ -50,7 +52,8 @@ def demandee(dossier: Path) -> bool:
 
 
 def noter_fin(dossier: Path, texte: str) -> None:
-    ecrire_atomique(dossier / FICHIER_FIN, texte)
+    with contextlib.suppress(OSError):  # disque plein : le PC s'éteint quand même
+        ecrire_atomique(dossier / FICHIER_FIN, texte)
 
 
 def reprendre_fin(dossier: Path) -> str:
